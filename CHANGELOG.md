@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **"Today" is now the current date in the feed's `agency_timezone`.** Date-relative rules (for example `CAL_009`, `CAL_013`, `CAL_024`, `DQ_005`, `TRP_023`) previously used the validating machine's local date (the browser's on the website), so the same feed could be judged a day apart depending on where it was validated. The machine's local date is still used when the feed has no valid `agency_timezone`; `--today` (CLI), `validate_with_today` (SDK) and the Python `today` argument are used verbatim as before. The result carries the resolved date and zone as the additive fields `validation_date` and `validation_timezone`; in `--compact-json`, `validation_date` and `analysis.today` now report this feed-local date.
+- **`STP_020` notes platforms likely published only for GTFS-RT.** An unused platform with a `platform_code` whose station has a served sibling platform (MobilityData gtfs-validator #2262) is still reported, with unchanged severity and counts, but its `details` now carry `rt_platform_parent_station`, `rt_platform_code`, `rt_platform_used_sibling_id` and the feed-wide count `rt_platform_feed_count`; the planner card explains that such platforms often exist for live platform changes (`assigned_stop_id`).
 
 ## [0.23.0] - 2026-11-26
 

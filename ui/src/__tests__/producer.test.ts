@@ -1471,6 +1471,11 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('„Eski Durak“ durağına hiçbir sefer uğramıyor. 22 m ötedeki „Okul“ durağına ise 12 sefer uğruyor (10)');
     expect(out.html).toContain('<tr class="bad"><td>2</td><td>Okul (S2)</td></tr>');
     expect(out.map.opts?.extraPolylines?.length).toBeGreaterThanOrEqual(2);
+    // STP_020 GTFS-RT platform pattern (MobilityData #2262): the note names the station, platform and served sibling.
+    out = render(notice('a', 'STP_020', 'LOW', { entity_type: 'Stop', entity_id: 'U1', details: {
+      rt_platform_parent_station: 'S1', rt_platform_code: '2', rt_platform_used_sibling_id: 'S2', rt_platform_feed_count: '7' } }));
+    expect(out.html).toContain('Bu durak „Hastane“ istasyonunun 2 numaralı peronu ve aynı istasyondaki „Okul“ peronuna seferler uğruyor.');
+    expect(out.html).toContain('Bu feed&#39;de 7 durak bu desende.');
   });
 
   it('STP_021–032 kartları istasyon bağlarını ve değerleri planlamacı diliyle anlatır, önerilen istasyonu haritada bağlar', () => {

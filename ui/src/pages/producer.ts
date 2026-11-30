@@ -1511,6 +1511,11 @@ function stpRuleText(n: Notice, result: ValidationResult): string | null {
         ? t(c.trips ? 'producer.card.STP_020.what_near' : 'producer.card.STP_020.what_near_plain', {
           near: stop(d.nearest_used_stop_id), dist: metersText(d.nearest_used_m), n: localizedNumber(c.trips || '0'), routes: routeLabels(c.routes, result),
         })
+        : '', d.rt_platform_code && d.rt_platform_parent_station && d.rt_platform_used_sibling_id
+        ? t('producer.card.STP_020.what_rt_platform', {
+          code: d.rt_platform_code, parent: stop(d.rt_platform_parent_station), sibling: stop(d.rt_platform_used_sibling_id),
+          n: localizedNumber(d.rt_platform_feed_count || '1'),
+        })
         : '');
     }
     case 'STP_021':

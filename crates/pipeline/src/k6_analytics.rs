@@ -10331,6 +10331,41 @@ fn check_remaining_analytics<'a>(
                 .filter(|&(m, _)| m <= STP020_NEAR_M)
                 .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)))
         };
+        // GTFS-RT platform pattern (MobilityData #2262): an unused platform with a
+        // `platform_code`, under a station where a sibling platform IS served, is most likely
+        // published only for GTFS-RT `assigned_stop_id` (live platform changes). Not
+        // suppressed (the static feed cannot prove RT use); the notice carries the note and the
+        // feed-wide sub-count in `details`. Measured 11-29: 633 of 98,997 STP_020 stops, 11 feeds.
+        let field = |s: &'_ crate::k2::stops::StopRecord, k: &str| -> Option<String> {
+            s.row.get(k).map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+        };
+        let mut used_child_of: FxHashMap<String, &str> = FxHashMap::default();
+        for s in &records.stops {
+            if s.location_type.unwrap_or(0) == 0 && used_stops.contains(s.stop_id.as_str()) {
+                if let Some(parent) = field(s, "parent_station") {
+                    let e = used_child_of.entry(parent).or_insert(s.stop_id.as_str());
+                    if s.stop_id.as_str() < *e {
+                        *e = s.stop_id.as_str();
+                    }
+                }
+            }
+        }
+        let rt_platform = |s: &crate::k2::stops::StopRecord| -> Option<(String, String, &str)> {
+            let code = field(s, "platform_code")?;
+            let parent = field(s, "parent_station")?;
+            let sibling = *used_child_of.get(&parent)?;
+            Some((parent, code, sibling))
+        };
+        let rt_platform_count = records
+            .stops
+            .iter()
+            .filter(|s| {
+                !s.stop_id.is_empty()
+                    && s.location_type.unwrap_or(0) == 0
+                    && !used_stops.contains(s.stop_id.as_str())
+                    && rt_platform(s).is_some()
+            })
+            .count();
         for stop in &records.stops {
             if stop.stop_id.is_empty() {
                 continue;
@@ -10360,10 +10395,18 @@ fn check_remaining_analytics<'a>(
                     },
                     "Remove the stop or add it to a trip.",
                 );
+                let mut d = std::collections::BTreeMap::new();
                 if let Some((m, id)) = nearest_used(stop) {
-                    let mut d = std::collections::BTreeMap::new();
                     d.insert("nearest_used_stop_id".to_string(), id.to_string());
                     d.insert("nearest_used_m".to_string(), format!("{m:.0}"));
+                }
+                if let Some((parent, code, sibling)) = rt_platform(stop) {
+                    d.insert("rt_platform_parent_station".to_string(), parent);
+                    d.insert("rt_platform_code".to_string(), code);
+                    d.insert("rt_platform_used_sibling_id".to_string(), sibling.to_string());
+                    d.insert("rt_platform_feed_count".to_string(), rt_platform_count.to_string());
+                }
+                if !d.is_empty() {
                     n020.details = Some(d.into());
                 }
                 notices.push(n020);
@@ -20545,6 +20588,44 @@ mod tests {
                 .any(|n| n.rule_id == "STP_020" && n.entity_id.as_deref() == Some("A")),
             "kullanılan durak STP_020 üretmemeli"
         );
+    }
+
+    #[test]
+    fn stp_020_marks_rt_only_platform_without_suppressing() {
+        // MobilityData #2262: platform P2 of station ST is unused while its sibling P1 is served
+        // and P2 has a platform_code → kept, with the RT-platform note in details. X (no
+        // parent) and P3 (no platform_code) are ordinary STP_020 findings.
+        let child = |id: &str, parent: &str, code: &str| {
+            let mut s = stop(id, 41.0, 29.0);
+            s.row.insert("parent_station".into(), parent.into());
+            if !code.is_empty() {
+                s.row.insert("platform_code".into(), code.into());
+            }
+            s
+        };
+        let mut station = stop("ST", 41.0, 29.0);
+        station.location_type = Some(1);
+        let records = records_with(
+            vec![station, child("P1", "ST", "1"), child("P2", "ST", "2"), child("P3", "ST", ""), stop("X", 41.5, 29.5)],
+            vec![route("R1", 2)],
+            vec![trip("T1", "R1")],
+            vec![
+                stoptime("T1", 1, "P1", (8, 0, 0), (8, 0, 0), 2),
+                stoptime("T1", 2, "P1", (8, 10, 0), (8, 10, 0), 3),
+            ],
+        );
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let get = |id: &str| result.notices.iter().find(|n| n.rule_id == "STP_020" && n.entity_id.as_deref() == Some(id));
+        let p2 = get("P2").expect("P2 still reported (no suppression)");
+        let d = p2.details.as_ref().expect("details");
+        assert_eq!(d.get("rt_platform_parent_station").map(String::as_str), Some("ST"));
+        assert_eq!(d.get("rt_platform_code").map(String::as_str), Some("2"));
+        assert_eq!(d.get("rt_platform_used_sibling_id").map(String::as_str), Some("P1"));
+        assert_eq!(d.get("rt_platform_feed_count").map(String::as_str), Some("1"));
+        for id in ["P3", "X"] {
+            let n = get(id).expect("ordinary STP_020");
+            assert!(n.details.as_ref().map_or(true, |d| !d.contains_key("rt_platform_code")), "{id}");
+        }
     }
 
     #[test]

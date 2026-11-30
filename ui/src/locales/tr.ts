@@ -2111,6 +2111,7 @@ const tr = {
     'producer.card.STP_020.what_detail': "„{stop}“ durağına hiçbir sefer uğramıyor.",
     'producer.card.STP_020.what_near': "{dist} ötedeki „{near}“ durağına ise {n} sefer uğruyor ({routes}); seferler bu durak yerine onu kullanıyor olabilir.",
     'producer.card.STP_020.what_near_plain': "{dist} ötedeki „{near}“ durağına seferler uğruyor; seferler bu durak yerine onu kullanıyor olabilir.",
+    'producer.card.STP_020.what_rt_platform': "Bu durak „{parent}“ istasyonunun {code} numaralı peronu ve aynı istasyondaki „{sibling}“ peronuna seferler uğruyor. Böyle peronlar çoğu zaman yalnızca GTFS-RT'de canlı peron değişikliği (assigned_stop_id) için yayımlanır; öyleyse kaldırmayın. Bu feed'de {n} durak bu desende.",
     'producer.card.STP_021.what_detail': "„{stop}“ biniş alanı „{parent}“ kaydına bağlı ama o kayıt bir peron değil, {type}; biniş alanları bir perona bağlanmalı.",
     'producer.card.STP_022.what_detail': "„{stop}“ durağının yolcuya gösterilen durak numarası yok.",
     'producer.card.STP_022.what_many': "{n} durağın yolcuya gösterilen durak numarası yok; yolcular bu durakları numarayla bulamaz.",

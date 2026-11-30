@@ -2113,6 +2113,7 @@ const fr: LocaleShape = {
     'producer.card.STP_020.what_detail': "Aucune course ne dessert « {stop} ».",
     'producer.card.STP_020.what_near': "{near}, à {dist}, est desservi par {n} courses ({routes}) ; les courses l’utilisent peut-être à la place de cet arrêt.",
     'producer.card.STP_020.what_near_plain': "Des courses desservent {near}, à {dist} ; elles l’utilisent peut-être à la place de cet arrêt.",
+    'producer.card.STP_020.what_rt_platform': "Cet arrêt est le quai {code} de la gare « {parent} », et des courses desservent le quai voisin « {sibling} ». Ces quais sont souvent publiés uniquement pour les changements de quai en temps réel GTFS-RT (assigned_stop_id) ; dans ce cas, conservez-le. {n} arrêts de ce flux suivent ce schéma.",
     'producer.card.STP_021.what_detail': "La zone d’embarquement « {stop} » est rattachée à « {parent} », mais cet enregistrement n’est pas un quai (type : {type}) ; une zone d’embarquement doit appartenir à un quai.",
     'producer.card.STP_022.what_detail': "« {stop} » n’a pas de numéro d’arrêt affiché aux voyageurs.",
     'producer.card.STP_022.what_many': "{n} arrêts n’ont pas de numéro affiché aux voyageurs ; on ne peut pas les trouver par leur numéro.",

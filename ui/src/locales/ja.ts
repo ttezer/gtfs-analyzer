@@ -2112,6 +2112,7 @@ const ja: LocaleShape = {
     'producer.card.STP_020.what_detail': "「{stop}」に停車する便はありません。",
     'producer.card.STP_020.what_near': "{dist}離れた「{near}」には{n}便（{routes}）が停車します。便がこの停留所の代わりにそちらを使っている可能性があります。",
     'producer.card.STP_020.what_near_plain': "{dist}離れた「{near}」には便が停車します。この停留所の代わりにそちらを使っている可能性があります。",
+    'producer.card.STP_020.what_rt_platform': "この停留所は「{parent}」駅の{code}番のりばで、同じ駅の「{sibling}」には便が停車します。このようなのりばはGTFS-RTのリアルタイムのりば変更（assigned_stop_id）のためだけに公開されることが多く、その場合は削除しないでください。このフィードでは{n}か所がこのパターンです。",
     'producer.card.STP_021.what_detail': "乗車エリア「{stop}」は「{parent}」に属するとされていますが、その記録はホームではなく{type}です。乗車エリアはホームに属する必要があります。",
     'producer.card.STP_022.what_detail': "「{stop}」には乗客向けの停留所番号がありません。",
     'producer.card.STP_022.what_many': "{n}停留所に乗客向けの停留所番号がありません。番号で停留所を探せません。",

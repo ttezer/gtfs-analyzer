@@ -2113,6 +2113,7 @@ const en: LocaleShape = {
     'producer.card.STP_020.what_detail': "No trip calls at “{stop}”.",
     'producer.card.STP_020.what_near': "{near}, {dist} away, is served by {n} trips ({routes}); trips may be using it instead of this stop.",
     'producer.card.STP_020.what_near_plain': "Trips call at {near}, {dist} away; they may be using it instead of this stop.",
+    'producer.card.STP_020.what_rt_platform': "This stop is platform {code} of station “{parent}”, and trips call at its sibling platform “{sibling}”. Such platforms are often published only for live platform changes in GTFS-RT (assigned_stop_id); if so, keep it. {n} stops in this feed follow this pattern.",
     'producer.card.STP_021.what_detail': "Boarding area “{stop}” is attached to “{parent}”, but that record is not a platform (type: {type}); boarding areas must belong to a platform.",
     'producer.card.STP_022.what_detail': "“{stop}” has no stop number shown to riders.",
     'producer.card.STP_022.what_many': "{n} stops have no stop number shown to riders; riders cannot find them by number.",
