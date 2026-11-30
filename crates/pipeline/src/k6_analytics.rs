@@ -8591,6 +8591,112 @@ fn feed_is_demand_responsive_only(records: &EntityRecords) -> bool {
 const STM017_TRIP_SAMPLE: usize = 12;
 const STM017_STOP_SAMPLE: usize = 10;
 
+/// STP_049 examples listed in the feed summary.
+const STP049_EXAMPLES: usize = 5;
+
+/// STP_049 — a location's own `stop_timezone` is ignored: GTFS says a location with a
+/// `parent_station` inherits the station's timezone instead of applying its own. Reported only
+/// when that changes something — the own value differs from the inherited one (the nearest
+/// ancestor's `stop_timezone`, else `agency_timezone`). MobilityData 9.0
+/// `parent_station_missing_timezone` flags own-set/parent-empty even when the own value equals
+/// the agency timezone (no effect) and misses both-set-but-different; corpus 11-30: 0 cases either
+/// way. Stations (location_type 1) and invalid own timezones (STP_014) are skipped. One feed summary.
+fn stp_049_ignored_stop_timezone(records: &EntityRecords, ctr: &mut u32) -> Option<Notice> {
+    use crate::k2::common::get_trimmed_field;
+    let agency_tz = records
+        .agencies
+        .iter()
+        .map(|a| a.agency_timezone.trim())
+        .find(|tz| tz.parse::<chrono_tz::Tz>().is_ok());
+    let by_id: FxHashMap<&str, &crate::k2::stops::StopRecord> =
+        records.stops.iter().map(|s| (s.stop_id.as_str(), s)).collect();
+    fn parent_of(s: &crate::k2::stops::StopRecord) -> Option<&str> {
+        get_trimmed_field(&s.row, "parent_station").filter(|p| !p.is_empty())
+    }
+    // (stop_id, own timezone, parent_station, inherited timezone, inherited from agency?)
+    let mut hits: Vec<(&str, &str, &str, &str, bool)> = Vec::new();
+    for s in &records.stops {
+        if s.location_type == Some(1) {
+            continue;
+        }
+        let Some(own) = s.stop_timezone.as_deref().map(str::trim).filter(|t| !t.is_empty()) else {
+            continue;
+        };
+        if own.parse::<chrono_tz::Tz>().is_err() {
+            continue;
+        }
+        let Some(parent) = parent_of(s) else {
+            continue;
+        };
+        if !by_id.contains_key(parent) {
+            continue;
+        }
+        // Nearest ancestor with a stop_timezone (boarding area → platform → station); depth-capped
+        // so a parent_station cycle (STP checks elsewhere) cannot loop.
+        let mut cur = Some(parent);
+        let mut inherited = None;
+        for _ in 0..4 {
+            let Some(id) = cur else { break };
+            let Some(p) = by_id.get(id) else { break };
+            if let Some(tz) = p.stop_timezone.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+                inherited = Some(tz);
+                break;
+            }
+            cur = parent_of(p);
+        }
+        let (inherited, from_agency) = match inherited {
+            Some(tz) => (tz, false),
+            None => match agency_tz {
+                Some(tz) => (tz, true),
+                None => continue,
+            },
+        };
+        if own != inherited {
+            hits.push((s.stop_id.as_str(), own, parent, inherited, from_agency));
+        }
+    }
+    if hits.is_empty() {
+        return None;
+    }
+    hits.sort_unstable_by_key(|h| h.0);
+    let count = hits.len();
+    let (stop_id, own, parent, inherited, _) = hits[0];
+    let mut n = k6_notice(
+        ctr,
+        "STP_049",
+        EntityType::Feed,
+        None,
+        None,
+        "stops.txt",
+        None,
+        Some("stop_timezone"),
+        Some(count.to_string()),
+        None,
+        format!(
+            "{count} stops set a stop_timezone that is ignored because they inherit another timezone from their parent station; example: stop '{stop_id}' ({own}) under '{parent}' ({inherited})."
+        ),
+        "Set the timezone on the parent station, or remove the stop's own stop_timezone.",
+    );
+    let mut d = std::collections::BTreeMap::new();
+    d.insert("affected_stops".to_string(), count.to_string());
+    d.insert(
+        "inherited_from_agency".to_string(),
+        hits.iter().filter(|h| h.4).count().to_string(),
+    );
+    for (i, (sid, own, parent, inherited, from_agency)) in hits.iter().take(STP049_EXAMPLES).enumerate() {
+        d.insert(format!("example_{i}_stop_id"), sid.to_string());
+        d.insert(format!("example_{i}_stop_timezone"), own.to_string());
+        d.insert(format!("example_{i}_parent_station"), parent.to_string());
+        d.insert(format!("example_{i}_inherited_timezone"), inherited.to_string());
+        d.insert(
+            format!("example_{i}_inherited_from"),
+            if *from_agency { "agency" } else { "parent_station" }.to_string(),
+        );
+    }
+    n.details = Some(d.into());
+    Some(n)
+}
+
 /// TRP_036 examples listed in the feed summary.
 const TRP036_EXAMPLES: usize = 5;
 
@@ -10522,6 +10628,11 @@ fn check_remaining_analytics<'a>(
         if let Some(n) = trp_036_duplicate_trips(records, derived, ctr) {
             notices.push(n);
         }
+    }
+
+    // ── STP_049: own stop_timezone ignored (inherited from parent station) ──
+    if let Some(n) = stp_049_ignored_stop_timezone(records, ctr) {
+        notices.push(n);
     }
 
     // ── STP_020: physical stop never used in stop_times ─────────────────────
@@ -20988,6 +21099,65 @@ mod tests {
         assert_eq!(d.get("frequency_groups").map(String::as_str), Some("1"));
         // A frequency-based trip and a plain trip are not duplicates of each other.
         assert!(run(vec![win("a", 5, 12)]).is_none());
+    }
+
+    #[test]
+    fn stp_049_reports_own_timezone_only_when_inherited_one_differs() {
+        let loc = |id: &str, lt: Option<u32>, parent: &str, tz: &str| {
+            let mut s = stop(id, 41.0, 29.0);
+            s.location_type = lt;
+            if !parent.is_empty() {
+                s.row.insert("parent_station".into(), parent.into());
+            }
+            if !tz.is_empty() {
+                s.stop_timezone = Some(tz.into());
+            }
+            s
+        };
+        let run = |stops: Vec<StopRecord>| {
+            let mut records = records_with(stops, vec![], vec![], vec![]);
+            records.agencies = vec![AgencyRecord {
+                agency_id: None,
+                agency_name: "A".into(),
+                agency_url: "https://a.example".into(),
+                agency_timezone: "Europe/Istanbul".into(),
+                agency_lang: None,
+                agency_phone: None,
+                agency_fare_url: None,
+                agency_email: None,
+                agency_cemv_support: None,
+                row: Default::default(),
+                line: 2,
+            }];
+            stp_049_ignored_stop_timezone(&records, &mut 0)
+        };
+        // Parent empty, own = agency timezone → inherits the same zone, no effect (MD would flag).
+        assert!(run(vec![loc("ST", Some(1), "", ""), loc("P", Some(0), "ST", "Europe/Istanbul")]).is_none());
+        // Parent empty, own differs from agency → ignored, reported (inherited from agency).
+        let n = run(vec![loc("ST", Some(1), "", ""), loc("P", Some(0), "ST", "Europe/Berlin")]).expect("STP_049");
+        let d = n.details.as_ref().unwrap();
+        assert_eq!(n.observed_value.as_deref(), Some("1"));
+        assert_eq!(d.get("example_0_inherited_timezone").map(String::as_str), Some("Europe/Istanbul"));
+        assert_eq!(d.get("example_0_inherited_from").map(String::as_str), Some("agency"));
+        // Both set and different → reported (MD misses it); boarding area inherits via platform.
+        let n = run(vec![
+            loc("ST", Some(1), "", "Europe/Berlin"),
+            loc("P", Some(0), "ST", "Europe/Paris"),
+            loc("B", Some(4), "P", "Europe/Rome"),
+        ])
+        .expect("STP_049");
+        assert_eq!(n.observed_value.as_deref(), Some("2"));
+        let d = n.details.as_ref().unwrap();
+        assert_eq!(d.get("example_0_stop_id").map(String::as_str), Some("B"));
+        assert_eq!(d.get("example_0_inherited_timezone").map(String::as_str), Some("Europe/Paris"));
+        // Same zone as the station, a station itself, no parent, invalid own zone → nothing.
+        assert!(run(vec![
+            loc("ST", Some(1), "", "Europe/Berlin"),
+            loc("P", Some(0), "ST", "Europe/Berlin"),
+            loc("X", Some(0), "", "Europe/Rome"),
+            loc("Y", Some(0), "ST", "Not/AZone"),
+        ])
+        .is_none());
     }
 
     #[test]

@@ -373,6 +373,7 @@ en	ARC_011	File size (info)	'stops.txt' size: 154 bytes.	Informational notice; n
 en	ARC_011	File size (info)	'stops.txt' size: 156 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 162 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 164 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'stops.txt' size: 165 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 167 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 176 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 190 bytes.	Informational notice; no action required.
@@ -1501,6 +1502,7 @@ en	STP_046	Stop without parent_station right next to a station	Stop 'Stop1' (cod
 en	STP_046	Stop without parent_station right next to a station	Stop 'Stop1' (code: 'S1') has no parent_station but is 0.0m from station 'Station1' (code: 'ST1').	If this stop belongs to this station, fill in parent_station; otherwise check the coordinates and whether the record is needed.
 en	STP_046	Stop without parent_station right next to a station	Stop 'Stop1' (code: 'S1') has no parent_station but is 0.0m from station 'StationA' (code: 'ST_A').	If this stop belongs to this station, fill in parent_station; otherwise check the coordinates and whether the record is needed.
 en	STP_047	Two station records for the same place	Stations 'Pepiniere' (code: 'A') and 'Pépinière' (code: 'B') are 30.0m apart, and stop 'P' of the first lies 0.0m from the second — likely one place recorded twice.	Merge the two station records if they are one place, or move them apart; check the coordinates.
+en	STP_049	Stop timezone ignored (inherits a different station timezone)	1 stops set a stop_timezone that is ignored because they inherit another timezone from their parent station.	Set the timezone on the parent station, or remove the stop's own stop_timezone.
 en	TFR_001	timeframe_group_id missing	timeframe_group_id is required.	Enter a timeframe_group_id for each timeframe record.
 en	TFR_002	service_id not found	Service calendar 'SVCX' is not defined. (id: TG1)	Use a valid service_id.
 en	TFR_003	start_time or end_time format error	expected HH:MM:SS for 'start_time', got: notatime (id: TG1)	Enter a valid time in HH:MM:SS format.
@@ -2050,6 +2052,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 154 bytes.	S
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 156 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 162 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 164 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 165 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 167 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 176 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 190 bytes.	Signalement informatif ; aucune action requise.
@@ -3053,6 +3056,7 @@ fr	STP_046	Arrêt sans parent_station juste à côté d’une station	Arrêt « 
 fr	STP_046	Arrêt sans parent_station juste à côté d’une station	Arrêt « S1 » sans parent_station, à 0.0 m de la station « ST_A ».	Si cet arrêt appartient à cette station, renseignez parent_station ; sinon, vérifiez les coordonnées et l’utilité de l’enregistrement.
 fr	STP_046	Arrêt sans parent_station juste à côté d’une station	Arrêt « S2 » sans parent_station, à 1.0 m de la station « ST ».	Si cet arrêt appartient à cette station, renseignez parent_station ; sinon, vérifiez les coordonnées et l’utilité de l’enregistrement.
 fr	STP_047	Deux enregistrements de station pour le même lieu	Les stations « A » et « B » sont à 30.0 m l’une de l’autre, et un arrêt de la première se trouve sur la seconde.	Fusionnez les deux enregistrements de station s’il s’agit d’un même lieu, ou séparez-les ; vérifiez les coordonnées.
+fr	STP_049	Fuseau horaire d’arrêt ignoré (hérite d’un autre fuseau de la station)	1 arrêts définissent un stop_timezone ignoré, car ils héritent d’un autre fuseau horaire de leur station parente.	Définissez le fuseau horaire sur la station parente, ou supprimez le stop_timezone de l’arrêt.
 fr	TFR_001	timeframe_group_id manquant	Plage horaire : timeframe_group_id est absent.	Saisissez un timeframe_group_id pour chaque enregistrement de plage horaire.
 fr	TFR_002	service_id introuvable	Plage horaire « TG1 » : service_id est introuvable.	Utilisez un service_id valide.
 fr	TFR_003	Erreur de format sur start_time ou end_time	Plage horaire « TG1 » : le format de start_time ou end_time est invalide.	Saisissez une heure valide au format HH:MM:SS.
@@ -3580,6 +3584,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：154 bytes
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：156 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：162 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：164 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：165 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：167 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：176 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：190 bytes。	情報通知のため対応不要です。
@@ -4583,6 +4588,7 @@ ja	STP_046	parent_stationのない停留所が駅のすぐ隣にある	停留所
 ja	STP_046	parent_stationのない停留所が駅のすぐ隣にある	停留所'S1'にparent_stationがありませんが、駅'ST_A'から0.0 mの位置にあります。	この停留所がこの駅に属する場合はparent_stationを入力してください。そうでない場合は座標とレコードの要否を確認してください。
 ja	STP_046	parent_stationのない停留所が駅のすぐ隣にある	停留所'S2'にparent_stationがありませんが、駅'ST'から1.0 mの位置にあります。	この停留所がこの駅に属する場合はparent_stationを入力してください。そうでない場合は座標とレコードの要否を確認してください。
 ja	STP_047	同じ場所に2つの駅レコード	駅'A'と駅'B'は30.0 m離れており、前者の停留所が後者の位置にあります。	同じ場所であれば2つの駅レコードを統合し、そうでなければ位置を分けてください。座標を確認してください。
+ja	STP_049	停留所のタイムゾーンが無視される（駅の別のタイムゾーンを継承）	1件の停留所でstop_timezoneが設定されていますが、親駅から別のタイムゾーンを継承するため無視されます。	親駅にタイムゾーンを設定するか、停留所のstop_timezoneを削除してください。
 ja	TFR_001	timeframe_group_idが不足	時間帯：timeframe_group_idがありません。	各タイムフレームレコードにtimeframe_group_idを入力してください。
 ja	TFR_002	service_idが存在しない	時間帯'TG1'：service_idが見つかりません。	有効なservice_idを使用してください。
 ja	TFR_003	start_timeまたはend_timeの形式が無効	時間帯'TG1'：start_timeまたはend_timeの形式が無効です。	HH:MM:SS形式で有効な時刻を入力してください。
@@ -5111,6 +5117,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 154 bayt.	Bilgi amaçlı; d�
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 156 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 162 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 164 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 165 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 167 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 176 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 190 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -6192,6 +6199,7 @@ tr	STP_046	parent_station boş durak bir istasyonun hemen yanında	'Stop1' dura�
 tr	STP_046	parent_station boş durak bir istasyonun hemen yanında	'Stop1' durağının (kod: 'S1') parent_station alanı boş ama 'Station1' istasyonuna (kod: 'ST1') 0.0m uzaklıkta.	Bu durak bu istasyona aitse parent_station alanını doldurun; değilse koordinatı ve kaydın gerekli olup olmadığını doğrulayın.
 tr	STP_046	parent_station boş durak bir istasyonun hemen yanında	'Stop1' durağının (kod: 'S1') parent_station alanı boş ama 'StationA' istasyonuna (kod: 'ST_A') 0.0m uzaklıkta.	Bu durak bu istasyona aitse parent_station alanını doldurun; değilse koordinatı ve kaydın gerekli olup olmadığını doğrulayın.
 tr	STP_047	Aynı yer için iki istasyon kaydı	'Pepiniere' (kod: 'A') ve 'Pépinière' (kod: 'B') istasyonları arası 30.0m; ilkinin 'P' durağı ikinciye 0.0m uzaklıkta — büyük ihtimalle aynı yer iki kez kaydedilmiş.	Aynı yerse iki istasyon kaydını birleştirin, değilse ayırın; koordinatları kontrol edin.
+tr	STP_049	Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor)	1 durakta yazılan stop_timezone yok sayılıyor, çünkü bu duraklar üst istasyonlarından başka bir saat dilimi devralıyor; örnek: 'ST' (UTC) altındaki 'S1' durağı (Europe/Berlin).	Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.
 tr	TFR_001	timeframe_group_id eksik	timeframe_group_id zorunludur.	Her zaman dilimi kaydı için bir timeframe_group_id girin.
 tr	TFR_002	service_id bulunamadı	'SVCX' servis takvimi tanimli degil.	Gecerli bir service_id kullanin.
 tr	TFR_003	start_time veya end_time format hatası	'start_time' için HH:MM:SS bekleniyor, alınan: notatime	start_time için HH:MM:SS formatında geçerli bir değer girin.

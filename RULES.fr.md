@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-631 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+632 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -145,6 +145,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STP_045 | platform_code sans parent_station | INFO | Quality |
 | STP_046 | Arrêt sans parent_station juste à côté d’une station | FAIBLE | Quality |
 | STP_047 | Deux enregistrements de station pour le même lieu | FAIBLE | Quality |
+| STP_049 | Fuseau horaire d’arrêt ignoré (hérite d’un autre fuseau de la station) | FAIBLE | Quality |
 | STP_041 | Le nom de l’arrêt enfant ne reprend pas celui de la station parente | FAIBLE | Quality |
 | STP_042 | stop_url invalide | FAIBLE | Spec |
 | STP_043 | stop_access utilisé dans un contexte interdit | MOYENNE | Spec |

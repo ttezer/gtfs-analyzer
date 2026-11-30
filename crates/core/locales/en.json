@@ -659,6 +659,7 @@
     "TRN_017": "A stop_times translation sets record_id but omits record_sub_id, so the row it belongs to is ambiguous.",
     "TRP_035": "service_id is required; a trip left empty is attached to no calendar.",
     "TRP_036": "{observed_value} trips repeat another trip with the same stops and times on a shared service day.",
+    "STP_049": "{observed_value} stops set a stop_timezone that is ignored because they inherit another timezone from their parent station.",
     "XFL_032": "location_group_id is required in location_groups.txt.",
     "XFL_033": "location_group_id is required in location_group_stops.txt.",
     "XFL_034": "stop_id is required in location_group_stops.txt."
@@ -1894,6 +1895,7 @@
     "TRN_017": "Enter the matching stop_sequence value in record_sub_id.",
     "TRP_035": "Assign every trip a service_id defined in calendar.txt or calendar_dates.txt.",
     "TRP_036": "Remove the duplicate trips, or correct their calendar or times if they are distinct services.",
+    "STP_049": "Set the timezone on the parent station, or remove the stop's own stop_timezone.",
     "XFL_032": "Give every location group a unique location_group_id.",
     "XFL_033": "Attach the row to a location_group_id.",
     "XFL_034": "Attach the row to a stop_id."
@@ -1956,6 +1958,7 @@
     "TFR_008": "timeframes has an empty service_id",
     "TRP_035": "trips.txt has an empty service_id",
     "TRP_036": "Duplicate trips (same day, stops and times)",
+    "STP_049": "Stop timezone ignored (inherits a different station timezone)",
     "BKR_001": "Prior-day booking field set in prohibited context",
     "BKR_003": "prior_notice_start_time only valid with prior_notice_start_day",
     "BKR_004": "prior_notice fields prohibited for real-time booking",
@@ -5191,6 +5194,11 @@
       "title": "Two station records for the same place",
       "what": "Two stations lie a few metres apart and a stop of one sits right on the other; most likely one place was recorded twice.",
       "action": "If they are one place, merge the two station records; otherwise move them apart and check their locations."
+    },
+    "STP_049": {
+      "title": "Stop timezone ignored",
+      "what": "Some stops have their own timezone, but GTFS uses the station's timezone for them instead, so their times are read in another timezone.",
+      "action": "Put the timezone on the station, or remove it from the stop."
     },
     "TFR_001": {
       "title": "Time period group is empty",

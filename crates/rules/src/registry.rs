@@ -467,6 +467,11 @@ pub static RULES: &[RuleMeta] = &[
     // signal → no score weight in its first release.
     r_noscore!("STP_047", Dusuk, Quality, 1, &[], Some("stop_id"), VS, Entity,
         "Two station records for the same place"),
+    // STP_049: own stop_timezone ignored — the location inherits a different timezone from its
+    // parent station (GTFS stop_timezone); like MD 9.0 parent_station_missing_timezone but only
+    // when the inherited zone differs. One feed summary.
+    r!("STP_049", Dusuk, Quality, 1, &[], None, VS, Feed,
+        "Stop timezone ignored (inherits a different station timezone)"),
     r!("STP_041", Dusuk, Quality, 1, &[], Some("stop_id"), VS, Entity,
         "Child stop name does not include the parent station name"),
     // STP_042: spec type `URL`—"fully qualified URL that includes http:// or https://".
@@ -2522,6 +2527,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("STP_043", GtfsSpec),
     ("STP_044", ProjectQuality),
     ("STP_045", ProjectQuality),
+    ("STP_049", ProjectQuality),
     ("STP_046", ProjectQuality),
     ("STP_047", ProjectQuality),
     ("TFR_001", GtfsSpec),

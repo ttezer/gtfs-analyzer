@@ -4,7 +4,7 @@
 
 [![Ouvrir l’application](https://img.shields.io/badge/Ouvrir%20l%27application-gtfs--analyzer-2ea44f?style=flat&logo=googlechrome&logoColor=white)](https://ttezer.github.io/gtfs-analyzer/)
 [![GTFS-JP](https://img.shields.io/badge/GTFS--JP-v3%2Fv4%20100%20%25-c8102e?style=flat)](https://www.gtfs.jp/)
-[![Nombre de règles](https://img.shields.io/badge/r%C3%A8gles-631-blue?style=flat)](RULES.fr.md)
+[![Nombre de règles](https://img.shields.io/badge/r%C3%A8gles-632-blue?style=flat)](RULES.fr.md)
 ![Couverture de la spécification GTFS](https://img.shields.io/badge/Sp%C3%A9cification%20GTFS-97.2%25-007ec6?style=flat)
 [![crates.io](https://img.shields.io/crates/v/gtfs-analyzer?style=flat&label=crates.io)](https://crates.io/crates/gtfs-analyzer)
 [![npm](https://img.shields.io/npm/v/gtfs-sdk?style=flat&label=npm)](https://www.npmjs.com/package/gtfs-sdk)
@@ -14,7 +14,7 @@
 [![Plugin Claude](https://img.shields.io/badge/Plugin%20Claude-GTFS%20Validator-d97757?style=flat&logo=claude&logoColor=white)](https://claude.ai/customize/plugins/id/13a4a596-abf5-4301-91bc-41425febc400%40anthropic-plugin-directory?via=directory)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-yellow?style=flat)](LICENSE)
 
-**GTFS Validator & Analyzer** est un **validateur GTFS** open source qui contrôle les fichiers GTFS et analyse la qualité des jeux de données. Un `.zip` téléversé dans l’application web n’est jamais envoyé à un serveur ; la validation s’exécute sur l’appareil de l’utilisateur avec **WebAssembly**. Le même moteur de **631 règles** est accessible de neuf façons :
+**GTFS Validator & Analyzer** est un **validateur GTFS** open source qui contrôle les fichiers GTFS et analyse la qualité des jeux de données. Un `.zip` téléversé dans l’application web n’est jamais envoyé à un serveur ; la validation s’exécute sur l’appareil de l’utilisateur avec **WebAssembly**. Le même moteur de **632 règles** est accessible de neuf façons :
 
 | Voie | Idéal pour |
 |---|---|
@@ -30,7 +30,7 @@
 
 ## Fonctionnalités clés
 
-- **631 règles de validation et d’analyse**, en 39 groupes ; **97,2 %** des exigences mesurables de la spécification GTFS sont couvertes et **les 300 atomes** de l’inventaire des champs portent au moins un ancrage Spec. Liste complète : [`RULES.fr.md`](RULES.fr.md).
+- **632 règles de validation et d’analyse**, en 39 groupes ; **97,2 %** des exigences mesurables de la spécification GTFS sont couvertes et **les 300 atomes** de l’inventaire des champs portent au moins un ancrage Spec. Liste complète : [`RULES.fr.md`](RULES.fr.md).
 - **Exécution locale :** le navigateur, la CLI, les bibliothèques et les paquets npm/Python traitent le jeu de données sur votre propre appareil.
 - **Qualité et exploitation au-delà de la conformité Spec :** segments de vitesse anormaux, incohérences de fréquence, arrêts isolés, interruptions de service, topologie du réseau.
 - **Quatre classes, cinq niveaux de gravité :** chaque constat est étiqueté Spec · Interop · Quality · Analytics et Critique → Info ; des milliers de constats se filtrent et se priorisent.
@@ -422,7 +422,7 @@ gtfs-validator/
 │   ├── config/     # Types de configuration
 │   ├── core/       # Structures de données partagées et modèle de résultat
 │   ├── pipeline/   # Pipeline de validation (étapes k1–k7)
-│   ├── rules/      # Définition des règles et registre (631 règles, 39 groupes)
+│   ├── rules/      # Définition des règles et registre (632 règles, 39 groupes)
 │   └── wasm/       # Sortie WASM wasm-bindgen
 ├── spec-audit/     # Table des champs générée depuis la spécification (barrière d’ancrage)
 └── ui/             # Interface Vite + TypeScript

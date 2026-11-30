@@ -659,6 +659,7 @@
     "TRN_017": "Une traduction de stop_times définit record_id mais omet record_sub_id, l’enregistrement concerné est donc ambigu.",
     "TRP_035": "service_id est obligatoire ; une course laissée vide n’est rattachée à aucun calendrier.",
     "TRP_036": "{observed_value} courses reprennent une autre course avec les mêmes arrêts et les mêmes horaires un même jour de service.",
+    "STP_049": "{observed_value} arrêts définissent un stop_timezone ignoré, car ils héritent d’un autre fuseau horaire de leur station parente.",
     "XFL_032": "location_group_id est obligatoire dans location_groups.txt.",
     "XFL_033": "location_group_id est obligatoire dans location_group_stops.txt.",
     "XFL_034": "stop_id est obligatoire dans location_group_stops.txt."
@@ -1306,6 +1307,7 @@
     "TRN_017": "Saisissez dans record_sub_id la valeur stop_sequence correspondante.",
     "TRP_035": "Attribuez à chaque course un service_id défini dans calendar.txt ou calendar_dates.txt.",
     "TRP_036": "Supprimez les courses en double, ou corrigez leur calendrier ou leurs horaires s’il s’agit de services distincts.",
+    "STP_049": "Définissez le fuseau horaire sur la station parente, ou supprimez le stop_timezone de l’arrêt.",
     "XFL_032": "Donnez à chaque groupe de lieux un location_group_id unique.",
     "XFL_033": "Rattachez l’enregistrement à un location_group_id.",
     "XFL_034": "Rattachez l’enregistrement à un stop_id."
@@ -1368,6 +1370,7 @@
     "TFR_008": "timeframes contient un service_id vide",
     "TRP_035": "trips.txt contient un service_id vide",
     "TRP_036": "Courses en double (même jour, arrêts et horaires)",
+    "STP_049": "Fuseau horaire d’arrêt ignoré (hérite d’un autre fuseau de la station)",
     "BKR_001": "Champ de réservation en jour antérieur défini dans un contexte interdit",
     "BKR_003": "prior_notice_start_time valide uniquement avec prior_notice_start_day",
     "BKR_004": "Champs prior_notice interdits pour la réservation en temps réel",
@@ -4603,6 +4606,11 @@
       "title": "Deux enregistrements de station pour le même lieu",
       "what": "Deux stations sont à quelques mètres l’une de l’autre et un arrêt de l’une se trouve exactement sur l’autre ; très probablement le même lieu a été enregistré deux fois.",
       "action": "S’il s’agit du même lieu, fusionnez les deux enregistrements ; sinon, séparez-les et vérifiez leurs emplacements."
+    },
+    "STP_049": {
+      "title": "Fuseau horaire d’arrêt ignoré",
+      "what": "Certains arrêts ont leur propre fuseau horaire, mais GTFS leur applique celui de la station : leurs horaires sont lus dans un autre fuseau.",
+      "action": "Indiquez le fuseau horaire sur la station, ou retirez-le de l’arrêt."
     },
     "TFR_001": {
       "title": "Groupe de période vide",
