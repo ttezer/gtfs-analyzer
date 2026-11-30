@@ -9,13 +9,25 @@ use chrono::{DateTime, Datelike};
 use crate::k2::EntityRecords;
 
 /// How the validation date is chosen.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy)]
 pub enum ValidationClock {
     /// Caller-supplied YYYYMMDD; used as-is (deterministic output).
     Fixed(u32),
     /// Current instant (Unix seconds, UTC). `local_fallback` (YYYYMMDD, the machine's local date)
-    /// is used when the feed has no valid `agency_timezone`.
-    Now { utc_epoch_secs: i64, local_fallback: u32 },
+    /// is used when the feed has no valid `agency_timezone`. `zone_date` turns the instant into the
+    /// YYYYMMDD date in a zone: [`chrono_zone_date`] natively; the WASM build passes one backed by
+    /// the host's `Intl` so chrono-tz's transition tables (~0.9 MB per binary) are not linked in.
+    Now { utc_epoch_secs: i64, local_fallback: u32, zone_date: ZoneDateFn },
+}
+
+/// Converts a Unix instant into the YYYYMMDD calendar date in the given IANA zone.
+pub type ZoneDateFn = fn(&str, i64) -> Option<u32>;
+
+/// [`ZoneDateFn`] backed by chrono-tz's bundled tz database (native builds).
+pub fn chrono_zone_date(zone: &str, utc_epoch_secs: i64) -> Option<u32> {
+    let tz = zone.parse::<chrono_tz::Tz>().ok()?;
+    let d = DateTime::from_timestamp(utc_epoch_secs, 0)?.with_timezone(&tz).date_naive();
+    Some(d.year() as u32 * 10_000 + d.month() * 100 + d.day())
 }
 
 impl From<u32> for ValidationClock {
@@ -49,12 +61,10 @@ fn resolve_from_zones<'a>(
 ) -> ResolvedDate {
     match clock {
         ValidationClock::Fixed(date) => ResolvedDate { date, timezone: None },
-        ValidationClock::Now { utc_epoch_secs, local_fallback } => {
+        ValidationClock::Now { utc_epoch_secs, local_fallback, zone_date } => {
             let resolved = first_valid_zone(zones).and_then(|tz| {
-                let utc = DateTime::from_timestamp(utc_epoch_secs, 0)?;
-                let d = utc.with_timezone(&tz).date_naive();
                 Some(ResolvedDate {
-                    date: d.year() as u32 * 10_000 + d.month() * 100 + d.day(),
+                    date: zone_date(tz.name(), utc_epoch_secs)?,
                     timezone: Some(tz.name().to_string()),
                 })
             });
@@ -76,7 +86,7 @@ mod tests {
     const FALLBACK: u32 = 19_990_101;
 
     fn now() -> ValidationClock {
-        ValidationClock::Now { utc_epoch_secs: NOW, local_fallback: FALLBACK }
+        ValidationClock::Now { utc_epoch_secs: NOW, local_fallback: FALLBACK, zone_date: chrono_zone_date }
     }
 
     #[test]

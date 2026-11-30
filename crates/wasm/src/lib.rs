@@ -351,7 +351,39 @@ fn now_clock() -> ValidationClock {
     ValidationClock::Now {
         utc_epoch_secs: (js_sys::Date::now() / 1000.0) as i64,
         local_fallback: today_yyyymmdd(),
+        zone_date: intl_zone_date,
     }
+}
+
+/// YYYYMMDD of a Unix instant in `zone`, from the host's `Intl` tz data. Using chrono-tz here
+/// would link its transition tables (~0.9 MB) into the SDK binary. `None` (machine-date
+/// fallback) when the host does not know the zone.
+fn intl_zone_date(zone: &str, utc_epoch_secs: i64) -> Option<u32> {
+    use js_sys::{Array, Object, Reflect};
+    let opts = Object::new();
+    for (k, v) in [("timeZone", zone), ("year", "numeric"), ("month", "numeric"), ("day", "numeric")] {
+        Reflect::set(&opts, &k.into(), &v.into()).ok()?;
+    }
+    // Reflect::construct catches the RangeError an unknown zone throws.
+    let ctor = Reflect::get(&js_sys::global(), &"Intl".into())
+        .and_then(|intl| Reflect::get(&intl, &"DateTimeFormat".into()))
+        .ok()?;
+    let args = Array::of2(&"en-US".into(), &opts);
+    let fmt: js_sys::Intl::DateTimeFormat =
+        Reflect::construct(ctor.unchecked_ref::<js_sys::Function>(), &args).ok()?.unchecked_into();
+    let date = js_sys::Date::new(&JsValue::from_f64(utc_epoch_secs as f64 * 1000.0));
+    let (mut y, mut m, mut d) = (None, None, None);
+    for part in fmt.format_to_parts(&date).iter() {
+        let get = |key: &str| Reflect::get(&part, &key.into()).ok().and_then(|v| v.as_string());
+        let value = get("value").and_then(|v| v.parse::<u32>().ok());
+        match get("type").as_deref() {
+            Some("year") => y = value,
+            Some("month") => m = value,
+            Some("day") => d = value,
+            _ => {}
+        }
+    }
+    Some(y? * 10_000 + m? * 100 + d?)
 }
 
 /// Coarse YYYYMMDD validation: return Fatal early instead of passing a meaningless date to the

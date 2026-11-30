@@ -40,7 +40,11 @@ fn ok(result: ValidateResult) -> ValidationResult {
 }
 
 fn now() -> ValidationClock {
-    ValidationClock::Now { utc_epoch_secs: NOW, local_fallback: FALLBACK }
+    ValidationClock::Now {
+        utc_epoch_secs: NOW,
+        local_fallback: FALLBACK,
+        zone_date: gtfs_pipeline::validation_date::chrono_zone_date,
+    }
 }
 
 fn rules(r: &ValidationResult) -> BTreeSet<String> {

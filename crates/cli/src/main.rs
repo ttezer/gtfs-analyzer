@@ -397,6 +397,7 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
         None => ValidationClock::Now {
             utc_epoch_secs: chrono::Utc::now().timestamp(),
             local_fallback: today_yyyymmdd(),
+            zone_date: gtfs_pipeline::validation_date::chrono_zone_date,
         },
     };
     let mut result = validate_bytes_with_clock(&zip_bytes, &config, clock, args.include_name_index);
