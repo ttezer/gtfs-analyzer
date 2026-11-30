@@ -363,6 +363,7 @@ dependencies = [
 name = "gtfs-pipeline"
 version = "0.23.0"
 dependencies = [
+ "chrono",
  "chrono-tz",
  "flate2",
  "gtfs-config",

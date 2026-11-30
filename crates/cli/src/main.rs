@@ -11,7 +11,7 @@ use gtfs_core::{
     AuthoritySource, Notice, RuleClass, Severity, ValidateResult, ValidationResult,
     ValidationStatus,
 };
-use gtfs_pipeline::{validate_bytes, validate_bytes_without_name_index};
+use gtfs_pipeline::{validate_bytes_with_clock, ValidationClock};
 
 mod feed_bytes;
 use feed_bytes::read_feed;
@@ -152,7 +152,8 @@ struct ValidateArgs {
     #[arg(long, value_enum)]
     gtfs_jp_profile: Option<GtfsJpProfileArg>,
 
-    /// Validation date as YYYYMMDD. Defaults to the local current date.
+    /// Validation date as YYYYMMDD. Defaults to the current date in the feed's agency_timezone
+    /// (the local date when the feed has no valid timezone).
     #[arg(long, value_parser = parse_today)]
     today: Option<u32>,
 }
@@ -389,11 +390,19 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
 
     suppress_pipeline_timing_by_default();
 
-    let today = args.today.unwrap_or_else(today_yyyymmdd);
-    let mut result = if args.include_name_index {
-        validate_bytes(&zip_bytes, &config, today)
-    } else {
-        validate_bytes_without_name_index(&zip_bytes, &config, today)
+    // --today is used verbatim; otherwise "today" is now in the feed's agency_timezone
+    // (machine-local date only when the feed has no valid zone).
+    let clock = match args.today {
+        Some(today) => ValidationClock::Fixed(today),
+        None => ValidationClock::Now {
+            utc_epoch_secs: chrono::Utc::now().timestamp(),
+            local_fallback: today_yyyymmdd(),
+        },
+    };
+    let mut result = validate_bytes_with_clock(&zip_bytes, &config, clock, args.include_name_index);
+    let today = match &result {
+        ValidateResult::Ok(vr) => vr.validation_date,
+        ValidateResult::Fatal(_) => args.today.unwrap_or_else(today_yyyymmdd),
     };
 
     let filters = Filters {

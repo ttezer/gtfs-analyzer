@@ -188,6 +188,10 @@ export interface ValidationResult {
   agency_breakdown?: AgencyBreakdown;
   /** Ajans/yayıncı künyesi. Eklemeli alan: eski motor sürümleri taşımaz. */
   feed_summary?: FeedSummary;
+  /** The "today" (YYYYMMDD) date rules were evaluated against. Additive: older engines omit it. */
+  validation_date?: number;
+  /** IANA zone `validation_date` was derived in (feed agency_timezone); absent when the date was fixed or fell back to the local date. */
+  validation_timezone?: string;
 }
 
 export interface PartialReport {

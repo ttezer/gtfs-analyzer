@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **"Today" is now the current date in the feed's `agency_timezone`.** Date-relative rules (for example `CAL_009`, `CAL_013`, `CAL_024`, `DQ_005`, `TRP_023`) previously used the validating machine's local date (the browser's on the website), so the same feed could be judged a day apart depending on where it was validated. The machine's local date is still used when the feed has no valid `agency_timezone`; `--today` (CLI), `validate_with_today` (SDK) and the Python `today` argument are used verbatim as before. The result carries the resolved date and zone as the additive fields `validation_date` and `validation_timezone`; in `--compact-json`, `validation_date` and `analysis.today` now report this feed-local date.
+
 ## [0.23.0] - 2026-11-26
 
 Highlights. **Headway checks (OPR_001/003/005)** now combine every service active on the same service date and model `frequencies.txt` windows. **`licenses.txt`** is recognised and checked by nine new `LIC` rules (630 rules). The CLI JSON output carries a `schema_version`, and releases ship an Intel macOS binary and a `SHA256SUMS` file, used by the new R package (`r/`).

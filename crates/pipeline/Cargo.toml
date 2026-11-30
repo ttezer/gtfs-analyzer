@@ -18,6 +18,8 @@ libc = { workspace = true }
 zip = { workspace = true }
 flate2 = { workspace = true }
 chrono-tz = "0.10"
+# Already in the tree via chrono-tz; used directly to turn "now" into the feed-local date.
+chrono = { version = "0.4", default-features = false }
 smol_str = "0.2"
 url = "2"
 rustc-hash = "2"

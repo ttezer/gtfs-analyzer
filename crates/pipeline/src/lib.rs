@@ -13,6 +13,7 @@ pub mod k6_analytics;
 pub mod k7_reporting;
 pub(crate) mod notice_factory;
 pub mod recovery;
+pub mod validation_date;
 pub(crate) mod spdx_ids;
 pub(crate) mod timing;
 pub mod whitespace_suppression;
@@ -44,6 +45,7 @@ pub use k7_reporting::{
 use agency_attribution::AgencyResolver;
 use k7_reporting::annotate_whitespace_join_provenance;
 pub use recovery::FileAvailability;
+pub use validation_date::{resolve_validation_date, ResolvedDate, ValidationClock};
 pub use whitespace_suppression::WhitespaceSuppressions;
 
 // Re-exports exposed to integration tests.
@@ -2216,7 +2218,7 @@ pub fn validate_bytes_without_name_index(
     config: &ValidatorConfig,
     today: u32,
 ) -> ValidateResult {
-    validate_bytes_inspected_with_name_index(zip, config, today, false, &mut |_, _, _, _| {})
+    validate_bytes_inspected_with_name_index(zip, config, today.into(), false, &mut |_, _, _, _| {})
 }
 
 /// Observer supplied to [`validate_bytes_inspected`]: raw K1–K6 notices and the records,
@@ -2235,13 +2237,25 @@ pub fn validate_bytes_inspected(
     today: u32,
     inspect: &mut NoticeInspector<'_>,
 ) -> ValidateResult {
-    validate_bytes_inspected_with_name_index(zip, config, today, true, inspect)
+    validate_bytes_inspected_with_name_index(zip, config, today.into(), true, inspect)
+}
+
+/// The same pipeline as [`validate_bytes`] / [`validate_bytes_without_name_index`], with the
+/// validation date chosen by `clock`: [`ValidationClock::Now`] evaluates "today" in the feed's
+/// `agency_timezone`. The resolved date is returned in `ValidationResult::validation_date`.
+pub fn validate_bytes_with_clock(
+    zip: &[u8],
+    config: &ValidatorConfig,
+    clock: ValidationClock,
+    include_name_index: bool,
+) -> ValidateResult {
+    validate_bytes_inspected_with_name_index(zip, config, clock, include_name_index, &mut |_, _, _, _| {})
 }
 
 fn validate_bytes_inspected_with_name_index(
     zip: &[u8],
     config: &ValidatorConfig,
-    today: u32,
+    clock: ValidationClock,
     include_name_index: bool,
     inspect: &mut NoticeInspector<'_>,
 ) -> ValidateResult {
@@ -2290,6 +2304,9 @@ fn validate_bytes_inspected_with_name_index(
         // #15 W2 + #38: ZIP bytes K2'ye → stop_times stream
     };
     crate::timing::mem_log("after K2-validate");
+    // "today" for K4/K6 date rules: fixed by the caller, or "now" in the feed's agency_timezone.
+    let resolved_date = resolve_validation_date(&k2.records, clock);
+    let today = resolved_date.date;
     apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2);
     reconcile_flex_stop_requirement(
         &mut k1.notices,
@@ -2449,6 +2466,8 @@ fn validate_bytes_inspected_with_name_index(
         capped_totals: std::collections::BTreeMap::new(),
         agency_breakdown,
         feed_summary: build_feed_summary(&k2.records),
+        validation_date: today,
+        validation_timezone: resolved_date.timezone,
     })
 }
 

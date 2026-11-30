@@ -174,6 +174,13 @@ pub struct ValidationResult {
     /// field: written only and ignored when reading.
     #[serde(default, skip_deserializing)]
     pub feed_summary: crate::feed_summary::FeedSummary,
+    /// The "today" (YYYYMMDD) the date-relative rules were evaluated against. Additive field.
+    #[serde(default)]
+    pub validation_date: u32,
+    /// IANA zone `validation_date` was derived in (the feed's `agency_timezone`). `None` when the
+    /// caller fixed the date (`--today`) or the feed had no usable zone (machine-local fallback).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub validation_timezone: Option<String>,
 }
 
 /// Validator's primary return type.
