@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`TRP_036` duplicate trips (631 rules).** Two trips with the same `service_id`, the same stops in the same order and the same arrival and departure times, defined exactly as MobilityData gtfs-validator 9.0 `duplicate_trips` (`route_id` is not part of the key, `frequencies.txt` is ignored, trips with a stop time lacking `stop_id` are skipped). Medium severity, Interop class. Reported as one feed summary with the group, extra-record and cross-route counts and the first five groups as examples, instead of one notice per duplicate.
+- **`TRP_036` duplicate trips (631 rules).** Two trips with the same `service_id`, the same stops in the same order and the same arrival and departure times, close to MobilityData gtfs-validator 9.0 `duplicate_trips` (`route_id` is not part of the key, trips with a stop time lacking `stop_id` are skipped). Unlike MD, which ignores `frequencies.txt`, frequency-based trips are duplicates only when their time windows overlap, so a template split by time of day is not reported. Medium severity, Quality class. Reported as one feed summary with the group, extra-record and cross-route counts and the first five groups as examples, instead of one notice per duplicate.
 
 ### Changed
 

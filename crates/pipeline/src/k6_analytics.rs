@@ -8594,11 +8594,12 @@ const STM017_STOP_SAMPLE: usize = 10;
 /// TRP_036 examples listed in the feed summary.
 const TRP036_EXAMPLES: usize = 5;
 
-/// TRP_036 — duplicate trips, defined exactly as MobilityData gtfs-validator 9.0
-/// `duplicate_trips` (`DuplicateTripsValidator`): two trips with the same `service_id`, the same
-/// stops in the same order and the same arrival and departure times (an absent time compares as
-/// a value of its own). `route_id` is not part of the key; `frequencies.txt` is ignored on purpose
-/// (frequency-based trips compare like others); a trip with no stop_times, or with any row lacking
+/// TRP_036 — duplicate trips: two trips a consumer would show as the same departures — the same
+/// `service_id`, the same stops in the same order and the same arrival and departure times (an
+/// absent time compares as a value of its own). Close to MobilityData gtfs-validator 9.0
+/// `duplicate_trips`, which ignores `frequencies.txt`; here frequency-based trips duplicate each
+/// other only when their windows overlap (corpus 11-30: 8 of 22 frequency feeds with MD
+/// duplicates change, mdb-3357 72 → 0). `route_id` is not part of the key; a trip with no stop_times, or with any row lacking
 /// a `stop_id` (GTFS-Flex), is skipped. MD emits one notice per duplicate; this emits ONE feed
 /// summary (FlixBus 2,172 / SNCB 2,184 duplicates measured 11-28) with the group and extra-record
 /// counts and the first groups as examples. Trips are bucketed by a 64-bit fingerprint and compared
@@ -8654,7 +8655,52 @@ fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Not
     if dups.is_empty() {
         return None;
     }
-    let mut groups: Vec<(usize, Vec<usize>)> = dups.into_iter().collect();
+    // frequencies.txt: a frequency-based trip runs its template once per headway inside each
+    // window, so two such trips only show the same departures when a window of one overlaps a
+    // window of the other (half-open [start, end)); disjoint windows are the template split by
+    // time of day (mdb-3357: 72 MD duplicates, none real). A frequency-based trip and a plain
+    // trip are not duplicates of each other. Each candidate group is split into clusters: a trip
+    // joins the first earlier cluster holding a trip it duplicates.
+    let mut windows: FxHashMap<&str, Vec<(u32, u32)>> = FxHashMap::default();
+    for f in &records.frequencies {
+        if let (Some(s), Some(e)) = (f.start_time, f.end_time) {
+            let secs = |(h, m, x): (u32, u32, u32)| h * 3600 + m * 60 + x;
+            windows.entry(f.trip_id.as_str()).or_default().push((secs(s), secs(e)));
+        }
+    }
+    let shows_same = |a: usize, b: usize| match (windows.get(trips[a].0), windows.get(trips[b].0)) {
+        (None, None) => true,
+        (Some(wa), Some(wb)) => wa
+            .iter()
+            .any(|&(s1, e1)| wb.iter().any(|&(s2, e2)| s1 < e2 && s2 < e1)),
+        _ => false,
+    };
+    let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
+    let mut frequency_groups = 0usize;
+    let mut candidates: Vec<(usize, Vec<usize>)> = dups.into_iter().collect();
+    candidates.sort_unstable_by_key(|&(j, _)| j);
+    for (j, v) in candidates {
+        let mut clusters: Vec<Vec<usize>> = Vec::new();
+        for k in std::iter::once(j).chain(v) {
+            match clusters
+                .iter_mut()
+                .find(|c| c.iter().any(|&m| shows_same(m, k)))
+            {
+                Some(c) => c.push(k),
+                None => clusters.push(vec![k]),
+            }
+        }
+        for mut c in clusters.into_iter().filter(|c| c.len() > 1) {
+            if windows.contains_key(trips[c[0]].0) {
+                frequency_groups += 1;
+            }
+            let first = c.remove(0);
+            groups.push((first, c));
+        }
+    }
+    if groups.is_empty() {
+        return None;
+    }
     groups.sort_unstable_by_key(|&(j, _)| j);
     let extra: usize = groups.iter().map(|(_, v)| v.len()).sum();
     let affected = extra + groups.len();
@@ -8692,6 +8738,7 @@ fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Not
     d.insert("extra_trips".to_string(), extra.to_string());
     d.insert("affected_trips".to_string(), affected.to_string());
     d.insert("cross_route_groups".to_string(), cross_route_groups.to_string());
+    d.insert("frequency_groups".to_string(), frequency_groups.to_string());
     for (i, (j, v)) in groups.iter().take(TRP036_EXAMPLES).enumerate() {
         let members: Vec<usize> = std::iter::once(*j).chain(v.iter().copied()).collect();
         let ids: Vec<&str> = members.iter().map(|&k| trips[k].0).collect();
@@ -20778,6 +20825,37 @@ mod tests {
         assert!(trp036(vec![trip_with_service("a", "R1", "S"), trip_with_service("b", "R1", "S")], st).is_none());
         // trips.txt repeating one trip_id (TRP_001) is not two duplicate trips.
         assert!(trp036(vec![trip_with_service("a", "R1", "S"), trip_with_service("a", "R1", "S")], trp036_times("a", 8)).is_none());
+    }
+
+    #[test]
+    fn trp_036_frequency_trips_duplicate_only_when_windows_overlap() {
+        let win = |id: &str, s: u32, e: u32| FrequencyRecord {
+            trip_id: id.into(),
+            start_time: Some((s, 0, 0)),
+            end_time: Some((e, 0, 0)),
+            headway_secs: Some(900),
+            exact_times: None,
+            row: Default::default(),
+            line: 2,
+        };
+        let run = |freqs: Vec<FrequencyRecord>| {
+            let mut records = records_with(
+                vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.01)],
+                vec![route("R1", 3)],
+                vec![trip_with_service("a", "R1", "S"), trip_with_service("b", "R1", "S")],
+                [trp036_times("a", 8), trp036_times("b", 8)].concat(),
+            );
+            records.frequencies = freqs;
+            trp_036_duplicate_trips(&records, &mut 0)
+        };
+        // Template split by time of day (mdb-3357): disjoint windows → not a duplicate.
+        assert!(run(vec![win("a", 5, 12), win("b", 12, 21)]).is_none());
+        // Overlapping windows show the same departures 10:00–12:00 → duplicate.
+        let n = run(vec![win("a", 5, 12), win("b", 10, 21)]).expect("overlap is a duplicate");
+        let d = n.details.as_ref().expect("details");
+        assert_eq!(d.get("frequency_groups").map(String::as_str), Some("1"));
+        // A frequency-based trip and a plain trip are not duplicates of each other.
+        assert!(run(vec![win("a", 5, 12)]).is_none());
     }
 
     #[test]

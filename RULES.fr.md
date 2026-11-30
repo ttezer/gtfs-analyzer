@@ -213,7 +213,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRP_031 | route_id manquant | CRITIQUE | Spec |
 | TRP_034 | Le champ safe_duration n’est pas un nombre | MOYENNE | Spec |
 | TRP_035 | trips.txt contient un service_id vide | CRITIQUE | Spec |
-| TRP_036 | Courses en double (même service, arrêts et horaires) | MOYENNE | Interop |
+| TRP_036 | Courses en double (même service, arrêts et horaires) | MOYENNE | Quality |
 
 ## STM — Horaires d’arrêt
 
