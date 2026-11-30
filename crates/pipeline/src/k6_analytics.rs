@@ -21194,7 +21194,7 @@ mod tests {
         assert_eq!(d.get("rt_platform_feed_count").map(String::as_str), Some("1"));
         for id in ["P3", "X"] {
             let n = get(id).expect("ordinary STP_020");
-            assert!(n.details.as_ref().map_or(true, |d| !d.contains_key("rt_platform_code")), "{id}");
+            assert!(n.details.as_ref().is_none_or(|d| !d.contains_key("rt_platform_code")), "{id}");
         }
     }
 
