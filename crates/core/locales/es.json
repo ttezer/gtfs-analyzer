@@ -3007,7 +3007,7 @@
     },
     "TRP_036": {
       "title": "Viajes duplicados",
-      "what": "Algunos viajes repiten exactamente otro viaje: mismo calendario, mismas paradas, mismos horarios.",
+      "what": "Algunos viajes repiten exactamente otro viaje: el mismo día, mismas paradas, mismos horarios.",
       "action": "Elimine las copias o corrija el calendario o los horarios si son servicios distintos."
     },
     "VAT_001": {

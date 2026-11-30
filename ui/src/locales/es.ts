@@ -1761,7 +1761,7 @@ const es: { ui: Record<string, string> } = {
     "producer.card.TRP_035.what": "Un viaje no indica qué días circula.",
     "producer.card.TRP_035.action": "Elija o cree un calendario de servicio para el viaje.",
     'producer.card.TRP_036.title': "Viajes duplicados",
-    'producer.card.TRP_036.what': "Algunos viajes repiten exactamente otro viaje: mismo calendario, mismas paradas, mismos horarios.",
+    'producer.card.TRP_036.what': "Algunos viajes repiten exactamente otro viaje: el mismo día, mismas paradas, mismos horarios.",
     'producer.card.TRP_036.action': "Elimine las copias o corrija el calendario o los horarios si son servicios distintos.",
     "producer.card.VAT_001.title": "Dos líneas con casi el mismo recorrido",
     "producer.card.VAT_001.what": "Dos líneas del mismo tipo sirven en gran parte las mismas paradas; pueden ser dos copias de la misma línea.",

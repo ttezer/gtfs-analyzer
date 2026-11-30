@@ -232,11 +232,12 @@ fn opr_no_critical_without_config() {
     let trips: &[u8] = b"route_id,service_id,trip_id\nR1,SVC_A,T_A\nR1,SVC_B,T_B\n";
     let stop_times: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
           T_A,08:00:00,08:00:00,S1,1\nT_A,08:10:00,08:10:00,S2,2\n\
-          T_B,08:00:00,08:00:00,S1,1\nT_B,08:10:00,08:10:00,S2,2\n";
+          T_B,08:00:00,08:00:00,S1,1\nT_B,08:12:00,08:12:00,S2,2\n";
     let calendar: &[u8] =
         b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
           SVC_A,1,1,1,1,1,0,0,20250101,20271231\n";
-    // SVC_B only on Monday 20260105 → exception-day overlap
+    // SVC_B only on Monday 20260105 → exception-day overlap. T_B is a second VERSION of T_A
+    // (S2 at 08:12): an exact copy would be TRP_036's finding since 2026-11-30, not OPR_020's.
     let cal_dates: &[u8] = b"service_id,date,exception_type\nSVC_B,20260105,1\n";
 
     let files = vec![

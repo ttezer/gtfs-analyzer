@@ -665,7 +665,7 @@ pub static RULES: &[RuleMeta] = &[
         "trips.txt has an empty service_id"),
     // TRP_036: duplicate trips (like MobilityData 9.0 `duplicate_trips`, but frequency-based
     // trips duplicate only when their windows overlap — project definition); one feed summary.
-    r!("TRP_036", Orta, Quality, 2, &[], None, VS, Feed,
+    r!("TRP_036", Dusuk, Quality, 2, &[], None, VS, Feed,
         "Duplicate trips (same service, stops and times)"),
 
     // ── STM: Stop Times ────────────────────────────────────────────────────────

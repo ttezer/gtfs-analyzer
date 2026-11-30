@@ -8595,17 +8595,23 @@ const STM017_STOP_SAMPLE: usize = 10;
 const TRP036_EXAMPLES: usize = 5;
 
 /// TRP_036 — duplicate trips: two trips a consumer would show as the same departures — the same
-/// `service_id`, the same stops in the same order and the same arrival and departure times (an
-/// absent time compares as a value of its own). Close to MobilityData gtfs-validator 9.0
-/// `duplicate_trips`, which ignores `frequencies.txt`; here frequency-based trips duplicate each
-/// other only when their windows overlap (corpus 11-30: 8 of 22 frequency feeds with MD
-/// duplicates change, mdb-3357 72 → 0). `route_id` is not part of the key; a trip with no stop_times, or with any row lacking
+/// stops in the same order and the same arrival and departure times (an absent time compares as
+/// a value of its own) on at least one shared service day (K5 `calendar_bitmap`; a service with no
+/// active day never duplicates). MobilityData gtfs-validator 9.0 `duplicate_trips` compares the
+/// `service_id` string instead, so two services running on the same days hide the copy (corpus
+/// 11-30: 23,040 → 44,353 extra records, 41 feeds from 0; mdb-1832 `4704`/`99994704`), and it
+/// ignores `frequencies.txt`; here frequency-based trips duplicate each other only when their
+/// windows overlap (mdb-3357 72 → 0). `route_id` is not part of the key; a trip with no stop_times, or with any row lacking
 /// a `stop_id` (GTFS-Flex), is skipped. MD emits one notice per duplicate; this emits ONE feed
 /// summary (FlixBus 2,172 / SNCB 2,184 duplicates measured 11-28) with the group and extra-record
 /// counts and the first groups as examples. Trips are bucketed by a 64-bit fingerprint and compared
 /// exactly within a bucket, so a hash collision never produces a finding. Deterministic: trips are
 /// visited in trip_id order.
-fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Notice> {
+fn trp_036_duplicate_trips(
+    records: &EntityRecords,
+    derived: &DerivedData,
+    ctr: &mut u32,
+) -> Option<Notice> {
     use std::hash::{Hash, Hasher};
     let idx = &records.stop_times_index;
     let ti = &records.trip_interns;
@@ -8637,17 +8643,13 @@ fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Not
     let mut buckets: FxHashMap<u64, Vec<usize>> = FxHashMap::default();
     // index of a group's first trip → the later trips duplicating it.
     let mut dups: FxHashMap<usize, Vec<usize>> = FxHashMap::default();
-    for (i, &(_, t, rows)) in trips.iter().enumerate() {
-        let service = ti.service_id(t);
+    for (i, &(_, _, rows)) in trips.iter().enumerate() {
         let mut h = rustc_hash::FxHasher::default();
-        service.hash(&mut h);
         for r in rows {
             (r.stop_idx, r.arrival_secs, r.departure_secs).hash(&mut h);
         }
         let bucket = buckets.entry(h.finish()).or_default();
-        match bucket.iter().copied().find(|&j| {
-            ti.service_id(trips[j].1) == service && same(trips[j].2, rows)
-        }) {
+        match bucket.iter().copied().find(|&j| same(trips[j].2, rows)) {
             Some(j) => dups.entry(j).or_default().push(i),
             None => bucket.push(i),
         }
@@ -8668,45 +8670,97 @@ fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Not
             windows.entry(f.trip_id.as_str()).or_default().push((secs(s), secs(e)));
         }
     }
-    let shows_same = |a: usize, b: usize| match (windows.get(trips[a].0), windows.get(trips[b].0)) {
+    let windows_meet = |a: usize, b: usize| match (windows.get(trips[a].0), windows.get(trips[b].0)) {
         (None, None) => true,
         (Some(wa), Some(wb)) => wa
             .iter()
             .any(|&(s1, e1)| wb.iter().any(|&(s2, e2)| s1 < e2 && s2 < e1)),
         _ => false,
     };
-    let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
+    // Active days of each service met in a candidate group, sorted (YYYYMMDD keeps date order).
+    let shared_days = |a: &[u32], b: &[u32]| {
+        let (mut i, mut j, mut n) = (0, 0, 0u32);
+        while i < a.len() && j < b.len() {
+            match a[i].cmp(&b[j]) {
+                std::cmp::Ordering::Less => i += 1,
+                std::cmp::Ordering::Greater => j += 1,
+                std::cmp::Ordering::Equal => {
+                    n += 1;
+                    i += 1;
+                    j += 1;
+                }
+            }
+        }
+        n
+    };
+    // (first trip, later duplicates, most days any duplicate shares with its cluster)
+    let mut groups: Vec<(usize, Vec<usize>, u32)> = Vec::new();
     let mut frequency_groups = 0usize;
     let mut candidates: Vec<(usize, Vec<usize>)> = dups.into_iter().collect();
     candidates.sort_unstable_by_key(|&(j, _)| j);
+    // Active days of each service met in a candidate group, sorted (YYYYMMDD keeps date order).
+    let mut service_days: FxHashMap<&str, Vec<u32>> = FxHashMap::default();
+    for (j, v) in &candidates {
+        for &k in std::iter::once(j).chain(v) {
+            let svc = ti.service_id(trips[k].1);
+            service_days.entry(svc).or_insert_with(|| {
+                let mut d: Vec<u32> = derived
+                    .calendar_bitmap
+                    .active_dates
+                    .get(svc)
+                    .map(|d| d.iter().copied().collect())
+                    .unwrap_or_default();
+                d.sort_unstable();
+                d
+            });
+        }
+    }
     for (j, v) in candidates {
-        let mut clusters: Vec<Vec<usize>> = Vec::new();
-        for k in std::iter::once(j).chain(v) {
-            match clusters
-                .iter_mut()
-                .find(|c| c.iter().any(|&m| shows_same(m, k)))
-            {
-                Some(c) => c.push(k),
-                None => clusters.push(vec![k]),
+        let members: Vec<(usize, &[u32])> = std::iter::once(j)
+            .chain(v)
+            .map(|k| (k, service_days[ti.service_id(trips[k].1)].as_slice()))
+            .filter(|(_, d)| !d.is_empty())
+            .collect();
+        // (members as indices into `members`, most shared days)
+        let mut clusters: Vec<(Vec<usize>, u32)> = Vec::new();
+        for (mi, (k, dk)) in members.iter().enumerate() {
+            let hit = clusters.iter().enumerate().find_map(|(ci, (c, _))| {
+                c.iter().find_map(|&m| {
+                    let (km, dm) = &members[m];
+                    if !windows_meet(*km, *k) {
+                        return None;
+                    }
+                    let n = shared_days(dm, dk);
+                    (n > 0).then_some((ci, n))
+                })
+            });
+            match hit {
+                Some((ci, n)) => {
+                    clusters[ci].0.push(mi);
+                    clusters[ci].1 = clusters[ci].1.max(n);
+                }
+                None => clusters.push((vec![mi], 0)),
             }
         }
-        for mut c in clusters.into_iter().filter(|c| c.len() > 1) {
+        for (c, n) in clusters.into_iter().filter(|(c, _)| c.len() > 1) {
+            let mut c: Vec<usize> = c.into_iter().map(|mi| members[mi].0).collect();
             if windows.contains_key(trips[c[0]].0) {
                 frequency_groups += 1;
             }
             let first = c.remove(0);
-            groups.push((first, c));
+            groups.push((first, c, n));
         }
     }
     if groups.is_empty() {
         return None;
     }
-    groups.sort_unstable_by_key(|&(j, _)| j);
-    let extra: usize = groups.iter().map(|(_, v)| v.len()).sum();
+    groups.sort_unstable_by_key(|&(j, _, _)| j);
+    let extra: usize = groups.iter().map(|(_, v, _)| v.len()).sum();
+    let single_day_groups = groups.iter().filter(|(_, _, n)| *n == 1).count();
     let affected = extra + groups.len();
     let cross_route_groups = groups
         .iter()
-        .filter(|(j, v)| {
+        .filter(|(j, v, _)| {
             let r = ti.route_id(trips[*j].1);
             v.iter().any(|&k| ti.route_id(trips[k].1) != r)
         })
@@ -8728,10 +8782,10 @@ fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Not
             let group_count = groups.len();
             let route = ti.route_id(first_t);
             format!(
-                "{extra} trips repeat another trip with the same service_id, stops and times ({group_count} duplicate groups, {affected} trip records in all); example: trip '{first_id}' of route '{route}'."
+                "{extra} trips repeat another trip with the same stops and times on a shared service day ({group_count} duplicate groups, {affected} trip records in all); example: trip '{first_id}' of route '{route}'."
             )
         },
-        "Remove the duplicate trips, or correct their service_id or times if they are distinct services.",
+        "Remove the duplicate trips, or correct their calendar or times if they are distinct services.",
     );
     let mut d = std::collections::BTreeMap::new();
     d.insert("duplicate_groups".to_string(), groups.len().to_string());
@@ -8739,7 +8793,8 @@ fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Not
     d.insert("affected_trips".to_string(), affected.to_string());
     d.insert("cross_route_groups".to_string(), cross_route_groups.to_string());
     d.insert("frequency_groups".to_string(), frequency_groups.to_string());
-    for (i, (j, v)) in groups.iter().take(TRP036_EXAMPLES).enumerate() {
+    d.insert("single_day_groups".to_string(), single_day_groups.to_string());
+    for (i, (j, v, shared)) in groups.iter().take(TRP036_EXAMPLES).enumerate() {
         let members: Vec<usize> = std::iter::once(*j).chain(v.iter().copied()).collect();
         let ids: Vec<&str> = members.iter().map(|&k| trips[k].0).collect();
         let mut routes: Vec<&str> = members.iter().map(|&k| ti.route_id(trips[k].1)).collect();
@@ -8747,7 +8802,11 @@ fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Not
         routes.dedup();
         d.insert(format!("example_{i}_trip_ids"), ids.join(", "));
         d.insert(format!("example_{i}_route_ids"), routes.join(", "));
-        d.insert(format!("example_{i}_service_id"), ti.service_id(trips[*j].1).to_string());
+        let mut services: Vec<&str> = members.iter().map(|&k| ti.service_id(trips[k].1)).collect();
+        services.sort_unstable();
+        services.dedup();
+        d.insert(format!("example_{i}_service_ids"), services.join(", "));
+        d.insert(format!("example_{i}_shared_days"), shared.to_string());
         let dep = trips[*j].2.iter().map(|r| r.departure_secs).find(|&s| s != u32::MAX)
             .or_else(|| trips[*j].2.iter().map(|r| r.arrival_secs).find(|&s| s != u32::MAX));
         if let Some(dep) = dep {
@@ -10460,7 +10519,7 @@ fn check_remaining_analytics<'a>(
     // ── TRP_036: duplicate trips (MobilityData 9.0 duplicate_trips) ─────────
     {
         let _t36 = Timer::start("K6::rem::trp_036");
-        if let Some(n) = trp_036_duplicate_trips(records, ctr) {
+        if let Some(n) = trp_036_duplicate_trips(records, derived, ctr) {
             notices.push(n);
         }
     }
@@ -12960,14 +13019,21 @@ fn check_calendar_override_analytics(
     // that is, both the base calendar and an override calendar produce the same trip. Trip identity
     // = direction + train name (trip_short_name) + first departure time + ordered stop sequence.
     //
+    // An EXACT copy (same stops and every arrival/departure time) is TRP_036's finding (one
+    // feed summary, 2026-11-30 split): here only differing VERSIONS of one trip count — same
+    // identity, but the services carry different timetables for it (e.g. an old and a new
+    // timetable overlapping). So each signature also keeps the full-timetable hashes, and a
+    // day conflicts only when two services hold one signature with different timetable sets.
+    //
     // Perf: signatures are computed only for routes with ≥2 services.
     let multi_svc_routes: FxHashSet<&str> = route_services
         .iter()
         .filter(|(_, svcs)| svcs.len() >= 2)
         .map(|(&r, _)| r)
         .collect();
-    // route_id → (service_id → that service's operational trip signatures)
-    let mut route_svc_sigs: HashMap<&str, HashMap<&str, FxHashSet<u64>>> = HashMap::new();
+    // route_id → (service_id → operational trip signature → full-timetable hashes)
+    let mut route_svc_sigs: HashMap<&str, HashMap<&str, FxHashMap<u64, BTreeSet<u64>>>> =
+        HashMap::new();
     if !multi_svc_routes.is_empty() {
         use std::hash::{Hash, Hasher};
         for trip in &records.trips {
@@ -12994,15 +13060,21 @@ fn check_calendar_override_analytics(
                 .map(hms_to_secs)
                 .unwrap_or(u32::MAX)
                 .hash(&mut h);
+            let mut full = std::collections::hash_map::DefaultHasher::new();
             for st in stops.iter() {
                 idx.stop_id_of(st).hash(&mut h);
+                idx.stop_id_of(st).hash(&mut full);
+                st.arrival_time().hash(&mut full);
+                st.departure_time().hash(&mut full);
             }
             route_svc_sigs
                 .entry(route_id)
                 .or_default()
                 .entry(svc_id)
                 .or_default()
-                .insert(h.finish());
+                .entry(h.finish())
+                .or_default()
+                .insert(full.finish());
         }
     }
     // Do any services active on one day share the SAME signature?
@@ -13010,14 +13082,21 @@ fn check_calendar_override_analytics(
         let Some(svc_sigs) = route_svc_sigs.get(route_id) else {
             return false;
         };
-        let mut seen: FxHashSet<u64> = FxHashSet::default();
+        // signature → full-timetable set of the first service holding it
+        let mut seen: FxHashMap<u64, &BTreeSet<u64>> = FxHashMap::default();
         for &s in svcs {
             let Some(sigs) = svc_sigs.get(s) else {
                 continue;
             };
-            for &sig in sigs {
-                if !seen.insert(sig) {
-                    return true;
+            for (&sig, fulls) in sigs {
+                match seen.get(&sig) {
+                    // Same trip in two services with different timetables → conflict;
+                    // identical timetables are an exact copy, left to TRP_036.
+                    Some(prev) if *prev != fulls => return true,
+                    Some(_) => {}
+                    None => {
+                        seen.insert(sig, fulls);
+                    }
                 }
             }
         }
@@ -17535,13 +17614,13 @@ mod tests {
     /// is active from both services, it is a real override conflict and MUST be caught.
     /// Without this test, the negative test above could pass vacuously.
     #[test]
-    fn opr_019_still_catches_the_same_trip_active_from_two_services() {
+    fn opr_019_still_catches_two_versions_of_the_same_trip() {
         use crate::k5_derived::CalendarBitmap;
         let mut t1 = trip_with_service("T_BASE", "R1", "SVC_A");
         t1.direction_id = Some(0);
         let mut t2 = trip_with_service("T_OVERRIDE", "R1", "SVC_B");
         t2.direction_id = Some(0);
-        // Both trips are identical: 08:00 ANK → 20:00 KUR.
+        // Same trip (08:00 ANK → KUR), two versions: the override arrives at 20:30, not 20:00.
         let r = crate::k2::EntityRecords {
             stops: vec![stop("ANK", 39.9, 32.8), stop("KUR", 37.9, 41.8)],
             routes: vec![route("R1", 2)],
@@ -17551,7 +17630,7 @@ mod tests {
                 stoptime("T_BASE", 1, "ANK", (8, 0, 0), (8, 0, 0), 2),
                 stoptime("T_BASE", 2, "KUR", (20, 0, 0), (20, 0, 0), 3),
                 stoptime("T_OVERRIDE", 1, "ANK", (8, 0, 0), (8, 0, 0), 4),
-                stoptime("T_OVERRIDE", 2, "KUR", (20, 0, 0), (20, 0, 0), 5),
+                stoptime("T_OVERRIDE", 2, "KUR", (20, 30, 0), (20, 30, 0), 5),
             ],
             ..Default::default()
         };
@@ -17569,7 +17648,30 @@ mod tests {
         let result = analyze(&r, &derived, &default_config(), 20260518);
         assert!(
             result.notices.iter().any(|n| n.rule_id == "OPR_019"),
-            "aynı sefer iki servisten aktif → gerçek çakışma, OPR_019 çıkmalı"
+            "aynı seferin iki sürümü iki servisten aktif → gerçek çakışma, OPR_019 çıkmalı"
+        );
+        // An exact copy (same stops and every time) is TRP_036's finding, not OPR_019's.
+        let mut t1 = trip_with_service("T_BASE", "R1", "SVC_A");
+        t1.direction_id = Some(0);
+        let mut t2 = trip_with_service("T_COPY", "R1", "SVC_B");
+        t2.direction_id = Some(0);
+        let r = crate::k2::EntityRecords {
+            stops: vec![stop("ANK", 39.9, 32.8), stop("KUR", 37.9, 41.8)],
+            routes: vec![route("R1", 2)],
+            trips: vec![t1, t2],
+            trip_interns: take_ti(),
+            stop_times: vec![
+                stoptime("T_BASE", 1, "ANK", (8, 0, 0), (8, 0, 0), 2),
+                stoptime("T_BASE", 2, "KUR", (20, 0, 0), (20, 0, 0), 3),
+                stoptime("T_COPY", 1, "ANK", (8, 0, 0), (8, 0, 0), 4),
+                stoptime("T_COPY", 2, "KUR", (20, 0, 0), (20, 0, 0), 5),
+            ],
+            ..Default::default()
+        };
+        let result = analyze(&r, &derived, &default_config(), 20260518);
+        assert!(
+            !result.notices.iter().any(|n| n.rule_id == "OPR_019" || n.rule_id == "OPR_020"),
+            "birebir kopya TRP_036'nın bulgusu, OPR_019/020 çıkmamalı"
         );
     }
 
@@ -20773,9 +20875,27 @@ mod tests {
         ]
     }
 
+    /// Test calendar: "TUE" runs on 2026-01-06, "WEEK" on 05–09 January, "DEAD" never; every other
+    /// service runs on Monday 2026-01-05 only.
+    fn trp036_derived(records: &crate::k2::EntityRecords) -> DerivedData {
+        let mut derived = empty_derived();
+        for t in &records.trips {
+            let svc = records.trip_interns.service_id(t);
+            let days: HashSet<u32> = match svc {
+                "TUE" => [20260106].into_iter().collect(),
+                "WEEK" => (20260105..=20260109).collect(),
+                "DEAD" => HashSet::new(),
+                _ => [20260105].into_iter().collect(),
+            };
+            derived.calendar_bitmap.active_dates.insert(svc.to_string(), days);
+        }
+        derived
+    }
+
     fn trp036(trips: Vec<TripRecord>, st: Vec<StopTimeRecord>) -> Option<Notice> {
         let records = records_with(vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.01)], vec![route("R1", 3), route("R2", 3)], trips, st);
-        trp_036_duplicate_trips(&records, &mut 0)
+        let derived = trp036_derived(&records);
+        trp_036_duplicate_trips(&records, &derived, &mut 0)
     }
 
     #[test]
@@ -20800,10 +20920,21 @@ mod tests {
     }
 
     #[test]
-    fn trp_036_needs_same_service_and_every_time() {
-        // Different service_id → not duplicates (one timetable per day pattern is legitimate).
+    fn trp_036_needs_a_shared_day_and_every_time() {
+        // Services on different days → not duplicates (one timetable per day pattern is legitimate).
         let st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
         assert!(trp036(vec![trip_with_service("a", "R1", "MON"), trip_with_service("b", "R1", "TUE")], st).is_none());
+        // Different service_id but a shared day (mdb-1832 4704 / 99994704) → duplicates, one day.
+        let st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
+        let n = trp036(vec![trip_with_service("a", "R1", "MON"), trip_with_service("b", "R1", "WEEK")], st)
+            .expect("shared Monday is a duplicate");
+        let d = n.details.as_ref().unwrap();
+        assert_eq!(d.get("example_0_service_ids").map(String::as_str), Some("MON, WEEK"));
+        assert_eq!(d.get("example_0_shared_days").map(String::as_str), Some("1"));
+        assert_eq!(d.get("single_day_groups").map(String::as_str), Some("1"));
+        // A service with no active day never duplicates, even with itself.
+        let st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
+        assert!(trp036(vec![trip_with_service("a", "R1", "DEAD"), trip_with_service("b", "R1", "DEAD")], st).is_none());
         // One departure differs by a minute → not duplicates.
         let mut st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
         st[3].departure_time = Some((8, 11, 0));
@@ -20846,7 +20977,8 @@ mod tests {
                 [trp036_times("a", 8), trp036_times("b", 8)].concat(),
             );
             records.frequencies = freqs;
-            trp_036_duplicate_trips(&records, &mut 0)
+            let derived = trp036_derived(&records);
+            trp_036_duplicate_trips(&records, &derived, &mut 0)
         };
         // Template split by time of day (mdb-3357): disjoint windows → not a duplicate.
         assert!(run(vec![win("a", 5, 12), win("b", 12, 21)]).is_none());

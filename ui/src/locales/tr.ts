@@ -2492,7 +2492,7 @@ const tr = {
     'producer.card.TRP_035.what': "Bir sefer için hangi günlerde çalışacağı belirtilmemiş.",
     'producer.card.TRP_035.action': "Sefer için çalışma takvimini seçin veya oluşturun.",
     'producer.card.TRP_036.title': "Kopya seferler",
-    'producer.card.TRP_036.what': "Bazı seferler başka bir seferin birebir aynısı: aynı takvim, aynı duraklar, aynı saatler.",
+    'producer.card.TRP_036.what': "Bazı seferler başka bir seferin birebir aynısı: aynı gün, aynı duraklar, aynı saatler.",
     'producer.card.TRP_036.action': "Kopyaları kaldırın; farklı seferlerse takvimini veya saatlerini düzeltin.",
     'producer.card.VAT_001.title': "İki hat neredeyse aynı güzergâhta",
     'producer.card.VAT_001.what': "Aynı türdeki iki hat büyük ölçüde aynı duraklardan geçiyor; aynı hattın iki kopyası olabilir.",
@@ -4233,7 +4233,7 @@ const tr = {
     'TRP_032': 'cars_allowed değerini 0 (bilgi yok), 1 (araç izinli) veya 2 (araç izinsiz) olarak ayarlayın.',
     'TRP_034': 'safe_duration alanlarını ondalık sayı olarak girin.',
     'TRP_035': 'Her sefere calendar.txt veya calendar_dates.txt\'te tanımlı bir service_id atayın.',
-    'TRP_036': "Kopya seferleri kaldırın; farklı hizmetlerse service_id veya saatlerini düzeltin.",
+    'TRP_036': "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
     'VAT_001': 'İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.',
     'VAT_002': 'transfers.txt\'e bu durak için aktarma kayıtları ekleyin (transfer_type=2 ile bekleme süresi belirtin).',
     'VAT_003': 'stop_times.txt zaman değerlerini ve sefer güzergahını doğrulayın.',
@@ -4323,7 +4323,7 @@ const tr = {
     'SAR_004': "stop_areas'ta stop_id boş",
     'TFR_008': "timeframes'te service_id boş",
     'TRP_035': "trips.txt'te service_id boş",
-    'TRP_036': "Kopya seferler (aynı servis, duraklar ve saatler)",
+    'TRP_036': "Kopya seferler (aynı gün, duraklar ve saatler)",
     // BKR
     'BKR_001': 'Önceki gün rezervasyon alanı yasak bağlamda dolu',
     'BKR_003': 'prior_notice_start_time yalnızca prior_notice_start_day ile kullanılabilir',
@@ -4943,7 +4943,7 @@ const tr = {
  */
 export const trRemediationTexts: Record<string, Record<string, string>> = {
   'TRP_036': {
-    "Remove the duplicate trips, or correct their service_id or times if they are distinct services.": "Kopya seferleri kaldırın; farklı hizmetlerse service_id veya saatlerini düzeltin.",
+    "Remove the duplicate trips, or correct their calendar or times if they are distinct services.": "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
   },
   'AGN_003': {
     'Enter a valid http/https URL.': 'Geçerli bir http/https URL\'si girin.',
@@ -5805,7 +5805,7 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
  */
 export const trMessageTemplates: Record<string, Record<string, string>> = {
   'TRP_036': {
-    "{extra} trips repeat another trip with the same service_id, stops and times ({group_count} duplicate groups, {affected} trip records in all); example: trip '{first_id}' of route '{route}'.": "{extra} sefer, service_id değeri, durakları ve saatleri aynı olan başka bir seferi tekrarlıyor (toplam {group_count} kopya grubu, {affected} sefer kaydı); örnek: '{route}' hattının '{first_id}' seferi.",
+    "{extra} trips repeat another trip with the same stops and times on a shared service day ({group_count} duplicate groups, {affected} trip records in all); example: trip '{first_id}' of route '{route}'.": "{extra} sefer, ortak bir çalışma gününde durakları ve saatleri aynı olan başka bir seferi tekrarlıyor (toplam {group_count} kopya grubu, {affected} sefer kaydı); örnek: '{route}' hattının '{first_id}' seferi.",
   },
   "LIC_003": {
     "'{table}' is not a known GTFS table name.": "{table} bilinen bir GTFS dosya adı değil.",

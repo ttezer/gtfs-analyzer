@@ -213,7 +213,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRP_031 | route_id eksik | KRİTİK | Spec |
 | TRP_034 | safe_duration alanı sayı değil | ORTA | Spec |
 | TRP_035 | trips.txt'te service_id boş | KRİTİK | Spec |
-| TRP_036 | Kopya seferler (aynı servis, duraklar ve saatler) | ORTA | Quality |
+| TRP_036 | Kopya seferler (aynı gün, duraklar ve saatler) | DÜŞÜK | Quality |
 
 ## STM — Stop Times (Geçiş Zamanları)
 

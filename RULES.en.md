@@ -213,7 +213,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRP_031 | route_id missing | CRITICAL | Spec |
 | TRP_034 | safe_duration field is not a number | MEDIUM | Spec |
 | TRP_035 | trips.txt has an empty service_id | CRITICAL | Spec |
-| TRP_036 | Duplicate trips (same service, stops and times) | MEDIUM | Quality |
+| TRP_036 | Duplicate trips (same day, stops and times) | LOW | Quality |
 
 ## STM — Stop Times
 

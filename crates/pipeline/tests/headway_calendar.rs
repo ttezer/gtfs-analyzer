@@ -140,7 +140,10 @@ fn sample_date_prefers_feed_info_window_without_clipping_analysis() {
 fn simultaneous_departures_are_not_bunching_and_keep_capacity_signal() {
     let result = run("same_time");
     assert!(headways(&result).is_empty());
-    assert!(result.notices.iter().any(|n| n.rule_id == "OPR_019"));
+    // Services A and B carry exact copies (same stops and times, same day): since 2026-11-30 the
+    // capacity signal is TRP_036's finding; OPR_019 keeps only differing versions of one trip.
+    assert!(result.notices.iter().any(|n| n.rule_id == "TRP_036"));
+    assert!(!result.notices.iter().any(|n| n.rule_id == "OPR_019"));
 }
 
 #[test]
