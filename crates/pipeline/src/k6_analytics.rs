@@ -14444,7 +14444,7 @@ fn check_vat_analytics(
 
         for (_key, trips) in groups {
             // ── Date-expansion collapse ─────────────────────────────────────
-            // Some producers (TCDD pattern) write the same schedule with a SEPARATE trip_id
+            // Some producers (one trip_id per service day) write the same schedule with a SEPARATE trip_id
             // for every operating day. Records with identical pattern + departure + duration
             // are one SCHEDULE, not separate trips. Without collapsing them, two harms occurred:
             //   (1) Report inflation — 4 real schedules produced 40 notices.
@@ -23374,7 +23374,7 @@ mod tests {
 
     // ── WP-C: date-expansion collapse ──────────────────────────────────────
     //
-    // Some producers (the TCDD pattern) write the same timetable as a separate trip_id
+    // Some producers (one trip_id per service day) write the same timetable as a separate trip_id
     // for every operating day. These duplicates inflate the report and distort MAD.
 
     /// If the same timetable spans 10 dates, emit ONE notice, not 10; the message says how
