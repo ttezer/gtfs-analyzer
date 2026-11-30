@@ -2003,6 +2003,12 @@ fn fixtures() -> Vec<Fixture> {
             ("transfers.txt", "from_stop_id,to_stop_id,transfer_type,from_trip_id,to_trip_id\nS1,S2,4,T1,T2\n"),
         ]),
 
+        // TRP_036: two trips with the same service_id, stops and times (MD 9.0 duplicate_trips, k6).
+        fx("TRP_036", vec![
+            ("trips.txt", "route_id,service_id,trip_id\nR1,SVC1,DUP1\nR1,SVC1,DUP2\n"),
+            ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nDUP1,07:15:00,07:15:00,S1,1\nDUP1,07:25:00,07:25:00,S2,2\nDUP2,07:15:00,07:15:00,S1,1\nDUP2,07:25:00,07:25:00,S2,2\n"),
+        ]),
+
         // ── VAT group (entity analytics, k6). VAT_006 (≥50 trips) inline bloat →
         //    left in debt. ─────────────────────────────────────────────────────
         // VAT_001: two routes (same route_type) share >=85% of stops (route >=5 stops).

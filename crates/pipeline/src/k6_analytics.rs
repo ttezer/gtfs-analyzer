@@ -8591,6 +8591,126 @@ fn feed_is_demand_responsive_only(records: &EntityRecords) -> bool {
 const STM017_TRIP_SAMPLE: usize = 12;
 const STM017_STOP_SAMPLE: usize = 10;
 
+/// TRP_036 examples listed in the feed summary.
+const TRP036_EXAMPLES: usize = 5;
+
+/// TRP_036 — duplicate trips, defined exactly as MobilityData gtfs-validator 9.0
+/// `duplicate_trips` (`DuplicateTripsValidator`): two trips with the same `service_id`, the same
+/// stops in the same order and the same arrival and departure times (an absent time compares as
+/// a value of its own). `route_id` is not part of the key; `frequencies.txt` is ignored on purpose
+/// (frequency-based trips compare like others); a trip with no stop_times, or with any row lacking
+/// a `stop_id` (GTFS-Flex), is skipped. MD emits one notice per duplicate; this emits ONE feed
+/// summary (FlixBus 2,172 / SNCB 2,184 duplicates measured 11-28) with the group and extra-record
+/// counts and the first groups as examples. Trips are bucketed by a 64-bit fingerprint and compared
+/// exactly within a bucket, so a hash collision never produces a finding. Deterministic: trips are
+/// visited in trip_id order.
+fn trp_036_duplicate_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Notice> {
+    use std::hash::{Hash, Hasher};
+    let idx = &records.stop_times_index;
+    let ti = &records.trip_interns;
+    // trips.txt may repeat a trip_id (TRP_001); its stop_times are shared, so keep the first row
+    // only — two rows of ONE trip are not two duplicate trips.
+    let mut seen: FxHashSet<&str> = FxHashSet::default();
+    let mut trips: Vec<(&str, &crate::k2::trips::TripRecord, &[CompactStopTime])> = records
+        .trips
+        .iter()
+        .filter(|t| seen.insert(t.trip_id.as_str()))
+        .filter_map(|t| {
+            let &(s, e) = idx.trip_ranges.get(t.trip_id.as_str())?;
+            let rows = &idx.rows[s as usize..e as usize];
+            (!rows.is_empty() && rows.iter().all(|r| r.stop_idx != u32::MAX))
+                .then_some((t.trip_id.as_str(), t, rows))
+        })
+        .collect();
+    trips.sort_unstable_by_key(|&(id, _, _)| id);
+
+    let same = |a: &[CompactStopTime], b: &[CompactStopTime]| {
+        a.len() == b.len()
+            && a.iter().zip(b).all(|(x, y)| {
+                x.stop_idx == y.stop_idx
+                    && x.arrival_secs == y.arrival_secs
+                    && x.departure_secs == y.departure_secs
+            })
+    };
+    // fingerprint → indices of the first trip of each distinct timetable in that bucket.
+    let mut buckets: FxHashMap<u64, Vec<usize>> = FxHashMap::default();
+    // index of a group's first trip → the later trips duplicating it.
+    let mut dups: FxHashMap<usize, Vec<usize>> = FxHashMap::default();
+    for (i, &(_, t, rows)) in trips.iter().enumerate() {
+        let service = ti.service_id(t);
+        let mut h = rustc_hash::FxHasher::default();
+        service.hash(&mut h);
+        for r in rows {
+            (r.stop_idx, r.arrival_secs, r.departure_secs).hash(&mut h);
+        }
+        let bucket = buckets.entry(h.finish()).or_default();
+        match bucket.iter().copied().find(|&j| {
+            ti.service_id(trips[j].1) == service && same(trips[j].2, rows)
+        }) {
+            Some(j) => dups.entry(j).or_default().push(i),
+            None => bucket.push(i),
+        }
+    }
+    if dups.is_empty() {
+        return None;
+    }
+    let mut groups: Vec<(usize, Vec<usize>)> = dups.into_iter().collect();
+    groups.sort_unstable_by_key(|&(j, _)| j);
+    let extra: usize = groups.iter().map(|(_, v)| v.len()).sum();
+    let affected = extra + groups.len();
+    let cross_route_groups = groups
+        .iter()
+        .filter(|(j, v)| {
+            let r = ti.route_id(trips[*j].1);
+            v.iter().any(|&k| ti.route_id(trips[k].1) != r)
+        })
+        .count();
+
+    let (first_id, first_t, _) = trips[groups[0].0];
+    let mut n = k6_notice(
+        ctr,
+        "TRP_036",
+        EntityType::Feed,
+        None,
+        None,
+        "trips.txt",
+        None,
+        Some("trip_id"),
+        Some(extra.to_string()),
+        None,
+        {
+            let group_count = groups.len();
+            let route = ti.route_id(first_t);
+            format!(
+                "{extra} trips repeat another trip with the same service_id, stops and times ({group_count} duplicate groups, {affected} trip records in all); example: trip '{first_id}' of route '{route}'."
+            )
+        },
+        "Remove the duplicate trips, or correct their service_id or times if they are distinct services.",
+    );
+    let mut d = std::collections::BTreeMap::new();
+    d.insert("duplicate_groups".to_string(), groups.len().to_string());
+    d.insert("extra_trips".to_string(), extra.to_string());
+    d.insert("affected_trips".to_string(), affected.to_string());
+    d.insert("cross_route_groups".to_string(), cross_route_groups.to_string());
+    for (i, (j, v)) in groups.iter().take(TRP036_EXAMPLES).enumerate() {
+        let members: Vec<usize> = std::iter::once(*j).chain(v.iter().copied()).collect();
+        let ids: Vec<&str> = members.iter().map(|&k| trips[k].0).collect();
+        let mut routes: Vec<&str> = members.iter().map(|&k| ti.route_id(trips[k].1)).collect();
+        routes.sort_unstable();
+        routes.dedup();
+        d.insert(format!("example_{i}_trip_ids"), ids.join(", "));
+        d.insert(format!("example_{i}_route_ids"), routes.join(", "));
+        d.insert(format!("example_{i}_service_id"), ti.service_id(trips[*j].1).to_string());
+        let dep = trips[*j].2.iter().map(|r| r.departure_secs).find(|&s| s != u32::MAX)
+            .or_else(|| trips[*j].2.iter().map(|r| r.arrival_secs).find(|&s| s != u32::MAX));
+        if let Some(dep) = dep {
+            d.insert(format!("example_{i}_departure"), format_hms(dep));
+        }
+    }
+    n.details = Some(d.into());
+    Some(n)
+}
+
 /// DQ_018/DQ_019: a field with more than CASE_SUMMARY_AT findings becomes one summary for that
 /// field (count, distinct values, examples, `instance_count` so the score does not change);
 /// smaller fields keep their own notices. Same threshold as STM_056 (#151).
@@ -10287,6 +10407,14 @@ fn check_remaining_analytics<'a>(
                 details.insert(format!("example_{i}_trip_id"), trip.to_string());
             }
             notices.push(notice);
+        }
+    }
+
+    // ── TRP_036: duplicate trips (MobilityData 9.0 duplicate_trips) ─────────
+    {
+        let _t36 = Timer::start("K6::rem::trp_036");
+        if let Some(n) = trp_036_duplicate_trips(records, ctr) {
+            notices.push(n);
         }
     }
 
@@ -20588,6 +20716,68 @@ mod tests {
                 .any(|n| n.rule_id == "STP_020" && n.entity_id.as_deref() == Some("A")),
             "kullanılan durak STP_020 üretmemeli"
         );
+    }
+
+    /// Two-stop trip at the given departure hour.
+    fn trp036_times(trip: &str, h: u32) -> Vec<StopTimeRecord> {
+        vec![
+            stoptime(trip, 1, "A", (h, 0, 0), (h, 0, 0), 2),
+            stoptime(trip, 2, "B", (h, 10, 0), (h, 10, 0), 3),
+        ]
+    }
+
+    fn trp036(trips: Vec<TripRecord>, st: Vec<StopTimeRecord>) -> Option<Notice> {
+        let records = records_with(vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.01)], vec![route("R1", 3), route("R2", 3)], trips, st);
+        trp_036_duplicate_trips(&records, &mut 0)
+    }
+
+    #[test]
+    fn trp_036_reports_md_example_as_one_feed_summary() {
+        // MD DuplicateTripsValidator example: trip1/trip2, same service, stops and times. A third
+        // copy on ANOTHER route still counts (route_id is not in the key).
+        let st = [trp036_times("trip1", 8), trp036_times("trip2", 8), trp036_times("trip3", 8), trp036_times("solo", 9)].concat();
+        let n = trp036(
+            vec![trip_with_service("trip1", "R1", "WEEKDAY"), trip_with_service("trip2", "R1", "WEEKDAY"),
+                 trip_with_service("trip3", "R2", "WEEKDAY"), trip_with_service("solo", "R1", "WEEKDAY")],
+            st,
+        ).expect("TRP_036");
+        assert_eq!(n.rule_id, "TRP_036");
+        assert_eq!(n.observed_value.as_deref(), Some("2"));
+        let d = n.details.as_ref().unwrap();
+        assert_eq!(d.get("duplicate_groups").map(String::as_str), Some("1"));
+        assert_eq!(d.get("affected_trips").map(String::as_str), Some("3"));
+        assert_eq!(d.get("cross_route_groups").map(String::as_str), Some("1"));
+        assert_eq!(d.get("example_0_trip_ids").map(String::as_str), Some("trip1, trip2, trip3"));
+        assert_eq!(d.get("example_0_route_ids").map(String::as_str), Some("R1, R2"));
+        assert_eq!(d.get("example_0_departure").map(String::as_str), Some("08:00:00"));
+    }
+
+    #[test]
+    fn trp_036_needs_same_service_and_every_time() {
+        // Different service_id → not duplicates (one timetable per day pattern is legitimate).
+        let st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
+        assert!(trp036(vec![trip_with_service("a", "R1", "MON"), trip_with_service("b", "R1", "TUE")], st).is_none());
+        // One departure differs by a minute → not duplicates.
+        let mut st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
+        st[3].departure_time = Some((8, 11, 0));
+        assert!(trp036(vec![trip_with_service("a", "R1", "S"), trip_with_service("b", "R1", "S")], st).is_none());
+        // Absent times compare as a value of their own (MD ABSENT_TIME): both absent → duplicates.
+        let mut st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
+        for r in [1, 3] {
+            st[r].arrival_time = None;
+        }
+        assert!(trp036(vec![trip_with_service("a", "R1", "S"), trip_with_service("b", "R1", "S")], st).is_some());
+    }
+
+    #[test]
+    fn trp_036_skips_flex_rows_and_repeated_trip_id() {
+        // A row without stop_id (GTFS-Flex location) → the trip is skipped, as in MD.
+        let mut st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
+        st[0].stop_id = "".into();
+        st[2].stop_id = "".into();
+        assert!(trp036(vec![trip_with_service("a", "R1", "S"), trip_with_service("b", "R1", "S")], st).is_none());
+        // trips.txt repeating one trip_id (TRP_001) is not two duplicate trips.
+        assert!(trp036(vec![trip_with_service("a", "R1", "S"), trip_with_service("a", "R1", "S")], trp036_times("a", 8)).is_none());
     }
 
     #[test]

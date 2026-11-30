@@ -658,6 +658,7 @@
     "TRN_016": "Le « field_value » de {observed_value} enregistrements de traduction ne correspond à aucune ligne du fichier cible, ces traductions ne sont donc jamais appliquées. Par exemple : {examples}.",
     "TRN_017": "Une traduction de stop_times définit record_id mais omet record_sub_id, l’enregistrement concerné est donc ambigu.",
     "TRP_035": "service_id est obligatoire ; une course laissée vide n’est rattachée à aucun calendrier.",
+    "TRP_036": "{observed_value} courses reprennent une autre course avec le même service_id, les mêmes arrêts et les mêmes horaires.",
     "XFL_032": "location_group_id est obligatoire dans location_groups.txt.",
     "XFL_033": "location_group_id est obligatoire dans location_group_stops.txt.",
     "XFL_034": "stop_id est obligatoire dans location_group_stops.txt."
@@ -1304,6 +1305,7 @@
     "TRN_016": "Faites correspondre field_value exactement au contenu réel du champ cible, espaces de début et de fin et casse compris.",
     "TRN_017": "Saisissez dans record_sub_id la valeur stop_sequence correspondante.",
     "TRP_035": "Attribuez à chaque course un service_id défini dans calendar.txt ou calendar_dates.txt.",
+    "TRP_036": "Supprimez les courses en double, ou corrigez leur service_id ou leurs horaires s’il s’agit de services distincts.",
     "XFL_032": "Donnez à chaque groupe de lieux un location_group_id unique.",
     "XFL_033": "Rattachez l’enregistrement à un location_group_id.",
     "XFL_034": "Rattachez l’enregistrement à un stop_id."
@@ -1365,6 +1367,7 @@
     "SAR_004": "stop_areas contient un stop_id vide",
     "TFR_008": "timeframes contient un service_id vide",
     "TRP_035": "trips.txt contient un service_id vide",
+    "TRP_036": "Courses en double (même service, arrêts et horaires)",
     "BKR_001": "Champ de réservation en jour antérieur défini dans un contexte interdit",
     "BKR_003": "prior_notice_start_time valide uniquement avec prior_notice_start_day",
     "BKR_004": "Champs prior_notice interdits pour la réservation en temps réel",
@@ -4970,6 +4973,11 @@
       "title": "Calendrier de la course non indiqué",
       "what": "Une course n’indique pas ses jours de circulation.",
       "action": "Choisissez ou créez un calendrier pour la course."
+    },
+    "TRP_036": {
+      "title": "Courses en double",
+      "what": "Certaines courses reprennent exactement une autre course : même calendrier, mêmes arrêts, mêmes horaires.",
+      "action": "Supprimez les copies, ou corrigez le calendrier ou les horaires s’il s’agit de services différents."
     },
     "VAT_001": {
       "title": "Deux lignes presque identiques",

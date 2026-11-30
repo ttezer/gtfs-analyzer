@@ -3005,6 +3005,11 @@
       "what": "Un viaje no indica qué días circula.",
       "action": "Elija o cree un calendario de servicio para el viaje."
     },
+    "TRP_036": {
+      "title": "Viajes duplicados",
+      "what": "Algunos viajes repiten exactamente otro viaje: mismo calendario, mismas paradas, mismos horarios.",
+      "action": "Elimine las copias o corrija el calendario o los horarios si son servicios distintos."
+    },
     "VAT_001": {
       "title": "Dos líneas con casi el mismo recorrido",
       "what": "Dos líneas del mismo tipo sirven en gran parte las mismas paradas; pueden ser dos copias de la misma línea.",

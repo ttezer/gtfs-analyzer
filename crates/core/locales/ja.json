@@ -121,6 +121,7 @@
     "STP_042": "このフィードでstop_urlが無効な停留所が{observed_value}件あります。",
     "STP_043": "停留所'{entity_id}'：stop_accessは親駅を持つプラットフォームでのみ使用できます（{observed_value}）。",
     "STP_045": "{observed_value}件の停留所にplatform_codeがありますがparent_stationが空です。乗り場が駅に紐付いていません。",
+    "TRP_036": "{observed_value}便が、service_id・停留所・時刻のすべてが同じ別の便と重複しています。",
     "STP_046": "停留所'{entity_id}'にparent_stationがありませんが、駅'{station_id}'から{distance_m} mの位置にあります。",
     "STP_047": "駅'{entity_id}'と駅'{other_station_id}'は{distance_m} m離れており、前者の停留所が後者の位置にあります。",
     "STP_035": "停留所'{entity_id}'：stop_urlが路線URLと同じです。",
@@ -962,6 +963,7 @@
     "STP_042": "stop_urlに有効なhttp/https URLを使用してください。",
     "STP_043": "stop_accessは親駅を持つプラットフォームでのみ入力してください。",
     "STP_045": "乗り場はparent_stationで駅（location_type=1）に紐付けてください。乗り場でない場合はplatform_codeを削除してください。",
+    "TRP_036": "重複した便を削除してください。別の運行であればservice_idまたは時刻を修正してください。",
     "STP_046": "この停留所がこの駅に属する場合はparent_stationを入力してください。そうでない場合は座標とレコードの要否を確認してください。",
     "STP_047": "同じ場所であれば2つの駅レコードを統合し、そうでなければ位置を分けてください。座標を確認してください。",
     "PTH_017": "max_slopeを小数で入力してください。",
@@ -1301,6 +1303,7 @@
     "SAR_004": "stop_areasのstop_idが空",
     "TFR_008": "timeframesのservice_idが空",
     "TRP_035": "trips.txtのservice_idが空",
+    "TRP_036": "重複した便（同じサービス・停留所・時刻）",
     "BKR_001": "予約ルール: prior_notice_start_dayが禁止コンテキスト",
     "BKR_003": "prior_notice_start_timeにprior_notice_start_dayが必要",
     "BKR_004": "リアルタイム予約でprior_noticeフィールドが禁止",
@@ -4906,6 +4909,11 @@
       "title": "便の運行日カレンダーがありません",
       "what": "便がどの日に運行するかが入力されていません。",
       "action": "便の運行日カレンダーを選ぶか作成してください。"
+    },
+    "TRP_036": {
+      "title": "重複した便",
+      "what": "別の便とまったく同じ便があります（同じカレンダー・停留所・時刻）。",
+      "action": "重複を削除してください。別の便であればカレンダーまたは時刻を修正してください。"
     },
     "VAT_001": {
       "title": "2路線がほぼ同じ経路",

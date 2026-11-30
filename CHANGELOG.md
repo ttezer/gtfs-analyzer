@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`TRP_036` duplicate trips (631 rules).** Two trips with the same `service_id`, the same stops in the same order and the same arrival and departure times, defined exactly as MobilityData gtfs-validator 9.0 `duplicate_trips` (`route_id` is not part of the key, `frequencies.txt` is ignored, trips with a stop time lacking `stop_id` are skipped). Medium severity, Interop class. Reported as one feed summary with the group, extra-record and cross-route counts and the first five groups as examples, instead of one notice per duplicate.
+
 ### Changed
 
 - **"Today" is now the current date in the feed's `agency_timezone`.** Date-relative rules (for example `CAL_009`, `CAL_013`, `CAL_024`, `DQ_005`, `TRP_023`) previously used the validating machine's local date (the browser's on the website), so the same feed could be judged a day apart depending on where it was validated. The machine's local date is still used when the feed has no valid `agency_timezone`; `--today` (CLI), `validate_with_today` (SDK) and the Python `today` argument are used verbatim as before. The result carries the resolved date and zone as the additive fields `validation_date` and `validation_timezone`; in `--compact-json`, `validation_date` and `analysis.today` now report this feed-local date.

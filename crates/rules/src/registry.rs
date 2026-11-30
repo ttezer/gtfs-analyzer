@@ -663,6 +663,9 @@ pub static RULES: &[RuleMeta] = &[
         "safe_duration field is not a number"),
     r!("TRP_035", Kritik, Spec, 1, &[], Some("trip_id"), VS_K, Row,
         "trips.txt has an empty service_id"),
+    // TRP_036: MobilityData 9.0 `duplicate_trips` (WARNING), same predicate; one feed summary.
+    r!("TRP_036", Orta, Interop, 2, &[], None, VI, Feed,
+        "Duplicate trips (same service, stops and times)"),
 
     // ── STM: Stop Times ────────────────────────────────────────────────────────
     r!("STM_001", Kritik, Spec, 1,
@@ -2556,6 +2559,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("TRF_017", GtfsSpec),
     ("TRF_018", ProjectQuality),
     ("TRF_019", MobilitydataParity),
+    ("TRP_036", MobilitydataParity),
     ("TRF_020", ProjectQuality),
     ("TRN_001", GtfsSpec),
     ("TRN_002", GtfsSpec),
