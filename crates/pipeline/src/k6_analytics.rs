@@ -8697,6 +8697,95 @@ fn stp_049_ignored_stop_timezone(records: &EntityRecords, ctr: &mut u32) -> Opti
     Some(n)
 }
 
+/// STP_050 stops listed in the feed summary.
+const STP050_EXAMPLES: usize = 5;
+
+/// STP_050 — unusable stop visits: a stop_times row with `pickup_type=1` AND `drop_off_type=1`
+/// (empty = 0), so riders can neither board nor alight there (MobilityData PR #2255 definition;
+/// no `timepoint` condition). Mostly a deliberate producer choice — rail stations passed without
+/// stopping (SNCB), bus rest stops (FlixBus), depot runs at the first/last stop (Gdańsk) — so it is
+/// INFO and ONE feed summary, never per row (corpus 11-29: 33 of 834 feeds, 1.35 M rows). Details
+/// split the rows by position in the trip and count stops unusable on every visit vs only on some
+/// (the latter hints at a copy-paste error).
+fn stp_050_unusable_stop_visits(records: &EntityRecords, ctr: &mut u32) -> Option<Notice> {
+    use crate::k2::stop_times::{NO_DROP_OFF, NO_PICKUP};
+    let idx = &records.stop_times_index;
+    let both = NO_PICKUP | NO_DROP_OFF;
+    if !idx.boarding_restrictions.values().any(|&b| b & both == both) {
+        return None;
+    }
+    let (mut rows, mut trips, mut first, mut middle, mut last) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    // stop_idx → (unusable visits, all visits)
+    let mut per_stop: FxHashMap<u32, (usize, usize)> = FxHashMap::default();
+    for &(s, e) in idx.trip_ranges.values() {
+        let slice = &idx.rows[s as usize..e as usize];
+        let mut hit = false;
+        for (i, st) in slice.iter().enumerate() {
+            let entry = per_stop.entry(st.stop_idx).or_insert((0, 0));
+            entry.1 += 1;
+            if idx.boarding_restriction_of(st) & both != both {
+                continue;
+            }
+            entry.0 += 1;
+            rows += 1;
+            hit = true;
+            if i == 0 {
+                first += 1;
+            } else if i + 1 == slice.len() {
+                last += 1;
+            } else {
+                middle += 1;
+            }
+        }
+        trips += usize::from(hit);
+    }
+    let mut stops: Vec<(&str, usize, usize)> = per_stop
+        .iter()
+        .filter(|(_, v)| v.0 > 0)
+        .map(|(&k, &(u, a))| (idx.stop_id_of_idx(k), u, a))
+        .collect();
+    if stops.is_empty() {
+        return None;
+    }
+    // Most-affected first; stop_id breaks ties (deterministic).
+    stops.sort_unstable_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    let always = stops.iter().filter(|s| s.1 == s.2).count();
+    let (top, top_rows, _) = stops[0];
+    let stop_count = stops.len();
+    let mut n = k6_notice(
+        ctr,
+        "STP_050",
+        EntityType::Feed,
+        None,
+        None,
+        "stop_times.txt",
+        None,
+        Some("pickup_type"),
+        Some(rows.to_string()),
+        None,
+        format!(
+            "{rows} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1) at {stop_count} stops on {trips} trips; most affected: stop '{top}' ({top_rows} visits)."
+        ),
+        "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.",
+    );
+    let mut d = std::collections::BTreeMap::new();
+    d.insert("unusable_rows".to_string(), rows.to_string());
+    d.insert("affected_trips".to_string(), trips.to_string());
+    d.insert("affected_stops".to_string(), stop_count.to_string());
+    d.insert("rows_first_stop".to_string(), first.to_string());
+    d.insert("rows_middle".to_string(), middle.to_string());
+    d.insert("rows_last_stop".to_string(), last.to_string());
+    d.insert("stops_unusable_on_every_visit".to_string(), always.to_string());
+    d.insert("stops_unusable_on_some_visits".to_string(), (stop_count - always).to_string());
+    for (i, (sid, u, a)) in stops.iter().take(STP050_EXAMPLES).enumerate() {
+        d.insert(format!("example_{i}_stop_id"), sid.to_string());
+        d.insert(format!("example_{i}_unusable_visits"), u.to_string());
+        d.insert(format!("example_{i}_total_visits"), a.to_string());
+    }
+    n.details = Some(d.into());
+    Some(n)
+}
+
 /// TRP_036 examples listed in the feed summary.
 const TRP036_EXAMPLES: usize = 5;
 
@@ -10633,6 +10722,14 @@ fn check_remaining_analytics<'a>(
     // ── STP_049: own stop_timezone ignored (inherited from parent station) ──
     if let Some(n) = stp_049_ignored_stop_timezone(records, ctr) {
         notices.push(n);
+    }
+
+    // ── STP_050: stop visits with neither boarding nor alighting ────────────
+    {
+        let _t50 = Timer::start("K6::rem::stp_050");
+        if let Some(n) = stp_050_unusable_stop_visits(records, ctr) {
+            notices.push(n);
+        }
     }
 
     // ── STP_020: physical stop never used in stop_times ─────────────────────
@@ -21099,6 +21196,46 @@ mod tests {
         assert_eq!(d.get("frequency_groups").map(String::as_str), Some("1"));
         // A frequency-based trip and a plain trip are not duplicates of each other.
         assert!(run(vec![win("a", 5, 12)]).is_none());
+    }
+
+    #[test]
+    fn stp_050_summarises_rows_with_no_pickup_and_no_drop_off() {
+        let row = |trip: &str, seq: u32, stop_id: &str, m: u32, pu: Option<u32>, dof: Option<u32>| {
+            let line = u64::from(seq) + if trip == "t1" { 1 } else { 11 };
+            let mut r = stoptime(trip, seq, stop_id, (8, m, 0), (8, m, 0), line);
+            r.pickup_type = pu;
+            r.drop_off_type = dof;
+            r
+        };
+        let stops = || vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.01), stop("C", 41.02, 29.02)];
+        let trips = || vec![trip_with_service("t1", "R1", "S"), trip_with_service("t2", "R1", "S")];
+        // Only one side closed, or empty fields → no notice.
+        let st = vec![
+            row("t1", 1, "A", 0, None, None), row("t1", 2, "B", 5, Some(1), None), row("t1", 3, "C", 9, None, Some(1)),
+            row("t2", 1, "A", 0, None, None), row("t2", 2, "B", 5, None, None), row("t2", 3, "C", 9, None, None),
+        ];
+        let records = records_with(stops(), vec![route("R1", 3)], trips(), st);
+        assert!(stp_050_unusable_stop_visits(&records, &mut 0).is_none());
+        // B unusable on t1 only (some visits); C unusable as last stop on both (every visit).
+        let st = vec![
+            row("t1", 1, "A", 0, None, None), row("t1", 2, "B", 5, Some(1), Some(1)), row("t1", 3, "C", 9, Some(1), Some(1)),
+            row("t2", 1, "A", 0, None, None), row("t2", 2, "B", 5, None, None), row("t2", 3, "C", 9, Some(1), Some(1)),
+        ];
+        let records = records_with(stops(), vec![route("R1", 3)], trips(), st);
+        let n = stp_050_unusable_stop_visits(&records, &mut 0).expect("STP_050");
+        assert_eq!(n.rule_id, "STP_050");
+        assert_eq!(n.observed_value.as_deref(), Some("3"));
+        let d = n.details.as_ref().unwrap();
+        let g = |k: &str| d.get(k).map(String::as_str);
+        assert_eq!(g("affected_trips"), Some("2"));
+        assert_eq!(g("affected_stops"), Some("2"));
+        assert_eq!(g("rows_middle"), Some("1"));
+        assert_eq!(g("rows_last_stop"), Some("2"));
+        assert_eq!(g("rows_first_stop"), Some("0"));
+        assert_eq!(g("stops_unusable_on_every_visit"), Some("1"));
+        assert_eq!(g("stops_unusable_on_some_visits"), Some("1"));
+        assert_eq!(g("example_0_stop_id"), Some("C"));
+        assert_eq!(g("example_1_total_visits"), Some("2"));
     }
 
     #[test]

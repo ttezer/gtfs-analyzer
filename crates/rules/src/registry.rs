@@ -472,6 +472,10 @@ pub static RULES: &[RuleMeta] = &[
     // when the inherited zone differs. One feed summary.
     r!("STP_049", Dusuk, Quality, 1, &[], None, VS, Feed,
         "Stop timezone ignored (inherits a different station timezone)"),
+    // STP_050: stop_times rows with pickup_type=1 AND drop_off_type=1 (MD PR #2255); mostly
+    // deliberate (passed stations, rest stops, depot runs) → INFO, one feed summary.
+    r!("STP_050", Bilgi, Quality, 1, &[], None, VS, Feed,
+        "Stop visit allows neither boarding nor alighting"),
     r!("STP_041", Dusuk, Quality, 1, &[], Some("stop_id"), VS, Entity,
         "Child stop name does not include the parent station name"),
     // STP_042: spec type `URL`—"fully qualified URL that includes http:// or https://".
@@ -2528,6 +2532,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("STP_044", ProjectQuality),
     ("STP_045", ProjectQuality),
     ("STP_049", ProjectQuality),
+    ("STP_050", ProjectQuality),
     ("STP_046", ProjectQuality),
     ("STP_047", ProjectQuality),
     ("TFR_001", GtfsSpec),

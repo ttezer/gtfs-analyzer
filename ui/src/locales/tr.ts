@@ -2497,6 +2497,9 @@ const tr = {
     'producer.card.STP_049.title': "Durak saat dilimi yok sayılıyor",
     'producer.card.STP_049.what': "Bazı duraklara kendi saat dilimi yazılmış, ama GTFS bu duraklarda istasyonun saat dilimini kullanır; saatleri başka bir saat diliminde okunur.",
     'producer.card.STP_049.action': "Saat dilimini istasyona yazın ya da duraktan kaldırın.",
+    'producer.card.STP_050.title': "Binilip inilemeyen durak",
+    'producer.card.STP_050.what': "Bazı seferlerde yolcunun ne binebildiği ne inebildiği duraklar var. Bu çoğu zaman bilinçlidir (durmadan geçilen istasyon, mola yeri, garaj), ama bu duraklar tarifelerde yine görünür.",
+    'producer.card.STP_050.action': "Aracın yalnız geçtiği durakları seferden çıkarın ya da binme/inme değerlerini düzeltin.",
     'producer.card.VAT_001.title': "İki hat neredeyse aynı güzergâhta",
     'producer.card.VAT_001.what': "Aynı türdeki iki hat büyük ölçüde aynı duraklardan geçiyor; aynı hattın iki kopyası olabilir.",
     'producer.card.VAT_001.action': "Gerçekten ayrı hatlarsa sorun yok; kopyaysa birleştirin.",
@@ -4238,6 +4241,7 @@ const tr = {
     'TRP_035': 'Her sefere calendar.txt veya calendar_dates.txt\'te tanımlı bir service_id atayın.',
     'TRP_036': "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
     'STP_049': "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
+    'STP_050': "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
     'VAT_001': 'İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.',
     'VAT_002': 'transfers.txt\'e bu durak için aktarma kayıtları ekleyin (transfer_type=2 ile bekleme süresi belirtin).',
     'VAT_003': 'stop_times.txt zaman değerlerini ve sefer güzergahını doğrulayın.',
@@ -4329,6 +4333,7 @@ const tr = {
     'TRP_035': "trips.txt'te service_id boş",
     'TRP_036': "Kopya seferler (aynı gün, duraklar ve saatler)",
     'STP_049': "Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor)",
+    'STP_050': "Durakta ne binilebiliyor ne inilebiliyor",
     // BKR
     'BKR_001': 'Önceki gün rezervasyon alanı yasak bağlamda dolu',
     'BKR_003': 'prior_notice_start_time yalnızca prior_notice_start_day ile kullanılabilir',
@@ -4952,6 +4957,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'STP_049': {
     "Set the timezone on the parent station, or remove the stop's own stop_timezone.": "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
+  },
+  'STP_050': {
+    "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.": "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
   },
   'AGN_003': {
     'Enter a valid http/https URL.': 'Geçerli bir http/https URL\'si girin.',
@@ -5817,6 +5825,9 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'STP_049': {
     "{count} stops set a stop_timezone that is ignored because they inherit another timezone from their parent station; example: stop '{stop_id}' ({own}) under '{parent}' ({inherited}).": "{count} durakta yazılan stop_timezone yok sayılıyor, çünkü bu duraklar üst istasyonlarından başka bir saat dilimi devralıyor; örnek: '{parent}' ({inherited}) altındaki '{stop_id}' durağı ({own}).",
+  },
+  'STP_050': {
+    "{rows} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1) at {stop_count} stops on {trips} trips; most affected: stop '{top}' ({top_rows} visits).": "{rows} durak ziyaretinde yolcu ne binebiliyor ne inebiliyor (pickup_type=1 ve drop_off_type=1); {stop_count} durak, {trips} sefer; en çok etkilenen: '{top}' durağı ({top_rows} ziyaret).",
   },
   "LIC_003": {
     "'{table}' is not a known GTFS table name.": "{table} bilinen bir GTFS dosya adı değil.",

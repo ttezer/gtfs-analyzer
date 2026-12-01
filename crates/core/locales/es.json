@@ -2640,6 +2640,11 @@
       "what": "Algunas paradas tienen su propia zona horaria, pero GTFS les aplica la de la estación, así que sus horarios se leen en otra zona horaria.",
       "action": "Indique la zona horaria en la estación o quítela de la parada."
     },
+    "STP_050": {
+      "title": "Paso sin subida ni bajada",
+      "what": "Algunos viajes incluyen paradas donde los pasajeros no pueden subir ni bajar. Suele ser intencionado (estaciones sin parada, áreas de descanso, trayectos a cocheras), pero esas paradas siguen apareciendo en los horarios.",
+      "action": "Quite las paradas por las que el vehículo solo pasa, o corrija sus valores de subida y bajada."
+    },
     "TFR_001": {
       "title": "El grupo de franja horaria está vacío",
       "what": "Un registro de franja horaria tarifaria (p. ej., horas punta) tiene el código de grupo vacío.",
