@@ -6,12 +6,12 @@
           "agency_id": "1",
           "agency_name": "Test",
           "notice_indices": [
-            9,
             10,
-            15,
+            11,
             16,
             17,
-            20
+            18,
+            21
           ],
           "trip_count": 1
         }
@@ -26,6 +26,15 @@
           "not_applicable": 0,
           "unattributed": {},
           "unsupported": 1
+        },
+        "AGN_019": {
+          "affected_entity_count": 1,
+          "agency_sets": [],
+          "displayed_sample_count": 1,
+          "finding_count": 1,
+          "not_applicable": 1,
+          "unattributed": {},
+          "unsupported": 0
         },
         "ARC_006": {
           "affected_entity_count": 1,
@@ -467,6 +476,30 @@
       },
       {
         "details": {
+          "difference_hours": "1.94",
+          "expected_offset_hours": "+1.94",
+          "median_stop_lon": "29.050",
+          "mismatched_zones": "UTC",
+          "zone_offset_hours": "+0.00"
+        },
+        "entity_id": null,
+        "entity_type": "Feed",
+        "expected_value": "UTC+1.94",
+        "field": "agency_timezone",
+        "file": "agency.txt",
+        "line": null,
+        "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.94).",
+        "observed_value": "UTC",
+        "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+        "rule_class": "QUALITY",
+        "rule_id": "AGN_019",
+        "scope_key": null,
+        "service_id": null,
+        "severity": "LOW",
+        "title": "agency_timezone far from the stops' location"
+      },
+      {
+        "details": {
           "ew_km": "8.4",
           "ns_km": "11.1"
         },
@@ -719,7 +752,7 @@
       }
     ],
     "publishable": true,
-    "score": 98.5
+    "score": 98.2
   },
   "cases": {
     "AGN_013": {
@@ -1018,12 +1051,12 @@
             "agency_name": "Test",
             "notice_indices": [
               0,
-              17,
               18,
-              28,
+              19,
               29,
               30,
-              33
+              31,
+              34
             ],
             "trip_count": 1
           },
@@ -1032,7 +1065,7 @@
             "agency_name": "Two",
             "notice_indices": [
               1,
-              20
+              21
             ],
             "trip_count": 0
           },
@@ -1041,7 +1074,7 @@
             "agency_name": "Three",
             "notice_indices": [
               2,
-              21
+              22
             ],
             "trip_count": 0
           }
@@ -1089,6 +1122,15 @@
             "unsupported": 3
           },
           "AGN_017": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_019": {
             "affected_entity_count": 1,
             "agency_sets": [],
             "displayed_sample_count": 1,
@@ -1423,7 +1465,7 @@
           "title": "Recommended GTFS file missing (shapes.txt or feed_info.txt)"
         }
       ],
-      "score": 96.4
+      "score": 96.1
     },
     "ARC_012": {
       "added": [
@@ -1522,6 +1564,30 @@
           "service_id": null,
           "severity": "MEDIUM",
           "title": "stop_code missing"
+        },
+        {
+          "details": {
+            "difference_hours": "1.94",
+            "expected_offset_hours": "+1.94",
+            "median_stop_lon": "29.100",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+1.94",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.94).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
         },
         {
           "details": {
@@ -1624,14 +1690,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
               11,
-              17,
+              12,
               18,
               19,
               20,
               21,
-              24
+              22,
+              25
             ],
             "trip_count": 1
           }
@@ -1646,6 +1712,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -1941,6 +2016,30 @@
         },
         {
           "details": {
+            "difference_hours": "1.94",
+            "expected_offset_hours": "+1.94",
+            "median_stop_lon": "29.050",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+1.94",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.94).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
+        },
+        {
+          "details": {
             "ew_km": "8.4",
             "ns_km": "11.1"
           },
@@ -2009,7 +2108,7 @@
           "title": "Stop has integer (zero-precision) coordinates"
         }
       ],
-      "score": 94.8
+      "score": 94.5
     },
     "CAL_008": {
       "added": [
@@ -2088,13 +2187,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
               11,
               12,
-              17,
+              13,
               18,
-              21
+              19,
+              22
             ],
             "trip_count": 1
           }
@@ -2109,6 +2208,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -2385,7 +2493,7 @@
           "title": "No weekend service"
         }
       ],
-      "score": 98.2
+      "score": 97.9
     },
     "CLD_003": {
       "added": [
@@ -2453,13 +2561,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
               13,
-              18,
+              14,
               19,
               20,
-              23
+              21,
+              24
             ],
             "trip_count": 1
           }
@@ -2474,6 +2582,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -2710,7 +2827,7 @@
       },
       "publishable": false,
       "removed": [],
-      "score": 95.6
+      "score": 95.2
     },
     "DQ_010": {
       "added": [
@@ -2827,12 +2944,12 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              19,
+              13,
               20,
               21,
-              24
+              22,
+              25
             ],
             "trip_count": 1
           },
@@ -2840,7 +2957,7 @@
             "agency_id": "A2",
             "agency_name": "Two",
             "notice_indices": [
-              14
+              15
             ],
             "trip_count": 0
           },
@@ -2848,7 +2965,7 @@
             "agency_id": "A3",
             "agency_name": "Three",
             "notice_indices": [
-              15
+              16
             ],
             "trip_count": 0
           }
@@ -2863,6 +2980,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 3
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -3137,7 +3263,7 @@
           "title": "File size (info)"
         }
       ],
-      "score": 98.5
+      "score": 98.2
     },
     "DQ_021": {
       "added": [
@@ -3260,6 +3386,30 @@
           "service_id": null,
           "severity": "MEDIUM",
           "title": "stop_code missing"
+        },
+        {
+          "details": {
+            "difference_hours": "2.30",
+            "expected_offset_hours": "+2.30",
+            "median_stop_lon": "34.550",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+2.30",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+2.30).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
         },
         {
           "details": {
@@ -3426,14 +3576,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              17,
-              20,
+              13,
+              18,
               21,
               22,
-              24,
-              27
+              23,
+              25,
+              28
             ],
             "trip_count": 1
           }
@@ -3448,6 +3598,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -3762,6 +3921,30 @@
         },
         {
           "details": {
+            "difference_hours": "1.94",
+            "expected_offset_hours": "+1.94",
+            "median_stop_lon": "29.050",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+1.94",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.94).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
+        },
+        {
+          "details": {
             "ew_km": "8.4",
             "ns_km": "11.1"
           },
@@ -3830,7 +4013,7 @@
           "title": "Stop has integer (zero-precision) coordinates"
         }
       ],
-      "score": 91.3
+      "score": 91.0
     },
     "FAR_010": {
       "added": [
@@ -3952,13 +4135,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              13,
               14,
-              18,
-              21,
+              15,
+              19,
               22,
               23,
-              26
+              24,
+              27
             ],
             "trip_count": 1
           }
@@ -3973,6 +4156,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 3,
@@ -4218,7 +4410,7 @@
       },
       "publishable": true,
       "removed": [],
-      "score": 97.9
+      "score": 97.5
     },
     "FRQ_007": {
       "added": [
@@ -4290,13 +4482,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              16,
-              18,
+              13,
+              17,
               19,
               20,
-              23
+              21,
+              24
             ],
             "trip_count": 1
           }
@@ -4311,6 +4503,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -4547,7 +4748,7 @@
       },
       "publishable": true,
       "removed": [],
-      "score": 97.0
+      "score": 96.6
     },
     "GGL_001": {
       "added": [
@@ -4695,12 +4896,12 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              17,
-              19,
+              13,
+              18,
               20,
-              27
+              21,
+              28
             ],
             "trip_count": 1
           }
@@ -4715,6 +4916,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -4961,7 +5171,7 @@
       },
       "publishable": true,
       "removed": [],
-      "score": 96.7
+      "score": 96.4
     },
     "PTH_007": {
       "added": [
@@ -5056,13 +5266,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              17,
+              13,
               18,
-              20,
-              22,
-              24
+              19,
+              21,
+              23,
+              25
             ],
             "trip_count": 1
           }
@@ -5077,6 +5287,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -5322,7 +5541,7 @@
       },
       "publishable": true,
       "removed": [],
-      "score": 96.3
+      "score": 96.0
     },
     "PTH_012": {
       "added": [
@@ -5502,6 +5721,30 @@
         },
         {
           "details": {
+            "difference_hours": "1.93",
+            "expected_offset_hours": "+1.93",
+            "median_stop_lon": "29.000",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+1.93",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.93).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
+        },
+        {
+          "details": {
             "distance_m": "0.0",
             "example_trip_id": "T1",
             "next_stop_id": "S2",
@@ -5628,19 +5871,19 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              17,
+              13,
               18,
               19,
               20,
               21,
               22,
-              24,
+              23,
               25,
               26,
-              29,
-              30
+              27,
+              30,
+              31
             ],
             "trip_count": 1
           }
@@ -5655,6 +5898,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -6009,6 +6261,30 @@
         },
         {
           "details": {
+            "difference_hours": "1.94",
+            "expected_offset_hours": "+1.94",
+            "median_stop_lon": "29.050",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+1.94",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.94).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
+        },
+        {
+          "details": {
             "ew_km": "8.4",
             "ns_km": "11.1"
           },
@@ -6052,7 +6328,7 @@
           "title": "No stops report wheelchair boarding"
         }
       ],
-      "score": 94.6
+      "score": 94.3
     },
     "SHP_005": {
       "added": [
@@ -6292,11 +6568,10 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              16,
+              13,
               17,
-              19,
+              18,
               20,
               21,
               22,
@@ -6304,7 +6579,8 @@
               24,
               25,
               26,
-              29
+              27,
+              30
             ],
             "trip_count": 1
           }
@@ -6319,6 +6595,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -6625,7 +6910,7 @@
           "title": "Recommended GTFS file missing (shapes.txt or feed_info.txt)"
         }
       ],
-      "score": 94.0
+      "score": 93.7
     },
     "STM_008": {
       "added": [
@@ -6668,13 +6953,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
-              15,
+              11,
               16,
               17,
               18,
-              21
+              19,
+              22
             ],
             "trip_count": 1
           }
@@ -6689,6 +6974,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -6925,7 +7219,7 @@
       },
       "publishable": true,
       "removed": [],
-      "score": 96.3
+      "score": 96.0
     },
     "STM_022": {
       "added": [
@@ -6995,13 +7289,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
-              15,
+              11,
               16,
               17,
               18,
-              21
+              19,
+              22
             ],
             "trip_count": 1
           }
@@ -7016,6 +7310,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -7271,7 +7574,7 @@
           "title": "File size (info)"
         }
       ],
-      "score": 97.0
+      "score": 96.6
     },
     "STM_036": {
       "added": [
@@ -7614,14 +7917,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
-              15,
+              11,
               16,
               17,
               18,
               19,
-              20
+              20,
+              21
             ],
             "trip_count": 2
           }
@@ -7636,6 +7939,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -8119,7 +8431,7 @@
           "title": "Bicycle allowance (bikes_allowed) not specified"
         }
       ],
-      "score": 96.3
+      "score": 96.0
     },
     "STM_047": {
       "added": [
@@ -8200,14 +8512,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
-              15,
+              11,
               16,
               17,
               18,
               19,
-              22
+              20,
+              23
             ],
             "trip_count": 1
           }
@@ -8222,6 +8534,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -8494,7 +8815,7 @@
           "title": "File size (info)"
         }
       ],
-      "score": 93.0
+      "score": 92.7
     },
     "STP_004": {
       "added": [
@@ -8842,6 +9163,30 @@
         },
         {
           "details": {
+            "difference_hours": "1.94",
+            "expected_offset_hours": "+1.94",
+            "median_stop_lon": "29.050",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+1.94",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.94).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
+        },
+        {
+          "details": {
             "ew_km": "8.4",
             "ns_km": "11.1"
           },
@@ -8936,6 +9281,30 @@
           "service_id": null,
           "severity": "CRITICAL",
           "title": "stop_lon invalid or out of range"
+        },
+        {
+          "details": {
+            "difference_hours": "1.94",
+            "expected_offset_hours": "+1.94",
+            "median_stop_lon": "29.100",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+1.94",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.94).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
         },
         {
           "details": {
@@ -9098,15 +9467,15 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
-              16,
+              11,
               17,
               18,
               19,
               20,
               21,
-              24
+              22,
+              25
             ],
             "trip_count": 1
           }
@@ -9121,6 +9490,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -9420,6 +9798,30 @@
         },
         {
           "details": {
+            "difference_hours": "1.94",
+            "expected_offset_hours": "+1.94",
+            "median_stop_lon": "29.050",
+            "mismatched_zones": "UTC",
+            "zone_offset_hours": "+0.00"
+          },
+          "entity_id": null,
+          "entity_type": "Feed",
+          "expected_value": "UTC+1.94",
+          "field": "agency_timezone",
+          "file": "agency.txt",
+          "line": null,
+          "message": "agency_timezone 'UTC' is more than 1.75 hours away from the stops' location (about UTC+1.94).",
+          "observed_value": "UTC",
+          "remediation": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_019",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "LOW",
+          "title": "agency_timezone far from the stops' location"
+        },
+        {
+          "details": {
             "ew_km": "8.4",
             "ns_km": "11.1"
           },
@@ -9465,7 +9867,7 @@
           "title": "Stop has integer (zero-precision) coordinates"
         }
       ],
-      "score": 93.9
+      "score": 93.5
     },
     "STP_032": {
       "added": [
@@ -9559,13 +9961,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              17,
+              13,
               18,
-              20,
-              22,
-              24
+              19,
+              21,
+              23,
+              25
             ],
             "trip_count": 1
           }
@@ -9580,6 +9982,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -9825,7 +10236,7 @@
       },
       "publishable": true,
       "removed": [],
-      "score": 97.9
+      "score": 97.5
     },
     "STP_042": {
       "added": [
@@ -9877,13 +10288,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
-              15,
+              11,
               16,
               17,
-              20,
-              21
+              18,
+              21,
+              22
             ],
             "trip_count": 1
           }
@@ -9898,6 +10309,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -10153,7 +10573,7 @@
           "title": "File size (info)"
         }
       ],
-      "score": 97.7
+      "score": 97.4
     },
     "TRF_005": {
       "added": [
@@ -10261,12 +10681,12 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
-              17,
+              13,
               18,
               19,
-              25
+              20,
+              26
             ],
             "trip_count": 1
           }
@@ -10281,6 +10701,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -10518,7 +10947,7 @@
       },
       "publishable": false,
       "removed": [],
-      "score": 95.6
+      "score": 95.2
     },
     "TRF_019": {
       "added": [
@@ -10980,19 +11409,19 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
               12,
               13,
               14,
-              19,
-              21,
+              15,
+              20,
               22,
               23,
               24,
-              30,
+              25,
               31,
-              34,
-              35
+              32,
+              35,
+              36
             ],
             "trip_count": 2
           }
@@ -11007,6 +11436,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -11463,7 +11901,7 @@
           "title": "Bicycle allowance (bikes_allowed) not specified"
         }
       ],
-      "score": 90.7
+      "score": 90.4
     },
     "TRN_001": {
       "added": [
@@ -11549,12 +11987,12 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
               13,
-              18,
+              14,
               19,
               20,
-              24
+              21,
+              25
             ],
             "trip_count": 1
           }
@@ -11569,6 +12007,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 2,
@@ -11806,7 +12253,7 @@
       },
       "publishable": false,
       "removed": [],
-      "score": 93.0
+      "score": 92.7
     },
     "TRP_003": {
       "added": [
@@ -12236,21 +12683,21 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
               11,
               12,
               13,
-              18,
+              14,
               19,
               20,
               21,
               22,
               23,
-              26,
-              28,
+              24,
+              27,
               29,
-              31
+              30,
+              32
             ],
             "trip_count": 2
           }
@@ -12265,6 +12712,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -12788,7 +13244,7 @@
           "title": "No weekend service"
         }
       ],
-      "score": 92.6
+      "score": 92.3
     },
     "TRP_005": {
       "added": [
@@ -13024,14 +13480,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
-              15,
+              11,
               16,
               17,
               18,
-              21,
-              24
+              19,
+              22,
+              25
             ],
             "trip_count": 2
           }
@@ -13046,6 +13502,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -13480,7 +13945,7 @@
           "title": "Bicycle allowance (bikes_allowed) not specified"
         }
       ],
-      "score": 95.3
+      "score": 94.9
     },
     "WS_PADDED_REFERENCE": {
       "added": [
@@ -13700,12 +14165,12 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
               10,
-              16,
+              11,
               17,
               18,
-              21
+              19,
+              22
             ],
             "trip_count": 1
           }
@@ -13720,6 +14185,15 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_019": {
+            "affected_entity_count": 1,
+            "agency_sets": [],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -14131,7 +14605,7 @@
           "title": "No weekend service"
         }
       ],
-      "score": 97.2
+      "score": 96.9
     }
   }
 }

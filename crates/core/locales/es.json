@@ -85,6 +85,11 @@
       "what": "Hay un solo operador y su código está vacío. Ahora no causa problemas, pero los causará cuando se añada un segundo operador.",
       "action": "Asigne un código al operador."
     },
+    "AGN_019": {
+      "title": "Zona horaria no coincide con las paradas",
+      "what": "La zona horaria de la agencia está a varias horas de donde están las paradas. Todos los horarios se leen en esta zona, así que pueden mostrarse desfasados varias horas.",
+      "action": "Indique en agency_timezone la zona horaria donde opera el servicio."
+    },
     "ARC_001": {
       "title": "No se puede abrir el archivo del conjunto de datos",
       "what": "No se pudo abrir el archivo ZIP subido; no se pudo leer nada de su contenido.",

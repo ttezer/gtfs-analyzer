@@ -8706,6 +8706,84 @@ fn stp_049_ignored_stop_timezone(records: &EntityRecords, ctr: &mut u32) -> Opti
     Some(n)
 }
 
+/// AGN_019 threshold (hours) between agency_timezone's offset and the stops' solar offset.
+const AGN019_THRESHOLD_HOURS: f64 = 1.75;
+/// AGN_019 reference instants: 2026-01-15 and 2026-07-15 12:00 UTC (standard and summer time).
+const AGN019_INSTANTS: [i64; 2] = [1_768_478_400, 1_784_116_800];
+
+/// AGN_019 — `agency_timezone` far from where the stops are: the expected offset is the median
+/// stop longitude / 15 hours (solar time); the zone's offset in January and in July is compared
+/// and the closer one counts (DST either way). The difference is taken around the 24-hour
+/// circle (Samoa +13 at longitude −172 is fine). A coarse heuristic: legitimate zones reach
+/// ~1.45 h (Nuuk, Casablanca), so the threshold is 1.75 h; corpus 11-29: 3 of 830 feeds, all real
+/// (Ghana stops + America/New_York, FlixBus Türkiye + UTC, Washington DC + America/Los_Angeles).
+/// One-hour or neighbouring-country mistakes need zone boundary data and are out of scope.
+/// Stops at (0, 0) are ignored. Each distinct valid agency_timezone is checked; one feed notice.
+fn agn_019_timezone_far_from_stops(records: &EntityRecords, ctr: &mut u32) -> Option<Notice> {
+    let mut lons: Vec<f64> = records
+        .stops
+        .iter()
+        .filter_map(|s| match (s.stop_lat, s.stop_lon) {
+            (Some(la), Some(lo)) if !(la.abs() < 0.01 && lo.abs() < 0.01) && (-180.0..=180.0).contains(&lo) => Some(lo),
+            _ => None,
+        })
+        .collect();
+    if lons.is_empty() {
+        return None;
+    }
+    lons.sort_unstable_by(f64::total_cmp);
+    let n = lons.len();
+    let median = if n % 2 == 1 { lons[n / 2] } else { (lons[n / 2 - 1] + lons[n / 2]) / 2.0 };
+    let expected = median / 15.0;
+    let mut zones: Vec<&str> = records.agencies.iter().map(|a| a.agency_timezone.trim()).filter(|z| !z.is_empty()).collect();
+    zones.sort_unstable();
+    zones.dedup();
+    // (zone, closest offset hours, difference hours)
+    let mut hits: Vec<(&str, f64, f64)> = Vec::new();
+    for zone in zones {
+        let mut best: Option<(f64, f64)> = None;
+        for at in AGN019_INSTANTS {
+            let Some(secs) = crate::zone_offset::zone_offset(zone, at) else { continue };
+            let off = f64::from(secs) / 3600.0;
+            let raw = (off - expected).abs() % 24.0;
+            let diff = raw.min(24.0 - raw);
+            if best.is_none_or(|b| diff < b.1) {
+                best = Some((off, diff));
+            }
+        }
+        if let Some((off, diff)) = best.filter(|b| b.1 > AGN019_THRESHOLD_HOURS) {
+            hits.push((zone, off, diff));
+        }
+    }
+    let &(zone, off, diff) = hits.first()?;
+    let fmt_h = |h: f64| format!("{h:+.2}");
+    let (exp_s, off_s, diff_s, lon_s) = (fmt_h(expected), fmt_h(off), format!("{diff:.2}"), format!("{median:.3}"));
+    let mut notice = k6_notice(
+        ctr,
+        "AGN_019",
+        EntityType::Feed,
+        None,
+        None,
+        "agency.txt",
+        None,
+        Some("agency_timezone"),
+        Some(zone.to_string()),
+        Some(format!("UTC{exp_s}")),
+        format!(
+            "agency_timezone '{zone}' (UTC{off_s}) is {diff_s} hours away from the stops' location (median longitude {lon_s}, about UTC{exp_s})."
+        ),
+        "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+    );
+    let mut d = std::collections::BTreeMap::new();
+    d.insert("median_stop_lon".to_string(), lon_s);
+    d.insert("expected_offset_hours".to_string(), exp_s);
+    d.insert("zone_offset_hours".to_string(), off_s);
+    d.insert("difference_hours".to_string(), diff_s);
+    d.insert("mismatched_zones".to_string(), hits.iter().map(|h| h.0).collect::<Vec<_>>().join(", "));
+    notice.details = Some(d.into());
+    Some(notice)
+}
+
 /// CAL_026 tolerance: days the feed period may extend past the service window (MD: 14).
 const CAL026_TOLERANCE_DAYS: u32 = 14;
 
@@ -10795,6 +10873,11 @@ fn check_remaining_analytics<'a>(
 
     // ── STP_049: own stop_timezone ignored (inherited from parent station) ──
     if let Some(n) = stp_049_ignored_stop_timezone(records, ctr) {
+        notices.push(n);
+    }
+
+    // ── AGN_019: agency_timezone far from the stops' location ───────────────
+    if let Some(n) = agn_019_timezone_far_from_stops(records, ctr) {
         notices.push(n);
     }
 
@@ -21270,6 +21353,40 @@ mod tests {
         assert_eq!(d.get("frequency_groups").map(String::as_str), Some("1"));
         // A frequency-based trip and a plain trip are not duplicates of each other.
         assert!(run(vec![win("a", 5, 12)]).is_none());
+    }
+
+    #[test]
+    fn agn_019_flags_timezone_hours_away_from_the_stops() {
+        let run = |lon: f64, tz: &str| {
+            let mut records = records_with(vec![stop("A", 41.0, lon), stop("B", 41.1, lon + 0.1), stop("Z", 0.0, 0.0)], vec![], vec![], vec![]);
+            records.agencies = vec![AgencyRecord {
+                agency_id: None,
+                agency_name: "A".into(),
+                agency_url: "https://a.example".into(),
+                agency_timezone: tz.into(),
+                agency_lang: None,
+                agency_phone: None,
+                agency_fare_url: None,
+                agency_email: None,
+                agency_cemv_support: None,
+                row: Default::default(),
+                line: 2,
+            }];
+            agn_019_timezone_far_from_stops(&records, &mut 0)
+        };
+        // Istanbul (lon 29) with its own zone, and Casablanca-like legitimate gaps → silent.
+        assert!(run(29.0, "Europe/Istanbul").is_none());
+        assert!(run(-7.6, "Africa/Casablanca").is_none());
+        // Across the date line: Samoa +13 at lon −171.8 is ~0.5 h off on the circle → silent.
+        assert!(run(-171.8, "Pacific/Apia").is_none());
+        // Türkiye stops with UTC (FlixBus mdb-2922 pattern) → ~2 h off → notice.
+        let n = run(32.0, "UTC").expect("AGN_019");
+        let d = n.details.as_ref().unwrap();
+        assert_eq!(n.observed_value.as_deref(), Some("UTC"));
+        assert_eq!(d.get("zone_offset_hours").map(String::as_str), Some("+0.00"));
+        // Washington DC stops with America/Los_Angeles → notice; invalid zone → silent (AGN_004).
+        assert!(run(-77.0, "America/Los_Angeles").is_some());
+        assert!(run(-77.0, "Mars/Olympus").is_none());
     }
 
     #[test]

@@ -662,6 +662,7 @@
     "STP_049": "{observed_value} arrêts définissent un stop_timezone ignoré, car ils héritent d’un autre fuseau horaire de leur station parente.",
     "STP_050": "{observed_value} passages à un arrêt ne permettent ni la montée ni la descente (pickup_type=1 et drop_off_type=1).",
     "CAL_026": "La période de feed_info ({observed_value}) dépasse la fenêtre de service de plus de 14 jours.",
+    "AGN_019": "agency_timezone « {observed_value} » est à plus de 1,75 heure de l’emplacement des arrêts (environ {expected_value}).",
     "XFL_032": "location_group_id est obligatoire dans location_groups.txt.",
     "XFL_033": "location_group_id est obligatoire dans location_group_stops.txt.",
     "XFL_034": "stop_id est obligatoire dans location_group_stops.txt."
@@ -1312,6 +1313,7 @@
     "STP_049": "Définissez le fuseau horaire sur la station parente, ou supprimez le stop_timezone de l’arrêt.",
     "STP_050": "Retirez du trajet les arrêts traversés sans s’arrêter, ou corrigez leurs pickup_type et drop_off_type.",
     "CAL_026": "Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.",
+    "AGN_019": "Vérifiez agency_timezone : ce doit être le fuseau horaire où l’agence opère, et tous les horaires y sont lus.",
     "XFL_032": "Donnez à chaque groupe de lieux un location_group_id unique.",
     "XFL_033": "Rattachez l’enregistrement à un location_group_id.",
     "XFL_034": "Rattachez l’enregistrement à un stop_id."
@@ -1377,6 +1379,7 @@
     "STP_049": "Fuseau horaire d’arrêt ignoré (hérite d’un autre fuseau de la station)",
     "STP_050": "Passage à l’arrêt sans montée ni descente",
     "CAL_026": "La période de validité du flux dépasse la fenêtre de service",
+    "AGN_019": "agency_timezone éloigné de l’emplacement des arrêts",
     "BKR_001": "Champ de réservation en jour antérieur défini dans un contexte interdit",
     "BKR_003": "prior_notice_start_time valide uniquement avec prior_notice_start_day",
     "BKR_004": "Champs prior_notice interdits pour la réservation en temps réel",
@@ -2062,6 +2065,11 @@
       "title": "L’unique exploitant n’a pas de code",
       "what": "Il n’y a qu’un exploitant et son code est vide. Sans effet aujourd’hui, mais gênant dès qu’un second exploitant sera ajouté.",
       "action": "Donnez un code à l’exploitant."
+    },
+    "AGN_019": {
+      "title": "Fuseau horaire incohérent avec les arrêts",
+      "what": "Le fuseau horaire de l’agence est à plusieurs heures de l’emplacement des arrêts. Tous les horaires sont lus dans ce fuseau : ils peuvent être affichés décalés de plusieurs heures.",
+      "action": "Indiquez dans agency_timezone le fuseau horaire où le service circule."
     },
     "ARC_001": {
       "title": "Le fichier du jeu de données ne s’ouvre pas",

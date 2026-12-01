@@ -347,6 +347,10 @@ pub static RULES: &[RuleMeta] = &[
         "Inconsistent agency_lang across agencies"),
     r_noscore!("AGN_018", Bilgi, Quality, 1, &[], None, VS, Feed,
         "agency_id empty in a single-agency feed"),
+    // AGN_019: agency_timezone hours away from the stops (median longitude / 15, threshold
+    // 1.75 h; MD issue #2171). Coarse heuristic → Low, Quality, one feed notice.
+    r!("AGN_019", Dusuk, Quality, 1, &[], None, VS, Feed,
+        "agency_timezone far from the stops' location"),
 
     // ── STP: Stops ─────────────────────────────────────────────────────────────
     r!("STP_001", Kritik, Spec, 1,
@@ -2538,6 +2542,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("STP_049", ProjectQuality),
     ("STP_050", ProjectQuality),
     ("CAL_026", ProjectQuality),
+    ("AGN_019", ProjectQuality),
     ("STP_046", ProjectQuality),
     ("STP_047", ProjectQuality),
     ("TFR_001", GtfsSpec),

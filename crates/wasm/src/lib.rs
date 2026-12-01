@@ -61,6 +61,7 @@ macro_rules! wasm_warn {
 
 #[wasm_bindgen(start)]
 pub fn wasm_init() {
+    gtfs_pipeline::zone_offset::set_zone_offset_provider(intl_zone_offset);
     wasm_warn!("[GTFS WASM] binary v6 loaded");
 }
 
@@ -359,31 +360,61 @@ fn now_clock() -> ValidationClock {
 /// would link its transition tables (~0.9 MB) into the SDK binary. `None` (machine-date
 /// fallback) when the host does not know the zone.
 fn intl_zone_date(zone: &str, utc_epoch_secs: i64) -> Option<u32> {
+    let [y, m, d, ..] = intl_local_parts(zone, utc_epoch_secs)?;
+    Some(y * 10_000 + m * 100 + d)
+}
+
+/// Offset in seconds east of UTC of `zone` at the instant, from the host's `Intl` (see
+/// `gtfs_pipeline::zone_offset`; installed at start-up so chrono-tz tables stay out of WASM).
+fn intl_zone_offset(zone: &str, utc_epoch_secs: i64) -> Option<i32> {
+    let [y, mo, d, h, mi, s] = intl_local_parts(zone, utc_epoch_secs)?;
+    // Intl may print midnight as hour 24 in some engines; Date.UTC normalises it.
+    let local_ms = js_sys::Date::utc(y as f64, mo as f64 - 1.0)
+        + ((d as f64 - 1.0) * 86_400.0 + h as f64 * 3600.0 + mi as f64 * 60.0 + s as f64) * 1000.0;
+    Some(((local_ms / 1000.0) as i64 - utc_epoch_secs) as i32)
+}
+
+/// [year, month, day, hour, minute, second] of the instant in `zone`, via Intl.DateTimeFormat.
+/// `None` when the host does not know the zone.
+fn intl_local_parts(zone: &str, utc_epoch_secs: i64) -> Option<[u32; 6]> {
     use js_sys::{Array, Object, Reflect};
     let opts = Object::new();
-    for (k, v) in [("timeZone", zone), ("year", "numeric"), ("month", "numeric"), ("day", "numeric")] {
+    for (k, v) in [
+        ("timeZone", zone),
+        ("year", "numeric"),
+        ("month", "numeric"),
+        ("day", "numeric"),
+        ("hour", "numeric"),
+        ("minute", "numeric"),
+        ("second", "numeric"),
+        ("hourCycle", "h23"),
+    ] {
         Reflect::set(&opts, &k.into(), &v.into()).ok()?;
     }
-    // Reflect::construct catches the RangeError an unknown zone throws.
     let ctor = Reflect::get(&js_sys::global(), &"Intl".into())
         .and_then(|intl| Reflect::get(&intl, &"DateTimeFormat".into()))
         .ok()?;
     let args = Array::of2(&"en-US".into(), &opts);
+    // Reflect::construct catches the RangeError an unknown zone throws.
     let fmt: js_sys::Intl::DateTimeFormat =
         Reflect::construct(ctor.unchecked_ref::<js_sys::Function>(), &args).ok()?.unchecked_into();
     let date = js_sys::Date::new(&JsValue::from_f64(utc_epoch_secs as f64 * 1000.0));
-    let (mut y, mut m, mut d) = (None, None, None);
+    let mut out = [None; 6];
     for part in fmt.format_to_parts(&date).iter() {
         let get = |key: &str| Reflect::get(&part, &key.into()).ok().and_then(|v| v.as_string());
         let value = get("value").and_then(|v| v.parse::<u32>().ok());
-        match get("type").as_deref() {
-            Some("year") => y = value,
-            Some("month") => m = value,
-            Some("day") => d = value,
-            _ => {}
-        }
+        let slot = match get("type").as_deref() {
+            Some("year") => 0,
+            Some("month") => 1,
+            Some("day") => 2,
+            Some("hour") => 3,
+            Some("minute") => 4,
+            Some("second") => 5,
+            _ => continue,
+        };
+        out[slot] = value;
     }
-    Some(y? * 10_000 + m? * 100 + d?)
+    Some([out[0]?, out[1]?, out[2]?, out[3]?, out[4]?, out[5]?])
 }
 
 /// Coarse YYYYMMDD validation: return Fatal early instead of passing a meaningless date to the

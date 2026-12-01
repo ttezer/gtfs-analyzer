@@ -2503,6 +2503,9 @@ const tr = {
     'producer.card.CAL_026.title': "Geçerlilik dönemi tarifeden uzun",
     'producer.card.CAL_026.what': "feed_info verinin, hiçbir seferin çalışmadığı günleri de kapsayacak kadar uzun süre geçerli olduğunu söylüyor; uygulamalar feed'i güncel gösterirken sefer bulunmayabilir.",
     'producer.card.CAL_026.action': "Geçerlilik dönemini tarifeye göre kısaltın ya da eksik servisi ekleyin.",
+    'producer.card.AGN_019.title': "Saat dilimi duraklarla uyuşmuyor",
+    'producer.card.AGN_019.what': "Kuruluşun saat dilimi, durakların bulunduğu yerden saatlerce uzak. Bütün kalkış saatleri bu saat diliminde okunduğu için saatler kaymış görünebilir.",
+    'producer.card.AGN_019.action': "agency_timezone'u hizmetin verildiği yerin saat dilimine ayarlayın.",
     'producer.card.VAT_001.title': "İki hat neredeyse aynı güzergâhta",
     'producer.card.VAT_001.what': "Aynı türdeki iki hat büyük ölçüde aynı duraklardan geçiyor; aynı hattın iki kopyası olabilir.",
     'producer.card.VAT_001.action': "Gerçekten ayrı hatlarsa sorun yok; kopyaysa birleştirin.",
@@ -4246,6 +4249,7 @@ const tr = {
     'STP_049': "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
     'STP_050': "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
     'CAL_026': "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
+    'AGN_019': "agency_timezone'u kontrol edin: kuruluşun hizmet verdiği yerin saat dilimi olmalı; bütün durak saatleri bu dilimde okunur.",
     'VAT_001': 'İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.',
     'VAT_002': 'transfers.txt\'e bu durak için aktarma kayıtları ekleyin (transfer_type=2 ile bekleme süresi belirtin).',
     'VAT_003': 'stop_times.txt zaman değerlerini ve sefer güzergahını doğrulayın.',
@@ -4339,6 +4343,7 @@ const tr = {
     'STP_049': "Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor)",
     'STP_050': "Durakta ne binilebiliyor ne inilebiliyor",
     'CAL_026': "Feed geçerlilik dönemi servis penceresini aşıyor",
+    'AGN_019': "agency_timezone durakların konumundan uzak",
     // BKR
     'BKR_001': 'Önceki gün rezervasyon alanı yasak bağlamda dolu',
     'BKR_003': 'prior_notice_start_time yalnızca prior_notice_start_day ile kullanılabilir',
@@ -4968,6 +4973,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'CAL_026': {
     "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
+  },
+  'AGN_019': {
+    "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.": "agency_timezone'u kontrol edin: kuruluşun hizmet verdiği yerin saat dilimi olmalı; bütün durak saatleri bu dilimde okunur.",
   },
   'AGN_003': {
     'Enter a valid http/https URL.': 'Geçerli bir http/https URL\'si girin.',
@@ -5839,6 +5847,9 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'CAL_026': {
     "The feed_info period ({fs_s}–{fe_s}) extends beyond the service window ({first}–{last}) by more than {CAL026_TOLERANCE_DAYS} days: {before} days before, {after} days after.": "feed_info dönemi ({fs_s}–{fe_s}) servis penceresini ({first}–{last}) {CAL026_TOLERANCE_DAYS} günden fazla aşıyor: {before} gün önce, {after} gün sonra.",
+  },
+  'AGN_019': {
+    "agency_timezone '{zone}' (UTC{off_s}) is {diff_s} hours away from the stops' location (median longitude {lon_s}, about UTC{exp_s}).": "agency_timezone '{zone}' (UTC{off_s}), durakların konumundan {diff_s} saat uzak (ortanca boylam {lon_s}, yaklaşık UTC{exp_s}).",
   },
   "LIC_003": {
     "'{table}' is not a known GTFS table name.": "{table} bilinen bir GTFS dosya adı değil.",
