@@ -476,6 +476,10 @@ pub static RULES: &[RuleMeta] = &[
     // deliberate (passed stations, rest stops, depot runs) → INFO, one feed summary.
     r!("STP_050", Bilgi, Quality, 1, &[], None, VS, Feed,
         "Stop visit allows neither boarding nor alighting"),
+    // CAL_026: feed_info period > 14 days beyond the service window (MD 8.0
+    // feed_valid_beyond_total_service_window, deprecated in MD → project Quality). INFO, feed.
+    r!("CAL_026", Bilgi, Quality, 1, &[], None, VS, Feed,
+        "Feed validity period extends beyond the service window"),
     r!("STP_041", Dusuk, Quality, 1, &[], Some("stop_id"), VS, Entity,
         "Child stop name does not include the parent station name"),
     // STP_042: spec type `URL`—"fully qualified URL that includes http:// or https://".
@@ -2533,6 +2537,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("STP_045", ProjectQuality),
     ("STP_049", ProjectQuality),
     ("STP_050", ProjectQuality),
+    ("CAL_026", ProjectQuality),
     ("STP_046", ProjectQuality),
     ("STP_047", ProjectQuality),
     ("TFR_001", GtfsSpec),

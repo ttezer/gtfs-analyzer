@@ -4225,6 +4225,15 @@ fn check_calendar_analytics(
         }
     }
 
+    // CAL_026: the feed_info period extends more than 14 days beyond the total service window
+    // (first/last active day over services with trips) — the opposite direction of CAL_014.
+    // Same definition as MD 8.0 `feed_valid_beyond_total_service_window` (deprecated in MD, so
+    // this is a project Quality rule, not Interop parity). Each feed date is checked on its own
+    // when present. INFO, one feed notice. Corpus: 32 of 711 feeds (many GTFS-JP fiscal year ends).
+    if let Some(n) = cal_026_feed_period_beyond_service(records, derived, &service_trip_counts, ctr) {
+        notices.push(n);
+    }
+
     // CLD_007: many calendar_dates exceptions for the same service_id (> half of total active days).
     // exception_count = raw valid row count (CalendarDateIndex semantics).
     // CLD_007 prerequisite: does the feed have a base schedule in calendar.txt?
@@ -8693,6 +8702,71 @@ fn stp_049_ignored_stop_timezone(records: &EntityRecords, ctr: &mut u32) -> Opti
             if *from_agency { "agency" } else { "parent_station" }.to_string(),
         );
     }
+    n.details = Some(d.into());
+    Some(n)
+}
+
+/// CAL_026 tolerance: days the feed period may extend past the service window (MD: 14).
+const CAL026_TOLERANCE_DAYS: u32 = 14;
+
+/// CAL_026 — see the call site. Returns None when there is no feed_info date, no service with
+/// trips and active days, or neither side exceeds the tolerance.
+fn cal_026_feed_period_beyond_service(
+    records: &EntityRecords,
+    derived: &DerivedData,
+    service_trip_counts: &HashMap<&str, u32>,
+    ctr: &mut u32,
+) -> Option<Notice> {
+    let fi = records.feed_info.first()?;
+    let ymd = |d: (u32, u32, u32)| d.0 * 10000 + d.1 * 100 + d.2;
+    let fs = fi.feed_start_date.map(ymd);
+    let fe = fi.feed_end_date.map(ymd);
+    if fs.is_none() && fe.is_none() {
+        return None;
+    }
+    let mut first = u32::MAX;
+    let mut last = 0u32;
+    for service_id in service_trip_counts.keys() {
+        if let Some(dates) = derived.calendar_bitmap.active_dates.get(*service_id) {
+            for &d in dates {
+                first = first.min(d);
+                last = last.max(d);
+            }
+        }
+    }
+    if first == u32::MAX {
+        return None;
+    }
+    let before = fs.map_or(0, |fs| yyyymmdd_to_jdn(first).saturating_sub(yyyymmdd_to_jdn(fs)));
+    let after = fe.map_or(0, |fe| yyyymmdd_to_jdn(fe).saturating_sub(yyyymmdd_to_jdn(last)));
+    let before_hit = before > CAL026_TOLERANCE_DAYS;
+    let after_hit = after > CAL026_TOLERANCE_DAYS;
+    if !before_hit && !after_hit {
+        return None;
+    }
+    let show = |d: Option<u32>| d.map_or_else(|| "-".to_string(), |d| d.to_string());
+    let (fs_s, fe_s) = (show(fs), show(fe));
+    let mut n = k6_notice(
+        ctr,
+        "CAL_026",
+        EntityType::Feed,
+        None,
+        None,
+        "feed_info.txt",
+        None,
+        Some("feed_start_date|feed_end_date"),
+        Some(format!("{fs_s}..{fe_s}")),
+        Some(format!("{first}..{last}")),
+        format!(
+            "The feed_info period ({fs_s}–{fe_s}) extends beyond the service window ({first}–{last}) by more than {CAL026_TOLERANCE_DAYS} days: {before} days before, {after} days after."
+        ),
+        "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.",
+    );
+    let mut d = std::collections::BTreeMap::new();
+    d.insert("days_before".to_string(), before.to_string());
+    d.insert("days_after".to_string(), after.to_string());
+    d.insert("service_start".to_string(), first.to_string());
+    d.insert("service_end".to_string(), last.to_string());
     n.details = Some(d.into());
     Some(n)
 }
@@ -21196,6 +21270,43 @@ mod tests {
         assert_eq!(d.get("frequency_groups").map(String::as_str), Some("1"));
         // A frequency-based trip and a plain trip are not duplicates of each other.
         assert!(run(vec![win("a", 5, 12)]).is_none());
+    }
+
+    #[test]
+    fn cal_026_flags_feed_period_more_than_14_days_past_service() {
+        // trp036_derived: "WEEK" runs 2026-01-05..09, "TUE" 2026-01-06, "DEAD" never.
+        let run = |svc: &str, start: Option<(u32, u32, u32)>, end: Option<(u32, u32, u32)>| {
+            let mut records = records_with(vec![stop("A", 41.0, 29.0)], vec![route("R1", 3)], vec![trip_with_service("t", "R1", svc)], vec![]);
+            records.feed_info = vec![crate::k2::feed_info::FeedInfoRecord {
+                feed_publisher_name: "P".into(),
+                feed_publisher_url: "https://example.org".into(),
+                feed_lang: "en".into(),
+                feed_start_date: start,
+                feed_end_date: end,
+                feed_version: None,
+                feed_contact_email: None,
+                feed_contact_url: None,
+                row: Default::default(),
+                line: 2,
+            }];
+            let derived = trp036_derived(&records);
+            let counts: HashMap<&str, u32> = [(svc, 1)].into_iter().collect();
+            cal_026_feed_period_beyond_service(&records, &derived, &counts, &mut 0)
+        };
+        // Exactly 14 days on both sides → no notice.
+        assert!(run("WEEK", Some((2025, 12, 22)), Some((2026, 1, 23))).is_none());
+        // 15 days after the last service day → notice.
+        let n = run("WEEK", Some((2026, 1, 5)), Some((2026, 1, 24))).expect("CAL_026");
+        let d = n.details.as_ref().unwrap();
+        assert_eq!(d.get("days_after").map(String::as_str), Some("15"));
+        assert_eq!(d.get("days_before").map(String::as_str), Some("0"));
+        assert_eq!(d.get("service_end").map(String::as_str), Some("20260109"));
+        // Only feed_start_date present and far before → notice; dates inside the window → none.
+        assert!(run("WEEK", Some((2025, 11, 1)), None).is_some());
+        assert!(run("WEEK", Some((2026, 1, 6)), Some((2026, 1, 8))).is_none());
+        // No feed dates, or no active service day → no notice.
+        assert!(run("WEEK", None, None).is_none());
+        assert!(run("DEAD", Some((2020, 1, 1)), Some((2030, 1, 1))).is_none());
     }
 
     #[test]

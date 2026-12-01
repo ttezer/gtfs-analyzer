@@ -570,6 +570,11 @@
       "what": "En un calendario de servicio no se indica si hay servicio un día de la semana.",
       "action": "Indique para cada día si hay servicio o no."
     },
+    "CAL_026": {
+      "title": "Periodo de validez más largo que el horario",
+      "what": "feed_info declara los datos válidos mucho más allá de los días en que circula algún viaje: las aplicaciones pueden mostrar el feed como vigente sin servicio.",
+      "action": "Acorte el periodo de validez al horario, o añada el servicio que falta."
+    },
     "CLD_001": {
       "title": "Código de calendario vacío en un cambio de calendario",
       "what": "Una fecha especial (añadida o eliminada) no indica a qué calendario de servicio pertenece.",

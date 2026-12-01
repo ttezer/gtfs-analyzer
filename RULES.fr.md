@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-633 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+634 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -150,6 +150,36 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STP_041 | Le nom de l’arrêt enfant ne reprend pas celui de la station parente | FAIBLE | Quality |
 | STP_042 | stop_url invalide | FAIBLE | Spec |
 | STP_043 | stop_access utilisé dans un contexte interdit | MOYENNE | Spec |
+
+## CAL — Calendrier
+
+| Règle | Titre | Gravité | Classe |
+|---|---|---|---|
+| CAL_026 | La période de validité du flux dépasse la fenêtre de service | INFO | Quality |
+| CAL_001 | service_id en double | CRITIQUE | Spec |
+| CAL_002 | Valeur invalide dans un champ de jour du calendrier | CRITIQUE | Spec |
+| CAL_003 | start_date invalide | CRITIQUE | Spec |
+| CAL_004 | end_date invalide | CRITIQUE | Spec |
+| CAL_005 | start_date postérieure à end_date | CRITIQUE | Interop |
+| CAL_006 | Tous les jours de la grille hebdomadaire sont désactivés | INFO | Quality |
+| CAL_007 | Interruption dans la période de service | INFO | Analytics |
+| CAL_008 | Le service expire prochainement | INFO | Analytics |
+| CAL_009 | Tous les services du jeu de données ont expiré | INFO | Analytics |
+| CAL_010 | Le service compte trop peu de jours actifs | MOYENNE | Analytics |
+| CAL_011 | Service inutilisé | FAIBLE | Quality |
+| CAL_012 | Interruption de service dans un futur proche | INFO | Analytics |
+| CAL_013 | Période de service expirée | INFO | Analytics |
+| CAL_014 | Dates de service hors de la plage de validité de feed_info | INFO | Interop |
+| CAL_015 | Toutes les dates du calendrier sont futures (aucune course active aujourd’hui) | INFO | Analytics |
+| CAL_016 | Le service s’étend jusqu’à une date très lointaine | INFO | Quality |
+| CAL_017 | Le calendrier n’a pas encore commencé (toutes les dates actives sont futures) | INFO | Analytics |
+| CAL_018 | Le service n’a aucun jour de semaine actif (tous les jours à 0, aucun remplacé par calendar_dates) | INFO | Quality |
+| CAL_020 | La fenêtre de validité du jeu de données dépasse 5 ans | INFO | Quality |
+| CAL_021 | Actif aujourd’hui mais aucun service dans les jours à venir | INFO | Analytics |
+| CAL_022 | service_id manquant | CRITIQUE | Spec |
+| CAL_023 | end_date du calendrier très lointaine (suspect) | MOYENNE | Quality |
+| CAL_024 | Calendrier inactif dans les 7 prochains jours | INFO | Analytics |
+| CAL_025 | Champ de jour du calendrier vide | CRITIQUE | Spec |
 
 ## RTS — Lignes
 
@@ -299,35 +329,6 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | LOC_009 | Objet « properties » manquant dans l’objet Feature | MOYENNE | Spec |
 | LOC_011 | Polygone invalide : un anneau s’auto-intersecte ou un trou se situe à l’extérieur | ÉLEVÉE | Spec |
 | LOC_010 | Le membre « coordinates » de la géométrie est absent ou n’est pas un tableau — la géométrie de la zone ne peut pas être résolue | CRITIQUE | Spec |
-
-## CAL — Calendrier
-
-| Règle | Titre | Gravité | Classe |
-|---|---|---|---|
-| CAL_001 | service_id en double | CRITIQUE | Spec |
-| CAL_002 | Valeur invalide dans un champ de jour du calendrier | CRITIQUE | Spec |
-| CAL_003 | start_date invalide | CRITIQUE | Spec |
-| CAL_004 | end_date invalide | CRITIQUE | Spec |
-| CAL_005 | start_date postérieure à end_date | CRITIQUE | Interop |
-| CAL_006 | Tous les jours de la grille hebdomadaire sont désactivés | INFO | Quality |
-| CAL_007 | Interruption dans la période de service | INFO | Analytics |
-| CAL_008 | Le service expire prochainement | INFO | Analytics |
-| CAL_009 | Tous les services du jeu de données ont expiré | INFO | Analytics |
-| CAL_010 | Le service compte trop peu de jours actifs | MOYENNE | Analytics |
-| CAL_011 | Service inutilisé | FAIBLE | Quality |
-| CAL_012 | Interruption de service dans un futur proche | INFO | Analytics |
-| CAL_013 | Période de service expirée | INFO | Analytics |
-| CAL_014 | Dates de service hors de la plage de validité de feed_info | INFO | Interop |
-| CAL_015 | Toutes les dates du calendrier sont futures (aucune course active aujourd’hui) | INFO | Analytics |
-| CAL_016 | Le service s’étend jusqu’à une date très lointaine | INFO | Quality |
-| CAL_017 | Le calendrier n’a pas encore commencé (toutes les dates actives sont futures) | INFO | Analytics |
-| CAL_018 | Le service n’a aucun jour de semaine actif (tous les jours à 0, aucun remplacé par calendar_dates) | INFO | Quality |
-| CAL_020 | La fenêtre de validité du jeu de données dépasse 5 ans | INFO | Quality |
-| CAL_021 | Actif aujourd’hui mais aucun service dans les jours à venir | INFO | Analytics |
-| CAL_022 | service_id manquant | CRITIQUE | Spec |
-| CAL_023 | end_date du calendrier très lointaine (suspect) | MOYENNE | Quality |
-| CAL_024 | Calendrier inactif dans les 7 prochains jours | INFO | Analytics |
-| CAL_025 | Champ de jour du calendrier vide | CRITIQUE | Spec |
 
 ## CLD — Dates de calendrier
 

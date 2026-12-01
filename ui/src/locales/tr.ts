@@ -2500,6 +2500,9 @@ const tr = {
     'producer.card.STP_050.title': "Binilip inilemeyen durak",
     'producer.card.STP_050.what': "Bazı seferlerde yolcunun ne binebildiği ne inebildiği duraklar var. Bu çoğu zaman bilinçlidir (durmadan geçilen istasyon, mola yeri, garaj), ama bu duraklar tarifelerde yine görünür.",
     'producer.card.STP_050.action': "Aracın yalnız geçtiği durakları seferden çıkarın ya da binme/inme değerlerini düzeltin.",
+    'producer.card.CAL_026.title': "Geçerlilik dönemi tarifeden uzun",
+    'producer.card.CAL_026.what': "feed_info verinin, hiçbir seferin çalışmadığı günleri de kapsayacak kadar uzun süre geçerli olduğunu söylüyor; uygulamalar feed'i güncel gösterirken sefer bulunmayabilir.",
+    'producer.card.CAL_026.action': "Geçerlilik dönemini tarifeye göre kısaltın ya da eksik servisi ekleyin.",
     'producer.card.VAT_001.title': "İki hat neredeyse aynı güzergâhta",
     'producer.card.VAT_001.what': "Aynı türdeki iki hat büyük ölçüde aynı duraklardan geçiyor; aynı hattın iki kopyası olabilir.",
     'producer.card.VAT_001.action': "Gerçekten ayrı hatlarsa sorun yok; kopyaysa birleştirin.",
@@ -4242,6 +4245,7 @@ const tr = {
     'TRP_036': "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
     'STP_049': "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
     'STP_050': "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
+    'CAL_026': "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
     'VAT_001': 'İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.',
     'VAT_002': 'transfers.txt\'e bu durak için aktarma kayıtları ekleyin (transfer_type=2 ile bekleme süresi belirtin).',
     'VAT_003': 'stop_times.txt zaman değerlerini ve sefer güzergahını doğrulayın.',
@@ -4334,6 +4338,7 @@ const tr = {
     'TRP_036': "Kopya seferler (aynı gün, duraklar ve saatler)",
     'STP_049': "Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor)",
     'STP_050': "Durakta ne binilebiliyor ne inilebiliyor",
+    'CAL_026': "Feed geçerlilik dönemi servis penceresini aşıyor",
     // BKR
     'BKR_001': 'Önceki gün rezervasyon alanı yasak bağlamda dolu',
     'BKR_003': 'prior_notice_start_time yalnızca prior_notice_start_day ile kullanılabilir',
@@ -4960,6 +4965,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'STP_050': {
     "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.": "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
+  },
+  'CAL_026': {
+    "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
   },
   'AGN_003': {
     'Enter a valid http/https URL.': 'Geçerli bir http/https URL\'si girin.',
@@ -5828,6 +5836,9 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'STP_050': {
     "{rows} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1) at {stop_count} stops on {trips} trips; most affected: stop '{top}' ({top_rows} visits).": "{rows} durak ziyaretinde yolcu ne binebiliyor ne inebiliyor (pickup_type=1 ve drop_off_type=1); {stop_count} durak, {trips} sefer; en çok etkilenen: '{top}' durağı ({top_rows} ziyaret).",
+  },
+  'CAL_026': {
+    "The feed_info period ({fs_s}–{fe_s}) extends beyond the service window ({first}–{last}) by more than {CAL026_TOLERANCE_DAYS} days: {before} days before, {after} days after.": "feed_info dönemi ({fs_s}–{fe_s}) servis penceresini ({first}–{last}) {CAL026_TOLERANCE_DAYS} günden fazla aşıyor: {before} gün önce, {after} gün sonra.",
   },
   "LIC_003": {
     "'{table}' is not a known GTFS table name.": "{table} bilinen bir GTFS dosya adı değil.",

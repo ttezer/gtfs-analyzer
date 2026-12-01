@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-633 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+634 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -150,6 +150,36 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | STP_041 | Child stop name does not include the parent station name | LOW | Quality |
 | STP_042 | stop_url is invalid | LOW | Spec |
 | STP_043 | stop_access used in a forbidden context | MEDIUM | Spec |
+
+## CAL — Calendar
+
+| Rule | Title | Severity | Class |
+|---|---|---|---|
+| CAL_026 | Feed validity period extends beyond the service window | INFO | Quality |
+| CAL_001 | Duplicate service_id | CRITICAL | Spec |
+| CAL_002 | Calendar day field invalid value | CRITICAL | Spec |
+| CAL_003 | start_date invalid | CRITICAL | Spec |
+| CAL_004 | end_date invalid | CRITICAL | Spec |
+| CAL_005 | start_date is after end_date | CRITICAL | Interop |
+| CAL_006 | Weekly schedule has all days disabled | INFO | Quality |
+| CAL_007 | Gap in service period | INFO | Analytics |
+| CAL_008 | Service expires soon | INFO | Analytics |
+| CAL_009 | All feed services have expired | INFO | Analytics |
+| CAL_010 | Service has too few active days | MEDIUM | Analytics |
+| CAL_011 | Unused service | LOW | Quality |
+| CAL_012 | Service gap in the near future | INFO | Analytics |
+| CAL_013 | Expired service period | INFO | Analytics |
+| CAL_014 | Service dates outside feed_info validity range | INFO | Interop |
+| CAL_015 | All calendar dates in the future (no active trips today) | INFO | Analytics |
+| CAL_016 | Service extends to a very distant future date | INFO | Quality |
+| CAL_017 | Calendar has not yet started (all active dates in the future) | INFO | Analytics |
+| CAL_018 | Service has no active weekdays (all days 0, none overridden by calendar_dates) | INFO | Quality |
+| CAL_020 | Feed validity window exceeds 5 years | INFO | Quality |
+| CAL_021 | Active today but no service in the upcoming days | INFO | Analytics |
+| CAL_022 | service_id missing | CRITICAL | Spec |
+| CAL_023 | Calendar end_date far in the future (suspect) | MEDIUM | Quality |
+| CAL_024 | Calendar inactive in the next 7 days | INFO | Analytics |
+| CAL_025 | Calendar day field is empty | CRITICAL | Spec |
 
 ## RTS — Routes
 
@@ -299,35 +329,6 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | LOC_009 | Feature 'properties' object missing | MEDIUM | Spec |
 | LOC_011 | Invalid polygon: a ring self-intersects or a hole lies outside | HIGH | Spec |
 | LOC_010 | Geometry 'coordinates' missing or not an array — the zone geometry cannot be resolved | CRITICAL | Spec |
-
-## CAL — Calendar
-
-| Rule | Title | Severity | Class |
-|---|---|---|---|
-| CAL_001 | Duplicate service_id | CRITICAL | Spec |
-| CAL_002 | Calendar day field invalid value | CRITICAL | Spec |
-| CAL_003 | start_date invalid | CRITICAL | Spec |
-| CAL_004 | end_date invalid | CRITICAL | Spec |
-| CAL_005 | start_date is after end_date | CRITICAL | Interop |
-| CAL_006 | Weekly schedule has all days disabled | INFO | Quality |
-| CAL_007 | Gap in service period | INFO | Analytics |
-| CAL_008 | Service expires soon | INFO | Analytics |
-| CAL_009 | All feed services have expired | INFO | Analytics |
-| CAL_010 | Service has too few active days | MEDIUM | Analytics |
-| CAL_011 | Unused service | LOW | Quality |
-| CAL_012 | Service gap in the near future | INFO | Analytics |
-| CAL_013 | Expired service period | INFO | Analytics |
-| CAL_014 | Service dates outside feed_info validity range | INFO | Interop |
-| CAL_015 | All calendar dates in the future (no active trips today) | INFO | Analytics |
-| CAL_016 | Service extends to a very distant future date | INFO | Quality |
-| CAL_017 | Calendar has not yet started (all active dates in the future) | INFO | Analytics |
-| CAL_018 | Service has no active weekdays (all days 0, none overridden by calendar_dates) | INFO | Quality |
-| CAL_020 | Feed validity window exceeds 5 years | INFO | Quality |
-| CAL_021 | Active today but no service in the upcoming days | INFO | Analytics |
-| CAL_022 | service_id missing | CRITICAL | Spec |
-| CAL_023 | Calendar end_date far in the future (suspect) | MEDIUM | Quality |
-| CAL_024 | Calendar inactive in the next 7 days | INFO | Analytics |
-| CAL_025 | Calendar day field is empty | CRITICAL | Spec |
 
 ## CLD — Calendar Dates
 

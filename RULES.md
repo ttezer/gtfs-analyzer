@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-633 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+634 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -150,6 +150,36 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | STP_041 | Alt durak adı üst istasyon adını içermiyor | DÜŞÜK | Quality |
 | STP_042 | stop_url geçersiz | DÜŞÜK | Spec |
 | STP_043 | stop_access yasak bağlamda kullanılmış | ORTA | Spec |
+
+## CAL — Calendar (Takvim)
+
+| Kural | Başlık | Önem | Sınıf |
+|---|---|---|---|
+| CAL_026 | Feed geçerlilik dönemi servis penceresini aşıyor | BİLGİ | Quality |
+| CAL_001 | service_id yineleniyor | KRİTİK | Spec |
+| CAL_002 | Takvim gün alanı geçersiz değer | KRİTİK | Spec |
+| CAL_003 | start_date eksik veya geçersiz format | KRİTİK | Spec |
+| CAL_004 | end_date eksik veya geçersiz format | KRİTİK | Spec |
+| CAL_005 | start_date end_date'den sonra | KRİTİK | Interop |
+| CAL_006 | Haftalık bazda tüm günler pasif (calendar_dates ile override mümkün) | BİLGİ | Quality |
+| CAL_007 | Servis döneminde boşluk | BİLGİ | Analytics |
+| CAL_008 | Servis tarihi yakında sona eriyor | BİLGİ | Analytics |
+| CAL_009 | Feed'deki tüm takvim dönemleri sona ermiş | BİLGİ | Analytics |
+| CAL_010 | Serviste aktif gün sayısı çok az | ORTA | Analytics |
+| CAL_011 | Kullanılmayan servis | DÜŞÜK | Quality |
+| CAL_012 | Yakın gelecekte servis boşluğu var | BİLGİ | Analytics |
+| CAL_013 | Geçmiş tarihli servis dönemi | BİLGİ | Analytics |
+| CAL_014 | Servis tarihleri feed_info geçerlilik aralığı dışında | BİLGİ | Interop |
+| CAL_015 | Tüm takvim tarihleri gelecekte (bugün aktif sefer yok) | BİLGİ | Analytics |
+| CAL_016 | Servis çok uzak bir gelecek tarihine kadar uzanıyor | BİLGİ | Quality |
+| CAL_017 | Takvim henüz başlamamış (tüm aktif tarihler gelecekte) | BİLGİ | Analytics |
+| CAL_018 | Servisin aktif haftanın günü yok (tüm günler 0, calendar_dates ile geçersiz kılınan yok) | BİLGİ | Quality |
+| CAL_020 | Feed geçerlilik penceresi 5 yılı aşıyor | BİLGİ | Quality |
+| CAL_021 | Servis bugünü kapsıyor ama yakın günlerde aktif sefer yok | BİLGİ | Analytics |
+| CAL_022 | service_id eksik | KRİTİK | Spec |
+| CAL_023 | Takvim end_date çok ileri (şüpheli) | ORTA | Quality |
+| CAL_024 | Takvim önümüzdeki 7 günde aktif değil | BİLGİ | Analytics |
+| CAL_025 | Takvim gün alanı boş (değer verilmemiş) | KRİTİK | Spec |
 
 ## RTS — Routes (Hatlar)
 
@@ -299,35 +329,6 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | LOC_009 | Feature 'properties' nesnesi eksik | ORTA | Spec |
 | LOC_011 | Poligon geçersiz: ring kendini kesiyor veya delik dışarıda | YÜKSEK | Spec |
 | LOC_010 | Geometry 'coordinates' eksik veya dizi değil — bölge geometrisi çözümlenemez | KRİTİK | Spec |
-
-## CAL — Calendar (Takvim)
-
-| Kural | Başlık | Önem | Sınıf |
-|---|---|---|---|
-| CAL_001 | service_id yineleniyor | KRİTİK | Spec |
-| CAL_002 | Takvim gün alanı geçersiz değer | KRİTİK | Spec |
-| CAL_003 | start_date eksik veya geçersiz format | KRİTİK | Spec |
-| CAL_004 | end_date eksik veya geçersiz format | KRİTİK | Spec |
-| CAL_005 | start_date end_date'den sonra | KRİTİK | Interop |
-| CAL_006 | Haftalık bazda tüm günler pasif (calendar_dates ile override mümkün) | BİLGİ | Quality |
-| CAL_007 | Servis döneminde boşluk | BİLGİ | Analytics |
-| CAL_008 | Servis tarihi yakında sona eriyor | BİLGİ | Analytics |
-| CAL_009 | Feed'deki tüm takvim dönemleri sona ermiş | BİLGİ | Analytics |
-| CAL_010 | Serviste aktif gün sayısı çok az | ORTA | Analytics |
-| CAL_011 | Kullanılmayan servis | DÜŞÜK | Quality |
-| CAL_012 | Yakın gelecekte servis boşluğu var | BİLGİ | Analytics |
-| CAL_013 | Geçmiş tarihli servis dönemi | BİLGİ | Analytics |
-| CAL_014 | Servis tarihleri feed_info geçerlilik aralığı dışında | BİLGİ | Interop |
-| CAL_015 | Tüm takvim tarihleri gelecekte (bugün aktif sefer yok) | BİLGİ | Analytics |
-| CAL_016 | Servis çok uzak bir gelecek tarihine kadar uzanıyor | BİLGİ | Quality |
-| CAL_017 | Takvim henüz başlamamış (tüm aktif tarihler gelecekte) | BİLGİ | Analytics |
-| CAL_018 | Servisin aktif haftanın günü yok (tüm günler 0, calendar_dates ile geçersiz kılınan yok) | BİLGİ | Quality |
-| CAL_020 | Feed geçerlilik penceresi 5 yılı aşıyor | BİLGİ | Quality |
-| CAL_021 | Servis bugünü kapsıyor ama yakın günlerde aktif sefer yok | BİLGİ | Analytics |
-| CAL_022 | service_id eksik | KRİTİK | Spec |
-| CAL_023 | Takvim end_date çok ileri (şüpheli) | ORTA | Quality |
-| CAL_024 | Takvim önümüzdeki 7 günde aktif değil | BİLGİ | Analytics |
-| CAL_025 | Takvim gün alanı boş (değer verilmemiş) | KRİTİK | Spec |
 
 ## CLD — Calendar Dates
 

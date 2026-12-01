@@ -648,6 +648,10 @@ en	CAL_025	Calendar day field is empty	The 'sunday' field is empty for service_i
 en	CAL_025	Calendar day field is empty	The 'thursday' field is empty for service_id 'SVC4'; weekday fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 en	CAL_025	Calendar day field is empty	The 'tuesday' field is empty for service_id 'SVC2'; weekday fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 en	CAL_025	Calendar day field is empty	The 'wednesday' field is empty for service_id 'SVC3'; weekday fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
+en	CAL_026	Feed validity period extends beyond the service window	The feed_info period (20190101..20200101) extends more than 14 days beyond the service window.	Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.
+en	CAL_026	Feed validity period extends beyond the service window	The feed_info period (20200101..20271231) extends more than 14 days beyond the service window.	Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.
+en	CAL_026	Feed validity period extends beyond the service window	The feed_info period (20250101..20290101) extends more than 14 days beyond the service window.	Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.
+en	CAL_026	Feed validity period extends beyond the service window	The feed_info period (20260101..20300101) extends more than 14 days beyond the service window.	Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.
 en	CLD_001	service_id missing	service_id is required.	Fill in the service_id field.
 en	CLD_002	date invalid format	'notadate' has an invalid year. (id: SVC1)	Enter the date in YYYYMMDD format.
 en	CLD_003	exception_type missing or invalid	In calendar_dates.txt, exception_type is missing or invalid on 1 rows.	Set exception_type to 1 (service added) or 2 (service removed).
@@ -765,6 +769,7 @@ en	FIN_015	Multiple feed_info records	feed_info.txt has 2 records; it must have 
 en	FIN_016	feed_start_date in the future (feed not yet active)	feed_start_date (2026-06-01) has not come yet — the feed is not active today.	Set feed_start_date to today or an earlier date, or publish the feed at the right time.
 en	FIN_016	feed_start_date in the future (feed not yet active)	feed_start_date (2027-01-01) has not come yet — the feed is not active today.	Set feed_start_date to today or an earlier date, or publish the feed at the right time.
 en	FIN_016	feed_start_date in the future (feed not yet active)	feed_start_date (2027-12-31) has not come yet — the feed is not active today.	Set feed_start_date to today or an earlier date, or publish the feed at the right time.
+en	FIN_017	Feed expires in the very distant future	feed_end_date (2029-01-01) is more than 2 years from today — probably a wrong value.	Set feed_end_date to a realistic end date (within 2 years).
 en	FIN_017	Feed expires in the very distant future	feed_end_date (2030-01-01) is more than 2 years from today — probably a wrong value.	Set feed_end_date to a realistic end date (within 2 years).
 en	FIN_018	Both feed_contact_email and feed_contact_url missing	feed_info.txt has no technical contact (feed_contact_email or feed_contact_url).	Recommended: add feed_contact_email or feed_contact_url to feed_info.txt. These fields are optional in the GTFS Spec.
 en	FIN_019	Feed validity expires within 7 days	The feed's validity ends on 2026-05-20 — 5 days left (warning threshold: 7 days).	Plan to publish an updated feed before the current one expires.
@@ -2328,6 +2333,10 @@ fr	CAL_025	Champ de jour du calendrier vide	Le champ « sunday » est vide p
 fr	CAL_025	Champ de jour du calendrier vide	Le champ « thursday » est vide pour service_id « SVC4 » ; les champs de jour sont obligatoires (0 ou 1).	Saisissez 0 ou 1 pour chaque jour de la semaine.
 fr	CAL_025	Champ de jour du calendrier vide	Le champ « tuesday » est vide pour service_id « SVC2 » ; les champs de jour sont obligatoires (0 ou 1).	Saisissez 0 ou 1 pour chaque jour de la semaine.
 fr	CAL_025	Champ de jour du calendrier vide	Le champ « wednesday » est vide pour service_id « SVC3 » ; les champs de jour sont obligatoires (0 ou 1).	Saisissez 0 ou 1 pour chaque jour de la semaine.
+fr	CAL_026	La période de validité du flux dépasse la fenêtre de service	La période de feed_info (20190101..20200101) dépasse la fenêtre de service de plus de 14 jours.	Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.
+fr	CAL_026	La période de validité du flux dépasse la fenêtre de service	La période de feed_info (20200101..20271231) dépasse la fenêtre de service de plus de 14 jours.	Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.
+fr	CAL_026	La période de validité du flux dépasse la fenêtre de service	La période de feed_info (20250101..20290101) dépasse la fenêtre de service de plus de 14 jours.	Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.
+fr	CAL_026	La période de validité du flux dépasse la fenêtre de service	La période de feed_info (20260101..20300101) dépasse la fenêtre de service de plus de 14 jours.	Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.
 fr	CLD_001	service_id manquant	calendar_dates.txt : service_id est absent.	Renseignez le champ service_id.
 fr	CLD_002	Format de date invalide	calendar_dates.txt : le format de la date « notadate » est invalide.	Saisissez la date au format AAAAMMJJ.
 fr	CLD_003	exception_type manquant ou invalide	Dans « calendar_dates.txt », 1 lignes ont un exception_type absent ou invalide.	Mettez exception_type à 1 (service ajouté) ou 2 (service supprimé).
@@ -2414,6 +2423,7 @@ fr	FIN_015	Plusieurs enregistrements feed_info	feed_info.txt : plusieurs enreg
 fr	FIN_016	feed_start_date dans le futur (jeu de données pas encore actif)	feed_info.txt : feed_start_date est dans le futur — le jeu de données n’est pas encore actif (2026-06-01).	Mettez feed_start_date à aujourd’hui ou à une date antérieure, ou publiez le jeu de données au bon moment.
 fr	FIN_016	feed_start_date dans le futur (jeu de données pas encore actif)	feed_info.txt : feed_start_date est dans le futur — le jeu de données n’est pas encore actif (2027-01-01).	Mettez feed_start_date à aujourd’hui ou à une date antérieure, ou publiez le jeu de données au bon moment.
 fr	FIN_016	feed_start_date dans le futur (jeu de données pas encore actif)	feed_info.txt : feed_start_date est dans le futur — le jeu de données n’est pas encore actif (2027-12-31).	Mettez feed_start_date à aujourd’hui ou à une date antérieure, ou publiez le jeu de données au bon moment.
+fr	FIN_017	Le jeu de données expire dans un futur très lointain	feed_info.txt : le jeu de données expire dans un futur très lointain (2029-01-01).	Mettez feed_end_date à une date de fin réaliste (dans les 2 ans).
 fr	FIN_017	Le jeu de données expire dans un futur très lointain	feed_info.txt : le jeu de données expire dans un futur très lointain (2030-01-01).	Mettez feed_end_date à une date de fin réaliste (dans les 2 ans).
 fr	FIN_018	feed_contact_email et feed_contact_url tous deux manquants	feed_info.txt : aucun contact technique n’est indiqué (feed_contact_email ou feed_contact_url).	Recommandation : ajoutez feed_contact_email ou feed_contact_url dans feed_info.txt. Ces champs sont facultatifs dans la spécification GTFS.
 fr	FIN_019	La validité du jeu de données expire sous 7 jours	La validité du jeu de données expire prochainement (date de fin : 2026-05-20).	Prévoyez de publier un jeu de données mis à jour avant l’expiration du jeu actuel.
@@ -3861,6 +3871,10 @@ ja	CAL_025	カレンダーの曜日フィールドが空	The 'sunday' field is e
 ja	CAL_025	カレンダーの曜日フィールドが空	The 'thursday' field is empty for service_id 'SVC4'; day fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 ja	CAL_025	カレンダーの曜日フィールドが空	The 'tuesday' field is empty for service_id 'SVC2'; day fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 ja	CAL_025	カレンダーの曜日フィールドが空	The 'wednesday' field is empty for service_id 'SVC3'; day fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
+ja	CAL_026	フィードの有効期間が運行期間を超えている	feed_infoの有効期間（20190101..20200101）が運行期間を14日より長く超えています。	feed_start_dateとfeed_end_dateを時刻表が実際に対象とする期間に合わせるか、不足している運行を追加してください。
+ja	CAL_026	フィードの有効期間が運行期間を超えている	feed_infoの有効期間（20200101..20271231）が運行期間を14日より長く超えています。	feed_start_dateとfeed_end_dateを時刻表が実際に対象とする期間に合わせるか、不足している運行を追加してください。
+ja	CAL_026	フィードの有効期間が運行期間を超えている	feed_infoの有効期間（20250101..20290101）が運行期間を14日より長く超えています。	feed_start_dateとfeed_end_dateを時刻表が実際に対象とする期間に合わせるか、不足している運行を追加してください。
+ja	CAL_026	フィードの有効期間が運行期間を超えている	feed_infoの有効期間（20260101..20300101）が運行期間を14日より長く超えています。	feed_start_dateとfeed_end_dateを時刻表が実際に対象とする期間に合わせるか、不足している運行を追加してください。
 ja	CLD_001	service_idが不足	calendar_dates.txt：service_idがありません。	service_idフィールドを入力してください。
 ja	CLD_002	日付が欠落または形式が無効	calendar_dates.txt：日付'notadate'の形式が無効です。	日付をYYYYMMDD形式で入力してください。
 ja	CLD_003	exception_typeが不足または無効	calendar_dates.txtでexception_typeがないか無効な行が1件あります。	exception_typeを1（サービス追加）または2（サービス削除）に設定してください。
@@ -3947,6 +3961,7 @@ ja	FIN_015	feed_info.txtのレコードが複数	feed_info.txt：複数のレコ
 ja	FIN_016	feed_start_dateが将来（フィードがまだ有効でない）	feed_info.txt：feed_start_dateが未来の日付 — フィードはまだ有効ではありません（2026-06-01）。	feed_start_dateを今日以前の日付に設定するか、適切なタイミングでフィードを公開してください。
 ja	FIN_016	feed_start_dateが将来（フィードがまだ有効でない）	feed_info.txt：feed_start_dateが未来の日付 — フィードはまだ有効ではありません（2027-01-01）。	feed_start_dateを今日以前の日付に設定するか、適切なタイミングでフィードを公開してください。
 ja	FIN_016	feed_start_dateが将来（フィードがまだ有効でない）	feed_info.txt：feed_start_dateが未来の日付 — フィードはまだ有効ではありません（2027-12-31）。	feed_start_dateを今日以前の日付に設定するか、適切なタイミングでフィードを公開してください。
+ja	FIN_017	フィードが非常に遠い将来に期限切れ	feed_info.txt：フィードの有効期限が非常に遠い未来です（2029-01-01）。	feed_end_dateを現実的な終了日（2年以内）に設定してください。
 ja	FIN_017	フィードが非常に遠い将来に期限切れ	feed_info.txt：フィードの有効期限が非常に遠い未来です（2030-01-01）。	feed_end_dateを現実的な終了日（2年以内）に設定してください。
 ja	FIN_018	feed_contact_emailとfeed_contact_urlの両方が不足	feed_info.txt：技術連絡先（feed_contact_emailまたはfeed_contact_url）がありません。	推奨：feed_info.txtにfeed_contact_emailまたはfeed_contact_urlを追加してください。GTFS仕様では任意です。
 ja	FIN_019	フィードの有効期限まで7日以内	フィードの有効期限が近いです（終了日：2026-05-20）。	現在のフィードが期限切れになる前に更新版を公開する計画を立ててください。
@@ -5386,6 +5401,10 @@ tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC4' için 
 tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC5' için 'friday' alanı boş; gün alanları zorunludur (0 veya 1).	Haftanın her günü için 0 ya da 1 girin.
 tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC6' için 'saturday' alanı boş; gün alanları zorunludur (0 veya 1).	Haftanın her günü için 0 ya da 1 girin.
 tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC7' için 'sunday' alanı boş; gün alanları zorunludur (0 veya 1).	Haftanın her günü için 0 ya da 1 girin.
+tr	CAL_026	Feed geçerlilik dönemi servis penceresini aşıyor	feed_info dönemi (20190101–20200101) servis penceresini (20250101–20271231) 14 günden fazla aşıyor: 2192 gün önce, 0 gün sonra.	feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.
+tr	CAL_026	Feed geçerlilik dönemi servis penceresini aşıyor	feed_info dönemi (20200101–20271231) servis penceresini (20250101–20271231) 14 günden fazla aşıyor: 1827 gün önce, 0 gün sonra.	feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.
+tr	CAL_026	Feed geçerlilik dönemi servis penceresini aşıyor	feed_info dönemi (20250101–20290101) servis penceresini (20250101–20271231) 14 günden fazla aşıyor: 0 gün önce, 367 gün sonra.	feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.
+tr	CAL_026	Feed geçerlilik dönemi servis penceresini aşıyor	feed_info dönemi (20260101–20300101) servis penceresini (20250101–20271231) 14 günden fazla aşıyor: 0 gün önce, 732 gün sonra.	feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.
 tr	CLD_001	service_id eksik	service_id zorunludur.	service_id alanını doldurun.
 tr	CLD_002	date eksik veya geçersiz format	'notadate' geçersiz yıl.	YYYYMMDD formatında tarihi girin.
 tr	CLD_003	exception_type eksik veya geçersiz	calendar_dates.txt içinde 1 satırda exception_type eksik veya geçersiz.	exception_type değerini 1 (hizmet eklendi) veya 2 (hizmet kaldırıldı) olarak ayarlayın.
@@ -5502,6 +5521,7 @@ tr	FIN_015	Birden fazla feed_info kaydı	feed_info.txt'de 2 kayıt var; yalnızc
 tr	FIN_016	feed_start_date gelecekte (feed henüz aktif değil)	feed_start_date (2026-06-01) henüz gelmedi — feed bugün için aktif değil.	feed_start_date'i geçmiş veya bugüne ayarlayın ya da feed'i doğru zamanda yayınlayın.
 tr	FIN_016	feed_start_date gelecekte (feed henüz aktif değil)	feed_start_date (2027-01-01) henüz gelmedi — feed bugün için aktif değil.	feed_start_date'i geçmiş veya bugüne ayarlayın ya da feed'i doğru zamanda yayınlayın.
 tr	FIN_016	feed_start_date gelecekte (feed henüz aktif değil)	feed_start_date (2027-12-31) henüz gelmedi — feed bugün için aktif değil.	feed_start_date'i geçmiş veya bugüne ayarlayın ya da feed'i doğru zamanda yayınlayın.
+tr	FIN_017	Feed çok uzak gelecekte sona eriyor	feed_end_date (2029-01-01) bugünden 2 yıldan fazla ileride — muhtemelen yanlış değer.	feed_end_date'i gerçekçi bir bitiş tarihiyle güncelleyin.
 tr	FIN_017	Feed çok uzak gelecekte sona eriyor	feed_end_date (2030-01-01) bugünden 2 yıldan fazla ileride — muhtemelen yanlış değer.	feed_end_date'i gerçekçi bir bitiş tarihiyle güncelleyin.
 tr	FIN_018	feed_contact_email ve feed_contact_url ikisi de eksik	feed_info.txt'te teknik iletişim bilgisi yok (feed_contact_email veya feed_contact_url).	Öneri: feed_info.txt'e feed_contact_email veya feed_contact_url ekleyin. Bu alanlar GTFS Spec'te isteğe bağlıdır.
 tr	FIN_019	Feed'in geçerlilik süresi 7 gün içinde dolacak	Feed'in geçerlilik süresi 2026-05-20 tarihinde doluyor — 5 gün kaldı (uyarı eşiği: 7 gün).	Yeni bir feed versiyonu yayınlamaya hazırlanın.

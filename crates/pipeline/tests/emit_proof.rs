@@ -1379,6 +1379,8 @@ fn fixtures() -> Vec<Fixture> {
         fx("CAL_018", vec![("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,0,0,0,0,0,0,0,20250101,20271231\n")]),
         // CAL_020: feed validity window > 5 years.
         fx("CAL_020", vec![("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date\nPub,https://x.example,en,20200101,20271231\n")]),
+        // CAL_026: feed_end_date a year past the base calendar (ends 2027-12-31).
+        fx("CAL_026", vec![("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date\nPub,https://x.example,en,20250101,20290101\n")]),
         // CAL_021: covers today but has no active day in the next 7 days.
         fx_rm("CAL_021", vec![("calendar_dates.txt", "service_id,date,exception_type\nSVC1,20260101,1\nSVC1,20261231,1\n")], vec!["calendar.txt"]),
         // CAL_023: end_date >= today_year+3 (including the boundary year; e.g. 2026+3=2029
