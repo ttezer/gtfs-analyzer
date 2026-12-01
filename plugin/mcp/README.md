@@ -37,7 +37,7 @@ Important environment settings:
 
 ```text
 GTFS_ANALYZER_BIN
-GTFS_MAX_DOWNLOAD_BYTES       (default 20 MiB; provisional Phase 4 cap)
+GTFS_MAX_DOWNLOAD_BYTES       (default 100 MiB; capacity candidate; not a RAM guarantee)
 GTFS_TOTAL_TIMEOUT_SECONDS    (default 105)
 GTFS_ANALYZER_TIMEOUT_SECONDS (default 90)
 GTFS_ANALYZER_WEB_URL         (default https://ttezer.github.io/gtfs-analyzer/)

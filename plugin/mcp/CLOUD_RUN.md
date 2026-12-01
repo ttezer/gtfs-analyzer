@@ -24,8 +24,9 @@ The Artifact Registry repository must already exist in `REGION`.
 
 ## Deploy
 
-The following values are provisional until the Linux memory benchmark is
-complete. Concurrency is intentionally one because the native Analyzer can use
+The following capacity candidate raises the ZIP cap to 100 MiB and memory to 4 GiB.
+Validate with Linux/container benchmarks before production rollout; ZIP size alone
+is not a memory guarantee. Keep minimum instances at zero for idle cost control. Concurrency is intentionally one because the native Analyzer can use
 hundreds of MiB for a feed much smaller than its compressed ZIP.
 
 ```bash
@@ -34,12 +35,13 @@ gcloud run deploy gtfs-validator \
   --region REGION \
   --platform managed \
   --allow-unauthenticated \
-  --memory 1Gi \
+  --memory 4Gi \
   --cpu 2 \
   --concurrency 1 \
+  --min-instances 0 \
   --max-instances 2 \
   --timeout 120s \
-  --set-env-vars GTFS_MAX_DOWNLOAD_BYTES=20971520,GTFS_TOTAL_TIMEOUT_SECONDS=105,GTFS_ANALYZER_TIMEOUT_SECONDS=90,GTFS_MAX_CONCURRENT_ANALYSES=1,GTFS_SUBJECT_RATE_LIMIT=12,GTFS_SUBJECT_RATE_WINDOW_SECONDS=60,GTFS_MAX_TRACKED_SUBJECTS=10000,GTFS_GLOBAL_RATE_LIMIT=60,GTFS_GLOBAL_RATE_WINDOW_SECONDS=60,MCP_ALLOWED_HOST=SERVICE_HOST,GTFS_ANALYZER_WEB_URL=https://ttezer.github.io/gtfs-analyzer/,OPENAI_APPS_CHALLENGE_TOKEN=CHALLENGE_TOKEN
+  --set-env-vars GTFS_MAX_DOWNLOAD_BYTES=104857600,GTFS_TOTAL_TIMEOUT_SECONDS=105,GTFS_ANALYZER_TIMEOUT_SECONDS=90,GTFS_MAX_CONCURRENT_ANALYSES=1,GTFS_SUBJECT_RATE_LIMIT=12,GTFS_SUBJECT_RATE_WINDOW_SECONDS=60,GTFS_MAX_TRACKED_SUBJECTS=10000,GTFS_GLOBAL_RATE_LIMIT=60,GTFS_GLOBAL_RATE_WINDOW_SECONDS=60,MCP_ALLOWED_HOST=SERVICE_HOST,GTFS_ANALYZER_WEB_URL=https://ttezer.github.io/gtfs-analyzer/,OPENAI_APPS_CHALLENGE_TOKEN=CHALLENGE_TOKEN
 ```
 
 Set `OPENAI_APPS_CHALLENGE_TOKEN` to the exact token shown by the OpenAI

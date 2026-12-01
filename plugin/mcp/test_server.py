@@ -63,6 +63,10 @@ class _SlowProcess:
 
 
 class ServerTests(unittest.IsolatedAsyncioTestCase):
+    def test_default_download_capacity(self):
+        if "GTFS_MAX_DOWNLOAD_BYTES" not in os.environ:
+            self.assertEqual(server.MAX_DOWNLOAD_BYTES, 100 * 1024 * 1024)
+
     def test_tool_discovery_exposes_slash_routing_without_adding_a_new_tool(self):
         tools = server.mcp._tool_manager._tools
 
