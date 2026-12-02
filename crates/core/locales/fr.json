@@ -661,6 +661,7 @@
     "TRP_036": "{observed_value} courses reprennent une autre course avec les mêmes arrêts et les mêmes horaires un même jour de service.",
     "STP_049": "{observed_value} arrêts définissent un stop_timezone ignoré, car ils héritent d’un autre fuseau horaire de leur station parente.",
     "STP_050": "{observed_value} passages à un arrêt ne permettent ni la montée ni la descente (pickup_type=1 et drop_off_type=1).",
+    "STP_051": "{observed_value} arrêts sont à plus de 1 km de leur station parente.",
     "CAL_026": "La période de feed_info ({observed_value}) dépasse la fenêtre de service de plus de 14 jours.",
     "AGN_019": "agency_timezone « {observed_value} » et l’emplacement des arrêts (environ {expected_value}) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.",
     "XFL_032": "location_group_id est obligatoire dans location_groups.txt.",
@@ -1312,6 +1313,7 @@
     "TRP_036": "Supprimez les courses en double, ou corrigez leur calendrier ou leurs horaires s’il s’agit de services distincts.",
     "STP_049": "Définissez le fuseau horaire sur la station parente, ou supprimez le stop_timezone de l’arrêt.",
     "STP_050": "Retirez du trajet les arrêts traversés sans s’arrêter, ou corrigez leurs pickup_type et drop_off_type.",
+    "STP_051": "Vérifiez le parent_station de ces arrêts et les coordonnées de la station et des arrêts ; un arrêt doit être rattaché à la station dont il fait partie.",
     "CAL_026": "Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.",
     "AGN_019": "Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.",
     "XFL_032": "Donnez à chaque groupe de lieux un location_group_id unique.",
@@ -1378,6 +1380,7 @@
     "TRP_036": "Courses en double (même jour, arrêts et horaires)",
     "STP_049": "Fuseau horaire d’arrêt ignoré (hérite d’un autre fuseau de la station)",
     "STP_050": "Passage à l’arrêt sans montée ni descente",
+    "STP_051": "Arrêt éloigné de sa station parente",
     "CAL_026": "La période de validité du flux dépasse la fenêtre de service",
     "AGN_019": "agency_timezone éloigné de l’emplacement des arrêts",
     "BKR_001": "Champ de réservation en jour antérieur défini dans un contexte interdit",
@@ -4635,6 +4638,11 @@
       "title": "Passage sans montée ni descente",
       "what": "Certains trajets listent des arrêts où les voyageurs ne peuvent ni monter ni descendre. C’est souvent voulu (gares traversées sans arrêt, aires de repos, trajets de dépôt), mais ces arrêts apparaissent tout de même dans les horaires.",
       "action": "Retirez les arrêts que le véhicule ne fait que traverser, ou corrigez leurs valeurs de montée et de descente."
+    },
+    "STP_051": {
+      "title": "Arrêt éloigné de sa station parente",
+      "what": "Certains arrêts sont à plus de 1 km de la station à laquelle ils appartiennent. Le plus souvent, l’arrêt est rattaché à la mauvaise station, ou la station est mal placée.",
+      "action": "Vérifiez à quelle station chacun de ces arrêts est rattaché, et la position de la station sur la carte."
     },
     "TFR_001": {
       "title": "Groupe de période vide",

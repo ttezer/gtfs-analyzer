@@ -2502,6 +2502,9 @@ const tr = {
     'producer.card.STP_050.title': "Binilip inilemeyen durak",
     'producer.card.STP_050.what': "Bazı seferlerde yolcunun ne binebildiği ne inebildiği duraklar var. Bu çoğu zaman bilinçlidir (durmadan geçilen istasyon, mola yeri, garaj), ama bu duraklar tarifelerde yine görünür.",
     'producer.card.STP_050.action': "Aracın yalnız geçtiği durakları seferden çıkarın ya da binme/inme değerlerini düzeltin.",
+    'producer.card.STP_051.title': "Durak bağlı olduğu istasyondan uzak",
+    'producer.card.STP_051.what': "Bazı duraklar bağlı oldukları istasyondan 1 km'den uzak. Çoğu zaman durak yanlış istasyona bağlanmıştır ya da istasyon haritada yanlış yerdedir.",
+    'producer.card.STP_051.action': "Bu durakların hangi istasyona bağlı olduğunu ve istasyonun haritadaki yerini kontrol edin.",
     'producer.card.CAL_026.title': "Geçerlilik dönemi tarifeden uzun",
     'producer.card.CAL_026.what': "feed_info verinin, hiçbir seferin çalışmadığı günleri de kapsayacak kadar uzun süre geçerli olduğunu söylüyor; uygulamalar feed'i güncel gösterirken sefer bulunmayabilir.",
     'producer.card.CAL_026.action': "Geçerlilik dönemini tarifeye göre kısaltın ya da eksik servisi ekleyin.",
@@ -4250,6 +4253,7 @@ const tr = {
     'TRP_036': "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
     'STP_049': "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
     'STP_050': "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
+    'STP_051': "Bu durakların parent_station değerini ve istasyonla durakların koordinatlarını kontrol edin; durak, parçası olduğu istasyonun altında olmalı.",
     'CAL_026': "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
     'AGN_019': "İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.",
     'VAT_001': 'İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.',
@@ -4344,6 +4348,7 @@ const tr = {
     'TRP_036': "Kopya seferler (aynı gün, duraklar ve saatler)",
     'STP_049': "Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor)",
     'STP_050': "Durakta ne binilebiliyor ne inilebiliyor",
+    'STP_051': "Durak üst istasyonundan uzak",
     'CAL_026': "Feed geçerlilik dönemi servis penceresini aşıyor",
     'AGN_019': "agency_timezone durakların konumundan uzak",
     // BKR
@@ -4972,6 +4977,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'STP_050': {
     "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.": "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
+  },
+  'STP_051': {
+    "Check the parent_station of these stops and the coordinates of the station and the stops; a stop belongs under the station it is part of.": "Bu durakların parent_station değerini ve istasyonla durakların koordinatlarını kontrol edin; durak, parçası olduğu istasyonun altında olmalı.",
   },
   'CAL_026': {
     "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
@@ -5846,6 +5854,9 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'STP_050': {
     "{rows} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1) at {stop_count} stops on {trips} trips; most affected: stop '{top}' ({top_rows} visits).": "{rows} durak ziyaretinde yolcu ne binebiliyor ne inebiliyor (pickup_type=1 ve drop_off_type=1); {stop_count} durak, {trips} sefer; en çok etkilenen: '{top}' durağı ({top_rows} ziyaret).",
+  },
+  'STP_051': {
+    "{count} stops are more than 1 km from their parent station ({too_far} more than 10 km); farthest: stop '{top}' is {top_s} km from station '{top_parent}'.": "{count} durak üst istasyonundan 1 km'den uzak ({too_far} tanesi 10 km'den uzak); en uzak: '{top}' durağı '{top_parent}' istasyonundan {top_s} km.",
   },
   'CAL_026': {
     "The feed_info period ({fs_s}–{fe_s}) extends beyond the service window ({first}–{last}) by more than {CAL026_TOLERANCE_DAYS} days: {before} days before, {after} days after.": "feed_info dönemi ({fs_s}–{fe_s}) servis penceresini ({first}–{last}) {CAL026_TOLERANCE_DAYS} günden fazla aşıyor: {before} gün önce, {after} gün sonra.",

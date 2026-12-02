@@ -8950,6 +8950,83 @@ fn stp_050_unusable_stop_visits(records: &EntityRecords, ctr: &mut u32) -> Optio
     Some(n)
 }
 
+/// STP_051 threshold (km) between a stop and its parent station; MobilityData 9.0 INFO level.
+const STP051_FAR_KM: f64 = 1.0;
+/// STP_051 second band (km); MobilityData 9.0 WARNING level, counted separately in the details.
+const STP051_TOO_FAR_KM: f64 = 10.0;
+/// STP_051 stops listed in the feed summary (farthest first).
+const STP051_EXAMPLES: usize = 5;
+
+/// STP_051 — a stop (`location_type` 0 or empty) whose `parent_station` is a station
+/// (`location_type=1`) more than 1 km away: usually the wrong parent or a misplaced station
+/// coordinate. Same scope as MobilityData 9.0 `ParentStationDistanceValidator`
+/// (`child_stop_far_from_parent_station` > 1 km, `child_stop_too_far_from_parent_station` > 10 km);
+/// stops or stations near (0, 0) or a pole are skipped (GEO_016/GEO_022 report those). One feed
+/// summary instead of one notice per stop; the 10 km band is a count in the details. Local corpus
+/// 12-02: 4 of 826 feeds, 21 stops (Kagoshima: a stop 7.6 km from a differently named station).
+fn stp_051_stop_far_from_parent_station(records: &EntityRecords, ctr: &mut u32) -> Option<Notice> {
+    use crate::k2::common::get_trimmed_field;
+    let near_origin_or_pole = |la: f64, lo: f64| (la.abs() <= 1.0 && lo.abs() <= 1.0) || la.abs() >= 89.0;
+    let coords = |s: &crate::k2::stops::StopRecord| match (s.stop_lat, s.stop_lon) {
+        (Some(la), Some(lo)) if !near_origin_or_pole(la, lo) => Some((la, lo)),
+        _ => None,
+    };
+    let by_id: FxHashMap<&str, &crate::k2::stops::StopRecord> =
+        records.stops.iter().map(|s| (s.stop_id.as_str(), s)).collect();
+    // (stop_id, parent_station, km)
+    let mut hits: Vec<(&str, &str, f64)> = Vec::new();
+    for s in &records.stops {
+        if s.location_type.unwrap_or(0) != 0 {
+            continue;
+        }
+        let Some(pid) = get_trimmed_field(&s.row, "parent_station").filter(|p| !p.is_empty()) else { continue };
+        let Some(p) = by_id.get(pid).filter(|p| p.location_type == Some(1)) else { continue };
+        let (Some(a), Some(b)) = (coords(s), coords(p)) else { continue };
+        let km = haversine_km(a.0, a.1, b.0, b.1);
+        if km > STP051_FAR_KM {
+            hits.push((s.stop_id.as_str(), pid, km));
+        }
+    }
+    if hits.is_empty() {
+        return None;
+    }
+    // Farthest first; stop_id breaks ties (deterministic).
+    hits.sort_unstable_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(b.0)));
+    let too_far = hits.iter().filter(|h| h.2 > STP051_TOO_FAR_KM).count();
+    let stations: FxHashSet<&str> = hits.iter().map(|h| h.1).collect();
+    let (top, top_parent, top_km) = hits[0];
+    let count = hits.len();
+    let top_s = format!("{top_km:.2}");
+    let mut n = k6_notice(
+        ctr,
+        "STP_051",
+        EntityType::Feed,
+        None,
+        None,
+        "stops.txt",
+        None,
+        Some("parent_station"),
+        Some(count.to_string()),
+        None,
+        format!(
+            "{count} stops are more than 1 km from their parent station ({too_far} more than 10 km); farthest: stop '{top}' is {top_s} km from station '{top_parent}'."
+        ),
+        "Check the parent_station of these stops and the coordinates of the station and the stops; a stop belongs under the station it is part of.",
+    );
+    let mut d = std::collections::BTreeMap::new();
+    d.insert("affected_stops".to_string(), count.to_string());
+    d.insert("stops_over_10_km".to_string(), too_far.to_string());
+    d.insert("stops_1_to_10_km".to_string(), (count - too_far).to_string());
+    d.insert("affected_stations".to_string(), stations.len().to_string());
+    for (i, (sid, pid, km)) in hits.iter().take(STP051_EXAMPLES).enumerate() {
+        d.insert(format!("example_{i}_stop_id"), sid.to_string());
+        d.insert(format!("example_{i}_parent_station"), pid.to_string());
+        d.insert(format!("example_{i}_distance_km"), format!("{km:.2}"));
+    }
+    n.details = Some(d.into());
+    Some(n)
+}
+
 /// TRP_036 examples listed in the feed summary.
 const TRP036_EXAMPLES: usize = 5;
 
@@ -10905,6 +10982,14 @@ fn check_remaining_analytics<'a>(
     {
         let _t50 = Timer::start("K6::rem::stp_050");
         if let Some(n) = stp_050_unusable_stop_visits(records, ctr) {
+            notices.push(n);
+        }
+    }
+
+    // ── STP_051: stop far from its parent station ───────────────────────────
+    {
+        let _t51 = Timer::start("K6::rem::stp_051");
+        if let Some(n) = stp_051_stop_far_from_parent_station(records, ctr) {
             notices.push(n);
         }
     }
@@ -21516,6 +21601,48 @@ mod tests {
         assert_eq!(g("stops_unusable_on_some_visits"), Some("1"));
         assert_eq!(g("example_0_stop_id"), Some("C"));
         assert_eq!(g("example_1_total_visits"), Some("2"));
+    }
+
+    #[test]
+    fn stp_051_summarises_stops_far_from_their_parent_station() {
+        let loc = |id: &str, lat: f64, lon: f64, lt: Option<u32>, parent: &str| {
+            let mut s = stop(id, lat, lon);
+            s.location_type = lt;
+            if !parent.is_empty() {
+                s.row.insert("parent_station".into(), parent.into());
+            }
+            s
+        };
+        let run = |stops: Vec<StopRecord>| {
+            let records = records_with(stops, vec![], vec![], vec![]);
+            stp_051_stop_far_from_parent_station(&records, &mut 0)
+        };
+        // 0.01° latitude ≈ 1.1 km; 0.2° ≈ 22 km.
+        let station = || loc("ST", 41.0, 29.0, Some(1), "");
+        // Platform 500 m away, entrance far away (not a stop), stop under a non-station → silent.
+        assert!(run(vec![
+            station(),
+            loc("P1", 41.0045, 29.0, Some(0), "ST"),
+            loc("E1", 41.2, 29.0, Some(2), "ST"),
+            loc("X", 41.0, 29.0, Some(0), ""),
+            loc("P2", 41.2, 29.0, None, "X"),
+        ])
+        .is_none());
+        // A station or stop near (0, 0) is not measured (GEO_016 reports it).
+        assert!(run(vec![loc("ST0", 0.1, 0.1, Some(1), ""), loc("P0", 41.0, 29.0, Some(0), "ST0")]).is_none());
+        // 1.1 km and 22 km away (empty location_type counts as a stop) → one summary, farthest first.
+        let n = run(vec![station(), loc("P1", 41.01, 29.0, None, "ST"), loc("P2", 41.2, 29.0, Some(0), "ST")])
+            .expect("STP_051");
+        assert_eq!(n.rule_id, "STP_051");
+        assert_eq!(n.observed_value.as_deref(), Some("2"));
+        let d = n.details.as_ref().unwrap();
+        let g = |k: &str| d.get(k).map(String::as_str);
+        assert_eq!(g("stops_over_10_km"), Some("1"));
+        assert_eq!(g("stops_1_to_10_km"), Some("1"));
+        assert_eq!(g("affected_stations"), Some("1"));
+        assert_eq!(g("example_0_stop_id"), Some("P2"));
+        assert_eq!(g("example_0_parent_station"), Some("ST"));
+        assert_eq!(g("example_1_stop_id"), Some("P1"));
     }
 
     #[test]
