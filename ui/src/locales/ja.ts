@@ -2495,6 +2495,8 @@ const ja: LocaleShape = {
     'producer.card.TRP_036.title': "重複した便",
     'producer.card.TRP_036.what': "別の便とまったく同じ便があります（同じ運行日・停留所・時刻）。",
     'producer.card.TRP_036.action': "重複を削除してください。別の便であればカレンダーまたは時刻を修正してください。",
+    'producer.card.TRP_036.what_detail': "{n}便が別の便とまったく同じです（重複グループ{groups}件）。例：{trip}が同じ停留所・時刻で{count}回登録されており、重複した便は{days}日間一緒に運行します。",
+    'producer.card.TRP_036.what_single_day': "このうち{n}グループでは重複が1日だけです。多くの場合、平常ダイヤに特別日のカレンダーを追加したことが原因です。",
     'producer.card.STP_049.title': "停留所のタイムゾーンが無視される",
     'producer.card.STP_049.what': "一部の停留所に独自のタイムゾーンがありますが、GTFSでは駅のタイムゾーンが使われるため、時刻が別のタイムゾーンで解釈されます。",
     'producer.card.STP_049.action': "駅にタイムゾーンを設定するか、停留所から削除してください。",

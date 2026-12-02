@@ -1310,6 +1310,19 @@ function trpRuleText(n: Notice, result: ValidationResult): string | null {
       if (!parts.length && d.trip_headsign) parts.push(t('producer.trip.dir', { headsign: d.trip_headsign }));
       return t(`producer.card.${n.rule_id}.what_detail`, { line: String(n.line), ctx: parts.length ? ` (${parts.join(', ')})` : '' });
     }
+    case 'TRP_036': {
+      // Feed summary: the first example group names the trip, how often it is listed and how
+      // many days the copies share; single-day groups get their own sentence (holiday overlays).
+      const ids = (d.example_0_trip_ids ?? '').split(', ').filter(Boolean);
+      if (!d.extra_trips || !d.duplicate_groups || ids.length < 2) return null;
+      const main = t('producer.card.TRP_036.what_detail', {
+        n: localizedNumber(d.extra_trips), groups: localizedNumber(d.duplicate_groups),
+        trip: tripPhrase(ids[0], result), count: localizedNumber(String(ids.length)),
+        days: localizedNumber(d.example_0_shared_days || '1'),
+      });
+      const single = Number(d.single_day_groups || '0');
+      return single > 0 ? `${main} ${t('producer.card.TRP_036.what_single_day', { n: localizedNumber(String(single)) })}` : main;
+    }
     case 'TRP_032':
       return trip && n.observed_value != null ? t('producer.card.TRP_032.what_detail', { trip: tripPhrase(trip, result, 'gen'), value }) : null;
     case 'TRP_034':
@@ -3934,7 +3947,7 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'TRP_001': case 'TRP_002': case 'TRP_003': case 'TRP_004': case 'TRP_005': case 'TRP_006': case 'TRP_007':
     case 'TRP_011': case 'TRP_012': case 'TRP_013': case 'TRP_014': case 'TRP_015': case 'TRP_017': case 'TRP_019':
     case 'TRP_020': case 'TRP_021': case 'TRP_022': case 'TRP_023': case 'TRP_024': case 'TRP_025': case 'TRP_026':
-    case 'TRP_028': case 'TRP_029': case 'TRP_031': case 'TRP_032': case 'TRP_034': case 'TRP_035': {
+    case 'TRP_028': case 'TRP_029': case 'TRP_031': case 'TRP_032': case 'TRP_034': case 'TRP_035': case 'TRP_036': {
       const what = trpRuleText(n, result);
       if (!what) return null;
       // Summaries and route findings also say which trip the map draws; trip findings are that trip.
@@ -4366,6 +4379,8 @@ function dqExampleTrip(n: Notice, ni: ValidationResult['name_index']): string | 
     case 'TRP_031':
     case 'TRP_035':
       return dqIndexKey(ni.trip_stops, d.trip_id);
+    case 'TRP_036':
+      return dqIndexKey(ni.trip_stops, (d.example_0_trip_ids ?? '').split(', ')[0] || undefined);
     case 'OPR_009':
     case 'OPR_025':
       return dqIndexKey(ni.trip_stops, d.example_trip_id) ?? (n.entity_type === 'Route' ? routeExampleTrip(ni, routeIdOfNotice(n)) : undefined);

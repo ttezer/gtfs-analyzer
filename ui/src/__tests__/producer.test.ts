@@ -1289,6 +1289,15 @@ describe('Üretici kartı görünümü', () => {
     // TRP_031: the code-less route row named by its trip.
     out = render(notice('a', 'TRP_031', 'HIGH', { entity_type: 'Trip', file: 'trips.txt', line: 4, details: { trip_id: 'T2' } }));
     expect(out.html).toContain('Sefer listesinin 4. satırındaki seferin hattı boş (Çarşı yönü · 08:15)');
+
+    // TRP_036: the feed summary names the first group's trip, how often it is listed and the
+    // shared days; single-day groups get their own sentence; the map draws that trip.
+    out = render(notice('a', 'TRP_036', 'LOW', { entity_type: 'Feed', file: 'trips.txt', observed_value: '3',
+      details: { duplicate_groups: '2', extra_trips: '3', single_day_groups: '1',
+        example_0_trip_ids: 'T1, T2, T3', example_0_shared_days: '120' } }));
+    expect(out.html).toContain('3 fazla sefer başka bir seferin birebir aynısı (2 kopya grubu). Örneğin 10 hattının „Okul“ yönündeki 08:00 kalkışlı seferi aynı durak ve saatlerle 3 kez yazılmış; kopyalar 120 gün birlikte çalışıyor.');
+    expect(out.html).toContain('Bu grupların 1 tanesinde kopyalar yalnız tek bir günde çakışıyor');
+    expect(out.map.caption).toContain('Haritada: 10 · Okul yönü · 08:00');
   });
 
   it('VAT kartları hatları, durakları ve seferleri planlamacı diliyle anlatır ve haritada çizer', () => {

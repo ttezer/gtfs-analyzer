@@ -2496,6 +2496,8 @@ const fr: LocaleShape = {
     'producer.card.TRP_036.title': "Courses en double",
     'producer.card.TRP_036.what': "Certaines courses reprennent exactement une autre course : le même jour, mêmes arrêts, mêmes horaires.",
     'producer.card.TRP_036.action': "Supprimez les copies, ou corrigez le calendrier ou les horaires s’il s’agit de services différents.",
+    'producer.card.TRP_036.what_detail': "{n} courses supplémentaires reprennent exactement une autre course ({groups} groupes). Par exemple, {trip} figure {count} fois avec les mêmes arrêts et horaires ; les copies circulent ensemble {days} jours.",
+    'producer.card.TRP_036.what_single_day': "Dans {n} de ces groupes, les copies ne coïncident qu’un seul jour ; c’est souvent un calendrier de jour spécial ajouté au calendrier normal.",
     'producer.card.STP_049.title': "Fuseau horaire d’arrêt ignoré",
     'producer.card.STP_049.what': "Certains arrêts ont leur propre fuseau horaire, mais GTFS leur applique celui de la station : leurs horaires sont lus dans un autre fuseau.",
     'producer.card.STP_049.action': "Indiquez le fuseau horaire sur la station, ou retirez-le de l’arrêt.",

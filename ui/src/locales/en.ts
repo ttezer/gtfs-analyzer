@@ -2496,6 +2496,8 @@ const en: LocaleShape = {
     'producer.card.TRP_036.title': "Duplicate trips",
     'producer.card.TRP_036.what': "Some trips repeat another trip exactly: on the same day, same stops, same times.",
     'producer.card.TRP_036.action': "Remove the copies, or correct the calendar or times if they are different services.",
+    'producer.card.TRP_036.what_detail': "{n} extra trips repeat another trip exactly, in {groups} groups. For example, {trip} is listed {count} times with the same stops and times, and the copies run together on {days} days.",
+    'producer.card.TRP_036.what_single_day': "In {n} of these groups the copies meet on a single day only; usually a special-day calendar added on top of the normal one.",
     'producer.card.STP_049.title': "Stop timezone ignored",
     'producer.card.STP_049.what': "Some stops have their own timezone, but GTFS uses the station's timezone for them instead, so their times are read in another timezone.",
     'producer.card.STP_049.action': "Put the timezone on the station, or remove it from the stop.",

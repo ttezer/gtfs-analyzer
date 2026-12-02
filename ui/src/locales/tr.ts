@@ -2494,6 +2494,8 @@ const tr = {
     'producer.card.TRP_036.title': "Kopya seferler",
     'producer.card.TRP_036.what': "Bazı seferler başka bir seferin birebir aynısı: aynı gün, aynı duraklar, aynı saatler.",
     'producer.card.TRP_036.action': "Kopyaları kaldırın; farklı seferlerse takvimini veya saatlerini düzeltin.",
+    'producer.card.TRP_036.what_detail': "{n} fazla sefer başka bir seferin birebir aynısı ({groups} kopya grubu). Örneğin {trip} aynı durak ve saatlerle {count} kez yazılmış; kopyalar {days} gün birlikte çalışıyor.",
+    'producer.card.TRP_036.what_single_day': "Bu grupların {n} tanesinde kopyalar yalnız tek bir günde çakışıyor; çoğu zaman normal takvimin üstüne eklenmiş bir özel gün takvimidir.",
     'producer.card.STP_049.title': "Durak saat dilimi yok sayılıyor",
     'producer.card.STP_049.what': "Bazı duraklara kendi saat dilimi yazılmış, ama GTFS bu duraklarda istasyonun saat dilimini kullanır; saatleri başka bir saat diliminde okunur.",
     'producer.card.STP_049.action': "Saat dilimini istasyona yazın ya da duraktan kaldırın.",
