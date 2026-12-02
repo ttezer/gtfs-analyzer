@@ -662,7 +662,7 @@
     "STP_049": "{observed_value} stops set a stop_timezone that is ignored because they inherit another timezone from their parent station.",
     "STP_050": "{observed_value} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1).",
     "CAL_026": "The feed_info period ({observed_value}) extends more than 14 days beyond the service window.",
-    "AGN_019": "agency_timezone '{observed_value}' is more than 1.75 hours away from the stops' location (about {expected_value}).",
+    "AGN_019": "agency_timezone '{observed_value}' and the stops' location (about {expected_value}) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.",
     "XFL_032": "location_group_id is required in location_groups.txt.",
     "XFL_033": "location_group_id is required in location_group_stops.txt.",
     "XFL_034": "stop_id is required in location_group_stops.txt."
@@ -1901,7 +1901,7 @@
     "STP_049": "Set the timezone on the parent station, or remove the stop's own stop_timezone.",
     "STP_050": "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.",
     "CAL_026": "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.",
-    "AGN_019": "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+    "AGN_019": "Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.",
     "XFL_032": "Give every location group a unique location_group_id.",
     "XFL_033": "Attach the row to a location_group_id.",
     "XFL_034": "Attach the row to a stop_id."
@@ -2656,8 +2656,8 @@
     },
     "AGN_019": {
       "title": "Timezone does not match the stops",
-      "what": "The agency timezone is hours away from where the stops are. Every departure time is read in this timezone, so times may be shown hours off.",
-      "action": "Set agency_timezone to the timezone where the service runs."
+      "what": "The agency timezone is hours away from where the stops are. Either the timezone or the stop coordinates are wrong; if it is the timezone, every departure time is shown hours off.",
+      "action": "Check agency_timezone and the stop coordinates, and correct whichever is wrong."
     },
     "ARC_001": {
       "title": "The dataset file cannot be opened",

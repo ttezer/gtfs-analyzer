@@ -8771,9 +8771,9 @@ fn agn_019_timezone_far_from_stops(records: &EntityRecords, ctr: &mut u32) -> Op
         Some(zone.to_string()),
         Some(format!("UTC{exp_s}")),
         format!(
-            "agency_timezone '{zone}' (UTC{off_s}) is {diff_s} hours away from the stops' location (median longitude {lon_s}, about UTC{exp_s})."
+            "agency_timezone '{zone}' (UTC{off_s}) and the stops' location (median longitude {lon_s}, about UTC{exp_s}) are {diff_s} hours apart: either the timezone or the stop coordinates are wrong."
         ),
-        "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.",
+        "Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.",
     );
     let mut d = std::collections::BTreeMap::new();
     d.insert("median_stop_lon".to_string(), lon_s);

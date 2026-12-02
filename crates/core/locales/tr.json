@@ -507,7 +507,7 @@
     "STP_049": "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
     "STP_050": "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
     "CAL_026": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
-    "AGN_019": "agency_timezone'u kontrol edin: kuruluşun hizmet verdiği yerin saat dilimi olmalı; bütün durak saatleri bu dilimde okunur.",
+    "AGN_019": "İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.",
     "VAT_001": "İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.",
     "VAT_002": "transfers.txt'e bu durak için aktarma kayıtları ekleyin (transfer_type=2 ile bekleme süresi belirtin).",
     "VAT_003": "stop_times.txt zaman değerlerini ve sefer güzergahını doğrulayın.",
@@ -551,7 +551,7 @@
       "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin."
     },
     "AGN_019": {
-      "Check agency_timezone: it must be the timezone where the agency operates, and all stop times are read in it.": "agency_timezone'u kontrol edin: kuruluşun hizmet verdiği yerin saat dilimi olmalı; bütün durak saatleri bu dilimde okunur."
+      "Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.": "İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı."
     },
     "AGN_003": {
       "Enter a valid http/https URL.": "Geçerli bir http/https URL'si girin.",
@@ -1420,7 +1420,7 @@
       "The feed_info period ({fs_s}–{fe_s}) extends beyond the service window ({first}–{last}) by more than {CAL026_TOLERANCE_DAYS} days: {before} days before, {after} days after.": "feed_info dönemi ({fs_s}–{fe_s}) servis penceresini ({first}–{last}) {CAL026_TOLERANCE_DAYS} günden fazla aşıyor: {before} gün önce, {after} gün sonra."
     },
     "AGN_019": {
-      "agency_timezone '{zone}' (UTC{off_s}) is {diff_s} hours away from the stops' location (median longitude {lon_s}, about UTC{exp_s}).": "agency_timezone '{zone}' (UTC{off_s}), durakların konumundan {diff_s} saat uzak (ortanca boylam {lon_s}, yaklaşık UTC{exp_s})."
+      "agency_timezone '{zone}' (UTC{off_s}) and the stops' location (median longitude {lon_s}, about UTC{exp_s}) are {diff_s} hours apart: either the timezone or the stop coordinates are wrong.": "agency_timezone '{zone}' (UTC{off_s}) ile durakların konumu (ortanca boylam {lon_s}, yaklaşık UTC{exp_s}) arasında {diff_s} saat fark var: ya saat dilimi ya da durak koordinatları yanlış."
     },
     "LIC_003": {
       "'{table}' is not a known GTFS table name.": "{table} bilinen bir GTFS dosya adı değil.",
@@ -3819,8 +3819,8 @@
     },
     "AGN_019": {
       "title": "Saat dilimi duraklarla uyuşmuyor",
-      "what": "Kuruluşun saat dilimi, durakların bulunduğu yerden saatlerce uzak. Bütün kalkış saatleri bu saat diliminde okunduğu için saatler kaymış görünebilir.",
-      "action": "agency_timezone'u hizmetin verildiği yerin saat dilimine ayarlayın."
+      "what": "Kuruluşun saat dilimi, durakların bulunduğu yerden saatlerce uzak. Ya saat dilimi ya da durak koordinatları yanlış; yanlış olan saat dilimiyse bütün kalkış saatleri saatlerce kaymış görünür.",
+      "action": "agency_timezone'u ve durak koordinatlarını kontrol edin; hangisi yanlışsa onu düzeltin."
     },
     "ARC_001": {
       "title": "Veri seti dosyası açılamıyor",
