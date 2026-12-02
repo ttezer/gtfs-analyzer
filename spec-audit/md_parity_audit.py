@@ -248,8 +248,10 @@ MAP = {
     "too_many_consecutive_stop_times_with_same_time": ["STM_053"],  # threshold differs: ours >=3 stops per route summary, MD >5 per occurrence
     "irrelevant_max_slope_set_for_pathway_mode": ["PTH_028"],
     "stops_too_close":                ["STP_016", "STP_017"],  # MD <2 m; STP_016 identical point, STP_017 config.stop_too_close_m
-    "stations_too_close":             ["STP_047"],
-    "stop_too_close_to_non_parent_station": ["STP_046", "STP_047"],  # md-review coverage.txt 11-28
+    "stations_too_close":             ["STP_016", "STP_017"],  # station pair <2 m; STP_016/017 keep 1↔1 pairs (12-03: run32 192/192 feeds)
+    # stop <2 m from a station that is not its parent: no parent → STP_046; parent A 5–150 m from B → STP_047;
+    # A–B < 5 m → the station pair itself in STP_016/017; A–B > 150 m → STP_029 (stop far from A). run32 238/238.
+    "stop_too_close_to_non_parent_station": ["STP_046", "STP_047", "STP_016", "STP_017", "STP_029"],
     # STP_029 measures the same thing at 150 m (MD 1 km / 10 km), per stop; run32: all 93 MD feeds have it.
     "child_stop_far_from_parent_station":     ["STP_029"],
     "child_stop_too_far_from_parent_station": ["STP_029"],

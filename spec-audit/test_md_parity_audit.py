@@ -42,6 +42,10 @@ class ContextMappingFixtures(unittest.TestCase):
         for code in ("child_stop_far_from_parent_station", "child_stop_too_far_from_parent_station"):
             self.assertEqual(audit.MAP[code], ["STP_029"])
         self.assertNotIn("deprecated_license_spdx_id", audit.MAP)
+        # Proximity codes: station pairs are STP_016/017's 1↔1 comparison, not STP_047.
+        self.assertEqual(audit.MAP["stations_too_close"], ["STP_016", "STP_017"])
+        self.assertIn("STP_046", audit.MAP["stop_too_close_to_non_parent_station"])
+        self.assertIn("STP_029", audit.MAP["stop_too_close_to_non_parent_station"])
 
     def test_same_generic_code_maps_by_file_and_field(self):
         fixtures = [

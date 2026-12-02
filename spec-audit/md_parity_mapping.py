@@ -1051,6 +1051,16 @@ MAPPED_DIVERGENCE_DECISIONS = {
         "counts in our 101 notices sum to 2,949 against MobilityData's 2,623 trip notices; the "
         "stricter limit is expected to add trips.",
     ),
+    # ── MobilityData 9.0.1, corpus run32 (46957073005), 2026-12-03 ─────────────────
+    "stops_too_close": (
+        "scope-difference",
+        "MobilityData reports every pair of stops (location_type 0) under 2 m, including two platforms of "
+        "the same station. STP_016/017 skip siblings under one parent_station on purpose (VBB: 88% of near "
+        "pairs were sibling platforms, card 2026-07-24), and STP_017's threshold is stop_too_close_m (5 m), "
+        "so we also report 2-5 m pairs MobilityData does not. run32: 1,351 of 1,470 MD feeds also get "
+        "STP_016/017; the 8 MD-only feeds available locally are all sibling pairs (MobilityData's own "
+        "reimplementation on 826 local feeds: 20,563 sibling pairs, 25,551 non-sibling).",
+    ),
     "stop_too_far_from_shape": (
         "tolerance-by-design",
         "SHP_012 reports one notice per shape with its far stops; MobilityData one per "
