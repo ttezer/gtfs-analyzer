@@ -11063,6 +11063,8 @@ fn check_remaining_analytics<'a>(
         // too and makes the shape fire MORE EASILY — measured: `mdb-1138` rose from 46 to 168.
         // Correct: make NO DECISION about the uncertain trip's shape.
         let mut unreliable: FxHashSet<&str> = FxHashSet::default();
+        // Shapes on which at least one trip moves forward (guard C below): never reversed.
+        let mut runs_forward: FxHashSet<&str> = FxHashSet::default();
         // Trips grouped by shape so each shape's distances are computed once. Everything below is
         // per shape (`agg`, `unreliable`) and the sort is STABLE, so within a shape trips still
         // come in trip_id order: same representative trip, same result.
@@ -11125,6 +11127,19 @@ fn check_remaining_analytics<'a>(
                 unreliable.insert(shape_id);
                 continue;
             }
+            // (C) A first stop in the second half is not enough: a trip may use only a middle stretch
+            // of a much longer shape (mdb-3716: Preston → Crewe on a 420 km Carstairs → Rugby shape,
+            // first stop at point 7 of 18). A reversed shape also puts the LAST stop before the first
+            // one; a trip whose last stop lies further along the shape runs with it, so the shape is
+            // not reversed. Only a reliably projected last stop (same 500 m guard) counts as evidence.
+            if let Some(last_st) = stimes.last().filter(|_| stimes.len() >= 2) {
+                if let Some(&(llat, llon)) = stop_coords.get(idx.stop_id_of(last_st)) {
+                    let (last_arc, last_dist, _) = project_arc_detail(pts, cum, llat, llon);
+                    if last_dist <= 0.5 && last_arc > first_arc + 0.05 {
+                        runs_forward.insert(shape_id);
+                    }
+                }
+            }
             let route = trip_to_route_rem.get(trip_id).copied().unwrap_or(trip_id);
             let entry = agg.entry(shape_id).or_insert_with(|| {
                 (
@@ -11145,7 +11160,7 @@ fn check_remaining_analytics<'a>(
         let mut shape_ids: Vec<&str> = agg.keys().copied().collect();
         shape_ids.sort_unstable();
         for shape_id in shape_ids {
-            if unreliable.contains(shape_id) {
+            if unreliable.contains(shape_id) || runs_forward.contains(shape_id) {
                 continue;
             }
             let (min_arc, total, route, trip_id, first_stop) = &agg[shape_id];
@@ -21724,6 +21739,43 @@ mod tests {
         assert!(
             !result.notices.iter().any(|n| n.rule_id == "SHP_017"),
             "tamamen ters shape → SHP_017 olmamalı (SHP_016 öncelikli)"
+        );
+    }
+
+    #[test]
+    fn shp_016_stays_silent_for_a_forward_trip_on_the_middle_of_a_long_shape() {
+        // mdb-3716 (GB rail): Preston → Crewe runs on a Carstairs → Rugby shape; the first stop
+        // projects past the shape's midpoint, but the last stop lies further along it — the trip
+        // runs WITH the shape, so the shape is not reversed.
+        let mut shape_ti = ShapeInternTable::new();
+        use crate::k2::shapes::ShapePointRecord;
+        // Shape heading east 29.0 → 29.4; stops at 29.25 → 29.35 (both in the second half).
+        let mut records = records_with(
+            vec![stop("A", 41.0, 29.25), stop("B", 41.0, 29.35)],
+            vec![route("R1", 3)],
+            vec![trip_sh("T1", "R1", "S1")],
+            vec![
+                stoptime("T1", 1, "A", (8, 0, 0), (8, 0, 0), 2),
+                stoptime("T1", 2, "B", (8, 10, 0), (8, 10, 0), 3),
+            ],
+        );
+        records.shapes = (0..=8)
+            .map(|i| {
+                ShapePointRecord::new(
+                    shape_ti.intern("S1"),
+                    Some(41.0),
+                    Some(29.0 + 0.05 * f64::from(i)),
+                    Some(i + 1),
+                    None,
+                    i + 2,
+                )
+            })
+            .collect();
+        records.shape_interns = shape_ti.clone();
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        assert!(
+            !result.notices.iter().any(|n| n.rule_id == "SHP_016"),
+            "uzun shape'in ortasında ileri giden sefer → SHP_016 olmamalı"
         );
     }
 
