@@ -29,10 +29,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  MD_VERSION: '8.0.1'
-  # sha256 of gtfs-validator-8.0.1-cli.jar (GitHub release asset digest, 2026-11-12).
+  MD_VERSION: '9.0.1'
+  # sha256 of gtfs-validator-9.0.1-cli.jar (GitHub release asset digest, 2026-12-02).
   # Change together with MD_VERSION; the job refuses to run any other JAR.
-  MD_CLI_SHA256: '19293ddd9b6f954f216d4f12054bd8a3232921751c4484339e339764a91000e2'
+  MD_CLI_SHA256: '59616efa88ea0abe83feb00bc961f925e7ac6ea5629bf5e0ca8a1cc6cc4e2ccb'
   SHARD_COUNT: '640'
 
 jobs:
@@ -101,7 +101,7 @@ jobs:
           chmod +x benchmark/audit_all/tools/gtfs-analyzer
           benchmark/audit_all/tools/gtfs-analyzer --version --verbose > benchmark/audit_all/tools/analyzer-version.txt 2>&1 || true
           git rev-parse HEAD > benchmark/audit_all/tools/analyzer-commit.txt
-      - name: Download MobilityData v8.0.1 CLI
+      - name: Download MobilityData v${{ env.MD_VERSION }} CLI
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

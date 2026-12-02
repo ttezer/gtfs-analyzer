@@ -357,7 +357,7 @@ def run_one(feed,root,analyzer,mdjar,profiles=("auto",),host=None):
         return result
 
     stored=work/"stored-md.json"
-    stored_url=((download_meta.get("effective_url") or "").rsplit("/",1)[0]+"/report_8.0.1.json") if download_meta.get("effective_url") else feed["stored_md_report_url"]
+    stored_url=((download_meta.get("effective_url") or "").rsplit("/",1)[0]+f"/report_{os.environ.get('MD_VERSION', '9.0.1')}.json") if download_meta.get("effective_url") else feed["stored_md_report_url"]
     src,se,stored_meta=download(stored_url,stored,max_time=45,max_size=20_000_000)
     if src==0:
         try:

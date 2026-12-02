@@ -29,6 +29,21 @@ audit = load_module("md_parity_audit_test", "md_parity_audit.py")
 
 
 class ContextMappingFixtures(unittest.TestCase):
+    def test_md8_column_name_and_md9_field_name_read_the_same(self):
+        # MobilityData 9.0 renamed `columnName` to `fieldName` in non_ascii_or_non_printable_char.
+        self.assertEqual(mapping._field({"columnName": "stop_name"}), "stop_name")
+        self.assertEqual(mapping._field({"fieldName": "stop_name"}), "stop_name")
+
+    def test_md9_codes_are_mapped_or_left_in_md_only_on_purpose(self):
+        mapped = {"duplicate_trips": "TRP_036", "parent_station_missing_timezone": "STP_049",
+                  "translation_unknown_field_value": "TRN_016", "invalid_line_ending": "ARC_026"}
+        for code, rule in mapped.items():
+            self.assertIn(rule, audit.MAP[code])
+        for code in ("child_stop_far_from_parent_station", "child_stop_too_far_from_parent_station"):
+            self.assertEqual(audit.MAP[code], ["STP_051"])
+        self.assertIn("STP_051", audit.AGG_RULES)
+        self.assertNotIn("deprecated_license_spdx_id", audit.MAP)
+
     def test_same_generic_code_maps_by_file_and_field(self):
         fixtures = [
             (

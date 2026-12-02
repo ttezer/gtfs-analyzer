@@ -94,6 +94,10 @@ def _filename(sample: dict[str, Any]) -> str:
 def _field(sample: dict[str, Any]) -> str:
     value = sample.get("fieldName", sample.get("field_name", sample.get("field")))
     if not value:
+        # MobilityData <= 8.0.1 wrote `columnName` in `non_ascii_or_non_printable_char`; 9.0 renamed it
+        # to `fieldName` like every other notice. Read both so 8.0.1 and 9.0.1 reports map the same.
+        value = sample.get("columnName")
+    if not value:
         value = sample.get("childFieldName", sample.get("child_field_name"))
     if not value:
         # `duplicate_key` gives ALL primary-key columns as one string
@@ -1096,16 +1100,13 @@ NO_MD_EQUIVALENT: dict[str, str] = {
     "ARC_013": "CSV ayrıştırma hatası. MD'nin `csv_parsing_failed`'i onların ayrıştırıcısının 4096 karakterlik alan sınırıdır (mdb-982'de mesajı bunu yazar) ve aynı feed'i biz sorunsuz okuyoruz — UNMAPPED_DECISIONS'ta kayıtlı. Bizim ARC_013'ümüz gerçek bir ayrıştırma hatasıdır; ikisini eşlemek onların ayrıştırıcı sınırını bizim körlüğümüz gibi gösterirdi.",
     "ARC_034": "Başlık satırı veri satırı olarak tekrarlanmış. MD katalogunda karşılığı yok; onların tarafında bu kusur `unexpected_enum_value` ve `invalid_timezone` gibi TÜREV bulgulara dağılır ve asıl sebep hiç söylenmez (#168).",
     "ARC_033": "RFC 4180 kaçırılmamış tırnak. MD'nin `new_line_in_value`'su bunun SEMPTOMUNU (tırnak kapanmayınca sonraki satırın devam sayılması) anlatır, ihlalin kendisini değil.",
-    "ARC_026": "Hatalı satır sonu karakteri. Katalogda satır sonu biçimini denetleyen kod yok.",
     "ATR_009": "attributions.txt'te route_id/trip_id/agency_id birlikte kullanılmış. MD'nin `attribution_without_role`'ü ROL yokluğunu ölçer, hedef alanların çakışmasını değil.",
     "STM_049": "Gece yarısı sonrası kalkışın 00:xx yazılması. MD'nin `timeframe_start_or_end_time_greater_than_twenty_four_hours`'ı timeframes.txt içindir ve TERS yönü ölçer.",
     "TRP_019": "Continuous servis aktifken shape_id eksik. MD'nin `forbidden_continuous_pickup_drop_off`'u continuous alanların YASAK olduğu bağlamı ölçer; shape gerekliliğini değil.",
     "FRQ_012": "exact_times=1 iken end_time headway sınırına denk geliyor. `overlapping_frequency` ve `start_and_end_range_equal` farklı olgulardır.",
     "TRF_022": "1-to-n devamlılıkta devam seferlerinin service_id'leri çelişiyor. MD'nin in-seat kodları rota MODUNU ve durak konumunu ölçer, takvim tutarlılığını değil.",
     "TRF_023": "n-to-1 devamlılıkta gelen seferlerin service_id'leri çelişiyor. TRF_022 ile aynı gerekçe.",
-    "TRN_002": "field_name bu tablo için geçersiz. MD'nin üç çeviri kodu table_name'i, referansı ve boş olması gereken alanı ölçer; field_name'in tablo için geçerliliğini değil.",
     "TRN_011": "field_name çevrilebilir bir içerik türüne benzemiyor (ad/desc/url/email/phone/headsign sezgisi). MD'nin üç çeviri kodu table_name'i, kayıt referansını ve boş olması gereken alanı ölçer; hangi ALANLARIN çevrilebilir olduğunu hiçbiri denetlemez.",
-    "TRN_016": "field_value ile yapılan çeviri hedef dosyada hiçbir değerle eşleşmiyor, yani hiç uygulanmıyor. MD'nin `translation_foreign_key_violation`'ı yalnız record_id/record_sub_id ile kayıt arar (TranslationFieldAndReferenceValidator); field_value çevirilerine bakmaz. 2026-11-13 korpus 43302993350: TRN_016 87 feed'de, MD bu kodu bunların hiçbirinde vermiyor.",
     "TRN_015": "record_id ve field_value ikisi de boş. MD'nin `translation_unexpected_value`'su TERSİNİ ölçer (dolu olmamalıyken dolu).",
     "STM_060": "Aynı seferde geojson bölgesi + zaman penceresi + pickup/drop_off eşzamanlı örtüşmesi. Spec bunu yasaklar; MD'de kod yok ve bizde de geometri saklanmadığı için kapsam sınırlıdır.",
     "ARC_036": "ZIP girdisinin akış görünümü (data-descriptor bayrağı + descriptor kaydı) merkez diziniyle çelişiyor. MD katalogunda ZIP çerçeve tutarlılığını denetleyen kod YOK; MD bu arşivlerde bulgu üretmek yerine ÇÖKER (`GtfsInput.hasSubfolderWithGtfsFile` akış okuyucusu `ZipException` fırlatır, doğrulama hiç başlamaz — `tdg-81618` ve `mdb-2607` 15. koşumda böyle düştü). Çökme bir kod değildir, dolayısıyla eşlenecek karşılık da yoktur.",

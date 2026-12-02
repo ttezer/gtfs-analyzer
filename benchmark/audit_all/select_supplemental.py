@@ -13,6 +13,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -86,7 +87,7 @@ def main():
             "official":(r.get("is_official") or "").strip(),
             "url":url,
             "mobilitydatabase_page":f"https://mobilitydatabase.org/feeds/gtfs/{fid}",
-            "stored_md_report_url":url.rsplit("/",1)[0]+"/report_8.0.1.json",
+            "stored_md_report_url":url.rsplit("/",1)[0]+f"/report_{os.environ.get('MD_VERSION', '9.0.1')}.json",
         })
 
     leaked=sorted({f["feed_id"] for f in feeds} & EXCLUDED_FEEDS)
