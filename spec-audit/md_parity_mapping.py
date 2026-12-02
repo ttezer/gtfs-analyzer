@@ -510,6 +510,11 @@ UNMAPPED_DECISIONS = {
     # adjudicated, and ONLY THEN land here.
     # Source: 2×20-feed campaign (memory: project_20feed_campaign) + MD_PARITY_GUIDE.
 BY_DESIGN = {
+    "transfer_with_suspicious_mid_trip_in_seat":
+        "Kullanıcı kararı 2026-12-02: eklenmedi. Korpusta yalnız mdb-3716 National Rail (GB), 3.387 uyarı; "
+        "4.529 koltukta aktarma satırının ölçümü: 1.726 birleşme, 1.647 bölünme (sefer ortası meşru), 153 "
+        "Caledonian Sleeper gece beklemesi; gerçek hata 0. MD kendi açıklamasında 'bilerek modelliyorsanız "
+        "yok sayın' der.",
     "missing_trip_edge":
         "OTORİTE AYRIMI, gerekçesi k6_analytics.rs'te yazılı ve ölçüldü. Spec `arrival_time` "
         "için 'Required for the first and last stop in a trip' der — NORMATİF. `departure_time` "
@@ -1052,6 +1057,39 @@ MAPPED_DIVERGENCE_DECISIONS = {
         "stricter limit is expected to add trips.",
     ),
     # ── MobilityData 9.0.1, corpus run32 (46957073005), 2026-12-03 ─────────────────
+    "duplicate_trips": (
+        "scope-difference",
+        "MobilityData 9.0 compares the service_id string; TRP_036 compares active service days and counts "
+        "only days from the validation date on (4ba904cc4), and treats frequencies.txt trips as copies only "
+        "when their windows overlap. run32: 492 feeds both, 269 MD-only (past shared days, frequency "
+        "templates), 189 ours-only (different service_ids running on the same days, e.g. jbda-chitetsu "
+        "'土日祝'/'指' 47 shared days). MD reports each copy, TRP_036 one feed summary.",
+    ),
+    "parent_station_missing_timezone": (
+        "scope-difference",
+        "MobilityData warns whenever a child location has stop_timezone and its station has none. STP_049 "
+        "reports only when the written zone is really ignored, i.e. the inherited zone differs (card, user "
+        "decision 2026-11-30). run32: 3 MD feeds; mdb-1026 (IDFM) children say Europe/Paris, the agency is "
+        "Europe/Paris, so nothing is ignored and STP_049 stays silent.",
+    ),
+    "translation_unknown_field_name": (
+        "scope-difference",
+        "run32: the 8 MD-only feeds (jbda-mie-kotsu-*) translate GTFS-JP fields such as trips.jp_trip_desc. "
+        "MobilityData does not know the GTFS-JP extension; TRN_002 accepts the fields of the active profile.",
+    ),
+    "too_many_consecutive_stop_times_with_same_time": (
+        "scope-difference",
+        "MobilityData counts runs of more than five consecutive stop_times with the same time per occurrence, "
+        "after interpolating empty times; STM_053 counts runs of three or more per route and does not invent "
+        "times. Curitiba (mdb-3225, MD 67,617): every one of its 69,843 trips starts and ends at the same "
+        "time with empty times between, which MobilityData fills with one value; we report the same defect "
+        "as STM_029 (trip duration 0 s) on all 69,843 trips.",
+    ),
+    "translation_unknown_field_value": (
+        "aggregation",
+        "Same defect as TRN_016 (88 of 88 MD feeds also get TRN_016 in run32); MobilityData reports each "
+        "translation row, TRN_016 one summary per feed, so our count is lower by design.",
+    ),
     "stops_too_close": (
         "scope-difference",
         "MobilityData reports every pair of stops (location_type 0) under 2 m, including two platforms of "
