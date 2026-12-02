@@ -459,6 +459,7 @@ pub fn analyze_with_files(
                 &idx,
                 &shape_idx,
                 &rail.shapes,
+                today_yyyymmdd,
                 &mut v,
                 &mut c,
             );
@@ -8957,6 +8958,7 @@ const TRP036_EXAMPLES: usize = 5;
 fn trp_036_duplicate_trips(
     records: &EntityRecords,
     derived: &DerivedData,
+    today_yyyymmdd: u32,
     ctr: &mut u32,
 ) -> Option<Notice> {
     use std::hash::{Hash, Hasher};
@@ -9057,6 +9059,12 @@ fn trp_036_duplicate_trips(
                     .get(svc)
                     .map(|d| d.iter().copied().collect())
                     .unwrap_or_default();
+                // Only days from the validation date on: a day in the past shows a rider
+                // nothing (corpus 12-02: stale calendar_dates holidays years before the calendar
+                // made 41 of 95 feeds report; 33,132 → 13,053 extra records). 0 = no date known.
+                if today_yyyymmdd > 0 {
+                    d.retain(|&x| x >= today_yyyymmdd);
+                }
                 d.sort_unstable();
                 d
             });
@@ -9399,6 +9407,7 @@ fn check_remaining_analytics<'a>(
     idx: &StopTimesIndex<'_>,
     shape_idx: &ShapeIndex<'a>,
     rail_shapes: &FxHashSet<&str>,
+    today_yyyymmdd: u32,
     notices: &mut Vec<Notice>,
     ctr: &mut u32,
 ) -> HeadwayCoverage {
@@ -10866,7 +10875,7 @@ fn check_remaining_analytics<'a>(
     // ── TRP_036: duplicate trips (MobilityData 9.0 duplicate_trips) ─────────
     {
         let _t36 = Timer::start("K6::rem::trp_036");
-        if let Some(n) = trp_036_duplicate_trips(records, derived, ctr) {
+        if let Some(n) = trp_036_duplicate_trips(records, derived, today_yyyymmdd, ctr) {
             notices.push(n);
         }
     }
@@ -21260,7 +21269,7 @@ mod tests {
     fn trp036(trips: Vec<TripRecord>, st: Vec<StopTimeRecord>) -> Option<Notice> {
         let records = records_with(vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.01)], vec![route("R1", 3), route("R2", 3)], trips, st);
         let derived = trp036_derived(&records);
-        trp_036_duplicate_trips(&records, &derived, &mut 0)
+        trp_036_duplicate_trips(&records, &derived, 0, &mut 0)
     }
 
     #[test]
@@ -21282,6 +21291,19 @@ mod tests {
         assert_eq!(d.get("example_0_trip_ids").map(String::as_str), Some("trip1, trip2, trip3"));
         assert_eq!(d.get("example_0_route_ids").map(String::as_str), Some("R1, R2"));
         assert_eq!(d.get("example_0_departure").map(String::as_str), Some("08:00:00"));
+    }
+
+    #[test]
+    fn trp_036_ignores_shared_days_before_the_validation_date() {
+        // "WEEK" runs 2026-01-05..09, "MON" only 2026-01-05: they share Monday the 5th.
+        let st = [trp036_times("a", 8), trp036_times("b", 8)].concat();
+        let records = records_with(vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.01)], vec![route("R1", 3)],
+            vec![trip_with_service("a", "R1", "MON"), trip_with_service("b", "R1", "WEEK")], st);
+        let derived = trp036_derived(&records);
+        // Validated on the 5th → the shared day is today → duplicate.
+        assert!(trp_036_duplicate_trips(&records, &derived, 20260105, &mut 0).is_some());
+        // Validated on the 6th → the only shared day is in the past → no rider sees it twice.
+        assert!(trp_036_duplicate_trips(&records, &derived, 20260106, &mut 0).is_none());
     }
 
     #[test]
@@ -21343,7 +21365,7 @@ mod tests {
             );
             records.frequencies = freqs;
             let derived = trp036_derived(&records);
-            trp_036_duplicate_trips(&records, &derived, &mut 0)
+            trp_036_duplicate_trips(&records, &derived, 0, &mut 0)
         };
         // Template split by time of day (mdb-3357): disjoint windows → not a duplicate.
         assert!(run(vec![win("a", 5, 12), win("b", 12, 21)]).is_none());
