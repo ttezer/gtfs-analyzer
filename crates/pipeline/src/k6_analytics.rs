@@ -8711,6 +8711,12 @@ fn stp_049_ignored_stop_timezone(records: &EntityRecords, ctr: &mut u32) -> Opti
 const AGN019_THRESHOLD_HOURS: f64 = 1.75;
 /// AGN_019 reference instants: 2026-01-15 and 2026-07-15 12:00 UTC (standard and summer time).
 const AGN019_INSTANTS: [i64; 2] = [1_768_478_400, 1_784_116_800];
+/// AGN_019 second condition: the stops' median longitude must also be more than this many
+/// degrees from the zone's principal location (tzdb zone.tab). A zone that legally covers stops
+/// far from its solar meridian keeps its principal location near them: Bethel, Alaska is 1.79 h
+/// from solar time on America/Anchorage but 12° from Anchorage. Real mistakes in the corpus are
+/// 41°–74° away (Virginia on Los_Angeles, Ghana or Savannah on New_York, Guadeloupe on Paris).
+const AGN019_CITY_DEGREES: f64 = 20.0;
 
 /// AGN_019 — `agency_timezone` far from where the stops are: the expected offset is the median
 /// stop longitude / 15 hours (solar time); the zone's offset in January and in July is compared
@@ -8752,7 +8758,12 @@ fn agn_019_timezone_far_from_stops(records: &EntityRecords, ctr: &mut u32) -> Op
                 best = Some((off, diff));
             }
         }
-        if let Some((off, diff)) = best.filter(|b| b.1 > AGN019_THRESHOLD_HOURS) {
+        // Zones zone.tab does not list (UTC, Etc/*, aliases) are judged on solar time alone.
+        let near_city = crate::zone_longitude::zone_longitude(zone).is_some_and(|city| {
+            let d = (median - city).abs() % 360.0;
+            d.min(360.0 - d) <= AGN019_CITY_DEGREES
+        });
+        if let Some((off, diff)) = best.filter(|b| b.1 > AGN019_THRESHOLD_HOURS && !near_city) {
             hits.push((zone, off, diff));
         }
     }
@@ -21424,6 +21435,10 @@ mod tests {
         // Washington DC stops with America/Los_Angeles → notice; invalid zone → silent (AGN_004).
         assert!(run(-77.0, "America/Los_Angeles").is_some());
         assert!(run(-77.0, "Mars/Olympus").is_none());
+        // Bethel, Alaska (ntd-387): 1.79 h from solar time but 12° from Anchorage → silent.
+        assert!(run(-161.8, "America/Anchorage").is_none());
+        // Savannah-like New_York zone with stops near Greenwich (mdb-351) → still a notice.
+        assert!(run(0.5, "America/New_York").is_some());
     }
 
     #[test]
