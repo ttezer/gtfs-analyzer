@@ -480,11 +480,6 @@ pub static RULES: &[RuleMeta] = &[
     // deliberate (passed stations, rest stops, depot runs) → INFO, one feed summary.
     r!("STP_050", Bilgi, Quality, 1, &[], None, VS, Feed,
         "Stop visit allows neither boarding nor alighting"),
-    // STP_051: stop (location_type 0) more than 1 km from its parent station (MD 9.0
-    // child_stop_far/too_far_from_parent_station, 1 km / 10 km). Usually a wrong parent or a
-    // misplaced station; LOW, one feed summary with the 10 km band counted in the details.
-    r!("STP_051", Dusuk, Quality, 1, &[], None, VS, Feed,
-        "Stop far from its parent station"),
     // CAL_026: feed_info period > 14 days beyond the service window (MD 8.0
     // feed_valid_beyond_total_service_window, deprecated in MD → project Quality). INFO, feed.
     r!("CAL_026", Bilgi, Quality, 1, &[], None, VS, Feed,
@@ -2546,7 +2541,6 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("STP_045", ProjectQuality),
     ("STP_049", ProjectQuality),
     ("STP_050", ProjectQuality),
-    ("STP_051", ProjectQuality),
     ("CAL_026", ProjectQuality),
     ("AGN_019", ProjectQuality),
     ("STP_046", ProjectQuality),

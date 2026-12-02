@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-636 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+635 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -148,7 +148,6 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | STP_047 | Aynı yer için iki istasyon kaydı | DÜŞÜK | Quality |
 | STP_049 | Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor) | DÜŞÜK | Quality |
 | STP_050 | Durakta ne binilebiliyor ne inilebiliyor | BİLGİ | Quality |
-| STP_051 | Durak üst istasyonundan uzak | DÜŞÜK | Quality |
 | STP_041 | Alt durak adı üst istasyon adını içermiyor | DÜŞÜK | Quality |
 | STP_042 | stop_url geçersiz | DÜŞÜK | Spec |
 | STP_043 | stop_access yasak bağlamda kullanılmış | ORTA | Spec |

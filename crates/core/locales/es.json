@@ -2655,11 +2655,6 @@
       "what": "Algunos viajes incluyen paradas donde los pasajeros no pueden subir ni bajar. Suele ser intencionado (estaciones sin parada, áreas de descanso, trayectos a cocheras), pero esas paradas siguen apareciendo en los horarios.",
       "action": "Quite las paradas por las que el vehículo solo pasa, o corrija sus valores de subida y bajada."
     },
-    "STP_051": {
-      "title": "Parada lejos de su estación padre",
-      "what": "Algunas paradas están a más de 1 km de la estación a la que pertenecen. Normalmente la parada está bajo la estación equivocada o la estación está mal ubicada.",
-      "action": "Revise a qué estación pertenece cada una de estas paradas y la posición de la estación en el mapa."
-    },
     "TFR_001": {
       "title": "El grupo de franja horaria está vacío",
       "what": "Un registro de franja horaria tarifaria (p. ej., horas punta) tiene el código de grupo vacío.",

@@ -250,12 +250,13 @@ MAP = {
     "stops_too_close":                ["STP_016", "STP_017"],  # MD <2 m; STP_016 identical point, STP_017 config.stop_too_close_m
     "stations_too_close":             ["STP_047"],
     "stop_too_close_to_non_parent_station": ["STP_046", "STP_047"],  # md-review coverage.txt 11-28
-    "child_stop_far_from_parent_station":     ["STP_051"],  # > 1 km; same scope as MD ParentStationDistanceValidator
-    "child_stop_too_far_from_parent_station": ["STP_051"],  # > 10 km band, counted in STP_051 details
+    # STP_029 measures the same thing at 150 m (MD 1 km / 10 km), per stop; run32: all 93 MD feeds have it.
+    "child_stop_far_from_parent_station":     ["STP_029"],
+    "child_stop_too_far_from_parent_station": ["STP_029"],
     # ── COVERAGE GAP: deliberately NOT IN MAP → let it appear in MD-ONLY ──
     # MobilityData 9.0.0 (2026-12-02), left in MD-ONLY on purpose until the first 9.0.1 corpus run:
-    # `child_stop_far/too_far_from_parent_station` were a real gap here; STP_051 added 2026-12-02 (mapped
-    # above). `deprecated_license_spdx_id`: LIC_007 accepts the 32
+    # `child_stop_far/too_far_from_parent_station` map to STP_029 above (STP_051 was a duplicate, removed
+    # 2026-12-03 before release). `deprecated_license_spdx_id`: LIC_007 accepts the 32
     # SPDX-deprecated identifiers on purpose (card) → expected MD-only.
     # ARC_026, TRN_002, TRN_016 left NO_MD_EQUIVALENT: 9.0 added invalid_line_ending,
     # translation_unknown_field_name and translation_unknown_field_value.
@@ -277,7 +278,6 @@ AGG_RULES = {
     "STM_050", "STM_017", "TRN_007", "STP_022", "RTS_017",  # feed summary (changelog 0.1.3)
     "TRP_020",                                              # per-trip
     "STP_045",                                              # feed summary; MD per stop
-    "STP_051",                                              # feed summary; MD per stop (1 km and 10 km codes)
     "ARC_037",                                              # file summary; MD per value
     "SHP_023", "SHP_028", "SHP_029",                        # per-shape (per type)
     "CAL_007", "CAL_009", "CAL_012", "CAL_013",             # per-service/feed calendar aggregates; CAL_012 MD-only detail

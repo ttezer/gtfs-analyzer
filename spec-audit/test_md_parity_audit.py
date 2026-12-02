@@ -40,8 +40,7 @@ class ContextMappingFixtures(unittest.TestCase):
         for code, rule in mapped.items():
             self.assertIn(rule, audit.MAP[code])
         for code in ("child_stop_far_from_parent_station", "child_stop_too_far_from_parent_station"):
-            self.assertEqual(audit.MAP[code], ["STP_051"])
-        self.assertIn("STP_051", audit.AGG_RULES)
+            self.assertEqual(audit.MAP[code], ["STP_029"])
         self.assertNotIn("deprecated_license_spdx_id", audit.MAP)
 
     def test_same_generic_code_maps_by_file_and_field(self):
