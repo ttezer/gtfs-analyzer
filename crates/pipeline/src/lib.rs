@@ -2254,6 +2254,19 @@ pub fn validate_bytes_with_clock(
     validate_bytes_inspected_with_name_index(zip, config, clock, include_name_index, &mut |_, _, _, _| {})
 }
 
+/// Above this many stop_times rows, a feed is handled for memory rather than for speed.
+pub(crate) const LARGE_STOP_TIMES_ROWS: usize = 15_000_000;
+
+/// Hands freed memory back to the system. glibc keeps much of it: on the largest feeds the process
+/// held 2 to 5 GB more than the live data during K6 and K7. Other allocators need no call.
+fn return_free_memory() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: malloc_trim takes no pointers and may be called from any thread.
+    unsafe {
+        libc::malloc_trim(0);
+    }
+}
+
 fn validate_bytes_inspected_with_name_index(
     zip: &[u8],
     config: &ValidatorConfig,
@@ -2387,12 +2400,21 @@ fn validate_bytes_inspected_with_name_index(
     let k3_notices = k3.notices;
     drop(k3.entity_map);
     crate::timing::mem_log("after K5-derived");
+    let large = k2.records.stop_times_index.total_rows > LARGE_STOP_TIMES_ROWS;
+    if large {
+        let _t = Timer::start("return-free-memory");
+        return_free_memory();
+    }
 
     let k6 = {
         let _t = Timer::start("K6-analytics");
         analyze_k6_with_files(&k2.records, &k5.derived, config, today, &availability)
     };
     crate::timing::mem_log("after K6-analytics");
+    if large {
+        let _t = Timer::start("return-free-memory");
+        return_free_memory();
+    }
 
     let mut all = Vec::new();
     // `skipped_checks` explains reduced coverage; an ordinary complete feed may

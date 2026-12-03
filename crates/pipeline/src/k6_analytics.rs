@@ -556,7 +556,7 @@ pub fn analyze_with_files(
         // between speed and memory; small feeds retain full parallelism. The single-task batch applies
         // only to WASM (browser memory limit); native keeps batches of 3 — on native, batch 1 increased
         // runtime by +1…+11% on >15M feeds (2026-10-30, measurement of 5 feeds).
-        let large = records.stop_times_index.total_rows > 15_000_000;
+        let large = records.stop_times_index.total_rows > crate::LARGE_STOP_TIMES_ROWS;
         let batch = if !large {
             tasks.len()
         } else if cfg!(target_family = "wasm") {
