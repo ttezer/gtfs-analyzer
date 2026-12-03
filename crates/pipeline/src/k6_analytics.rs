@@ -1812,6 +1812,93 @@ struct Stm061Pair<'a> {
     example_between: usize,
 }
 
+/// One trip as `check_speed_and_duration` needs it. Fields are positions in `records.trips`
+/// (`u32::MAX` = none) instead of the values themselves.
+#[derive(Clone, Copy)]
+struct SdTrip {
+    /// Last record with this trip_id: route, service and direction.
+    last: u32,
+    /// Last record with a non-empty trip_headsign.
+    headsign: u32,
+    /// Last record with a non-empty shape_id.
+    shape: u32,
+    route_type: Option<u32>,
+}
+
+/// trip_id → [`SdTrip`], one map. It replaces six maps that each repeated the trip_id key and held
+/// 0.85-0.95 GB on mdb-2014 and mdb-3215 until the check ended (diag runs 2026-12-03). A repeated
+/// trip_id resolves field by field as the six maps did: the last record wins, but an empty headsign
+/// or shape, or an unknown route type, does not overwrite an earlier value.
+struct SdTrips<'a> {
+    records: &'a EntityRecords,
+    by_id: FxHashMap<&'a str, SdTrip>,
+}
+
+impl<'a> SdTrips<'a> {
+    fn build(records: &'a EntityRecords, route_types: &HashMap<&str, u32>) -> Self {
+        let ti = &records.trip_interns;
+        let mut by_id: FxHashMap<&'a str, SdTrip> = FxHashMap::default();
+        by_id.reserve(records.trips.len());
+        for (i, t) in records.trips.iter().enumerate() {
+            let i = i as u32;
+            let e = by_id.entry(t.trip_id.as_str()).or_insert(SdTrip {
+                last: i,
+                headsign: u32::MAX,
+                shape: u32::MAX,
+                route_type: None,
+            });
+            e.last = i;
+            if ti.headsign(t).is_some_and(|h| !h.is_empty()) {
+                e.headsign = i;
+            }
+            if ti.shape_id(t).is_some_and(|s| !s.is_empty()) {
+                e.shape = i;
+            }
+            if let Some(&rt) = route_types.get(ti.route_id(t)) {
+                e.route_type = Some(rt);
+            }
+        }
+        Self { records, by_id }
+    }
+    fn contains(&self, trip_id: &str) -> bool {
+        self.by_id.contains_key(trip_id)
+    }
+    /// Number of distinct trip_ids with a known route type.
+    fn typed_len(&self) -> usize {
+        self.by_id.values().filter(|t| t.route_type.is_some()).count()
+    }
+    fn record(&self, i: u32) -> Option<&'a crate::k2::trips::TripRecord> {
+        self.records.trips.get(i as usize)
+    }
+    fn last(&self, trip_id: &str) -> Option<&'a crate::k2::trips::TripRecord> {
+        self.record(self.by_id.get(trip_id)?.last)
+    }
+    fn route_type(&self, trip_id: &str) -> Option<u32> {
+        self.by_id.get(trip_id)?.route_type
+    }
+    fn route(&self, trip_id: &str) -> Option<&'a str> {
+        self.last(trip_id).map(|t| self.records.trip_interns.route_id(t))
+    }
+    fn service(&self, trip_id: &str) -> Option<&'a str> {
+        self.last(trip_id).map(|t| self.records.trip_interns.service_id(t))
+    }
+    fn direction(&self, trip_id: &str) -> Option<&'static str> {
+        self.last(trip_id).map(|t| match t.direction_id {
+            Some(0) => "0",
+            Some(1) => "1",
+            _ => "-",
+        })
+    }
+    fn headsign(&self, trip_id: &str) -> Option<&'a str> {
+        let t = self.record(self.by_id.get(trip_id)?.headsign)?;
+        self.records.trip_interns.headsign(t)
+    }
+    fn shape(&self, trip_id: &str) -> Option<&'a str> {
+        let t = self.record(self.by_id.get(trip_id)?.shape)?;
+        self.records.trip_interns.shape_id(t)
+    }
+}
+
 fn check_speed_and_duration<'a>(
     records: &'a EntityRecords,
     config: &ValidatorConfig,
@@ -1827,12 +1914,8 @@ fn check_speed_and_duration<'a>(
     let (
         stop_coords,
         stop_name_sd,
-        trip_route_type,
-        trip_to_route,
+        sd_trips,
         route_short_sd,
-        trip_direction,
-        trip_headsign_sd,
-        trip_service,
         ws_route_type,
     ) = {
         let _t = Timer::start("K6::sd::setup");
@@ -1861,29 +1944,16 @@ fn check_speed_and_duration<'a>(
             .filter_map(|r| r.route_type.map(|rt| (r.route_id.as_str(), rt)))
             .collect();
 
-        // trip_id → route_type
-        let mut trip_route_type: FxHashMap<&str, u32> = FxHashMap::default();
-        trip_route_type.reserve(records.trips.len());
-        for t in &records.trips {
-            if let Some(&rt) = route_type_map.get(ti_sd.route_id(t)) {
-                trip_route_type.insert(t.trip_id.as_str(), rt);
-            }
-        }
-
-        // trip_id → route_id
-        let mut trip_to_route: FxHashMap<&str, &str> = FxHashMap::default();
-        trip_to_route.reserve(records.trips.len());
-        for t in &records.trips {
-            trip_to_route.insert(t.trip_id.as_str(), ti_sd.route_id(t));
-        }
+        // trip_id → everything this check needs about the trip, in ONE map (see `SdTrips`).
+        let sd_trips = SdTrips::build(records, &route_type_map);
 
         // Route type is lost ONLY because of a whitespace ID (`mdb-1065`: padded `routes.route_id`
         // made 243 rail routes fall to the bus threshold). The threshold remains calculated from the raw
         // type; this map tests only whether the finding also arises in the trimmed world.
         // It is not built when there is no miss.
         let mut ws_route_type: FxHashMap<&str, (u32, &'static str)> = FxHashMap::default();
-        let stop_times_trip_missing = idx.by_trip.keys().any(|t| !trip_to_route.contains_key(t));
-        if trip_route_type.len() < records.trips.len() || stop_times_trip_missing {
+        let stop_times_trip_missing = idx.by_trip.keys().any(|t| !sd_trips.contains(t));
+        if sd_trips.typed_len() < records.trips.len() || stop_times_trip_missing {
             let mut routes_trimmed: FxHashMap<&str, (u32, bool)> = FxHashMap::default();
             for r in &records.routes {
                 if let Some(rt) = r.route_type {
@@ -1893,7 +1963,7 @@ fn check_speed_and_duration<'a>(
                 }
             }
             for t in &records.trips {
-                if trip_route_type.contains_key(t.trip_id.as_str()) {
+                if sd_trips.route_type(t.trip_id.as_str()).is_some() {
                     continue;
                 }
                 if let Some(&(rt, padded)) = routes_trimmed.get(ti_sd.route_id(t).trim()) {
@@ -1909,7 +1979,7 @@ fn check_speed_and_duration<'a>(
                     .map(|t| (t.trip_id.trim(), t))
                     .collect();
                 for &trip_id in idx.by_trip.keys() {
-                    if trip_to_route.contains_key(trip_id) {
+                    if sd_trips.contains(trip_id) {
                         continue;
                     }
                     let Some(trip) = trips_trimmed.get(trip_id.trim()) else {
@@ -1946,43 +2016,11 @@ fn check_speed_and_duration<'a>(
             })
             .collect();
 
-        // trip_id → direction_id (for display)
-        let mut trip_direction: FxHashMap<&str, &'static str> = FxHashMap::default();
-        trip_direction.reserve(records.trips.len());
-        for t in &records.trips {
-            let dir = match t.direction_id {
-                Some(0) => "0",
-                Some(1) => "1",
-                _ => "-",
-            };
-            trip_direction.insert(t.trip_id.as_str(), dir);
-        }
-
-        // trip_id → service_id
-        let mut trip_service: FxHashMap<&str, &str> = FxHashMap::default();
-        trip_service.reserve(records.trips.len());
-        for t in &records.trips {
-            trip_service.insert(t.trip_id.as_str(), ti_sd.service_id(t));
-        }
-
-        // trip_id → trip_headsign (for display; omitted when empty/missing)
-        let mut trip_headsign_sd: FxHashMap<&str, &str> = FxHashMap::default();
-        trip_headsign_sd.reserve(records.trips.len());
-        for t in &records.trips {
-            if let Some(hs) = ti_sd.headsign(t).filter(|h| !h.is_empty()) {
-                trip_headsign_sd.insert(t.trip_id.as_str(), hs);
-            }
-        }
-
         (
             stop_coords,
             stop_name_sd,
-            trip_route_type,
-            trip_to_route,
+            sd_trips,
             route_short_sd,
-            trip_direction,
-            trip_headsign_sd,
-            trip_service,
             ws_route_type,
         )
     };
@@ -1994,19 +2032,6 @@ fn check_speed_and_duration<'a>(
     // → order was ambiguous for equal `shape_pt_sequence`; the shared index is STABLE-sorted (file
     // order preserved), so this path is now deterministic.
     let shape_pts_speed = shape_idx;
-    let trip_shape_speed: FxHashMap<&str, &str> = {
-        let _t = Timer::start("K6::sd::shape_setup");
-        records
-            .trips
-            .iter()
-            .filter_map(|t| {
-                ti_sd
-                    .shape_id(t)
-                    .filter(|s| !s.is_empty())
-                    .map(|s| (t.trip_id.as_str(), s))
-            })
-            .collect()
-    };
     // Performance: shape arc-length projection of every (shape_id, stop_id) a trip uses, computed
     // shape by shape. project_arc_km walks all shape points and needs the shape's cumulative
     // distances; those are built for one shape at a time and reused, instead of being kept for
@@ -2019,7 +2044,7 @@ fn check_speed_and_duration<'a>(
             if stimes.len() < 2 {
                 continue;
             }
-            if let Some(&sid) = trip_shape_speed.get(trip_id) {
+            if let Some(sid) = sd_trips.shape(trip_id) {
                 trips_by_shape.entry(sid).or_default().push(stimes);
             }
         }
@@ -2132,15 +2157,16 @@ fn check_speed_and_duration<'a>(
             if stimes.len() < 2 {
                 continue;
             }
-            let route_type = trip_route_type.get(trip_id).copied().unwrap_or(3);
+            let route_type = sd_trips.route_type(trip_id).unwrap_or(3);
+            let trip_shape = sd_trips.shape(trip_id);
             let threshold = max_speed_kmh(route_type, config);
             let ws_join = ws_route_type
                 .get(trip_id)
                 .map(|&(rt, file)| (max_speed_kmh(rt, config), file));
-            let route = trip_to_route.get(trip_id).copied().unwrap_or(trip_id);
+            let route = sd_trips.route(trip_id).unwrap_or(trip_id);
             let route_label = route_short_sd.get(route).copied().unwrap_or(route);
-            let dir_sd = trip_direction.get(trip_id).copied().unwrap_or("-");
-            let svc_sd = trip_service.get(trip_id).copied().unwrap_or("-");
+            let dir_sd = sd_trips.direction(trip_id).unwrap_or("-");
+            let svc_sd = sd_trips.service(trip_id).unwrap_or("-");
             let dep_str = stimes
                 .first()
                 .and_then(|s| s.departure_time())
@@ -2235,7 +2261,7 @@ fn check_speed_and_duration<'a>(
                     let duration_sec = arr - dep;
                     // Separate threshold + Info severity for rail types: a train trip exceeding 24 hours
                     // is legitimate; the signal means "inspect, but do not panic".
-                    let rt = trip_route_type.get(trip_id).copied().unwrap_or(u32::MAX);
+                    let rt = sd_trips.route_type(trip_id).unwrap_or(u32::MAX);
                     let is_rail = is_rail_route_type(rt);
                     let max_sec = max_trip_duration_secs(rt, config);
 
@@ -2405,7 +2431,7 @@ fn check_speed_and_duration<'a>(
                             .get(idx.stop_id_of(st))
                             .copied()
                             .unwrap_or(idx.stop_id_of(st));
-                        let headsign = trip_headsign_sd.get(trip_id).copied().unwrap_or("");
+                        let headsign = sd_trips.headsign(trip_id).unwrap_or("");
                         let hs_sep = if headsign.is_empty() { "" } else { ", " };
                         // One value, so the message template has no adjacent holes (issue #201).
                         let dir_info = if headsign.is_empty() {
@@ -2727,9 +2753,8 @@ fn check_speed_and_duration<'a>(
                     _ => continue,
                 };
                 let haver_km = haversine_km(c1.0, c1.1, c2.0, c2.1);
-                let dist_km = trip_shape_speed
-                    .get(trip_id)
-                    .and_then(|&sid| {
+                let dist_km = trip_shape
+                    .and_then(|sid| {
                         // Precomputed above for every stop with coordinates on a shape of >= 2
                         // points; a missing entry is exactly the former "no projection" case.
                         let arc_a = *arc_cache.get(&(sid, idx.stop_id_of(a)))?;
@@ -2773,7 +2798,7 @@ fn check_speed_and_duration<'a>(
                         let mut d = BTreeMap::new();
                         d.insert("stop_id".to_string(), idx.stop_id_of(a).to_string());
                         // Grouping key with stop_id: the route whose stop pattern repeats the stop.
-                        if let Some(route_id) = trip_to_route.get(trip_id) {
+                        if let Some(route_id) = sd_trips.route(trip_id) {
                             d.insert("route_id".to_string(), route_id.to_string());
                         }
                         add_segment_context(&mut d, idx, stimes, i);
@@ -3338,7 +3363,7 @@ fn check_speed_and_duration<'a>(
                 .iter()
                 .find_map(|trip_id| idx.by_trip.get(trip_id).map(|stops| (*trip_id, *stops)));
             if let Some((sample_trip_id, stops)) = sample_trip {
-                if let Some(service_id) = trip_service.get(sample_trip_id).filter(|id| !id.is_empty()) {
+                if let Some(service_id) = sd_trips.service(sample_trip_id).filter(|id| !id.is_empty()) {
                     d.insert("sample_service_id".to_string(), (*service_id).to_string());
                 }
                 if let Some(departure) = idx.trip_first_dep.get(sample_trip_id) {
@@ -3413,8 +3438,8 @@ fn check_speed_and_duration<'a>(
                     .cloned()
                     .unwrap_or_default()
             };
-            let route = trip_to_route.get(trip).copied().unwrap_or(trip).to_string();
-            let dir = trip_direction.get(trip).copied().unwrap_or("-").to_string();
+            let route = sd_trips.route(trip).unwrap_or(trip).to_string();
+            let dir = sd_trips.direction(trip).unwrap_or("-").to_string();
             let key = (rule, route, dir, detail("stop_a"), detail("stop_b"));
             match group_of.get(&key) {
                 Some(&g) => groups[g].push(i),
@@ -21755,6 +21780,26 @@ mod tests {
             !result.notices.iter().any(|n| n.rule_id == "SHP_017"),
             "tamamen ters shape → SHP_017 olmamalı (SHP_016 öncelikli)"
         );
+    }
+
+    #[test]
+    fn sd_trips_resolves_a_repeated_trip_id_field_by_field() {
+        // The last record wins, but an empty headsign/shape or an unknown route type must not
+        // erase an earlier value (the six separate maps this replaced behaved that way).
+        let records = records_with(
+            vec![],
+            vec![],
+            vec![trip_hs("T", "R1", "Merkez"), trip_sh("T", "R2", "S1"), trip("T", "R9")],
+            vec![],
+        );
+        let sd = SdTrips::build(&records, &HashMap::from([("R1", 3), ("R2", 0)]));
+        assert_eq!(sd.route("T"), Some("R9"));
+        assert_eq!(sd.headsign("T"), Some("Merkez"));
+        assert_eq!(sd.shape("T"), Some("S1"));
+        assert_eq!(sd.route_type("T"), Some(0));
+        assert_eq!(sd.typed_len(), 1);
+        assert!(sd.contains("T") && !sd.contains("X"));
+        assert_eq!((sd.route("X"), sd.shape("X"), sd.service("X")), (None, None, None));
     }
 
     #[test]
