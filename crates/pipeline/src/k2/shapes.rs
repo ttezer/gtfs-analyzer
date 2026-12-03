@@ -34,7 +34,7 @@ impl ShapeInternTable {
     }
     /// The point's shape_id text; "" for an unknown index or empty value.
     #[inline]
-    pub fn id<'a>(&'a self, sp: &ShapePointRecord) -> &'a str {
+    pub fn id<'a>(&'a self, sp: &ShapePoint) -> &'a str {
         self.ids
             .get(sp.shape_idx as usize)
             .map(smol_str::SmolStr::as_str)
@@ -70,34 +70,15 @@ impl ShapeInternTable {
     }
 }
 
-/// One shapes.txt point.
-///
-/// Memory: feeds such as Entur (mdb-1078) hold 40.9M records, so every byte costs ×40.9M.
-/// `Option<f64>`/`Option<u32>` wrappers do not carry a niche and wasted 8 bytes per field;
-/// fields were converted to sentinels as in the `CompactStopTime` pattern, while the
-/// `Option` API is preserved in accessors. `shape_id` is a `ShapeInternTable` index.
-///
-/// `shape_dist_traveled` deliberately remains f64 (`CompactStopTime` uses f32 there):
-/// SHP_005 checks monotonicity with an EXACT comparison (#94), and K4::stm_shape_dist
-/// compares this value with stop_times' — at 40.9M dense points, f32 rounding could
-/// collapse adjacent values and hide real increases/decreases.
+/// One parsed shapes.txt row, on its way into [`ShapeRows`].
 #[derive(Debug, Clone)]
 pub struct ShapePointRecord {
-    /// `ShapeInternTable` index; 0 = empty/missing shape_id
-    shape_idx: u32,
-    /// NaN = field missing/unparseable
-    lat: f64,
-    /// NaN = field missing/unparseable
-    lon: f64,
-    /// u32::MAX = field missing/unparseable
-    seq: u32,
+    point: ShapePoint,
     /// NaN = field missing/unparseable
     dist: f64,
-    pub line: u32,
 }
 
 impl ShapePointRecord {
-    #[allow(clippy::too_many_arguments)]
     pub fn new(
         shape_idx: u32,
         shape_pt_lat: Option<f64>,
@@ -107,15 +88,39 @@ impl ShapePointRecord {
         line: u32,
     ) -> Self {
         Self {
-            shape_idx,
-            lat: shape_pt_lat.unwrap_or(f64::NAN),
-            lon: shape_pt_lon.unwrap_or(f64::NAN),
-            seq: shape_pt_sequence.unwrap_or(u32::MAX),
+            point: ShapePoint {
+                shape_idx,
+                lat: shape_pt_lat.unwrap_or(f64::NAN),
+                lon: shape_pt_lon.unwrap_or(f64::NAN),
+                seq: shape_pt_sequence.unwrap_or(u32::MAX),
+                line,
+            },
             dist: shape_dist_traveled.unwrap_or(f64::NAN),
-            line,
         }
     }
+}
 
+/// One stored shapes.txt point, without `shape_dist_traveled` (see [`ShapeRows`]).
+///
+/// Memory: mdb-2014 holds about 100M of these, so every byte costs ×100M. `Option` wrappers carry
+/// no niche and wasted 8 bytes per field; fields are sentinels behind an `Option` API, and
+/// `shape_id` is a `ShapeInternTable` index. `packed(4)` removes the 4 bytes of tail padding;
+/// the f64 fields are private and only ever copied out, never referenced.
+#[derive(Debug, Clone, Copy)]
+#[repr(C, packed(4))]
+pub struct ShapePoint {
+    /// `ShapeInternTable` index; 0 = empty/missing shape_id
+    shape_idx: u32,
+    /// NaN = field missing/unparseable
+    lat: f64,
+    /// NaN = field missing/unparseable
+    lon: f64,
+    /// u32::MAX = field missing/unparseable
+    seq: u32,
+    pub line: u32,
+}
+
+impl ShapePoint {
     #[inline]
     pub fn shape_idx(&self) -> u32 {
         self.shape_idx
@@ -123,47 +128,114 @@ impl ShapePointRecord {
 
     #[inline]
     pub fn shape_pt_lat(&self) -> Option<f64> {
-        if self.lat.is_nan() {
-            None
-        } else {
-            Some(self.lat)
-        }
+        let lat = self.lat;
+        (!lat.is_nan()).then_some(lat)
     }
     #[inline]
     pub fn shape_pt_lon(&self) -> Option<f64> {
-        if self.lon.is_nan() {
-            None
-        } else {
-            Some(self.lon)
-        }
+        let lon = self.lon;
+        (!lon.is_nan()).then_some(lon)
     }
     #[inline]
     pub fn shape_pt_sequence(&self) -> Option<u32> {
-        if self.seq == u32::MAX {
-            None
-        } else {
-            Some(self.seq)
-        }
-    }
-    #[inline]
-    pub fn shape_dist_traveled(&self) -> Option<f64> {
-        if self.dist.is_nan() {
-            None
-        } else {
-            Some(self.dist)
-        }
+        let seq = self.seq;
+        (seq != u32::MAX).then_some(seq)
     }
     /// The Notice API expects u64.
     #[inline]
     pub fn line_u64(&self) -> u64 {
-        self.line as u64
+        u64::from(self.line)
     }
 }
 
-// Size guard: compilation fails if this exceeds 40 B.
-// 88 B (with Option) → 56 B (sentinel) → 40 B (shape_id interning). ×40.9M points ≈ 1.9 GB
-// for the structs, plus ≈2.4 GB from the eliminated 40.9M separate shape_id allocations.
-const _: () = assert!(std::mem::size_of::<ShapePointRecord>() <= 40);
+// Size guard: compilation fails if this exceeds 28 B.
+// 88 B (with Option) → 56 B (sentinel) → 40 B (shape_id interning) → 28 B (distance column, packing).
+const _: () = assert!(std::mem::size_of::<ShapePoint>() <= 28);
+
+/// shapes.txt points in file order; reads like a slice of [`ShapePoint`].
+///
+/// `shape_dist_traveled` is a separate column that exists only when the feed has at least one
+/// value: mdb-2014 leaves it empty on every point and DELFI has no such column, yet each point paid
+/// 8 bytes for it. It stays f64 (`CompactStopTime` uses f32): SHP_005 checks monotonicity with an
+/// EXACT comparison (#94), and f32 rounding could collapse adjacent values on dense points.
+#[derive(Debug, Clone, Default)]
+pub struct ShapeRows {
+    points: Vec<ShapePoint>,
+    /// Empty, or one value per point (NaN = missing).
+    dists: Vec<f64>,
+}
+
+impl ShapeRows {
+    pub fn reserve(&mut self, additional: usize) {
+        self.points.reserve(additional);
+    }
+    pub fn reserve_exact(&mut self, additional: usize) {
+        self.points.reserve_exact(additional);
+    }
+    pub fn capacity(&self) -> usize {
+        self.points.capacity()
+    }
+    pub fn shrink_to_fit(&mut self) {
+        self.points.shrink_to_fit();
+        self.dists.shrink_to_fit();
+    }
+    pub fn push(&mut self, r: ShapePointRecord) {
+        if !r.dist.is_nan() && self.dists.is_empty() {
+            // First value in the feed: size the column like the points, earlier rows are missing.
+            self.dists.reserve_exact(self.points.capacity().max(self.points.len() + 1));
+            self.dists.resize(self.points.len(), f64::NAN);
+            self.dists.push(r.dist);
+        } else if !self.dists.is_empty() {
+            self.dists.push(r.dist);
+        }
+        self.points.push(r.point);
+    }
+    /// `shape_dist_traveled` of the point at position `i`.
+    #[inline]
+    pub fn dist(&self, i: usize) -> Option<f64> {
+        self.dists.get(i).copied().filter(|d| !d.is_nan())
+    }
+    /// Points with their `shape_dist_traveled`.
+    pub fn iter_with_dist(&self) -> impl Iterator<Item = (&ShapePoint, Option<f64>)> {
+        self.points.iter().enumerate().map(|(i, p)| (p, self.dist(i)))
+    }
+    pub fn truncate(&mut self, len: usize) {
+        self.points.truncate(len);
+        self.dists.truncate(len);
+    }
+}
+
+impl std::ops::Deref for ShapeRows {
+    type Target = [ShapePoint];
+    #[inline]
+    fn deref(&self) -> &[ShapePoint] {
+        &self.points
+    }
+}
+
+impl<'a> IntoIterator for &'a ShapeRows {
+    type Item = &'a ShapePoint;
+    type IntoIter = std::slice::Iter<'a, ShapePoint>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.points.iter()
+    }
+}
+
+impl FromIterator<ShapePointRecord> for ShapeRows {
+    fn from_iter<I: IntoIterator<Item = ShapePointRecord>>(iter: I) -> Self {
+        let mut rows = Self::default();
+        for r in iter {
+            rows.push(r);
+        }
+        rows
+    }
+}
+
+impl From<Vec<ShapePointRecord>> for ShapeRows {
+    fn from(v: Vec<ShapePointRecord>) -> Self {
+        v.into_iter().collect()
+    }
+}
 
 struct Cols {
     shape_id: Option<usize>,
@@ -190,7 +262,7 @@ pub fn validate_shapes(
     file: &RawFile,
     zip_bytes: Option<&[u8]>,
 ) -> (
-    Vec<ShapePointRecord>,
+    ShapeRows,
     ShapeInternTable,
     Vec<gtfs_core::Notice>,
 ) {
@@ -203,7 +275,7 @@ pub fn validate_shapes_with_limits(
     max_data_rows: Option<usize>,
     mut stream_budget: Option<&mut super::stop_times::StreamBudget>,
 ) -> (
-    Vec<ShapePointRecord>,
+    ShapeRows,
     ShapeInternTable,
     Vec<gtfs_core::Notice>,
 ) {
@@ -230,12 +302,11 @@ pub fn validate_shapes_with_limits(
         .or_else(|| file.raw_text.as_ref().map(|t| t.len()));
     let mut sampled_bytes: usize = 0;
     let mut capacity_set = false;
-    let mut records: Vec<ShapePointRecord> = match stream_bytes {
-        // Stream path: reserve once after sampling completes.
-        Some(_) => Vec::new(),
-        // rows fallback: the row count is already exact.
-        None => Vec::with_capacity(file.rows.len()),
-    };
+    // Stream path: reserve once after sampling completes. rows fallback: the count is already exact.
+    let mut records = ShapeRows::default();
+    if stream_bytes.is_none() {
+        records.reserve_exact(file.rows.len());
+    }
     // On wasm, size the stream path from the entry's real line count (see PRECOUNT_ZIP_ROWS):
     // the sampling estimate below has no byte total to work from on the ZIP path.
     if let (true, Some(zb)) = (super::stop_times::PRECOUNT_ZIP_ROWS, zip_bytes) {
@@ -916,6 +987,22 @@ mod tests {
             raw_text: None,
             zip_entry_name: None,
         }
+    }
+
+    #[test]
+    fn the_distance_column_exists_only_when_a_value_does() {
+        let pt = |seq: u32, dist: Option<f64>| ShapePointRecord::new(1, Some(41.0), Some(29.0), Some(seq), dist, seq + 1);
+        let rows: ShapeRows = vec![pt(1, None), pt(2, None)].into();
+        assert_eq!((rows.len(), rows.dists.len()), (2, 0));
+        assert_eq!((rows.dist(0), rows.dist(9)), (None, None));
+        // The first value arrives late and a later row is empty again: positions must not shift.
+        let mut rows: ShapeRows = vec![pt(1, None), pt(2, None), pt(3, Some(7.5)), pt(4, None), pt(5, Some(0.0))].into();
+        let d: Vec<Option<f64>> = rows.iter_with_dist().map(|(_, d)| d).collect();
+        assert_eq!(d, [None, None, Some(7.5), None, Some(0.0)]);
+        rows.truncate(3);
+        assert_eq!((rows.len(), rows.dist(2), rows.dist(3)), (3, Some(7.5), None));
+        assert_eq!(rows[2].shape_pt_sequence(), Some(3));
+        assert_eq!(rows[2].shape_pt_lat(), Some(41.0));
     }
 
     #[test]

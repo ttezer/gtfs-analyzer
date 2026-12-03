@@ -8,7 +8,7 @@ use gtfs_core::{EntityType, HeadwayCoverage, Notice};
 
 use crate::k2::stop_times::CompactStopTime;
 use crate::k2::stop_times::StopTimesIndex as K2StopTimesIndex;
-use crate::k2::shapes::ShapePointRecord;
+use crate::k2::shapes::ShapePoint;
 use crate::k2::EntityRecords;
 use crate::k5_derived::DerivedData;
 use crate::recovery::FileAvailability;
@@ -1503,7 +1503,7 @@ struct ShapeIndex<'a> {
     // rows are consecutive in the file and already in shape_pt_sequence order (every shape of
     // mdb-2014) needs only a range; any other shape keeps its sorted row indices (4 B/point).
     // The former copy was a Vec<(f64, f64)> per shape: 16 B/point, 1.4 GB on mdb-2014.
-    recs: &'a [ShapePointRecord],
+    recs: &'a [ShapePoint],
     runs: FxHashMap<&'a str, ShapeRun>,
     bbox: FxHashMap<&'a str, [f64; 4]>,
 }
@@ -1516,7 +1516,7 @@ enum ShapeRun {
 /// One shape's sequence-sorted (lat, lon) points, read from the K2 rows on access.
 #[derive(Clone, Copy)]
 struct ShapePts<'a> {
-    recs: &'a [ShapePointRecord],
+    recs: &'a [ShapePoint],
     idx: Option<&'a [u32]>,
 }
 
@@ -1574,7 +1574,7 @@ impl<'a> ShapeIndex<'a> {
             }
         }
         let n_shapes = shape_pt_idx.len();
-        let recs: &'a [ShapePointRecord] = &records.shapes;
+        let recs: &'a [ShapePoint] = &records.shapes;
         let mut runs: FxHashMap<&str, ShapeRun> = FxHashMap::default();
         let mut bbox: FxHashMap<&str, [f64; 4]> = FxHashMap::default();
         runs.reserve(n_shapes);
@@ -1610,7 +1610,7 @@ impl<'a> ShapeIndex<'a> {
         Self { recs, runs, bbox }
     }
 
-    fn view<'s>(recs: &'s [ShapePointRecord], run: &'s ShapeRun) -> ShapePts<'s> {
+    fn view<'s>(recs: &'s [ShapePoint], run: &'s ShapeRun) -> ShapePts<'s> {
         match run {
             ShapeRun::Range(a, b) => ShapePts { recs: &recs[*a as usize..*b as usize], idx: None },
             ShapeRun::Idx(ix) => ShapePts { recs, idx: Some(ix) },
@@ -9617,12 +9617,12 @@ fn check_remaining_analytics<'a>(
                 let pa = &records.shapes[w[0] as usize];
                 let pb = &records.shapes[w[1] as usize];
                 let (da, la, loa) = (
-                    pa.shape_dist_traveled(),
+                    records.shapes.dist(w[0] as usize),
                     pa.shape_pt_lat().unwrap(),
                     pa.shape_pt_lon().unwrap(),
                 );
                 let (db, lb, lob) = (
-                    pb.shape_dist_traveled(),
+                    records.shapes.dist(w[1] as usize),
                     pb.shape_pt_lat().unwrap(),
                     pb.shape_pt_lon().unwrap(),
                 );
@@ -9843,14 +9843,14 @@ fn check_remaining_analytics<'a>(
         let mut shape_stats: FxHashMap<&str, (u32, u32, u32, Vec<&str>)> = FxHashMap::default();
         // (shape point count, point count with sdt, affected trip count, representative trips)
         let mut shape_points: FxHashMap<&str, (u32, u32)> = FxHashMap::default();
-        for sp in &records.shapes {
+        for (sp, dist) in records.shapes.iter_with_dist() {
             let shape_id = records.shape_interns.id(sp);
             if shape_id.is_empty() {
                 continue;
             }
             let entry = shape_points.entry(shape_id).or_default();
             entry.0 += 1;
-            if sp.shape_dist_traveled().is_some() {
+            if dist.is_some() {
                 entry.1 += 1;
             }
         }
@@ -10115,9 +10115,9 @@ fn check_remaining_analytics<'a>(
 
         // shape_id → sorted Vec<(dist, lat, lon)> — only points with dist_traveled.
         let mut shape_sdt_pts: FxHashMap<&str, Vec<(f64, f64, f64)>> = FxHashMap::default();
-        for sp in &records.shapes {
+        for (sp, dist) in records.shapes.iter_with_dist() {
             if let (Some(dist), Some(lat), Some(lon)) = (
-                sp.shape_dist_traveled(),
+                dist,
                 sp.shape_pt_lat(),
                 sp.shape_pt_lon(),
             ) {
@@ -10228,8 +10228,8 @@ fn check_remaining_analytics<'a>(
         let _ts25 = Timer::start("K6::rem::shp_025");
         // shape_id → maximum shape_dist_traveled value (from shapes.txt).
         let mut shape_max_sdt: FxHashMap<&str, f64> = FxHashMap::default();
-        for sp in &records.shapes {
-            if let Some(d) = sp.shape_dist_traveled() {
+        for (sp, dist) in records.shapes.iter_with_dist() {
+            if let Some(d) = dist {
                 let e = shape_max_sdt
                     .entry(records.shape_interns.id(sp))
                     .or_insert(0.0);
@@ -10244,10 +10244,10 @@ fn check_remaining_analytics<'a>(
         {
             let mut shape_total: FxHashMap<&str, u32> = FxHashMap::default();
             let mut shape_with_sdt: FxHashMap<&str, u32> = FxHashMap::default();
-            for sp in &records.shapes {
+            for (sp, dist) in records.shapes.iter_with_dist() {
                 if sp.shape_idx() != 0 {
                     *shape_total.entry(records.shape_interns.id(sp)).or_default() += 1;
-                    if sp.shape_dist_traveled().is_some() {
+                    if dist.is_some() {
                         *shape_with_sdt
                             .entry(records.shape_interns.id(sp))
                             .or_default() += 1;
@@ -16469,7 +16469,7 @@ mod tests {
             p(&mut ti, "B", 10.0, 1),
             ShapePointRecord::new(ti.intern("C"), None, Some(1.0), Some(2), None, 0),
             p(&mut ti, "B", 20.0, 2),
-        ];
+        ].into();
         records.shape_interns = ti;
         let idx = ShapeIndex::build(&records);
         assert!(matches!(idx.runs["A"], ShapeRun::Range(0, 2)));
@@ -16534,7 +16534,7 @@ mod tests {
                 None,
                 5,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -16596,7 +16596,7 @@ mod tests {
                 None,
                 5,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti;
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -16674,7 +16674,7 @@ mod tests {
                 4,
             ));
         }
-        records.shapes = shapes;
+        records.shapes = shapes.into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let hits: Vec<_> = result
@@ -16734,7 +16734,7 @@ mod tests {
                 4,
             ));
         }
-        records.shapes = shapes;
+        records.shapes = shapes.into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let hits: Vec<_> = result
@@ -16809,7 +16809,7 @@ mod tests {
                 ));
             }
         }
-        records.shapes = shapes;
+        records.shapes = shapes.into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let hits: Vec<_> = result
@@ -16861,7 +16861,7 @@ mod tests {
                 ));
             }
         }
-        records.shapes = shapes;
+        records.shapes = shapes.into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let hits: Vec<_> = result
@@ -19852,7 +19852,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let notice = result
@@ -19910,7 +19910,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let stm017: Vec<_> = result
@@ -20001,7 +20001,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let mut stm017: Vec<_> = result
@@ -20060,7 +20060,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         analyze(&records, &empty_derived(), &default_config(), 20260514)
             .notices
@@ -20270,7 +20270,7 @@ mod tests {
             Some(1),
             None,
             2,
-        )];
+        )].into();
         records.shape_interns = shape_ti.clone();
         // default stop_far_from_shape_m = 150.0 → 350 000 m >> 150 m
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
@@ -20335,7 +20335,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let n = result
@@ -20414,7 +20414,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
 
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
@@ -20564,7 +20564,7 @@ mod tests {
                     None,
                     3,
                 ),
-            ];
+            ].into();
             records.shape_interns = shape_ti;
             analyze(&records, &empty_derived(), &default_config(), 20260514)
         };
@@ -20620,7 +20620,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti;
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let n = result
@@ -20663,7 +20663,7 @@ mod tests {
                 Some(1),
                 None,
                 2,
-            )];
+            )].into();
             records.shape_interns = shape_ti;
             // 13.4 km: above the urban threshold (10), below the rail threshold (30).
             let derived = DerivedData {
@@ -20724,7 +20724,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti;
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -20766,7 +20766,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti;
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -20793,7 +20793,7 @@ mod tests {
             Some(1),
             None,
             2,
-        )];
+        )].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(!result.notices.iter().any(|n| n.rule_id == "GEO_009"));
@@ -21727,7 +21727,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -21769,7 +21769,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -21913,7 +21913,7 @@ mod tests {
                 None,
                 6,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -21959,7 +21959,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -22031,7 +22031,7 @@ mod tests {
                 Some(100.0),
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let ids: Vec<&str> = result.notices.iter().map(|n| n.rule_id.as_str()).collect();
@@ -22090,7 +22090,7 @@ mod tests {
                 Some(100.0),
                 4,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let ids: Vec<&str> = result.notices.iter().map(|n| n.rule_id.as_str()).collect();
@@ -22147,7 +22147,7 @@ mod tests {
                 Some(100.0),
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let ids: Vec<&str> = result.notices.iter().map(|n| n.rule_id.as_str()).collect();
@@ -22379,7 +22379,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -22427,7 +22427,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -22468,7 +22468,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -22515,7 +22515,7 @@ mod tests {
                 None,
                 3,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let trip = result
@@ -22574,7 +22574,7 @@ mod tests {
                 None,
                 4,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         let n017 = result
@@ -22747,7 +22747,7 @@ mod tests {
                 None,
                 4,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -23185,7 +23185,7 @@ mod tests {
                 None,
                 5,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -23250,7 +23250,7 @@ mod tests {
                 None,
                 5,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -23302,7 +23302,7 @@ mod tests {
                 None,
                 4,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -23534,7 +23534,7 @@ mod tests {
                 None,
                 5,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(
@@ -23587,7 +23587,7 @@ mod tests {
                 None,
                 4,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(

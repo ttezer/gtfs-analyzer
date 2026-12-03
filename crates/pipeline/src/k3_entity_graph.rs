@@ -1011,7 +1011,7 @@ mod tests {
                 None,
                 2,
             ),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let result = build(&records);
         let pts = result.entity_map.shape_points.get("SHP1").unwrap();

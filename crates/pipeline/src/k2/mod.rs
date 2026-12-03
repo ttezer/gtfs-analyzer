@@ -74,7 +74,7 @@ use routes::{validate_routes, RouteRecord};
 use routes_jp::{parse_routes_jp, RoutesJpRecord};
 use rustc_hash::FxHashMap;
 pub use shapes::ShapeInternTable;
-use shapes::{validate_shapes_with_limits, ShapePointRecord};
+use shapes::validate_shapes_with_limits;
 use std::collections::HashSet;
 use stop_areas::{parse_stop_areas, StopAreaRecord};
 use stop_times::{
@@ -145,7 +145,7 @@ pub struct EntityRecords {
     pub routes_jp: Vec<RoutesJpRecord>,
     pub fare_leg_join_rules: Vec<FareLegJoinRuleRecord>,
     pub route_networks: Vec<RouteNetworkRecord>,
-    pub shapes: Vec<ShapePointRecord>,
+    pub shapes: shapes::ShapeRows,
     /// shapes.txt shape_id intern table (points carry a 4-byte index)
     pub shape_interns: ShapeInternTable,
     pub stop_areas: Vec<StopAreaRecord>,

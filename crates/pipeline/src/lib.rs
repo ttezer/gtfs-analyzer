@@ -4143,7 +4143,7 @@ mod name_index_tests {
             Some(1),
             None,
             2,
-        )];
+        )].into();
         recs.shape_interns = shape_ti.clone();
         let idx = build_name_index_impl(&recs, &[notice_for("T1")], true);
         assert!(

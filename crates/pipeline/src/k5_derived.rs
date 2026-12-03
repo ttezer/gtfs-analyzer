@@ -394,7 +394,7 @@ fn build_shape_geometry(
             // Because decimal-to-f64 conversion is monotonic, `d < prev` is true only when the
             // decimal value also decreased (no FP false positive); indistinguishably close values
             // collapse to equality, which does not emit a finding anyway.
-            if let Some(d) = pt.shape_dist_traveled() {
+            if let Some(d) = records.shapes.dist(idx) {
                 if let Some(prev) = prev_dist {
                     if d < prev {
                         let mut n005 = k5_notice(
@@ -763,7 +763,7 @@ mod tests {
             shape_pt(&mut shape_ti, "S1", 1, 41.0, 29.0, 2),
             shape_pt(&mut shape_ti, "S1", 2, 41.1, 29.1, 3),
             shape_pt(&mut shape_ti, "S1", 3, 41.2, 29.2, 4),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (t1, ti1) = trip_with_shape("T1", "S1");
         records.trips = vec![t1];
@@ -791,7 +791,7 @@ mod tests {
             shape_pt(&mut shape_ti, "S1", 1, 41.0, 29.0, 2),
             shape_pt(&mut shape_ti, "S1", 2, 41.0001, 29.0001, 3),
             shape_pt(&mut shape_ti, "S1", 3, 41.1, 29.1, 4),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         map.shape_points.insert("S1".into(), vec![0, 1, 2]);
 
@@ -813,7 +813,7 @@ mod tests {
         records.shapes = vec![
             shape_pt(&mut shape_ti, "USED", 1, 41.0, 29.0, 2),
             shape_pt(&mut shape_ti, "ORPHAN", 1, 41.1, 29.1, 3),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (trip, trip_ti) = trip_with_shape("T1", "USED");
         records.trips = vec![trip];
@@ -867,7 +867,7 @@ mod tests {
         records.shapes = vec![
             shape_pt(&mut shape_ti, "S1", 1, 41.0, 29.0, 2),
             shape_pt(&mut shape_ti, "S1", 2, 41.1, 29.1, 3),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (trip, trip_ti) = trip_with_shape("T1", "S1");
         records.trips = vec![trip];
@@ -892,7 +892,7 @@ mod tests {
         records.shapes = vec![
             shape_pt_d(&mut shape_ti, "S1", 2, 41.1, 29.1, 20.0, 2),
             shape_pt_d(&mut shape_ti, "S1", 1, 41.0, 29.0, 10.0, 3),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (t1, ti1) = trip_with_shape("T1", "S1");
         records.trips = vec![t1];
@@ -915,7 +915,7 @@ mod tests {
         records.shapes = vec![
             shape_pt_d(&mut shape_ti, "S1", 1, 41.0, 29.0, 10.0, 2),
             shape_pt_d(&mut shape_ti, "S1", 2, 41.1, 29.1, 5.0, 3),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (t1, ti1) = trip_with_shape("T1", "S1");
         records.trips = vec![t1];
@@ -938,7 +938,7 @@ mod tests {
         records.shapes = vec![
             shape_pt_d(&mut shape_ti, "S1", 1, 41.0, 29.0, d1, 2),
             shape_pt_d(&mut shape_ti, "S1", 2, 41.1, 29.1, d2, 3),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (t1, ti1) = trip_with_shape("T1", "S1");
         records.trips = vec![t1];
@@ -989,7 +989,7 @@ mod tests {
         records.shapes = vec![
             shape_pt(&mut shape_ti, "S1", 1, 40.0, 28.0, 2),
             shape_pt(&mut shape_ti, "S1", 2, 42.0, 30.0, 3),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (t1, ti1) = trip_with_shape("T1", "S1");
         records.trips = vec![t1];
@@ -1016,7 +1016,7 @@ mod tests {
             shape_pt(&mut shape_ti, "S1", 1, 41.0, 29.0, 2),
             shape_pt(&mut shape_ti, "S1", 2, 41.0, 29.0, 3), // identical coordinate
             shape_pt(&mut shape_ti, "S1", 3, 41.1, 29.1, 4),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (t1, ti1) = trip_with_shape("T1", "S1");
         records.trips = vec![t1];
@@ -1042,7 +1042,7 @@ mod tests {
             shape_pt(&mut shape_ti, "S1", 3, 41.0, 29.0, 3), // dup 2
             shape_pt(&mut shape_ti, "S1", 4, 41.0, 29.0, 4), // dup 3
             shape_pt(&mut shape_ti, "S1", 5, 41.1, 29.1, 5),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (t1, ti1) = trip_with_shape("T1", "S1");
         records.trips = vec![t1];
@@ -1077,7 +1077,7 @@ mod tests {
             shapes.push(shape_pt(&mut shape_ti, &sid, 2, 41.0, 29.0, 2));
             map.shape_points.insert(sid, vec![base, base + 1]);
         }
-        records.shapes = shapes;
+        records.shapes = shapes.into();
         records.shape_interns = shape_ti.clone();
 
         let result = build(&records, &map);
@@ -1109,7 +1109,7 @@ mod tests {
         records.shapes = vec![
             shape_pt(&mut shape_ti, "ORPHAN", 1, 41.0, 29.0, 2),
             shape_pt(&mut shape_ti, "ORPHAN", 2, 41.1, 29.1, 3),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         // trips: no reference to the shape
         map.shape_points.insert("ORPHAN".into(), vec![0, 1]);
@@ -1126,7 +1126,7 @@ mod tests {
         records.shapes = vec![
             shape_pt(&mut shape_ti, "S1", 1, 41.0, 29.0, 2),
             shape_pt(&mut shape_ti, "S1", 2, 41.1, 29.1, 3),
-        ];
+        ].into();
         records.shape_interns = shape_ti.clone();
         let (t1, ti1) = trip_with_shape("T1", "S1");
         records.trips = vec![t1];

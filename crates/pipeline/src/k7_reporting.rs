@@ -2055,7 +2055,7 @@ mod tests {
         // A, B repeated; one point with an empty id (0) and one outside the table: both read
         // as "", so together they are ONE more id.
         let mut records = crate::k2::EntityRecords {
-            shapes: vec![p(a), p(a), p(b), p(a), p(0), p(99)],
+            shapes: vec![p(a), p(a), p(b), p(a), p(0), p(99)].into(),
             shape_interns: ti,
             ..Default::default()
         };
@@ -2065,7 +2065,7 @@ mod tests {
         let m = build_metrics(&[], &records, &crate::k5_derived::DerivedData::default(), vec![], true);
         assert_eq!(m.shape_count, 2);
         // Only an out-of-table index: it still reads as "" and counts once.
-        records.shapes = vec![p(a), p(99)];
+        records.shapes = vec![p(a), p(99)].into();
         let m = build_metrics(&[], &records, &crate::k5_derived::DerivedData::default(), vec![], true);
         assert_eq!(m.shape_count, 2);
     }

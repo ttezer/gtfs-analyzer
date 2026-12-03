@@ -8142,8 +8142,8 @@ fn check_stm_shape_dist(records: &EntityRecords, notices: &mut Vec<Notice>, ctr:
     let ti_stm = &records.trip_interns;
     // shape_id → maximum shape_dist_traveled for that shape.
     let mut shape_max_dist: HashMap<&str, f64> = HashMap::new();
-    for sp in &records.shapes {
-        if let Some(d) = sp.shape_dist_traveled() {
+    for (sp, dist) in records.shapes.iter_with_dist() {
+        if let Some(d) = dist {
             let e = shape_max_dist
                 .entry(records.shape_interns.id(sp))
                 .or_insert(0.0_f64);
@@ -10884,7 +10884,7 @@ mod tests {
             Some(1),
             None,
             2,
-        )];
+        )].into();
         recs.shape_interns = shape_ti.clone();
         // no stop_times → SHP_019 should fire
         let result = check(&recs, &map, 20260515);
@@ -10914,7 +10914,7 @@ mod tests {
             Some(1),
             None,
             2,
-        )];
+        )].into();
         recs.shape_interns = shape_ti.clone();
         recs.stop_times = vec![StopTimeRecord {
             trip_id: "T1".into(),
@@ -10944,7 +10944,7 @@ mod tests {
             Some(1),
             None,
             2,
-        )];
+        )].into();
         recs.shape_interns = shape_ti.clone();
         // No trips → SHP_018 fires, SHP_019 does not.
         let result = check(&recs, &map, 20260515);
