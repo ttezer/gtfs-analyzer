@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-03
+
+Highlights. **Large feeds:** the two largest feeds in the corpus use 2 to 3 GiB less memory and finish faster than MobilityData 9.0.1 on the same machine. **Five new rules (635):** `STP_049`, `STP_050`, `CAL_026`, `AGN_019` and `TRP_036` (duplicate trips). "Today" is now the date in the feed's own timezone, and `VAT_001`, `SHP_016` and `TRF_020` are more accurate.
+
 ### Added
 
 - **`STP_049` stop timezone ignored (632 rules).** A location with a `parent_station` inherits the station's timezone and ignores its own `stop_timezone`; the rule reports when that own value differs from the inherited one (the nearest ancestor's `stop_timezone`, else `agency_timezone`). Unlike MobilityData 9.0 `parent_station_missing_timezone`, it stays silent when the own value equals the agency timezone (no effect) and also reports a station and stop that both set different timezones. Low severity, Quality class, one feed summary. No case in the 829-feed corpus; preventive.
@@ -3078,6 +3082,7 @@ filters (R2).
   audit (`cargo audit` blocking; `npm audit` reported, non-blocking).
 - GitHub Pages deploy builds from source to guarantee the live site matches `HEAD`.
 
+[0.24.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.20.0...v0.21.0
