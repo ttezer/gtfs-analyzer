@@ -9760,12 +9760,15 @@ fn check_remaining_analytics<'a>(
             idxs.sort_by_key(|&i| records.shapes[i as usize].shape_pt_sequence().unwrap_or(0));
         }
         for (shape_id, idxs) in &shape_pt_idx {
+            // Rows without a shape_id are not one shape; SHP_001 reports them.
+            if shape_id.is_empty() {
+                continue;
+            }
             // At most ONE notice of EACH TYPE (SHP_023/028/029) per shape. Previously break at the first
             // equal-distance pair → when a shape had both a repeated point (023) and below-threshold (029),
             // only the FIRST was reported (Spelunca: 6 SHP_023 missed). Now scan all pairs, emit each type
             // once, and exit early once all three are found.
-            // Rows without a shape_id are not one shape; SHP_001 reports them.
-            let mut fired_023 = shape_id.is_empty();
+            let mut fired_023 = false;
             let mut fired_028 = false;
             let mut fired_029 = false;
             for w in idxs.windows(2) {
@@ -22279,24 +22282,32 @@ mod tests {
     }
 
     #[test]
-    fn shp_023_ignores_points_without_a_shape_id() {
+    fn shp_023_028_029_ignore_points_without_a_shape_id() {
         use crate::k2::shapes::ShapePointRecord;
         let mut records = records_with(vec![], vec![], vec![], vec![]);
         records.shape_interns = ShapeInternTable::new();
         let shape = records.shape_interns.intern("S1");
-        let point = |shape: u32, seq: u32, line: u32| {
-            ShapePointRecord::new(shape, Some(41.0), Some(29.0), Some(seq), Some(5.0), line)
-        };
+        // Per shape: a repeated point (SHP_023), a move under 1.1 m (SHP_029), a real move (SHP_028).
         // Index 0 is the empty shape_id.
-        records.shapes = vec![point(0, 1, 2), point(0, 2, 3), point(shape, 1, 4), point(shape, 2, 5)].into();
+        let mut points = Vec::new();
+        for shape in [0, shape] {
+            for (i, lat) in [41.0, 41.0, 41.000005, 41.1].into_iter().enumerate() {
+                let line = points.len() as u32 + 2;
+                let seq = Some(i as u32 + 1);
+                points.push(ShapePointRecord::new(shape, Some(lat), Some(29.0), seq, Some(5.0), line));
+            }
+        }
+        records.shapes = points.into();
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
-        let shapes: Vec<Option<&str>> = result
-            .notices
-            .iter()
-            .filter(|n| n.rule_id == "SHP_023")
-            .map(|n| n.entity_id.as_deref())
-            .collect();
-        assert_eq!(shapes, [Some("S1")]);
+        for rule in ["SHP_023", "SHP_028", "SHP_029"] {
+            let shapes: Vec<Option<&str>> = result
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == rule)
+                .map(|n| n.entity_id.as_deref())
+                .collect();
+            assert_eq!(shapes, [Some("S1")], "{rule}");
+        }
     }
 
     #[test]
