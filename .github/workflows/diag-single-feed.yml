@@ -20,10 +20,10 @@ on:
         required: false
         default: ''
       run_md:
-        description: Also run the MobilityData validator
+        description: Also run the MobilityData validator (same runner, so times compare)
         type: boolean
         required: false
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -97,6 +97,8 @@ jobs:
           ls -l analyzer.json || true
           echo "--- stage memory ---"
           grep -E "^\[mem\] (after |K2 after|K2 st stream-end|K1-K6 notices|stop_times index live)" analyzer-stderr.txt | sed -E 's/, heap peak=.*//' | cut -c1-200 || true
+          echo "--- slowest stages (GTFS_CLI_TIMING) ---"
+          grep -E "^\[timing\] " analyzer-stderr.txt | sed -E 's/^\[timing\] (.*): ([0-9]+)ms$/\2\t\1/' | sort -nr | head -40 || true
           echo "--- last lines ---"
           tail -5 analyzer-stderr.txt | cut -c1-220
           exit $code
@@ -119,3 +121,17 @@ jobs:
           grep -E "Maximum resident set size|Elapsed \(wall clock\)" md-time.txt || true
           grep -iE "OutOfMemoryError|Java heap space" md-time.txt md-stdout.txt | head -5 || true
           exit $code
+      - name: Upload stage logs
+        # Timing and memory per stage (analyzer stderr) and both tools' /usr/bin/time output; the
+        # reports themselves are left out (the analyzer JSON reaches ~900 MB on these feeds).
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: diag-${{ inputs.feed_id }}
+          path: |
+            analyzer-stderr.txt
+            analyzer-time.txt
+            md-time.txt
+            md/report.json
+          if-no-files-found: warn
+          retention-days: 14
