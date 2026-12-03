@@ -312,17 +312,29 @@ impl<'a> AgencyResolver<'a> {
                     .iter()
                     .filter_map(|t| self.trip_agency(t).map(|a| (t.trip_id.as_str(), a)))
                     .collect();
+                // By stop number first: looking a stop up by name for every stop_times row took
+                // over 10 s on a feed with 69 million rows.
+                let mut agencies_at: Vec<Vec<u32>> = vec![Vec::new(); index.stop_intern.len()];
+                let has_flex = !index.flex_map.is_empty();
                 for (trip_id, rows) in index.iter_trips() {
                     let Some(&agency) = trip_agency.get(trip_id.as_str()) else { continue };
                     for row in rows {
-                        let stop = index.stop_id_of(row);
-                        if !stop.is_empty() {
-                            users.entry(stop).or_default().insert(agency);
+                        if let Some(seen) = agencies_at.get_mut(row.stop_idx as usize) {
+                            if !seen.contains(&agency) {
+                                seen.push(agency);
+                            }
                         }
                         // A Flex row may identify a location group instead of a stop.
-                        if let Some(group) = index.flex_of(row).and_then(|f| f.location_group_id.as_deref()) {
-                            users.entry(group).or_default().insert(agency);
+                        if has_flex {
+                            if let Some(group) = index.flex_of(row).and_then(|f| f.location_group_id.as_deref()) {
+                                users.entry(group).or_default().insert(agency);
+                            }
                         }
+                    }
+                }
+                for (stop, agencies) in index.stop_intern.iter().zip(agencies_at) {
+                    if !stop.is_empty() && !agencies.is_empty() {
+                        users.entry(stop.as_str()).or_default().extend(agencies);
                     }
                 }
                 // Flex: if stop_times identifies a location group, its stops belong to the
@@ -463,7 +475,11 @@ impl<'a> AgencyCounter<'a> {
     /// Here `displayed_sample_count` equals `finding_count`; after the WASM cap,
     /// [`set_displayed`] corrects it.
     pub fn finish(self, complete: bool) -> AgencyBreakdown {
-        AgencyBreakdown {
+        self.finish_keeping_resolver(complete).0
+    }
+
+    fn finish_keeping_resolver(self, complete: bool) -> (AgencyBreakdown, AgencyResolver<'a>) {
+        let breakdown = AgencyBreakdown {
             complete,
             agencies: self.resolver.agency_ids.iter().map(|id| id.to_string()).collect(),
             agency_names: self.resolver.records.agencies.iter().map(|a| a.agency_name.clone()).collect(),
@@ -483,17 +499,23 @@ impl<'a> AgencyCounter<'a> {
                 })
                 .collect(),
             rules: self.rules,
-        }
+        };
+        (breakdown, self.resolver)
     }
 }
 
-/// Breakdown of a prepared notice list (native: no cap).
-pub fn breakdown(notices: &[Notice], records: &EntityRecords, complete: bool) -> AgencyBreakdown {
+/// Breakdown of a prepared notice list (native: no cap), and the resolver for
+/// [`index_notices_with`]: its stop → agency table takes seconds on the largest feeds.
+pub fn breakdown<'a>(
+    notices: &[Notice],
+    records: &'a EntityRecords,
+    complete: bool,
+) -> (AgencyBreakdown, AgencyResolver<'a>) {
     let mut counter = AgencyCounter::new(records);
     for notice in notices {
         counter.add(notice);
     }
-    counter.finish(complete)
+    counter.finish_keeping_resolver(complete)
 }
 
 /// Refreshes `displayed_sample_count` according to notices remaining after the cap.
@@ -512,14 +534,22 @@ pub fn set_displayed(breakdown: &mut AgencyBreakdown, shown: &[Notice]) {
 /// is the same as counting ([`AgencyResolver::attribute_member`], distribution for summaries).
 /// Called AFTER the report is built: indices depend on the serialized array order.
 pub fn index_notices(breakdown: &mut AgencyBreakdown, notices: &[Notice], records: &EntityRecords) {
-    let resolver = AgencyResolver::new(records);
+    index_notices_with(breakdown, notices, &AgencyResolver::new(records));
+}
+
+/// [`index_notices`] with a resolver already built for the same records.
+pub fn index_notices_with(
+    breakdown: &mut AgencyBreakdown,
+    notices: &[Notice],
+    resolver: &AgencyResolver<'_>,
+) {
     let mut index = vec![Vec::new(); breakdown.agencies.len()];
     for (i, notice) in notices.iter().enumerate() {
         let i = i as u32;
         match notice.agency_distribution.as_deref() {
             Some(distribution) => {
                 let mut agencies: Vec<u32> =
-                    distribution.keys().flat_map(|a| members(&resolver, a)).collect();
+                    distribution.keys().flat_map(|a| members(resolver, a)).collect();
                 // Keys are first sorted by variant: the same agency may appear separately
                 // under Direct and Resolved.
                 agencies.sort_unstable();
@@ -529,7 +559,7 @@ pub fn index_notices(breakdown: &mut AgencyBreakdown, notices: &[Notice], record
                 }
             }
             None => {
-                for agency in members(&resolver, &resolver.attribute_member(notice)) {
+                for agency in members(resolver, &resolver.attribute_member(notice)) {
                     index[agency as usize].push(i);
                 }
             }

@@ -1761,22 +1761,32 @@ impl<'a> StopTimesIndex<'a> {
         by_trip.reserve(n_trips);
         stop_shapes.reserve(n_stops);
 
+        let mut shaped: Vec<(u32, &'a [CompactStopTime])> = Vec::new();
         for (trip_id, stops) in k2.iter_trips() {
             let tid: &'a str = trip_id.as_str();
             by_trip.insert(tid, stops);
-                if let Some(&shape_idx) = trip_shape.get(tid) {
-                for st in stops {
-                    let sid = k2.stop_id_of(st);
-                    if !sid.is_empty() {
-                            stop_shapes.entry(sid).or_default().push(shape_idx);
+            if let Some(&shape_idx) = trip_shape.get(tid) {
+                shaped.push((shape_idx, stops));
+            }
+        }
+        // Shape by shape, so a stop's latest entry tells whether this shape is already there: one
+        // entry per (stop, shape) instead of one per stop_times row, and the lists come out sorted.
+        shaped.sort_unstable_by_key(|&(shape_idx, _)| shape_idx);
+        let mut shapes_at: Vec<Vec<u32>> = vec![Vec::new(); k2.stop_intern.len()];
+        for (shape_idx, stops) in shaped {
+            for st in stops {
+                if let Some(list) = shapes_at.get_mut(st.stop_idx as usize) {
+                    if list.last() != Some(&shape_idx) {
+                        list.push(shape_idx);
                     }
                 }
             }
         }
-
-        for v in stop_shapes.values_mut() {
-            v.sort_unstable();
-            v.dedup();
+        for (stop, mut list) in k2.stop_intern.iter().zip(shapes_at) {
+            if !stop.is_empty() && !list.is_empty() {
+                list.shrink_to_fit();
+                stop_shapes.insert(stop.as_str(), list);
+            }
         }
 
         // Post-build: trips_missing_sdt
@@ -1995,9 +2005,9 @@ impl<'a> SdTrips<'a> {
         let t = self.record(self.by_id.get(trip_id)?.headsign)?;
         self.records.trip_interns.headsign(t)
     }
-    fn shape(&self, trip_id: &str) -> Option<&'a str> {
-        let t = self.record(self.by_id.get(trip_id)?.shape)?;
-        self.records.trip_interns.shape_id(t)
+    /// The trip's shape as its number in `trip_interns`.
+    fn shape_idx(&self, trip_id: &str) -> Option<u32> {
+        Some(self.record(self.by_id.get(trip_id)?.shape)?.shape_idx)
     }
 }
 
@@ -2139,24 +2149,42 @@ fn check_speed_and_duration<'a>(
     // distances; those are built for one shape at a time and reused, instead of being kept for
     // every shape (8 B/point, ~0.7 GB on mdb-2014). A stop maps to one coordinate, so each value is
     // exactly what the former lazy per-segment projection returned.
-    let arc_cache: FxHashMap<(&str, &str), f64> = {
+    // Keyed by shape and stop NUMBER (`arc_key`), like `coord_at`: the loop below asks for every
+    // stop_times row, and looking the two ids up by name was most of its time on a feed with
+    // 69 million rows.
+    let coord_at: Vec<Option<(f64, f64)>> = idx
+        .k2
+        .stop_intern
+        .iter()
+        .map(|id| stop_coords.get(id.as_str()).copied())
+        .collect();
+    let coord_without_id = stop_coords.get("").copied();
+    let coord_of = |st: &CompactStopTime| -> Option<(f64, f64)> {
+        coord_at.get(st.stop_idx as usize).copied().unwrap_or(coord_without_id)
+    };
+    let arc_key = |shape: u32, stop: u32| (u64::from(shape) << 32) | u64::from(stop);
+    let arc_cache: FxHashMap<u64, f64> = {
         let _t = Timer::start("K6::sd::arc_cache");
-        let mut trips_by_shape: FxHashMap<&str, Vec<&[CompactStopTime]>> = FxHashMap::default();
+        let mut trips_by_shape: FxHashMap<&str, (u32, Vec<&[CompactStopTime]>)> =
+            FxHashMap::default();
         for (&trip_id, stimes) in &idx.by_trip {
             if stimes.len() < 2 {
                 continue;
             }
-            if let Some(sid) = sd_trips.shape(trip_id) {
-                trips_by_shape.entry(sid).or_default().push(stimes);
+            if let Some(shape) = sd_trips.shape_idx(trip_id) {
+                let id = ti_sd.shape_ids[shape as usize].as_str();
+                trips_by_shape.entry(id).or_insert_with(|| (shape, Vec::new())).1.push(stimes);
             }
         }
-        let mut cache: FxHashMap<(&str, &str), f64> = FxHashMap::default();
+        let mut cache: FxHashMap<u64, f64> = FxHashMap::default();
         let mut cum: Vec<f64> = Vec::new();
+        // Shape that last projected a stop: the trips of one shape share their stops.
+        let mut done_for: Vec<u32> = vec![u32::MAX; coord_at.len()];
         for (&sid, pts) in shape_pts_speed.iter() {
             if pts.len() < 2 {
                 continue;
             }
-            let Some(trips) = trips_by_shape.get(sid) else {
+            let Some((shape, trips)) = trips_by_shape.get(sid) else {
                 continue;
             };
             cum.clear();
@@ -2166,10 +2194,14 @@ fn check_speed_and_duration<'a>(
             }
             for stimes in trips {
                 for st in stimes.iter() {
-                    let stop_id = idx.stop_id_of(st);
-                    if let Some(&(lat, lon)) = stop_coords.get(stop_id) {
+                    if let Some(done) = done_for.get_mut(st.stop_idx as usize) {
+                        if std::mem::replace(done, *shape) == *shape {
+                            continue;
+                        }
+                    }
+                    if let Some((lat, lon)) = coord_of(st) {
                         cache
-                            .entry((sid, stop_id))
+                            .entry(arc_key(*shape, st.stop_idx))
                             .or_insert_with(|| project_arc_km(pts, &cum, lat, lon));
                     }
                 }
@@ -2233,6 +2265,10 @@ fn check_speed_and_duration<'a>(
     // Reusable per-trip coordinate buffer: 1 lookup/stop (windows(2) would mean 2 lookups/pair).
     let mut coords_buf: Vec<Option<(f64, f64)>> = Vec::new();
     let mut cum_buf: Vec<f64> = Vec::new();
+    // Straight-line distance from stop k to stop k + 1 (0 if one has no coordinates), and the
+    // stop's distance along the trip's shape.
+    let mut leg_buf: Vec<f64> = Vec::new();
+    let mut arc_buf: Vec<Option<f64>> = Vec::new();
 
     // STM_014 aggregation: (route_id, direction, stop_a, stop_b) → segment summary.
     // NO emission inside the loop; emit one by one in sorted order after the loop.
@@ -2260,7 +2296,7 @@ fn check_speed_and_duration<'a>(
                 continue;
             }
             let route_type = sd_trips.route_type(trip_id).unwrap_or(3);
-            let trip_shape = sd_trips.shape(trip_id);
+            let trip_shape = sd_trips.shape_idx(trip_id);
             let threshold = max_speed_kmh(route_type, config);
             let ws_join = ws_route_type
                 .get(trip_id)
@@ -2444,10 +2480,9 @@ fn check_speed_and_duration<'a>(
                             d.insert("duration_seconds".to_string(), duration_sec.to_string());
                             // Tells a real short shuttle (stops a few hundred metres apart) from
                             // copied times (stops kilometres apart, all at one minute).
-                            if let (Some(&(la, lo)), Some(&(lb, lob))) = (
-                                stop_coords.get(idx.stop_id_of(first)),
-                                stop_coords.get(idx.stop_id_of(last)),
-                            ) {
+                            if let (Some((la, lo)), Some((lb, lob))) =
+                                (coord_of(first), coord_of(last))
+                            {
                                 d.insert(
                                     "distance_meters".to_string(),
                                     format!("{:.0}", haversine_km(la, lo, lb, lob) * 1000.0),
@@ -2592,11 +2627,13 @@ fn check_speed_and_duration<'a>(
             // ── STM_014 / OPR_008: speed anomaly ─────────────────────────────────
             // Per-trip coordinate buffer: query each stop once.
             coords_buf.clear();
-            coords_buf.extend(
-                stimes
-                    .iter()
-                    .map(|s| stop_coords.get(idx.stop_id_of(s)).copied()),
-            );
+            coords_buf.extend(stimes.iter().map(coord_of));
+            arc_buf.clear();
+            if let Some(shape) = trip_shape {
+                arc_buf.extend(
+                    stimes.iter().map(|s| arc_cache.get(&arc_key(shape, s.stop_idx)).copied()),
+                );
+            }
 
             // ── STM_061: impossible speed between a NON-CONSECUTIVE distant stop pair ────
             //
@@ -2621,11 +2658,13 @@ fn check_speed_and_duration<'a>(
             {
                 cum_buf.clear();
                 cum_buf.push(0.0);
+                leg_buf.clear();
                 for k in 1..coords_buf.len() {
                     let leg = match (coords_buf[k - 1], coords_buf[k]) {
                         (Some((a1, o1)), Some((a2, o2))) => haversine_km(a1, o1, a2, o2),
                         _ => 0.0,
                     };
+                    leg_buf.push(leg);
                     cum_buf.push(cum_buf[k - 1] + leg);
                 }
                 let total_km = cum_buf.last().copied().unwrap_or(0.0);
@@ -2850,17 +2889,16 @@ fn check_speed_and_duration<'a>(
                 // Distance: shape polyline projection when available, or Haversine fallback.
                 // Skip projection for rail (metro/train) trips: straight/tunnel routes are
                 // represented adequately by Haversine; winding shapes can produce false positives.
-                let (c1, c2) = match (coords_buf[i], coords_buf[i + 1]) {
-                    (Some(c1), Some(c2)) => (c1, c2),
-                    _ => continue,
-                };
-                let haver_km = haversine_km(c1.0, c1.1, c2.0, c2.1);
+                if coords_buf[i].is_none() || coords_buf[i + 1].is_none() {
+                    continue;
+                }
+                let haver_km = leg_buf[i];
                 let dist_km = trip_shape
-                    .and_then(|sid| {
+                    .and_then(|_| {
                         // Precomputed above for every stop with coordinates on a shape of >= 2
                         // points; a missing entry is exactly the former "no projection" case.
-                        let arc_a = *arc_cache.get(&(sid, idx.stop_id_of(a)))?;
-                        let arc_b = *arc_cache.get(&(sid, idx.stop_id_of(b)))?;
+                        let arc_a = arc_buf[i]?;
+                        let arc_b = arc_buf[i + 1]?;
                         let d = (arc_b - arc_a).abs();
                         if d > 1e-6 {
                             Some(d)
@@ -21981,6 +22019,28 @@ mod tests {
     }
 
     #[test]
+    fn stop_shapes_lists_each_shape_of_a_stop_once_in_order() {
+        use crate::k2::stop_times::StopTimeRecord;
+        let row = |trip: &str, stop: &str, seq: u32| StopTimeRecord {
+            trip_id: trip.into(),
+            stop_id: stop.into(),
+            stop_sequence: Some(seq),
+            ..Default::default()
+        };
+        let mut rows = Vec::new();
+        for trip in ["T1", "T2", "T3"] {
+            rows.extend([row(trip, "A", 1), row(trip, "B", 2), row(trip, "A", 3)]);
+        }
+        rows.push(row("T4", "C", 1)); // no shape
+        let records = records_with(vec![], vec![], vec![], rows);
+        let trip_shape = HashMap::from([("T1", 7), ("T2", 3), ("T3", 7)]);
+        let idx = StopTimesIndex::build(&records, &trip_shape, &records.stop_times_index);
+        assert_eq!(idx.stop_shapes.get("A"), Some(&vec![3, 7]));
+        assert_eq!(idx.stop_shapes.get("B"), Some(&vec![3, 7]));
+        assert_eq!(idx.stop_shapes.get("C"), None);
+    }
+
+    #[test]
     fn sd_trips_resolves_a_repeated_trip_id_field_by_field() {
         // The last record wins, but an empty headsign/shape or an unknown route type must not
         // erase an earlier value (the six separate maps this replaced behaved that way).
@@ -21993,11 +22053,12 @@ mod tests {
         let sd = SdTrips::build(&records, &HashMap::from([("R1", 3), ("R2", 0)]));
         assert_eq!(sd.route("T"), Some("R9"));
         assert_eq!(sd.headsign("T"), Some("Merkez"));
-        assert_eq!(sd.shape("T"), Some("S1"));
+        let shape = sd.shape_idx("T").map(|i| records.trip_interns.shape_ids[i as usize].as_str());
+        assert_eq!(shape, Some("S1"));
         assert_eq!(sd.route_type("T"), Some(0));
         assert_eq!(sd.typed_len(), 1);
         assert!(sd.contains("T") && !sd.contains("X"));
-        assert_eq!((sd.route("X"), sd.shape("X"), sd.service("X")), (None, None, None));
+        assert_eq!((sd.route("X"), sd.shape_idx("X"), sd.service("X")), (None, None, None));
     }
 
     #[test]

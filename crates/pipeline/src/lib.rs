@@ -2457,14 +2457,13 @@ fn validate_bytes_inspected_with_name_index(
         let prepared =
             prepare_k7_notices(all, &k2.records, &k5.derived, false, whitespace_suppressions);
         // #2201: count AFTER suppression; native has no cap, so the listing is complete.
-        let agency_breakdown = {
+        let (mut agency_breakdown, resolver) = {
             let _t = Timer::start("K7::agency_breakdown");
             agency_attribution::breakdown(&prepared, &k2.records, true)
         };
         let mut k7 = report_k7_prepared(prepared, &k2.records, &k5.derived, file_stats, coverage_complete);
         k7.metrics.headway_coverage = k6.headway_coverage;
-        let mut agency_breakdown = agency_breakdown;
-        agency_attribution::index_notices(&mut agency_breakdown, &k7.notices, &k2.records);
+        agency_attribution::index_notices_with(&mut agency_breakdown, &k7.notices, &resolver);
         (k7, agency_breakdown)
     };
     crate::timing::log_notice_memory("K7 canonical notices", &k7.notices);
@@ -3233,36 +3232,47 @@ fn annotate_stop_context(all: &mut [gtfs_core::Notice], records: &EntityRecords)
         return;
     }
     let idx = &records.stop_times_index;
-    let wanted_idx: FxHashMap<u32, &str> = wanted
-        .iter()
-        .filter_map(|s| idx.stop_id_to_idx.get(s.as_str()).map(|&i| (i, s.as_str())))
-        .collect();
-    if wanted_idx.is_empty() {
+    // Wanted stop → its place in `ctx`; `slot_at` finds it by stop number for the stop_times rows.
+    let mut slot_of: FxHashMap<&str, usize> = FxHashMap::default();
+    let mut slot_at: Vec<u32> = vec![u32::MAX; idx.stop_intern.len()];
+    for stop in &wanted {
+        if let Some(&i) = idx.stop_id_to_idx.get(stop.as_str()) {
+            slot_at[i as usize] = slot_of.len() as u32;
+            slot_of.insert(stop.as_str(), slot_of.len());
+        }
+    }
+    if slot_of.is_empty() {
         return;
     }
     let ti = &records.trip_interns;
-    let trip_route: FxHashMap<&str, &str> = records
+    // Routes by their number in `trip_interns`.
+    let trip_route: FxHashMap<&str, u32> = records
         .trips
         .iter()
-        .map(|t| (t.trip_id.as_str(), ti.route_id(t)))
+        .map(|t| (t.trip_id.as_str(), t.route_idx))
         .collect();
-    // stop → (trips, routes → trips, example (trip, prev, next, sequence)).
+    // Per wanted stop: (trips, routes → trips, example (trip, prev, next, sequence)).
     type Example<'a> = (&'a str, &'a str, &'a str, u32);
-    type StopContext<'a> = (usize, FxHashMap<&'a str, usize>, Option<Example<'a>>);
-    let mut ctx: FxHashMap<&str, StopContext<'_>> = FxHashMap::default();
-    for (trip, &(start, end)) in &idx.trip_ranges {
+    type StopContext<'a> = (usize, FxHashMap<u32, usize>, Option<Example<'a>>);
+    let mut ctx: Vec<StopContext<'_>> = vec![Default::default(); slot_of.len()];
+    let mut last_trip: Vec<usize> = vec![usize::MAX; slot_of.len()];
+    for (trip_no, (trip, &(start, end))) in idx.trip_ranges.iter().enumerate() {
         let rows = &idx.rows[start as usize..end as usize];
+        let mut route_of_trip: Option<Option<u32>> = None;
         for (k, st) in rows.iter().enumerate() {
-            let Some(&sid) = wanted_idx.get(&st.stop_idx) else {
-                continue;
+            let slot = match slot_at.get(st.stop_idx as usize) {
+                Some(&slot) if slot != u32::MAX => slot as usize,
+                _ => continue,
             };
             // A stop repeated within one trip counts that trip once.
-            if rows[..k].iter().any(|r| r.stop_idx == st.stop_idx) {
+            if std::mem::replace(&mut last_trip[slot], trip_no) == trip_no {
                 continue;
             }
-            let entry = ctx.entry(sid).or_default();
+            let entry = &mut ctx[slot];
             entry.0 += 1;
-            if let Some(&route) = trip_route.get(trip.as_str()) {
+            let route =
+                *route_of_trip.get_or_insert_with(|| trip_route.get(trip.as_str()).copied());
+            if let Some(route) = route {
                 *entry.1.entry(route).or_insert(0) += 1;
             }
             if entry.2.is_none_or(|e| trip.as_str() < e.0) {
@@ -3279,14 +3289,19 @@ fn annotate_stop_context(all: &mut [gtfs_core::Notice], records: &EntityRecords)
         }
     }
     let describe = |sid: &str, prefix: &str| -> Vec<(String, String)> {
-        let Some((trips, routes, example)) = ctx.get(sid) else {
+        let Some((trips, routes, example)) =
+            slot_of.get(sid).map(|&slot| &ctx[slot]).filter(|c| c.0 > 0)
+        else {
             return Vec::new();
         };
         let mut out = vec![
             (format!("{prefix}trip_count"), trips.to_string()),
             (format!("{prefix}route_count"), routes.len().to_string()),
         ];
-        let mut ranked: Vec<(&str, usize)> = routes.iter().map(|(&r, &c)| (r, c)).collect();
+        let mut ranked: Vec<(&str, usize)> = routes
+            .iter()
+            .map(|(&r, &c)| (ti.route_ids.get(r as usize).map_or("", |id| id.as_str()), c))
+            .collect();
         ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
         let top: Vec<&str> = ranked
             .iter()
@@ -4351,6 +4366,32 @@ mod aggregation_tests {
         let mut notice = pth007("other", id);
         notice.rule_id = "PTH_006".into();
         notice
+    }
+
+    #[test]
+    fn stop_context_counts_a_trip_once_however_often_it_calls() {
+        use crate::k2::stop_times::{StopTimeRecord, StopTimesIndex};
+        let row = |trip: &str, stop: &str, seq: u32| StopTimeRecord {
+            trip_id: trip.into(),
+            stop_id: stop.into(),
+            stop_sequence: Some(seq),
+            ..Default::default()
+        };
+        let rows =
+            [row("T1", "A", 1), row("T1", "B", 2), row("T1", "A", 3), row("T2", "B", 1), row("T2", "A", 2)];
+        let records = EntityRecords {
+            stop_times_index: StopTimesIndex::from_records(&rows),
+            ..Default::default()
+        };
+        let mut notice = pth007("A", "n1");
+        notice.rule_id = "STP_007".into();
+        let mut all = vec![notice];
+        annotate_stop_context(&mut all, &records);
+        let d = all[0].details.as_ref().unwrap();
+        let get = |key: &str| d.get(key).map(|v| v.to_string());
+        assert_eq!(get("trip_count").as_deref(), Some("2"));
+        assert_eq!(get("example_trip_id").as_deref(), Some("T1"));
+        assert_eq!((get("prev_stop_id"), get("next_stop_id").as_deref()), (None, Some("B")));
     }
 
     #[test]
