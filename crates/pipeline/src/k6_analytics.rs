@@ -14552,22 +14552,36 @@ fn check_vat_analytics(
     let mut stop_routes: FxHashMap<&str, FxHashSet<&str>> = FxHashMap::default();
     let mut route_trip_count: FxHashMap<&str, u32> = FxHashMap::default();
 
-    for (&trip_id, stop_times) in &idx.by_trip {
-        let route = match trip_route.get(trip_id) {
-            Some(&r) => r,
-            None => continue,
-        };
-        *route_trip_count.entry(route).or_insert(0) += 1;
+    // Route by route: the trips of a route share their stops, so a stop's `done_for` entry skips
+    // the repeats and each (route, stop) pair is inserted once, not once per stop_times row.
+    let mut trips_by_route: FxHashMap<&str, Vec<&[CompactStopTime]>> = FxHashMap::default();
+    for (&trip_id, &stop_times) in &idx.by_trip {
+        if let Some(&route) = trip_route.get(trip_id) {
+            trips_by_route.entry(route).or_default().push(stop_times);
+            // VAT_001 reports the route pairs in this map's order, which depends on the order of
+            // insertion: keep it that of the trips.
+            route_stops.entry(route).or_default();
+        }
+    }
+    let mut done_for: Vec<usize> = vec![usize::MAX; idx.k2.stop_intern.len()];
+    for (route_no, (&route, trips)) in trips_by_route.iter().enumerate() {
+        route_trip_count.insert(route, trips.len() as u32);
         let route_set = route_stops.entry(route).or_default();
-        for st in stop_times.iter() {
-            if idx.stop_id_of(st).is_empty() {
+        for st in trips.iter().flat_map(|stop_times| stop_times.iter()) {
+            let Some(done) = done_for.get_mut(st.stop_idx as usize) else {
+                continue; // no stop_id
+            };
+            if std::mem::replace(done, route_no) == route_no {
                 continue;
             }
             let sid = idx.stop_id_of(st);
-            route_set.insert(sid);
-            stop_routes.entry(sid).or_default().insert(route);
+            if !sid.is_empty() {
+                route_set.insert(sid);
+                stop_routes.entry(sid).or_default().insert(route);
+            }
         }
     }
+    drop(trips_by_route);
 
     // Stops appearing in transfers.
     let transfer_stops: FxHashSet<&str> = records
@@ -14905,7 +14919,7 @@ fn check_vat_analytics(
                     use std::hash::{Hash, Hasher};
                     let mut h = std::collections::hash_map::DefaultHasher::new();
                     for st in stops.iter() {
-                        idx.stop_id_of(st).hash(&mut h);
+                        st.stop_idx.hash(&mut h);
                     }
                     let pattern_hash = h.finish();
                     let key = match trip_shape.get(trip_id) {
@@ -14981,17 +14995,22 @@ fn check_vat_analytics(
                 let g = (a % 86_400).abs_diff(b % 86_400);
                 g.min(86_400 - g)
             };
+            let mut near: Vec<(u32, u32, &str)> = Vec::with_capacity(durs.len());
             let refs: Vec<f64> = durs
                 .iter()
                 .enumerate()
                 .map(|(i, &(_, _, dep, _, _))| {
-                    let mut near: Vec<(u32, u32, &str)> = durs
-                        .iter()
-                        .enumerate()
-                        .filter(|&(j, _)| j != i)
-                        .map(|(_, o)| (clock_gap(o.2, dep), o.1, o.0))
-                        .collect();
-                    near.sort_unstable();
+                    near.clear();
+                    near.extend(
+                        durs.iter()
+                            .enumerate()
+                            .filter(|&(j, _)| j != i)
+                            .map(|(_, o)| (clock_gap(o.2, dep), o.1, o.0)),
+                    );
+                    // Only WHICH schedules are the nearest matters, not their order.
+                    if near.len() > VAT003_LOCAL_K {
+                        near.select_nth_unstable(VAT003_LOCAL_K - 1);
+                    }
                     let mut v: Vec<u32> = near.iter().take(VAT003_LOCAL_K).map(|x| x.1).collect();
                     v.sort_unstable();
                     let n = v.len();
