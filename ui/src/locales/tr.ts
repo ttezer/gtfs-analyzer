@@ -7267,6 +7267,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'TRF_020': {
     'Transfer \'{a0}\' → \'{a1}\' needs walking {a2}m in {a3}s ({speed} m/s).': '\'{a0}\' → \'{a1}\' aktarması {a2}m mesafeyi {a3}s içinde yürümeyi gerektiriyor ({speed} m/s).',
+    'Transfer \'{a0}\' → \'{a1}\' allows 0s to walk {a2}m.': '\'{a0}\' → \'{a1}\' aktarması {a2}m yürüyüş için 0 sn veriyor.',
   },
   'TRF_021': {
     '{field} \'{stop_id}\' has location_type={lt}; a transfer can only refer to a stop (0) or a station (1).': '{field} \'{stop_id}\' location_type={lt}; aktarma yalnızca durak (0) veya istasyon (1) referansı alabilir.',

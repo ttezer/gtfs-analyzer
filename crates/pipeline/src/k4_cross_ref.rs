@@ -2426,7 +2426,13 @@ fn check_transfers(
                     "Review min_transfer_time; enter a realistic transfer duration in seconds.",
                 ));
             }
-            if mtt > 0 {
+            // min_transfer_time = 0 says the transfer is instant. That holds for the same stop or a few
+            // metres; MobilityData 9.0 warns at any distance above 0, which hits producers writing 0
+            // for same-platform transfers (local corpus 12-03: 82k rows under 20 m). Beyond
+            // TRF020_ZERO_TIME_M (50 s at 2 m/s) a 0 cannot be a rounding: mdb-2898 writes 0 s
+            // for 428 m, mdb-771 for 143 m (local corpus: ~6.2k rows, 8 feeds).
+            const TRF020_ZERO_TIME_M: f64 = 100.0;
+            {
                 let pair = map
                     .stops
                     .get(rec.from_stop_id.as_str())
@@ -2447,7 +2453,20 @@ fn check_transfers(
                         let h = (dp / 2.0).sin().powi(2)
                             + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
                         let distance_m = 6_371_000.0 * 2.0 * h.sqrt().atan2((1.0 - h).sqrt());
-                        let speed = distance_m / mtt as f64;
+                        if mtt == 0 && distance_m > TRF020_ZERO_TIME_M {
+                            notices.push(notice(ctr, "TRF_020", EntityType::Transfer, None, None,
+                                "transfers.txt", Some(rec.line), Some("min_transfer_time"),
+                                Some(format!("{distance_m:.0} m in 0 s")), Some(format!("≤ {TRF020_ZERO_TIME_M:.0} m when min_transfer_time is 0")),
+                                format!("Transfer '{}' → '{}' allows 0s to walk {:.0}m.", rec.from_stop_id, rec.to_stop_id, distance_m),
+                                "Raise min_transfer_time, or check the transfer stops."));
+                            if let Some(finding) = notices.last_mut() {
+                                finding
+                                    .details
+                                    .get_or_insert_with(Default::default)
+                                    .insert("distance_m".to_string(), format!("{distance_m:.0}"));
+                            }
+                        }
+                        let speed = if mtt > 0 { distance_m / mtt as f64 } else { 0.0 };
                         if speed > 2.0 {
                             notices.push(notice(ctr, "TRF_020", EntityType::Transfer, None, None,
                                 "transfers.txt", Some(rec.line), Some("min_transfer_time"),
@@ -9283,6 +9302,44 @@ mod tests {
         assert_eq!(d.get("to_stop_id").map(String::as_str), Some("S2"));
         assert_eq!(d.get("min_transfer_time").map(String::as_str), Some("60"));
         assert_eq!(d.get("distance_m").map(String::as_str), Some("1112"));
+    }
+
+    #[test]
+    fn zero_transfer_time_is_reported_only_beyond_100_m() {
+        // min_transfer_time = 0: 56 m (same-platform style) stays silent, 1.1 km is reported.
+        let run = |lat2: f64| {
+            let (mut recs, mut map) = empty();
+            let mut a = stop("S1");
+            a.stop_lat = Some(41.0);
+            a.stop_lon = Some(29.0);
+            let mut b = stop("S2");
+            b.stop_lat = Some(lat2);
+            b.stop_lon = Some(29.0);
+            recs.stops = vec![a, b];
+            map.stops.insert("S1".into(), 0);
+            map.stops.insert("S2".into(), 1);
+            recs.transfers = vec![TransferRecord {
+                from_stop_id: "S1".into(),
+                to_stop_id: "S2".into(),
+                transfer_type: Some(2),
+                min_transfer_time: Some(0),
+                from_trip_id: None,
+                to_trip_id: None,
+                from_route_id: None,
+                to_route_id: None,
+                row: Default::default(),
+                line: 2,
+            }];
+            check(&recs, &map, 20260515)
+                .notices
+                .into_iter()
+                .filter(|n| n.rule_id == "TRF_020")
+                .collect::<Vec<_>>()
+        };
+        assert!(run(41.0005).is_empty(), "56 m with 0 s is not reported");
+        let hits = run(41.01);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].observed_value.as_deref(), Some("1112 m in 0 s"));
     }
 
     // ── TRF_013 ───────────────────────────────────────────────────────────────

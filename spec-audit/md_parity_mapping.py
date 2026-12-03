@@ -1085,6 +1085,14 @@ MAPPED_DIVERGENCE_DECISIONS = {
         "time with empty times between, which MobilityData fills with one value; we report the same defect "
         "as STM_029 (trip duration 0 s) on all 69,843 trips.",
     ),
+    "transfer_walking_speed_too_fast": (
+        "tolerance-by-design",
+        "Same 2 m/s bound. MobilityData 9.0 also warns on min_transfer_time=0 at any distance above 0; "
+        "TRF_020 treats 0 as an instant transfer and reports it only beyond 100 m (50 s at 2 m/s). Local "
+        "corpus 12-03: of 168k rows with 0 s, 82k are under 20 m (same-platform transfers) and ~6.2k "
+        "beyond 100 m (mdb-2898: 0 s for 428 m). run32 (before the 0 s branch): 92 of 117 MD feeds also "
+        "got TRF_020; MD-only feeds were 0 s rows such as mdb-1031 (236 m, 0 s ×1,483).",
+    ),
     "translation_unknown_field_value": (
         "aggregation",
         "Same defect as TRN_016 (88 of 88 MD feeds also get TRN_016 in run32); MobilityData reports each "
