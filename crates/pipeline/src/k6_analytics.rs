@@ -9702,7 +9702,9 @@ fn check_remaining_analytics<'a>(
 
     // ── SHP_023: two consecutive shape points with the same dist_traveled and coordinates ─
     // (equal_shape_distance_same_coordinates)
-    {
+    // Every check here compares two distances; without any in the feed the index below (4 B/point,
+    // the K6 memory peak on mdb-2014) would be built for nothing.
+    if records.shapes.has_dist() {
         let _ts23 = Timer::start("K6::rem::shp_023");
         // #15: instead of materializing shape_raw (seq,dist,lat,lon) ≈40B/point, group point indexes
         // (4B) and access data through records.shapes → removes the second large shape rebuild after
@@ -11199,6 +11201,15 @@ fn check_remaining_analytics<'a>(
     let mut trips_by_id: Vec<(&str, &[CompactStopTime])> =
         idx.by_trip.iter().map(|(&t, &st)| (t, st)).collect();
     trips_by_id.sort_unstable_by_key(|&(t, _)| t);
+    // (shape, position in `trips_by_id`), grouped by shape so each shape's distances are computed
+    // once. The sort is STABLE: within a shape trips still come in trip_id order, so SHP_016 and
+    // SHP_017 see the same representative trip.
+    let mut trips_by_shape: Vec<(&str, u32)> = trips_by_id
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &(t, _))| trip_shape_local.get(t).map(|&sid| (sid, i as u32)))
+        .collect();
+    trips_by_shape.sort_by_key(|e| e.0);
 
     // ── SHP_016: shape is drawn completely backwards (variant-aware pre-pass) ─
     // If the first stop projects into the second half of the shape, the shape is reversed.
@@ -11218,15 +11229,9 @@ fn check_remaining_analytics<'a>(
         let mut unreliable: FxHashSet<&str> = FxHashSet::default();
         // Shapes on which at least one trip moves forward (guard C below): never reversed.
         let mut runs_forward: FxHashSet<&str> = FxHashSet::default();
-        // Trips grouped by shape so each shape's distances are computed once. Everything below is
-        // per shape (`agg`, `unreliable`) and the sort is STABLE, so within a shape trips still
-        // come in trip_id order: same representative trip, same result.
-        let mut trips_by_shape: Vec<(&str, &str, &[CompactStopTime])> = trips_by_id
-            .iter()
-            .filter_map(|&(t, st)| trip_shape_local.get(t).map(|&sid| (sid, t, st)))
-            .collect();
-        trips_by_shape.sort_by_key(|e| e.0);
-        for &(shape_id, trip_id, stimes) in &trips_by_shape {
+        // Everything below is per shape (`agg`, `unreliable`).
+        for &(shape_id, at) in &trips_by_shape {
+            let (trip_id, stimes) = trips_by_id[at as usize];
             let Some(pts) = shape_coords.get(shape_id) else {
                 continue;
             };
@@ -11348,39 +11353,40 @@ fn check_remaining_analytics<'a>(
     // For each trip, arc-length projections of stops in stop_sequence order must increase monotonically.
     {
         let _t17 = Timer::start("K6::rem::shp_017");
-        // (shape_id, stop_id) → arc — multiple trips may share the same pair.
-        // (shape, stop) → positions of the shape near the stop; (shape, stop pattern) → outcome.
-        // Trips that share a pattern are matched once.
-        let mut near_cache: FxHashMap<(&str, &str), Vec<(f64, f64)>> = FxHashMap::default();
+        // Stop → positions of the shape near it; stop pattern → outcome. Trips that share a pattern
+        // are matched once. Both hold ONE shape at a time: keeping them for every shape took
+        // ~0.9 GB on mdb-3215 and set the memory peak of the whole run.
+        let mut near_cache: FxHashMap<&str, Vec<(f64, f64)>> = FxHashMap::default();
         type OrderOutcome = Option<(usize, f64, f64)>;
-        let mut order_cache: FxHashMap<(&str, Vec<u32>), OrderOutcome> = FxHashMap::default();
-        // Emit one notice for each (shape_id, problem_stop_id) pair
-        // (all trips on the same route should not repeat the same shape issue).
-        // (notice index, trip count, first trips): the repeats are counted instead of dropped, so
-        // the finding says how many trips share the conflict (2026-11-18).
-        let mut shp017_seen: FxHashMap<(&str, &str), (usize, u32, Vec<&str>)> =
-            FxHashMap::default();
+        let mut order_cache: FxHashMap<Vec<u32>, OrderOutcome> = FxHashMap::default();
+        let mut cached_shape: Option<&str> = None;
+        // Conflicting trips as (position in `trips_by_id`, shape, outcome); reported in trip_id order.
+        let mut conflicts: Vec<(u32, &str, (usize, f64, f64))> = Vec::new();
+        fn by_sequence(stimes: &[CompactStopTime]) -> Vec<&CompactStopTime> {
+            let mut sorted: Vec<&CompactStopTime> = stimes.iter().collect();
+            sorted.sort_by_key(|st| st.stop_sequence().unwrap_or(0));
+            sorted
+        }
 
-        for &(trip_id, stimes) in &trips_by_id {
-            let Some(&shape_id) = trip_shape_local.get(trip_id) else {
+        for &(shape_id, at) in &trips_by_shape {
+            let (trip_id, stimes) = trips_by_id[at as usize];
+            // Reversed shape (detected in the SHP_016 pre-pass): suppress SHP_017
+            // "order broken" noise for this shape (SHP_016 is the clearer signal).
+            if reversed_shapes.contains(shape_id) {
                 continue;
-            };
+            }
             let Some(pts) = shape_coords.get(shape_id) else {
                 continue;
             };
             if pts.len() < 2 {
                 continue;
             }
-
-
-            let mut sorted: Vec<&CompactStopTime> = stimes.iter().collect();
-            sorted.sort_by_key(|st| st.stop_sequence().unwrap_or(0));
-
-            // Reversed shape (detected in the SHP_016 pre-pass): suppress SHP_017
-            // "order broken" noise for this shape (SHP_016 is the clearer signal).
-            if reversed_shapes.contains(shape_id) {
-                continue;
+            if cached_shape != Some(shape_id) {
+                cached_shape = Some(shape_id);
+                near_cache.clear();
+                order_cache.clear();
             }
+            let sorted = by_sequence(stimes);
 
             // Order is checked on the geometry for every trip, with or without
             // shape_dist_traveled (whose own order is STM_056's). Each stop is matched to the
@@ -11392,10 +11398,7 @@ fn check_remaining_analytics<'a>(
             } else {
                 SHP017_NEAR_M
             };
-            let key = (
-                shape_id,
-                sorted.iter().map(|st| st.stop_idx).collect::<Vec<u32>>(),
-            );
+            let key = sorted.iter().map(|st| st.stop_idx).collect::<Vec<u32>>();
             let outcome = match order_cache.get(&key) {
                 Some(cached) => *cached,
                 None => {
@@ -11412,14 +11415,14 @@ fn check_remaining_analytics<'a>(
                             located = false;
                             break;
                         };
-                        near_cache.entry((shape_id, stop_id)).or_insert_with(|| {
-                            shape_positions_near(pts, cum, slat, slon, radius_m)
-                        });
+                        near_cache
+                            .entry(stop_id)
+                            .or_insert_with(|| shape_positions_near(pts, cum, slat, slon, radius_m));
                     }
                     let options: Vec<&[(f64, f64)]> = if located {
                         sorted
                             .iter()
-                            .map(|st| near_cache[&(shape_id, idx.stop_id_of(st))].as_slice())
+                            .map(|st| near_cache[idx.stop_id_of(st)].as_slice())
                             .collect()
                     } else {
                         Vec::new()
@@ -11434,8 +11437,23 @@ fn check_remaining_analytics<'a>(
                     result
                 }
             };
-            if let Some((pi, arc, prev_arc)) = outcome {
-                let st = sorted[pi];
+            if let Some(o) = outcome {
+                conflicts.push((at, shape_id, o));
+            }
+        }
+        drop((near_cache, order_cache));
+        conflicts.sort_unstable_by_key(|c| c.0);
+
+        // Emit one notice for each (shape_id, problem_stop_id) pair
+        // (all trips on the same route should not repeat the same shape issue).
+        // (notice index, trip count, first trips): the repeats are counted instead of dropped, so
+        // the finding says how many trips share the conflict (2026-11-18).
+        let mut shp017_seen: FxHashMap<(&str, &str), (usize, u32, Vec<&str>)> =
+            FxHashMap::default();
+        for (at, shape_id, (pi, arc, prev_arc)) in conflicts {
+            let (trip_id, stimes) = trips_by_id[at as usize];
+            let sorted = by_sequence(stimes);
+            if let Some(&st) = sorted.get(pi) {
                 // Skip if a notice was already emitted for the same (shape_id, problem_stop_id) pair.
                 if let Some(seen) = shp017_seen.get_mut(&(shape_id, idx.stop_id_of(st))) {
                     seen.1 += 1;

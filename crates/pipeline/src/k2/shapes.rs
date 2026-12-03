@@ -190,6 +190,10 @@ impl ShapeRows {
         }
         self.points.push(r.point);
     }
+    /// Whether any point in the feed has a `shape_dist_traveled`.
+    pub fn has_dist(&self) -> bool {
+        !self.dists.is_empty()
+    }
     /// `shape_dist_traveled` of the point at position `i`.
     #[inline]
     pub fn dist(&self, i: usize) -> Option<f64> {
