@@ -197,7 +197,7 @@ impl<'a> AgencyResolver<'a> {
         let Some(scope) = scope else {
             return AgencyAttribution::NotApplicable;
         };
-        self.attribute_scoped(notice, scope, notice.scope_key.as_deref())
+        self.attribute_scoped(notice.entity_type, scope, notice.scope_key.as_deref())
     }
 
     /// For a raw group member of feed-level aggregation. The registry scope of an aggregated
@@ -221,13 +221,23 @@ impl<'a> AgencyResolver<'a> {
                     gtfs_core::EntityType::Service => "service_id",
                     _ => return AgencyAttribution::NotApplicable,
                 };
-                self.attribute_scoped(notice, scope, notice.entity_id.as_deref())
+                self.attribute_scoped(notice.entity_type, scope, notice.entity_id.as_deref())
             }
             other => other,
         }
     }
 
-    fn attribute_scoped(&self, notice: &Notice, scope: &str, key: Option<&str>) -> AgencyAttribution {
+    /// [`AgencyResolver::attribute_member`] of a raw fare finding, without building it.
+    pub(crate) fn attribute_fare(&self, fare_id: &str) -> AgencyAttribution {
+        self.attribute_scoped(gtfs_core::EntityType::Fare, "fare_id", Some(fare_id))
+    }
+
+    fn attribute_scoped(
+        &self,
+        entity_type: gtfs_core::EntityType,
+        scope: &str,
+        key: Option<&str>,
+    ) -> AgencyAttribution {
         let shared_kind = match scope {
             "stop_id" => Some(SharedKind::Stop),
             "shape_id" => Some(SharedKind::Shape),
@@ -237,7 +247,7 @@ impl<'a> AgencyResolver<'a> {
         };
         let Some(key) = key.filter(|k| !k.is_empty()) else {
             return AgencyAttribution::Unattributed(
-                if notice.entity_type == gtfs_core::EntityType::Feed {
+                if entity_type == gtfs_core::EntityType::Feed {
                     UnattributedReason::FeedLevelSummary
                 } else {
                     UnattributedReason::MissingScopeKey

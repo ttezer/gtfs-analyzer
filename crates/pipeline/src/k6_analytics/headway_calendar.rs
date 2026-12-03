@@ -3,6 +3,7 @@
 //! A profile is analysed once regardless of how many dates share its active service set.
 
 use super::*;
+use std::rc::Rc;
 
 #[derive(Default)]
 struct ServiceSchedule<'a> {
@@ -18,7 +19,7 @@ struct Candidate<'a> {
     notice: Notice,
     interval: u32,
     first_date: u32,
-    services: Vec<&'a str>,
+    services: Rc<[&'a str]>,
     before: String,
     after: String,
     direction: &'a str,
@@ -51,7 +52,7 @@ impl Candidate<'_> {
 
 struct Finding<'a> {
     best: Candidate<'a>,
-    affected_dates: HashSet<u32>,
+    affected_dates: Vec<Rc<[u32]>>,
 }
 
 fn record_finding<'a>(
@@ -59,19 +60,19 @@ fn record_finding<'a>(
     route: &'a str,
     rule: &'static str,
     candidate: Candidate<'a>,
-    dates: &[u32],
+    dates: &Rc<[u32]>,
 ) {
     use std::collections::btree_map::Entry;
     match findings.entry((route, rule)) {
         Entry::Vacant(v) => {
             v.insert(Finding {
                 best: candidate,
-                affected_dates: dates.iter().copied().collect(),
+                affected_dates: vec![dates.clone()],
             });
         }
         Entry::Occupied(mut o) => {
             let finding = o.get_mut();
-            finding.affected_dates.extend(dates);
+            finding.affected_dates.push(dates.clone());
             if candidate.better_than(&finding.best, rule == "OPR_001") {
                 finding.best = candidate;
             }
@@ -159,6 +160,81 @@ pub(super) fn active_service_profiles<'a>(
         dates.sort_unstable();
     }
     profiles
+}
+
+/// The days on which one set of services is active together.
+pub(super) struct DayProfile<'a> {
+    pub services: Rc<[&'a str]>,
+    /// Ascending.
+    pub dates: Rc<[u32]>,
+}
+
+type SharedProfiles<'a> = Rc<[DayProfile<'a>]>;
+
+/// [`active_service_profiles`] of each route's service list, computed once per distinct list.
+/// Some calendars run to 2099 (29,219 days) and are shared by thousands of routes: spreading
+/// their days again for each route took over 10 s (mdb-1924, mdb-2933). A list is kept only until
+/// its last use.
+pub(super) struct DayProfiles<'a> {
+    active_dates: &'a HashMap<String, HashSet<u32>>,
+    /// Service list → (uses left, profiles once computed).
+    lists: HashMap<Vec<&'a str>, (usize, Option<SharedProfiles<'a>>)>,
+}
+
+impl<'a> DayProfiles<'a> {
+    /// `lists` holds one entry per later [`DayProfiles::take`] call.
+    pub(super) fn new(
+        active_dates: &'a HashMap<String, HashSet<u32>>,
+        lists: impl Iterator<Item = Vec<&'a str>>,
+    ) -> Self {
+        let mut counted = HashMap::new();
+        for list in lists {
+            counted.entry(Self::key(list)).or_insert((0, None)).0 += 1;
+        }
+        Self { active_dates, lists: counted }
+    }
+
+    fn key(mut services: Vec<&'a str>) -> Vec<&'a str> {
+        services.sort_unstable();
+        services.dedup();
+        services
+    }
+
+    pub(super) fn take(&mut self, services: Vec<&'a str>) -> SharedProfiles<'a> {
+        let key = Self::key(services);
+        let compute = |key: &[&'a str]| -> SharedProfiles<'a> {
+            active_service_profiles(key.iter().copied(), self.active_dates)
+                .into_iter()
+                .map(|(services, dates)| DayProfile { services: services.into(), dates: dates.into() })
+                .collect()
+        };
+        let Some((left, known)) = self.lists.get_mut(&key) else {
+            return compute(&key);
+        };
+        let profiles = known.take().unwrap_or_else(|| compute(&key));
+        *left = left.saturating_sub(1);
+        if *left > 0 {
+            *known = Some(profiles.clone());
+        }
+        profiles
+    }
+}
+
+/// Number of distinct days in the lists.
+pub(super) fn distinct_days(mut lists: Vec<Rc<[u32]>>) -> usize {
+    // Routes with the same services share the lists themselves.
+    lists.sort_unstable_by_key(|dates| dates.as_ptr() as usize);
+    lists.dedup_by(|a, b| Rc::ptr_eq(a, b));
+    match lists.as_slice() {
+        [] => 0,
+        [one] => one.len(),
+        _ => {
+            let mut days = lists.concat();
+            days.sort();
+            days.dedup();
+            days.len()
+        }
+    }
 }
 
 fn distinct_times(departures: &[Departure<'_>]) -> Vec<u32> {
@@ -278,19 +354,20 @@ pub(super) fn check_route_headway<'a>(
     }
 
     let mut coverage = HeadwayCoverage::default();
-    let mut skipped_days: HashSet<u32> = HashSet::new();
+    let mut skipped_days: Vec<Rc<[u32]>> = Vec::new();
+    let mut day_profiles = DayProfiles::new(
+        &derived.calendar_bitmap.active_dates,
+        routes.values().map(|schedules| schedules.keys().copied().collect()),
+    );
     let mut findings: BTreeMap<(&str, &'static str), Finding<'_>> = BTreeMap::new();
 
     for ((route, direction), schedules) in routes {
         // Date -> active services is only a small calendar index. The departure rows
         // are never copied per date; equal signatures share one analysis.
-        let profiles = active_service_profiles(
-            schedules.keys().copied(),
-            &derived.calendar_bitmap.active_dates,
-        );
-        for (services, dates) in profiles {
+        let profiles = day_profiles.take(schedules.keys().copied().collect());
+        for DayProfile { services, dates } in profiles.iter() {
             coverage.route_direction_profiles += 1;
-            let example = sample_date(records, &dates);
+            let example = sample_date(records, dates);
             let label = labels.get(route).copied().unwrap_or(route);
             let dir_label = if direction.is_empty() { "-" } else { direction };
             let service_label = services.join(", ");
@@ -299,12 +376,12 @@ pub(super) fn check_route_headway<'a>(
 
             if unknown_in_route {
                 coverage.opr_001_skipped_profiles += 1;
-                skipped_days.extend(&dates);
+                skipped_days.push(dates.clone());
             } else {
                 if !windows.is_empty() {
                     coverage.opr_001_window_profiles += 1;
                 }
-                let departures = profile_departures(&services, &schedules);
+                let departures = profile_departures(services, &schedules);
                 coverage.merged_departure_rows += departures.len() as u64;
                 coverage.largest_merged_departures = coverage
                     .largest_merged_departures
@@ -358,7 +435,7 @@ pub(super) fn check_route_headway<'a>(
                             &departures,
                             pair,
                             direction,
-                            &services,
+                            services,
                             example,
                             times.len(),
                         );
@@ -392,7 +469,7 @@ pub(super) fn check_route_headway<'a>(
                             after: trip_at(&departures, pair.1),
                             direction,
                         };
-                        record_finding(&mut findings, route, "OPR_001", candidate, &dates);
+                        record_finding(&mut findings, route, "OPR_001", candidate, dates);
                     }
                 }
             }
@@ -400,7 +477,7 @@ pub(super) fn check_route_headway<'a>(
             let mut patterns: HashMap<(&str, &str), Vec<Departure<'_>>> = HashMap::new();
             let mut unknown_patterns: HashSet<(&str, &str)> = HashSet::new();
             let mut window_patterns: HashSet<(&str, &str)> = HashSet::new();
-            for service in &services {
+            for service in services.iter() {
                 for (&key, departures) in &schedules[service].patterns {
                     patterns
                         .entry(key)
@@ -465,7 +542,7 @@ pub(super) fn check_route_headway<'a>(
                     &departures,
                     pair,
                     direction,
-                    &services,
+                    services,
                     example,
                     times.len(),
                 );
@@ -490,19 +567,19 @@ pub(super) fn check_route_headway<'a>(
                     after: trip_at(&departures, pair.1),
                     direction,
                 };
-                record_finding(&mut findings, route, "OPR_003", candidate, &dates);
+                record_finding(&mut findings, route, "OPR_003", candidate, dates);
             }
         }
     }
 
-    coverage.opr_001_skipped_days = skipped_days.len() as u32;
+    coverage.opr_001_skipped_days = distinct_days(skipped_days) as u32;
     for (_, mut finding) in findings {
         finding
             .best
             .notice
             .details
             .get_or_insert_with(Default::default)
-            .insert("affected_days", finding.affected_dates.len().to_string());
+            .insert("affected_days", distinct_days(finding.affected_dates).to_string());
         notices.push(finding.best.notice);
     }
     coverage
@@ -511,6 +588,34 @@ pub(super) fn check_route_headway<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn day_profiles_are_shared_by_equal_service_lists_only() {
+        let active = HashMap::from([
+            ("a".to_string(), HashSet::from([1, 2, 3])),
+            ("b".to_string(), HashSet::from([3, 4])),
+        ]);
+        let lists = [vec!["a", "b"], vec!["b", "a"], vec!["b"]];
+        let mut profiles = DayProfiles::new(&active, lists.iter().cloned());
+        let [first, second, only_b] = lists.map(|list| profiles.take(list));
+        assert!(Rc::ptr_eq(&first, &second));
+        let view = |p: &SharedProfiles<'_>| -> Vec<(String, Vec<u32>)> {
+            p.iter().map(|d| (d.services.join("+"), d.dates.to_vec())).collect()
+        };
+        assert_eq!(
+            view(&first),
+            [("a".into(), vec![1, 2]), ("a+b".into(), vec![3]), ("b".into(), vec![4])]
+        );
+        assert_eq!(view(&only_b), [("b".into(), vec![3, 4])]);
+        // Nothing is kept after the last use, and a list nobody announced still works.
+        assert!(profiles.lists.values().all(|(left, kept)| *left == 0 && kept.is_none()));
+        assert_eq!(view(&profiles.take(vec!["a"])), [("a".into(), vec![1, 2, 3])]);
+        // Shared days count once, overlapping lists too.
+        let days = |p: &SharedProfiles<'_>| p.iter().map(|d| d.dates.clone()).collect::<Vec<_>>();
+        assert_eq!(distinct_days([days(&first), days(&second)].concat()), 4);
+        assert_eq!(distinct_days([days(&first), days(&only_b)].concat()), 4);
+        assert_eq!(distinct_days(Vec::new()), 0);
+    }
 
     #[test]
     fn nelson_services_have_fifteen_minute_combined_intervals() {

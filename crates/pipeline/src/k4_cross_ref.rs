@@ -2993,6 +2993,9 @@ fn check_fare_attributes(
 
 // ── FRL_001-005: fare_rules cross-ref ─────────────────────────────────────────
 
+/// Fare pairs named by the FAR_010 summary.
+const FAR010_EXAMPLES: usize = 5;
+
 /// Planner context on a fare rule finding: what the rule row restricts (route, zones) and, when
 /// its fare is defined, the fare's price and currency. Only `details` keys are added.
 fn fare_rule_context(
@@ -3256,6 +3259,13 @@ fn check_fare_rules(
         );
         type FareRuleByKey<'a> = HashMap<FareRuleKey<'a>, &'a str>;
         let mut rule_key_to_fare: FareRuleByKey<'_> = HashMap::new();
+        // One feed summary. Its count, examples and agencies are collected here: a notice per row
+        // reached 1.1 million on mdb-2837 and was then folded into one.
+        let mut first: Option<usize> = None;
+        let mut affected_rows = 0u64;
+        let mut examples: BTreeSet<String> = BTreeSet::new();
+        let mut agencies = gtfs_core::agency::AgencyDistribution::new();
+        let resolver = std::cell::OnceCell::new();
         for rec in &records.fare_rules {
             if rec.fare_id.is_empty() {
                 continue;
@@ -3268,27 +3278,55 @@ fn check_fare_rules(
             );
             if let Some(&prev_fare) = rule_key_to_fare.get(&key) {
                 if prev_fare != rec.fare_id.as_str() {
+                    affected_rows += 1;
+                    let resolver =
+                        resolver.get_or_init(|| crate::agency_attribution::AgencyResolver::new(records));
+                    *agencies.entry(resolver.attribute_fare(&rec.fare_id)).or_default() += 1;
+                    let example = format!("{} ↔ {prev_fare}", rec.fare_id);
+                    if examples.len() < FAR010_EXAMPLES || examples.last().is_some_and(|l| example < *l) {
+                        examples.insert(example);
+                        if examples.len() > FAR010_EXAMPLES {
+                            examples.pop_last();
+                        }
+                    }
+                    if first.is_some() {
+                        // The id the row's own notice would take: later ids stay the same.
+                        *ctr += 1;
+                        continue;
+                    }
+                    first = Some(notices.len());
+                    // Count and message are written once all rows are read.
                     notices.push(notice(
                         ctr,
                         "FAR_010",
-                        EntityType::Fare,
-                        Some(rec.fare_id.clone()),
-                        Some(rec.fare_id.clone()),
+                        EntityType::Feed,
+                        None,
+                        None,
                         "fare_rules.txt",
-                        Some(rec.line),
+                        None,
                         Some("fare_id"),
-                        Some(rec.fare_id.clone()),
-                        Some(prev_fare.to_string()),
-                        format!(
-                            "The rule defined for fare '{}' conflicts with '{}' — more than one fare applies to the same set of conditions.",
-                            rec.fare_id, prev_fare
-                        ),
+                        None,
+                        None,
+                        String::new(),
                         "Review fare rules to remove overlapping origin/destination/zone combinations.",
                     ));
                 }
             } else {
                 rule_key_to_fare.insert(key, rec.fare_id.as_str());
             }
+        }
+        if let Some(summary) = first.map(|index| &mut notices[index]) {
+            summary.agency_distribution = Some(Box::new(agencies));
+            summary.observed_value = Some(affected_rows.to_string());
+            summary.message = format!(
+                "In fare_rules.txt, {affected_rows} rules define the same set of conditions in a way that conflicts with another fare."
+            );
+            let details = summary.details.get_or_insert_with(Default::default);
+            details.insert("affected_rows".to_string(), affected_rows.to_string());
+            details.insert(
+                "example_fares".to_string(),
+                examples.into_iter().collect::<Vec<_>>().join(", "),
+            );
         }
     }
 }

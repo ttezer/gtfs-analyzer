@@ -1429,6 +1429,61 @@ fn recoverable_stop_coord(stop: &crate::k2::stops::StopRecord) -> Option<(f64, f
     parse("stop_lat").zip(parse("stop_lon"))
 }
 
+/// Every trip as `trips`, `trips_2`, `trips_3`… and their number as `trips_parts`: a notice value is
+/// capped at MAX_NOTICE_VALUE_CHARS, so the list is split on trip boundaries.
+fn trip_list_parts(trips: &[impl AsRef<str>]) -> Vec<(String, String)> {
+    let mut parts: Vec<String> = vec![String::new()];
+    // Characters in the last part: counting it again for every trip made long lists quadratic.
+    let mut chars = 0;
+    for trip in trips.iter().map(AsRef::as_ref) {
+        let trip_chars = trip.chars().count();
+        let last = parts.last_mut().expect("parts is never empty");
+        let separator = usize::from(!last.is_empty());
+        if !last.is_empty()
+            && chars + separator + trip_chars > gtfs_core::notice::MAX_NOTICE_VALUE_CHARS
+        {
+            parts.push(trip.to_string());
+            chars = trip_chars;
+        } else {
+            if !last.is_empty() {
+                last.push(',');
+            }
+            last.push_str(trip);
+            chars += separator + trip_chars;
+        }
+    }
+    let mut out = vec![("trips_parts".to_string(), parts.len().to_string())];
+    out.extend(parts.into_iter().enumerate().map(|(k, part)| {
+        (if k == 0 { "trips".to_string() } else { format!("trips_{}", k + 1) }, part)
+    }));
+    out
+}
+
+/// Stops with their coordinates in latitude order, so a search around a point looks at one band.
+struct StopsByLat<'a>(Vec<(f64, f64, &'a str)>);
+
+impl<'a> StopsByLat<'a> {
+    fn new(stops: impl Iterator<Item = &'a crate::k2::stops::StopRecord>) -> Self {
+        let mut list: Vec<(f64, f64, &str)> = stops
+            .filter_map(|s| recoverable_stop_coord(s).map(|(la, lo)| (la, lo, s.stop_id.as_str())))
+            .collect();
+        list.sort_by(|a, b| a.0.total_cmp(&b.0));
+        Self(list)
+    }
+
+    /// Every stop within `radius_m` of the point, with its distance, and only those.
+    fn within(&self, lat: f64, lon: f64, radius_m: f64) -> impl Iterator<Item = (f64, &'a str)> + '_ {
+        // A degree of latitude is 111.2 km; 110 keeps the band wider than the radius.
+        let band = radius_m / 110_000.0;
+        let start = self.0.partition_point(|s| s.0 < lat - band);
+        self.0[start..]
+            .iter()
+            .take_while(move |s| s.0 <= lat + band)
+            .map(move |&(la, lo, id)| (haversine_km(lat, lon, la, lo) * 1000.0, id))
+            .filter(move |&(m, _)| m <= radius_m)
+    }
+}
+
 /// GEO_006/007 planner context: the stretch's index among the drawing's segments (its two
 /// points are looked up in the shared context step), its length and the threshold.
 fn shape_jump_details(
@@ -3622,28 +3677,7 @@ fn check_speed_and_duration<'a>(
                 d.insert("segment_count".to_string(), segments.to_string());
                 d.insert("instance_count".to_string(), segments.to_string());
                 // Every trip, split on trip boundaries under MAX_NOTICE_VALUE_CHARS (as STM_025).
-                let mut parts: Vec<String> = vec![String::new()];
-                for trip in &trips {
-                    let last = parts.last_mut().expect("parts is never empty");
-                    let extra = usize::from(!last.is_empty()) + trip.chars().count();
-                    if !last.is_empty()
-                        && last.chars().count() + extra > gtfs_core::notice::MAX_NOTICE_VALUE_CHARS
-                    {
-                        parts.push(trip.clone());
-                    } else {
-                        if !last.is_empty() {
-                            last.push(',');
-                        }
-                        last.push_str(trip);
-                    }
-                }
-                d.insert("trips_parts".to_string(), parts.len().to_string());
-                for (k, part) in parts.into_iter().enumerate() {
-                    let key = if k == 0 {
-                        "trips".to_string()
-                    } else {
-                        format!("trips_{}", k + 1)
-                    };
+                for (key, part) in trip_list_parts(&trips) {
                     d.insert(key, part);
                 }
             }
@@ -3733,28 +3767,7 @@ fn check_speed_and_duration<'a>(
             // Every trip, not a sample: the findings this replaces each named one trip. A notice
             // value is capped at MAX_NOTICE_VALUE_CHARS (security limit), so the list is split on
             // trip boundaries into `trips`, `trips_2`, `trips_3`… and `trips_parts` says how many.
-            let mut parts: Vec<String> = vec![String::new()];
-            for trip in &trips {
-                let last = parts.last_mut().expect("parts is never empty");
-                let extra = if last.is_empty() { 0 } else { 1 } + trip.chars().count();
-                if !last.is_empty()
-                    && last.chars().count() + extra > gtfs_core::notice::MAX_NOTICE_VALUE_CHARS
-                {
-                    parts.push((*trip).to_string());
-                } else {
-                    if !last.is_empty() {
-                        last.push(',');
-                    }
-                    last.push_str(trip);
-                }
-            }
-            d.insert("trips_parts".to_string(), parts.len().to_string());
-            for (k, part) in parts.into_iter().enumerate() {
-                let key = if k == 0 {
-                    "trips".to_string()
-                } else {
-                    format!("trips_{}", k + 1)
-                };
+            for (key, part) in trip_list_parts(&trips) {
                 d.insert(key, part);
             }
             n.details = Some(d.into());
@@ -5993,27 +6006,33 @@ fn check_operational_analytics(
         let today_jdn = yyyymmdd_to_jdn(today_yyyymmdd);
         // service_id → (affected trip count, first trip row)
         let mut inactive_by_service: FxHashMap<&str, (u32, u64)> = FxHashMap::default();
+        // service_id → inactive in the next 7 days; once per calendar, not once per trip.
+        let mut inactive: FxHashMap<&str, bool> = FxHashMap::default();
         for trip in &records.trips {
             if trip.trip_id.is_empty() {
                 continue;
             }
-            let dates = derived.calendar_bitmap.active_dates.get(ti_opr.service_id(trip));
-            let active_in_7 = dates
-                .map(|dates| {
-                    dates.iter().any(|&d| {
-                        let djdn = yyyymmdd_to_jdn(d);
-                        djdn >= today_jdn && djdn < today_jdn + 7
+            let service = ti_opr.service_id(trip);
+            let is_inactive = *inactive.entry(service).or_insert_with(|| {
+                let dates = derived.calendar_bitmap.active_dates.get(service);
+                let active_in_7 = dates
+                    .map(|dates| {
+                        dates.iter().any(|&d| {
+                            let djdn = yyyymmdd_to_jdn(d);
+                            djdn >= today_jdn && djdn < today_jdn + 7
+                        })
                     })
-                })
-                .unwrap_or(false);
-            // A service not yet started (first active day after today) is not a defect:
-            // it is the timetable for a future period in the same dataset (e.g. Goshogawara's
-            // winter service). Same rationale as CAL_017; if the entire feed is future, the
-            // condition is already reported by CAL_015/CAL_017/TRP_023.
-            let not_started = dates
-                .and_then(|dates| dates.iter().copied().min())
-                .is_some_and(|first| first > today_yyyymmdd);
-            if !active_in_7 && !not_started {
+                    .unwrap_or(false);
+                // A service not yet started (first active day after today) is not a defect:
+                // it is the timetable for a future period in the same dataset (e.g. Goshogawara's
+                // winter service). Same rationale as CAL_017; if the entire feed is future, the
+                // condition is already reported by CAL_015/CAL_017/TRP_023.
+                let not_started = dates
+                    .and_then(|dates| dates.iter().copied().min())
+                    .is_some_and(|first| first > today_yyyymmdd);
+                !active_in_7 && !not_started
+            });
+            if is_inactive {
                 let e = inactive_by_service
                     .entry(ti_opr.service_id(trip))
                     .or_insert((0, trip.line));
@@ -11733,6 +11752,8 @@ fn check_remaining_analytics<'a>(
             })
             .collect();
 
+        let stations = StopsByLat::new(records.stops.iter().filter(|s| s.location_type == Some(1)));
+
         for stop in &records.stops {
             // Only location_type 0 or undefined (physical stops).
             if stop.location_type.unwrap_or(0) != 0 {
@@ -11774,18 +11795,9 @@ fn check_remaining_analytics<'a>(
                 det.insert("parent_id".to_string(), parent_id.to_string());
                 // Planner context: a station nearer than the parent (within 1 km) is likely the
                 // one meant; otherwise the stop's position is the suspect.
-                let nearer = records
-                    .stops
-                    .iter()
-                    .filter(|s| s.location_type == Some(1) && s.stop_id != parent_id)
-                    .filter_map(|s| {
-                        let (la, lo) = recoverable_stop_coord(s)?;
-                        Some((
-                            haversine_km(slat, slon, la, lo) * 1000.0,
-                            s.stop_id.as_str(),
-                        ))
-                    })
-                    .filter(|&(m, _)| m < dist_m && m <= STP_NEAR_STATION_M)
+                let nearer = stations
+                    .within(slat, slon, STP_NEAR_STATION_M)
+                    .filter(|&(m, id)| m < dist_m && id != parent_id)
                     .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)));
                 if let Some((m, id)) = nearer {
                     det.insert("nearest_station_id".to_string(), id.to_string());
@@ -11823,6 +11835,11 @@ fn check_remaining_analytics<'a>(
             })
             .collect();
 
+        let free_stops = StopsByLat::new(records.stops.iter().filter(|s| {
+            matches!(s.location_type, None | Some(0))
+                && s.row.get("parent_station").is_none_or(|p| p.trim().is_empty())
+        }));
+
         for stop in &records.stops {
             if stop.location_type != Some(1) {
                 continue;
@@ -11851,21 +11868,8 @@ fn check_remaining_analytics<'a>(
                 );
                 // Planner context: stops nearby that belong to no station — the likely platforms.
                 if let Some((la, lo)) = recoverable_stop_coord(stop) {
-                    let mut near: Vec<(f64, &str)> = records
-                        .stops
-                        .iter()
-                        .filter(|s| {
-                            matches!(s.location_type, None | Some(0))
-                                && s.row
-                                    .get("parent_station")
-                                    .is_none_or(|p| p.trim().is_empty())
-                        })
-                        .filter_map(|s| {
-                            let (sla, slo) = recoverable_stop_coord(s)?;
-                            Some((haversine_km(la, lo, sla, slo) * 1000.0, s.stop_id.as_str()))
-                        })
-                        .filter(|&(m, _)| m <= STP030_NEAR_M)
-                        .collect();
+                    let mut near: Vec<(f64, &str)> =
+                        free_stops.within(la, lo, STP030_NEAR_M).collect();
                     near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)));
                     near.truncate(STP030_CANDIDATES);
                     if !near.is_empty() {
@@ -12321,6 +12325,17 @@ fn check_remaining_analytics<'a>(
     {
         let _t17b = Timer::start("K6::rem::opr_017");
         const MIN_TRIP_KM: f64 = 0.1;
+        // By stop number: the trips without a shape read every stop_times row.
+        let coord_at: Vec<Option<(f64, f64)>> = idx
+            .k2
+            .stop_intern
+            .iter()
+            .map(|id| stop_coords.get(id.as_str()).copied())
+            .collect();
+        let coord_without_id = stop_coords.get("").copied();
+        let coord_of = |st: &CompactStopTime| {
+            coord_at.get(st.stop_idx as usize).copied().unwrap_or(coord_without_id)
+        };
         for (&trip_id, stimes) in &idx.by_trip {
             let dist_km: Option<f64> = if let Some(&shape_id) = trip_shape_local.get(trip_id) {
                 derived
@@ -12343,11 +12358,9 @@ fn check_remaining_analytics<'a>(
                 let mut total = 0.0f64;
                 let mut seen_any = false;
                 for pair in stimes.windows(2) {
-                    let (a, b) = (&pair[0], &pair[1]);
-                    if let (Some(&(la1, lo1)), Some(&(la2, lo2))) = (
-                        stop_coords.get(idx.stop_id_of(a)),
-                        stop_coords.get(idx.stop_id_of(b)),
-                    ) {
+                    if let (Some((la1, lo1)), Some((la2, lo2))) =
+                        (coord_of(&pair[0]), coord_of(&pair[1]))
+                    {
                         total += haversine_km(la1, lo1, la2, lo2);
                         seen_any = true;
                     }
@@ -13596,18 +13609,16 @@ fn check_calendar_override_analytics(
     // OPR_020: HIGH on a conflict day if any conflicting service appears in this table.
     // CalendarDateIndex.added / .removed are already sorted with sort_unstable during parsing;
     // binary_search provides O(log n) membership queries — NO separate svc_date_exc map.
-    // has_exc helper: does the service have any exception (type 1 or 2) for the given date?
-    let has_exc_date = |svc: &str, date: u32| -> bool {
-        records
-            .calendar_dates
-            .added
-            .get(svc)
-            .is_some_and(|v| v.binary_search(&date).is_ok())
-            || records
-                .calendar_dates
-                .removed
-                .get(svc)
-                .is_some_and(|v| v.binary_search(&date).is_ok())
+    // The sorted exception dates (type 1 and 2) of the services.
+    let exception_dates = |services: &[&str]| -> Vec<&[u32]> {
+        services
+            .iter()
+            .flat_map(|&svc| {
+                [records.calendar_dates.added.get(svc), records.calendar_dates.removed.get(svc)]
+            })
+            .flatten()
+            .map(|dates| dates.as_slice())
+            .collect()
     };
 
     // ── Operational trip identity (OPR_019/OPR_020 conflict definition) ──────────
@@ -13706,7 +13717,10 @@ fn check_calendar_override_analytics(
     };
 
     // ── OPR_019 / OPR_020: conflict analysis without config ─────────────
-    let mut date_services: HashMap<u32, Vec<&str>> = HashMap::new();
+    let mut day_profiles = headway_calendar::DayProfiles::new(
+        &derived.calendar_bitmap.active_dates,
+        route_services.values().filter(|s| s.len() >= 2).cloned(),
+    );
 
     for (&route_id, service_ids) in &route_services {
         if service_ids.len() < 2 {
@@ -13714,39 +13728,38 @@ fn check_calendar_override_analytics(
             continue;
         }
 
-        date_services.clear();
-        for &svc_id in service_ids {
-            if let Some(dates) = derived.calendar_bitmap.active_dates.get(svc_id) {
-                for &date in dates {
-                    date_services.entry(date).or_default().push(svc_id);
-                }
-            }
-        }
-
         // Sort conflict days.
         let mut plain_dates: Vec<u32> = Vec::new(); // no exception
-        let mut exc_dates: Vec<u32> = Vec::new(); // day with an exception for at least one service
-        let mut plain_patterns: Vec<String> = Vec::new();
-        let mut exc_patterns: Vec<String> = Vec::new();
+        // Day with an exception for at least one service, and the services active on it.
+        let mut exc_dates: Vec<(u32, &[&str])> = Vec::new();
+        // Active services joined with '+' → days.
+        let mut plain_patterns: BTreeMap<String, usize> = BTreeMap::new();
+        let mut exc_patterns: BTreeMap<String, usize> = BTreeMap::new();
 
-        for (&date, svcs) in &date_services {
-            if svcs.len() < 2 {
-                continue;
-            }
+        let profiles = day_profiles.take(service_ids.clone());
+        for headway_calendar::DayProfile { services, dates } in profiles.iter() {
             // If the same operational trip is not active from more than one service, there is no conflict.
-            if !day_has_conflict(route_id, svcs) {
+            if services.len() < 2 || !day_has_conflict(route_id, services) {
                 continue;
             }
-            let has_exc = svcs.iter().any(|&s| has_exc_date(s, date));
-            let mut sorted_svcs = svcs.clone();
-            sorted_svcs.sort_unstable();
-            let pattern = sorted_svcs.join("+");
-            if has_exc {
-                exc_dates.push(date);
-                exc_patterns.push(pattern);
-            } else {
-                plain_dates.push(date);
-                plain_patterns.push(pattern);
+            let pattern = services.join("+");
+            let exceptions = exception_dates(services);
+            let plain_before = plain_dates.len();
+            let exc_before = exc_dates.len();
+            for &date in dates.iter() {
+                if exceptions.iter().any(|list| list.binary_search(&date).is_ok()) {
+                    exc_dates.push((date, services));
+                } else {
+                    plain_dates.push(date);
+                }
+            }
+            for (patterns, days) in [
+                (&mut plain_patterns, plain_dates.len() - plain_before),
+                (&mut exc_patterns, exc_dates.len() - exc_before),
+            ] {
+                if days > 0 {
+                    *patterns.entry(pattern.clone()).or_default() += days;
+                }
             }
         }
 
@@ -13806,21 +13819,7 @@ fn check_calendar_override_analytics(
             let sample_detail: String = exc_dates
                 .iter()
                 .take(3)
-                .map(|d| {
-                    let svcs = date_services
-                        .get(d)
-                        .map(|v| {
-                            let mut s = v.clone();
-                            s.sort_unstable();
-                            s.join(", ")
-                        })
-                        .unwrap_or_default();
-                    if svcs.is_empty() {
-                        d.to_string()
-                    } else {
-                        format!("{d} ({svcs})")
-                    }
-                })
+                .map(|(d, services)| format!("{d} ({})", services.join(", ")))
                 .collect::<Vec<_>>()
                 .join("; ");
             let msg = format!(
@@ -13844,7 +13843,7 @@ fn check_calendar_override_analytics(
                     exc_dates
                         .iter()
                         .take(10)
-                        .map(|x| x.to_string())
+                        .map(|(date, _)| date.to_string())
                         .collect::<Vec<_>>()
                         .join(","),
                 );
@@ -14005,18 +14004,18 @@ fn check_calendar_override_analytics(
                     .insert(ti_cal_ov.service_id(t));
             }
         }
+        // Once per service: routes share calendars that can hold tens of thousands of days.
+        let mut weekend_services: FxHashMap<&str, bool> = FxHashMap::default();
         for (route_id, service_ids) in &route_services {
             let has_weekend = service_ids.iter().any(|&svc| {
-                derived
-                    .calendar_bitmap
-                    .active_dates
-                    .get(svc)
-                    .is_some_and(|dates| {
+                *weekend_services.entry(svc).or_insert_with(|| {
+                    derived.calendar_bitmap.active_dates.get(svc).is_some_and(|dates| {
                         dates.iter().any(|&d| {
                             let jdn = yyyymmdd_to_jdn(d);
                             jdn % 7 == 5 || jdn % 7 == 6 // Cumartesi=5, Pazar=6
                         })
                     })
+                })
             });
             if !has_weekend {
                 let label = route_short_o4.get(*route_id).copied().unwrap_or(*route_id);
@@ -14171,12 +14170,8 @@ fn check_calendar_override_analytics(
 }
 
 /// Count and summarize unique service combinations: "SVC_A+SVC_B: 12 days; SVC_A+SVC_C: 3 days".
-fn summarize_patterns(patterns: &[String]) -> String {
-    let mut counts: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
-    for p in patterns {
-        *counts.entry(p.as_str()).or_default() += 1;
-    }
-    counts
+fn summarize_patterns(patterns: &BTreeMap<String, usize>) -> String {
+    patterns
         .iter()
         .map(|(k, &v)| format!("{}: {} days", k, v))
         .collect::<Vec<_>>()
@@ -22039,6 +22034,53 @@ mod tests {
             }
         }
         assert!(skipped > 1000, "the test must exercise skipping, skipped {skipped}");
+    }
+
+    #[test]
+    fn stops_by_lat_finds_what_a_full_scan_finds() {
+        // A grid around the point, dense near the radius, at three latitudes.
+        for lat0 in [0.0, 52.5, -68.0] {
+            let stops: Vec<StopRecord> = (0..2500)
+                .map(|i| {
+                    let (a, b) = ((i % 50) as f64 - 25.0, (i / 50) as f64 - 25.0);
+                    stop(&format!("S{i}"), lat0 + a * 0.0004, 10.0 + b * 0.0006)
+                })
+                .collect();
+            let index = StopsByLat::new(stops.iter());
+            for radius in [300.0, 1000.0] {
+                let mut found: Vec<(f64, &str)> = index.within(lat0, 10.0, radius).collect();
+                let mut all: Vec<(f64, &str)> = stops
+                    .iter()
+                    .map(|s| {
+                        let m = haversine_km(lat0, 10.0, s.stop_lat.unwrap(), s.stop_lon.unwrap()) * 1000.0;
+                        (m, s.stop_id.as_str())
+                    })
+                    .filter(|s| s.0 <= radius)
+                    .collect();
+                found.sort_by(|a, b| a.1.cmp(b.1));
+                all.sort_by(|a, b| a.1.cmp(b.1));
+                assert!(all.len() > 50 && all.len() < stops.len());
+                assert_eq!(found, all);
+            }
+        }
+    }
+
+    #[test]
+    fn trip_list_parts_split_on_trips_within_the_limit() {
+        let max = gtfs_core::notice::MAX_NOTICE_VALUE_CHARS;
+        let trips: Vec<String> = (0..max / 4).map(|i| format!("şefer{i:05}")).collect();
+        let parts = trip_list_parts(&trips);
+        assert_eq!(parts[0], ("trips_parts".to_string(), (parts.len() - 1).to_string()));
+        assert!(parts.len() > 3);
+        assert_eq!((parts[1].0.as_str(), parts[2].0.as_str()), ("trips", "trips_2"));
+        for (i, (_, part)) in parts[1..].iter().enumerate() {
+            let chars = part.chars().count();
+            assert!(chars <= max);
+            // Full: the next trip (10 characters and a comma) did not fit.
+            assert!(i + 2 == parts.len() || chars + 11 > max);
+        }
+        let joined = parts[1..].iter().map(|p| p.1.as_str()).collect::<Vec<_>>().join(",");
+        assert_eq!(joined, trips.join(","));
     }
 
     #[test]

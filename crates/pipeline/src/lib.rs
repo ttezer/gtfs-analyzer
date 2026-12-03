@@ -1551,66 +1551,6 @@ fn aggregate_stp032(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     *notices = retained;
 }
 
-/// FAR_010 is emitted for every raw colliding `fare_rules` row (846,630 in one corpus feed).
-/// Registry deduplication is at `Feed` level: without aggregation, deduplication kept one random
-/// row and the collision count was lost. Use one summary with the count and sample pairs.
-fn aggregate_far010(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "FAR_010" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
-    if matched.is_empty() {
-        *notices = retained;
-        return;
-    }
-    let affected_rows = matched.len();
-    let mut examples: Vec<String> = matched
-        .iter()
-        .filter_map(|notice| {
-            let fare = notice.observed_value.as_deref()?;
-            let other = notice.expected_value.as_deref()?;
-            Some(format!("{fare} ↔ {other}"))
-        })
-        .collect();
-    examples.sort_unstable();
-    examples.dedup();
-    examples.truncate(5);
-    let mut aggregate = take_representative(&mut matched, resolver);
-    aggregate.entity_type = gtfs_core::EntityType::Feed;
-    aggregate.entity_id = None;
-    aggregate.scope_key = None;
-    aggregate.file = Some("fare_rules.txt".to_string());
-    aggregate.line = None;
-    aggregate.field = Some("fare_id".to_string());
-    aggregate.observed_value = Some(affected_rows.to_string());
-    aggregate.expected_value = None;
-    aggregate.message = format!(
-        "In fare_rules.txt, {affected_rows} rules define the same set of conditions in a way that conflicts with another fare."
-    );
-    aggregate.details = Some({
-        let mut details = std::collections::BTreeMap::new();
-        details.insert("affected_rows".to_string(), affected_rows.to_string());
-        if !examples.is_empty() {
-            details.insert("example_fares".to_string(), examples.join(", "));
-        }
-        details.into()
-    });
-    aggregate.service_id = None;
-    aggregate.whitespace_derived = matched.iter().all(|n| n.whitespace_derived)
-        && aggregate.whitespace_derived;
-    aggregate.whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate)
-        && aggregate.whitespace_candidate;
-    retained.insert(first_position.unwrap_or(retained.len()).min(retained.len()), aggregate);
-    *notices = retained;
-}
-
 fn aggregate_trp005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     let mut first_position = None;
     let mut matched = Vec::new();
@@ -2529,10 +2469,19 @@ pub fn aggregate_feed_level_notices(
 
     // STM_036's K2 sequence regression and K6 scattered-row subcases belong to the same
     // feed-level unsorted_stop_times signal; show the user one summary.
+    // Each summary step rebuilds the whole list, which takes 0.2 s on a feed with many findings:
+    // skip the steps whose rule has none.
+    let present: std::collections::HashSet<String> =
+        all.iter().map(|n| n.rule_id.as_str()).collect::<std::collections::HashSet<_>>()
+            .into_iter()
+            .map(str::to_string)
+            .collect();
     macro_rules! timed_aggregate {
         ($name:literal, $function:ident) => {{
-            let _t = crate::timing::Timer::start(concat!("aggregate::", $name));
-            $function(all, &resolver);
+            if present.contains($name) {
+                let _t = crate::timing::Timer::start(concat!("aggregate::", $name));
+                $function(all, &resolver);
+            }
         }};
     }
     timed_aggregate!("STM_036", aggregate_stm036);
@@ -2559,7 +2508,6 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("TRF_019", aggregate_trf019);
     timed_aggregate!("CAL_008", aggregate_cal008);
     timed_aggregate!("GGL_001", aggregate_ggl001);
-    timed_aggregate!("FAR_010", aggregate_far010);
     {
         let _t = crate::timing::Timer::start("aggregate::calendar_usage");
         annotate_calendar_usage(all, records);

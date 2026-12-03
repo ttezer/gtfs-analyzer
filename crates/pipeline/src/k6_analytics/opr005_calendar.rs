@@ -3,6 +3,7 @@
 //! route-type median/MAD baseline. Calendar-day weighting is a separate method.
 
 use super::*;
+use std::rc::Rc;
 
 #[derive(Default)]
 struct ServiceTimes {
@@ -14,8 +15,8 @@ struct ServiceTimes {
 struct Profile<'a> {
     route: &'a str,
     direction: &'a str,
-    services: Vec<&'a str>,
-    dates: Vec<u32>,
+    services: Rc<[&'a str]>,
+    dates: Rc<[u32]>,
     average: u32,
     route_type: u32,
     first: u32,
@@ -28,7 +29,7 @@ struct Profile<'a> {
 
 struct Finding {
     best: usize,
-    affected_dates: HashSet<u32>,
+    affected_dates: Vec<Rc<[u32]>>,
 }
 
 pub(super) fn check_opr005(
@@ -89,22 +90,23 @@ pub(super) fn check_opr005(
     }
 
     let mut coverage = HeadwayCoverage::default();
-    let mut skipped_days = HashSet::new();
+    let mut skipped_days: Vec<Rc<[u32]>> = Vec::new();
+    let mut day_profiles = headway_calendar::DayProfiles::new(
+        &derived.calendar_bitmap.active_dates,
+        routes.values().map(|schedules| schedules.keys().copied().collect()),
+    );
     let mut profiles = Vec::new();
     for ((route, direction), schedules) in routes {
-        let date_profiles = headway_calendar::active_service_profiles(
-            schedules.keys().copied(),
-            &derived.calendar_bitmap.active_dates,
-        );
-        for (services, dates) in date_profiles {
+        let date_profiles = day_profiles.take(schedules.keys().copied().collect());
+        for headway_calendar::DayProfile { services, dates } in date_profiles.iter() {
             if services.iter().any(|service| schedules[service].invalid) {
                 coverage.opr_005.opr_005_skipped_profiles += 1;
-                skipped_days.extend(dates);
+                skipped_days.push(dates.clone());
                 continue;
             }
             let mut departures = Vec::new();
             let mut windows = Vec::new();
-            for service in &services {
+            for service in services.iter() {
                 departures.extend_from_slice(&schedules[service].departures);
                 windows.extend_from_slice(&schedules[service].windows);
             }
@@ -118,7 +120,7 @@ pub(super) fn check_opr005(
             if !departures.is_empty() && !windows.is_empty() {
                 coverage.opr_005.opr_005_skipped_profiles += 1;
                 coverage.opr_005.opr_005_mixed_skipped_profiles += 1;
-                skipped_days.extend(dates);
+                skipped_days.push(dates.clone());
                 continue;
             }
             let declared = !windows.is_empty();
@@ -127,7 +129,7 @@ pub(super) fn check_opr005(
                     frequency_schedule::declared_mean(&windows)
                 else {
                     coverage.opr_005.opr_005_skipped_profiles += 1;
-                    skipped_days.extend(dates);
+                    skipped_days.push(dates.clone());
                     continue;
                 };
                 coverage.opr_005.opr_005_frequency_profiles += 1;
@@ -150,8 +152,8 @@ pub(super) fn check_opr005(
             profiles.push(Profile {
                 route,
                 direction,
-                services,
-                dates,
+                services: services.clone(),
+                dates: dates.clone(),
                 average,
                 route_type: route_types.get(route).copied().unwrap_or(3),
                 first,
@@ -163,7 +165,7 @@ pub(super) fn check_opr005(
             });
         }
     }
-    coverage.opr_005.opr_005_skipped_days = skipped_days.len() as u32;
+    coverage.opr_005.opr_005_skipped_days = headway_calendar::distinct_days(skipped_days) as u32;
 
     // Preserve the existing upper median, scaled MAD, 5-observation minimum and threshold.
     let mut by_type: HashMap<u32, Vec<u32>> = HashMap::new();
@@ -209,12 +211,12 @@ pub(super) fn check_opr005(
             Entry::Vacant(entry) => {
                 entry.insert(Finding {
                     best: index,
-                    affected_dates: profile.dates.iter().copied().collect(),
+                    affected_dates: vec![profile.dates.clone()],
                 });
             }
             Entry::Occupied(mut entry) => {
                 let finding = entry.get_mut();
-                finding.affected_dates.extend(profile.dates.iter().copied());
+                finding.affected_dates.push(profile.dates.clone());
                 let previous = &profiles[finding.best];
                 let previous_median = type_stats[&previous.route_type].0;
                 let deviation = (average - median).abs();
@@ -293,10 +295,10 @@ pub(super) fn check_opr005(
             details.insert("departures", profile.count.to_string());
         }
         details.insert("sample_date", example.to_string());
-        details.insert("affected_days", finding.affected_dates.len().to_string());
+        details.insert("affected_days", headway_calendar::distinct_days(finding.affected_dates).to_string());
         details.insert(
             "service_ids",
-            serde_json::to_string(&profile.services).unwrap(),
+            serde_json::to_string(&*profile.services).unwrap(),
         );
         if !profile.direction.is_empty() {
             details.insert("direction_id", profile.direction.to_string());

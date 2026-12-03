@@ -62,7 +62,6 @@ const CASES: &[(&str, Group, Count)] = &[
     ("TRF_019", Group::Feed, Count::Observed),
     ("CAL_008", Group::Observed, Count::Detail("affected_services")),
     ("GGL_001", Group::Feed, Count::Observed),
-    ("FAR_010", Group::Feed, Count::Observed),
 ];
 
 /// Raw notice with a `group` key. `row` produces a row and distinct entity identity.
