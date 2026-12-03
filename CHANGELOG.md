@@ -25,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`TRF_020` also checks `min_transfer_time=0`.** Zero means an instant transfer; it is now reported when the two stops are more than 100 m apart (50 s at 2 m/s). MobilityData 9.0 warns at any distance, which hits producers writing 0 for same-platform transfers. Local corpus: 6 of 515 feeds with transfers change (e.g. mdb-2898: 0 s for 428 m).
 - **`STP_020` notes platforms likely published only for GTFS-RT.** An unused platform with a `platform_code` whose station has a served sibling platform (MobilityData gtfs-validator #2262) is still reported, with unchanged severity and counts, but its `details` now carry `rt_platform_parent_station`, `rt_platform_code`, `rt_platform_used_sibling_id` and the feed-wide count `rt_platform_feed_count`; the planner card explains that such platforms often exist for live platform changes (`assigned_stop_id`).
 
+### Performance
+
+- **Less memory on feeds with many stops, transfers or shape points.** Rows of `stops.txt`, `transfers.txt`, `pathways.txt` and the other small files share their column names instead of each holding a copy, and the map that lists every shape point is released before the analytics stage. Heap peak on four local feeds: -6% to -35% (mdb-2155 332 → 215 MB, mdb-2519 1,745 → 1,581 MB).
+- **Smaller shape points and speed check.** A shape point takes 28 bytes instead of 40 (`shape_dist_traveled` is stored only when the feed has values), and the speed check keeps one map per trip instead of six. Live memory after reading the shapes of mdb-2014: 4.1 → 2.9 GB.
+- **Faster stop-to-shape checks.** `SHP_012`, `SHP_016`, `SHP_017`, `GEO_009` and the speed check skip parts of a shape that are certainly too far from the stop; on five local feeds these steps took 8% to 69% less time.
+- **Feeds above 15 million `stop_times` rows.** The speed and VAT checks run in the same batch, `SHP_017` keeps results for one shape at a time, and on Linux freed memory is returned to the system around the analytics stage.
+
+Reports are unchanged by all of these.
+
 ## [0.23.0] - 2026-11-26
 
 Highlights. **Headway checks (OPR_001/003/005)** now combine every service active on the same service date and model `frequencies.txt` windows. **`licenses.txt`** is recognised and checked by nine new `LIC` rules (630 rules). The CLI JSON output carries a `schema_version`, and releases ship an Intel macOS binary and a `SHA256SUMS` file, used by the new R package (`r/`).
