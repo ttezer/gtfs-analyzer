@@ -1128,7 +1128,8 @@ fn point_to_polyline_dist_m(slat: f64, slon: f64, pts: ShapePts<'_>) -> f64 {
         ((lon - slon) * cos_lat * DEG_TO_M, (lat - slat) * DEG_TO_M)
     };
     let mut min_dist = f64::MAX;
-    for w in pts.windows2() {
+    for i in pts.near_blocks(slat, slon, cos_lat * DEG_TO_M, DEG_TO_M, 0).flatten() {
+        let w = [pts.at(i), pts.at(i + 1)];
         let (ax, ay) = to_local(w[0].0, w[0].1);
         let (bx, by) = to_local(w[1].0, w[1].1);
         let (dx, dy) = (bx - ax, by - ay);
@@ -1182,7 +1183,9 @@ fn project_arc_detail(
     let mut best_arc = 0.0_f64;
     let mut best_dsq = f64::INFINITY;
     let mut head_dsq = f64::INFINITY;
-    for w in 0..pts.len() - 1 {
+    // Every segment starting in the first 10% is needed for `head_dsq`.
+    let head = cum.partition_point(|&c| c < head_limit);
+    for w in pts.near_blocks(slat, slon, scale, 111.0, head).flatten() {
         let (alat, alon) = pts.at(w);
         let (blat, blon) = pts.at(w + 1);
         let ax = (alon - slon) * scale;
@@ -1220,7 +1223,7 @@ fn project_arc_km(pts: ShapePts<'_>, cum: &[f64], slat: f64, slon: f64) -> f64 {
     let scale = 111.0_f64 * cos_lat;
     let mut best_arc = 0.0_f64;
     let mut best_dsq = f64::INFINITY;
-    for w in 0..pts.len() - 1 {
+    for w in pts.near_blocks(slat, slon, scale, 111.0, 0).flatten() {
         let (alat, alon) = pts.at(w);
         let (blat, blon) = pts.at(w + 1);
         let ax = (alon - slon) * scale;
@@ -1257,9 +1260,9 @@ fn seg_min_dist_km(pts: ShapePts<'_>, slat: f64, slon: f64, scale_lon: f64, safe
     let mut min_sq = f64::INFINITY;
     let mut best_lat = pts.at(0).0;
     let mut best_lon = pts.at(0).1;
-    for w in pts.windows2() {
-        let (alat, alon) = w[0];
-        let (blat, blon) = w[1];
+    for i in pts.near_blocks(slat, slon, scale_lon, 111.0, 0).flatten() {
+        let (alat, alon) = pts.at(i);
+        let (blat, blon) = pts.at(i + 1);
         // Segment A→B, stop P=(0,0) in equirectangular km coords
         let ax = (alon - slon) * scale_lon;
         let ay = (alat - slat) * 111.0_f64;
@@ -1506,7 +1509,15 @@ struct ShapeIndex<'a> {
     recs: &'a [ShapePoint],
     runs: FxHashMap<&'a str, ShapeRun>,
     bbox: FxHashMap<&'a str, [f64; 4]>,
+    /// Bounding boxes of every shape's blocks, shape after shape (see `SHAPE_BLOCK`).
+    boxes: Vec<[f64; 4]>,
+    /// Where a shape's boxes start in `boxes`.
+    box_start: FxHashMap<&'a str, u32>,
 }
+
+/// Segments per bounding box. A distance search skips a block whose box is farther than a point
+/// already known to be on the shape, instead of measuring all segments (0.5 B/point).
+const SHAPE_BLOCK: usize = 64;
 
 enum ShapeRun {
     Range(u32, u32),
@@ -1518,9 +1529,59 @@ enum ShapeRun {
 struct ShapePts<'a> {
     recs: &'a [ShapePoint],
     idx: Option<&'a [u32]>,
+    /// [min lat, max lat, min lon, max lon] per block of segments; empty = search everything.
+    boxes: &'a [[f64; 4]],
 }
 
 impl<'a> ShapePts<'a> {
+    /// Squared distance from a stop to a block's box, in the caller's local plane (`kx`, `ky` =
+    /// units per degree of longitude and latitude), lowered by more than rounding can add.
+    #[inline]
+    fn box_dsq(b: &[f64; 4], lat: f64, lon: f64, kx: f64, ky: f64) -> f64 {
+        let dy = (b[0] - lat).max(lat - b[1]).max(0.0) * ky;
+        let dx = (b[2] - lon).max(lon - b[3]).max(0.0) * kx;
+        (dx * dx + dy * dy) * (1.0 - 1e-6) - 1e-9
+    }
+    /// The segments (i → i+1) of block `b`.
+    #[inline]
+    fn block(&self, b: usize) -> std::ops::Range<usize> {
+        let segs = self.len().saturating_sub(1);
+        b * SHAPE_BLOCK..((b + 1) * SHAPE_BLOCK).min(segs)
+    }
+    /// Segment ranges, in order, that can hold the point of the shape nearest to a stop. Skipped
+    /// blocks are farther than a shape point already measured, so a search for the first nearest
+    /// segment gives the same answer as one over every segment. The first `keep` segments are
+    /// always included.
+    fn near_blocks(
+        self,
+        lat: f64,
+        lon: f64,
+        kx: f64,
+        ky: f64,
+        keep: usize,
+    ) -> impl Iterator<Item = std::ops::Range<usize>> + 'a {
+        let segs = self.len().saturating_sub(1);
+        let mut limit = f64::INFINITY;
+        if self.boxes.len() > 1 {
+            let dsq = |b: &[f64; 4]| Self::box_dsq(b, lat, lon, kx, ky);
+            let nearest = (0..self.boxes.len())
+                .min_by(|&a, &b| dsq(&self.boxes[a]).total_cmp(&dsq(&self.boxes[b])))
+                .unwrap_or(0);
+            for i in self.block(nearest) {
+                let (la, lo) = self.at(i);
+                let (x, y) = ((lo - lon) * kx, (la - lat) * ky);
+                limit = limit.min(x * x + y * y);
+            }
+        }
+        let all = (self.boxes.len() <= 1).then_some(0..segs);
+        all.into_iter().chain(
+            (0..if self.boxes.len() > 1 { self.boxes.len() } else { 0 })
+                .filter(move |&b| {
+                    b * SHAPE_BLOCK < keep || Self::box_dsq(&self.boxes[b], lat, lon, kx, ky) <= limit
+                })
+                .map(move |b| self.block(b)),
+        )
+    }
     #[inline]
     fn len(&self) -> usize {
         match self.idx {
@@ -1554,8 +1615,8 @@ impl<'a> ShapePts<'a> {
     /// The first `n` points (`n` <= len), like `&slice[..n]`.
     fn prefix(self, n: usize) -> Self {
         match self.idx {
-            Some(ix) => ShapePts { recs: self.recs, idx: Some(&ix[..n]) },
-            None => ShapePts { recs: &self.recs[..n], idx: None },
+            Some(ix) => ShapePts { recs: self.recs, idx: Some(&ix[..n]), boxes: &[] },
+            None => ShapePts { recs: &self.recs[..n], idx: None, boxes: &[] },
         }
     }
 }
@@ -1579,6 +1640,9 @@ impl<'a> ShapeIndex<'a> {
         let mut bbox: FxHashMap<&str, [f64; 4]> = FxHashMap::default();
         runs.reserve(n_shapes);
         bbox.reserve(n_shapes);
+        let mut boxes: Vec<[f64; 4]> = Vec::new();
+        let mut box_start: FxHashMap<&str, u32> = FxHashMap::default();
+        box_start.reserve(n_shapes);
         for (sid, mut idxs) in shape_pt_idx {
             idxs.sort_by_key(|&i| recs[i as usize].shape_pt_sequence().unwrap_or(0));
             let contiguous = idxs.windows(2).all(|w| w[1] == w[0] + 1);
@@ -1586,7 +1650,17 @@ impl<'a> ShapeIndex<'a> {
                 (true, Some(&first)) => ShapeRun::Range(first, first + idxs.len() as u32),
                 _ => ShapeRun::Idx(idxs.into_boxed_slice()),
             };
-            let pts = Self::view(recs, &run);
+            let pts = Self::view(recs, &run, &[]);
+            box_start.insert(sid, boxes.len() as u32);
+            for b in 0..pts.len().saturating_sub(1).div_ceil(SHAPE_BLOCK) {
+                let r = pts.block(b);
+                let mut bx = [f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY];
+                for i in r.start..=r.end {
+                    let (la, lo) = pts.at(i);
+                    bx = [bx[0].min(la), bx[1].max(la), bx[2].min(lo), bx[3].max(lo)];
+                }
+                boxes.push(bx);
+            }
             if let Some((la0, lo0)) = pts.iter().next() {
                 let (mut mn_lat, mut mx_lat, mut mn_lon, mut mx_lon) = (la0, la0, lo0, lo0);
                 for (la, lo) in pts.iter().skip(1) {
@@ -1607,23 +1681,33 @@ impl<'a> ShapeIndex<'a> {
             }
             runs.insert(sid, run);
         }
-        Self { recs, runs, bbox }
+        boxes.shrink_to_fit();
+        Self { recs, runs, bbox, boxes, box_start }
     }
 
-    fn view<'s>(recs: &'s [ShapePoint], run: &'s ShapeRun) -> ShapePts<'s> {
+    fn view<'s>(recs: &'s [ShapePoint], run: &'s ShapeRun, boxes: &'s [[f64; 4]]) -> ShapePts<'s> {
         match run {
-            ShapeRun::Range(a, b) => ShapePts { recs: &recs[*a as usize..*b as usize], idx: None },
-            ShapeRun::Idx(ix) => ShapePts { recs, idx: Some(ix) },
+            ShapeRun::Range(a, b) => ShapePts { recs: &recs[*a as usize..*b as usize], idx: None, boxes },
+            ShapeRun::Idx(ix) => ShapePts { recs, idx: Some(ix), boxes },
         }
     }
 
+    fn pts<'s>(&'s self, sid: &str, run: &'s ShapeRun) -> ShapePts<'s> {
+        let mut p = Self::view(self.recs, run, &[]);
+        if let Some(&a) = self.box_start.get(sid) {
+            let n = p.len().saturating_sub(1).div_ceil(SHAPE_BLOCK);
+            p.boxes = &self.boxes[a as usize..a as usize + n];
+        }
+        p
+    }
+
     fn get(&self, sid: &str) -> Option<ShapePts<'_>> {
-        self.runs.get(sid).map(|r| Self::view(self.recs, r))
+        self.runs.get(sid).map(|r| self.pts(sid, r))
     }
 
     /// Same order as the former `coords` map: same keys, inserted in the same order.
     fn iter(&self) -> impl Iterator<Item = (&&'a str, ShapePts<'_>)> {
-        self.runs.iter().map(|(k, r)| (k, Self::view(self.recs, r)))
+        self.runs.iter().map(|(k, r)| (k, self.pts(k, r)))
     }
 }
 
@@ -9325,7 +9409,21 @@ fn shape_positions_near(
     let mut best: Option<(f64, f64)> = None; // (km, metres) of the pass being followed
     let mut leaving = false;
     let mut end_dist = f64::INFINITY;
-    for i in 0..pts.len().saturating_sub(1) {
+    let mut i = 0;
+    let segs = pts.len().saturating_sub(1);
+    while i < segs {
+        // A block entirely beyond the radius ends the pass being followed and changes nothing else:
+        // `leaving` and `end_dist` only matter while a pass is open.
+        if i % SHAPE_BLOCK == 0
+            && pts
+                .boxes
+                .get(i / SHAPE_BLOCK)
+                .is_some_and(|b| ShapePts::box_dsq(b, lat, lon, kx, ky) > radius_m * radius_m)
+        {
+            out.extend(best.take());
+            i += SHAPE_BLOCK;
+            continue;
+        }
         let (ax, ay) = xy(pts.at(i));
         let (bx, by) = xy(pts.at(i + 1));
         let (dx, dy) = (bx - ax, by - ay);
@@ -9353,6 +9451,7 @@ fn shape_positions_near(
         }
         end_dist = (bx * bx + by * by).sqrt();
         leaving = end_dist > dist;
+        i += 1;
     }
     if let Some(b) = best {
         out.push(b);
@@ -21780,6 +21879,69 @@ mod tests {
             !result.notices.iter().any(|n| n.rule_id == "SHP_017"),
             "tamamen ters shape → SHP_017 olmamalı (SHP_016 öncelikli)"
         );
+    }
+
+    #[test]
+    fn skipping_far_shape_blocks_gives_the_same_answer_as_measuring_every_segment() {
+        let mut x: u64 = 88172645463325252;
+        let mut rnd = || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            (x >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let mut skipped = 0;
+        for round in 0..60 {
+            // A wandering line that can cross itself, stand still or drive back along itself.
+            let n = 2 + (rnd() * 700.0) as usize;
+            let (mut la, mut lo) = (41.0, 29.0);
+            let mut line: Vec<(f64, f64)> = Vec::new();
+            for i in 0..n {
+                if round % 3 == 0 && i > n / 2 {
+                    line.push(line[n - i]);
+                    continue;
+                }
+                if rnd() > 0.1 {
+                    la += (rnd() - 0.45) * 0.002;
+                    lo += (rnd() - 0.45) * 0.002;
+                }
+                line.push((la, lo));
+            }
+            let mut records = records_with(vec![], vec![], vec![], vec![]);
+            let mut ti = crate::k2::shapes::ShapeInternTable::new();
+            let sh = ti.intern("S");
+            records.shapes = line
+                .iter()
+                .enumerate()
+                .map(|(i, p)| crate::k2::shapes::ShapePointRecord::new(sh, Some(p.0), Some(p.1), Some(i as u32), None, 2))
+                .collect();
+            records.shape_interns = ti;
+            let idx = ShapeIndex::build(&records);
+            let pts = idx.get("S").unwrap();
+            let all = ShapePts { boxes: &[], ..pts };
+            let mut cum = vec![0.0];
+            for w in line.windows(2) {
+                cum.push(cum[cum.len() - 1] + haversine_km(w[0].0, w[0].1, w[1].0, w[1].1));
+            }
+            for k in 0..40 {
+                // On a shape point, near the line, or far away.
+                let p = line[(rnd() * n as f64) as usize];
+                let off = [0.0, 0.0005, 0.02, 3.0][k % 4];
+                let (lat, lon) = (p.0 + (rnd() - 0.5) * off, p.1 + (rnd() - 0.5) * off);
+                let scale = 111.0 * lat.to_radians().cos();
+                skipped += usize::from(pts.near_blocks(lat, lon, scale, 111.0, 0).flatten().count() < n - 1);
+                assert_eq!(project_arc_km(pts, &cum, lat, lon), project_arc_km(all, &cum, lat, lon));
+                assert_eq!(project_arc_detail(pts, &cum, lat, lon), project_arc_detail(all, &cum, lat, lon));
+                assert_eq!(point_to_polyline_dist_m(lat, lon, pts), point_to_polyline_dist_m(lat, lon, all));
+                for safe in [0.0, 0.01] {
+                    assert_eq!(seg_min_dist_km(pts, lat, lon, scale, safe), seg_min_dist_km(all, lat, lon, scale, safe));
+                }
+                for r in [100.0, 400.0] {
+                    assert_eq!(shape_positions_near(pts, &cum, lat, lon, r), shape_positions_near(all, &cum, lat, lon, r));
+                }
+            }
+        }
+        assert!(skipped > 1000, "the test must exercise skipping, skipped {skipped}");
     }
 
     #[test]
