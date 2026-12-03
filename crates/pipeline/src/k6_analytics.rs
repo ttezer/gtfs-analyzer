@@ -14558,9 +14558,6 @@ fn check_vat_analytics(
     for (&trip_id, &stop_times) in &idx.by_trip {
         if let Some(&route) = trip_route.get(trip_id) {
             trips_by_route.entry(route).or_default().push(stop_times);
-            // VAT_001 reports the route pairs in this map's order, which depends on the order of
-            // insertion: keep it that of the trips.
-            route_stops.entry(route).or_default();
         }
     }
     let mut done_for: Vec<usize> = vec![usize::MAX; idx.k2.stop_intern.len()];
@@ -14628,11 +14625,14 @@ fn check_vat_analytics(
             false
         };
 
-        let route_list: Vec<(&str, &FxHashSet<&str>, u32)> = route_stops
+        let mut route_list: Vec<(&str, &FxHashSet<&str>, u32)> = route_stops
             .iter()
             .filter(|(_, stops)| stops.len() >= 5)
             .filter_map(|(&rid, stops)| route_type_map.get(rid).map(|&rt| (rid, stops, rt)))
             .collect();
+        // A pair is reported on its first route, and a route is reported once: in map order the
+        // same feed could name other routes after an unrelated change.
+        route_list.sort_unstable_by_key(|&(rid, _, _)| rid);
 
         // O(n²) → skip on large feeds.
         if route_list.len() <= 300 {
@@ -23943,6 +23943,42 @@ mod tests {
             result.notices.iter().any(|n| n.rule_id == "VAT_001"),
             "VAT_001 olmalı"
         );
+    }
+
+    #[test]
+    fn vat_001_pairs_follow_route_id_order() {
+        let ids: Vec<String> = (1..=8).map(|r| format!("R{r}")).collect();
+        let r = crate::k2::EntityRecords {
+            stops: (1..=6)
+                .map(|i| stop(&format!("S{i}"), 41.0 + i as f64 * 0.01, 29.0))
+                .collect(),
+            routes: ids.iter().map(|id| route(id, 3)).collect(),
+            trips: ids.iter().map(|id| trip(&format!("T{id}"), id)).collect(),
+            trip_interns: take_ti(),
+            stop_times: ids
+                .iter()
+                .flat_map(|id| {
+                    (1..=6).map(move |i| {
+                        stoptime(&format!("T{id}"), i, &format!("S{i}"), (8, i, 0), (8, i, 0), 2)
+                    })
+                })
+                .collect(),
+            ..Default::default()
+        };
+        let result = analyze(&r, &empty_derived(), &default_config(), 20260514);
+        let pairs: Vec<String> = result
+            .notices
+            .iter()
+            .filter(|n| n.rule_id == "VAT_001")
+            .map(|n| n.details.as_ref().unwrap().get("routes").unwrap().to_string())
+            .collect();
+        let mut expected = Vec::new();
+        for i in 0..ids.len() {
+            for j in (i + 1)..ids.len() {
+                expected.push(format!("{},{}", ids[i], ids[j]));
+            }
+        }
+        assert_eq!(pairs, expected);
     }
 
     #[test]
