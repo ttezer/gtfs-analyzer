@@ -341,7 +341,6 @@ impl<'a> AgencyResolver<'a> {
                         let Some(parent) = stop
                             .row
                             .get("parent_station")
-                            .map(String::as_str)
                             .filter(|p| !p.trim().is_empty() && known.contains(p))
                         else {
                             continue;

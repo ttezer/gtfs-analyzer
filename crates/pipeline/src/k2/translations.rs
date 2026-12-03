@@ -1,7 +1,7 @@
 use gtfs_core::EntityType;
 
 use super::common::{
-    build_row_map, get_raw_field, get_trimmed_field, looks_like_bcp47, make_k2_notice, RowMap,
+    build_row_map, get_raw_field, get_trimmed_field, looks_like_bcp47, make_k2_notice, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -74,9 +74,10 @@ pub fn validate_translations_with_profile(
     let has_language = file.headers.iter().any(|h| h == "language");
     let has_translation = file.headers.iter().any(|h| h == "translation");
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
 
         let table_name = get_trimmed_field(&row_map, "table_name")
             .unwrap_or("")

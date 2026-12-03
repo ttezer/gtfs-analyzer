@@ -1346,8 +1346,8 @@ fn route_type_vehicle_mode(route_type: u32) -> u32 {
 }
 
 /// Read a raw CSV column without a typed field (e.g. `parent_station`, the K4 `row_field` counterpart).
-fn row_field_local<'a>(row: &'a std::collections::HashMap<String, String>, key: &str) -> &'a str {
-    row.get(key).map(String::as_str).unwrap_or("").trim()
+fn row_field_local<'a>(row: &'a crate::k2::common::RowMap, key: &str) -> &'a str {
+    row.get(key).unwrap_or("").trim()
 }
 
 /// Trip and shape IDs linked to rail routes — ONE setup at K6 entry.
@@ -23963,9 +23963,8 @@ mod tests {
     /// (The old code excluded only the location_type=1 station ITSELF, not its children.)
     #[test]
     fn vat_002_skips_child_stops_of_a_modelled_station() {
-        use std::collections::HashMap as StdMap;
         let mut platform = stop("P1", 41.0, 29.0);
-        let mut row: StdMap<String, String> = StdMap::new();
+        let mut row = crate::k2::common::RowMap::default();
         row.insert("parent_station".to_string(), "GAR".to_string());
         platform.row = row;
         let mut sts: Vec<_> = (1..=4)

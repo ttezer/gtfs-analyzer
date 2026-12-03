@@ -2,7 +2,7 @@ use gtfs_core::EntityType;
 
 use super::common::{
     build_row_map, get_raw_field, get_trimmed_field, make_k2_notice, parse_service_date, parse_u32,
-    validate_enum, whitespace_trimmed_service_date, RowMap,
+    validate_enum, whitespace_trimmed_service_date, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -32,9 +32,10 @@ pub fn validate_calendar(file: &RawFile) -> (Vec<CalendarRecord>, Vec<gtfs_core:
     let mut records = Vec::new();
     let mut counter = 0u32;
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
 
         let service_id = get_raw_field(&row_map, "service_id")
             .unwrap_or("")

@@ -5,6 +5,7 @@ use gtfs_core::{EntityType, Notice};
 use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
 
+use crate::k2::common::RowMap;
 use crate::k2::{detect_gtfs_jp, EntityRecords, StopTimesIndex, GTFS_JP_FILES};
 use crate::k3_entity_graph::EntityMap;
 use crate::recovery::FileAvailability;
@@ -843,8 +844,8 @@ fn append_jpn022_missing_records(notices: &mut Vec<Notice>, pending: Vec<Notice>
 
 // ── Helper: raw row field ─────────────────────────────────────────────────────
 
-fn row_field<'a>(row: &'a HashMap<String, String>, key: &str) -> &'a str {
-    row.get(key).map(String::as_str).unwrap_or("").trim()
+fn row_field<'a>(row: &'a RowMap, key: &str) -> &'a str {
+    row.get(key).unwrap_or("").trim()
 }
 
 fn date_to_u32(t: (u32, u32, u32)) -> u32 {
@@ -1053,7 +1054,6 @@ fn check_stops(
         let parent = rec
             .row
             .get("parent_station")
-            .map(String::as_str)
             .unwrap_or("");
         let loc_type = rec.location_type;
 
@@ -1183,7 +1183,7 @@ fn check_stops(
                 .iter()
                 .filter(|s| {
                     matches!(s.location_type, None | Some(0))
-                        && s.row.get("parent_station").map(String::as_str)
+                        && s.row.get("parent_station")
                             == Some(rec.stop_id.as_str())
                 })
                 .map(|s| s.stop_id.as_str())
@@ -5057,7 +5057,6 @@ fn check_gtfs_jp(
             let location_type_in_scope = match stop
                 .row
                 .get("location_type")
-                .map(String::as_str)
                 .map(str::trim)
             {
                 None | Some("") => true,
@@ -5419,7 +5418,7 @@ fn check_gtfs_jp(
         // V4 requires the column but explicitly accepts 0 OR blank as a stop.
         // Invalid values remain owned by STP_008.
         for stop in &records.stops {
-            let raw_location_type = stop.row.get("location_type").map(String::as_str);
+            let raw_location_type = stop.row.get("location_type");
             if raw_location_type.is_none() {
                 jpn022_pending.push(notice(
                     ctr,
@@ -5987,7 +5986,7 @@ fn check_gtfs_jp(
 
         // ── JPN_013: agency_zip_number format ────────────────────────────────────
         for aj in &records.agency_jp {
-            let Some(raw) = aj.row.get("agency_zip_number").map(String::as_str) else {
+            let Some(raw) = aj.row.get("agency_zip_number") else {
                 continue;
             };
             let raw = raw.trim();
@@ -6384,7 +6383,6 @@ fn check_gtfs_jp(
             if let Some(url) = office
                 .row
                 .get("office_url")
-                .map(String::as_str)
                 .map(str::trim)
                 .filter(|v| !v.is_empty())
             {
@@ -6411,7 +6409,6 @@ fn check_gtfs_jp(
             if let Some(phone) = office
                 .row
                 .get("office_phone")
-                .map(String::as_str)
                 .map(str::trim)
                 .filter(|v| !v.is_empty())
             {
@@ -7378,7 +7375,7 @@ fn check_xfl(
         let mut has_boarding_area: HashSet<&str> = HashSet::new();
         for rec in &records.stops {
             if rec.location_type == Some(4) {
-                if let Some(parent) = rec.row.get("parent_station").map(String::as_str) {
+                if let Some(parent) = rec.row.get("parent_station") {
                     if !parent.trim().is_empty() {
                         has_boarding_area.insert(parent.trim());
                     }
@@ -8038,17 +8035,15 @@ fn translation_target_values<'a>(
 ) -> Option<HashSet<&'a str>> {
     fn from_rows<'b, T>(
         items: &'b [T],
-        row_of: impl Fn(&'b T) -> &'b crate::k2::common::RowMap,
+        row_of: impl Fn(&'b T) -> &'b RowMap,
         field: &str,
     ) -> Option<HashSet<&'b str>> {
         // Column presence is read from the first row; headers do not change per row.
-        if !row_of(items.first()?).contains_key(field) {
-            return None;
-        }
+        row_of(items.first()?).get(field)?;
         Some(
             items
                 .iter()
-                .filter_map(|it| row_of(it).get(field).map(String::as_str))
+                .filter_map(|it| row_of(it).get(field))
                 .collect(),
         )
     }
@@ -9119,7 +9114,7 @@ mod tests {
             ],
             start_date: None,
             end_date: None,
-            row: HashMap::from([("service_name".into(), "Weekday service".into())]),
+            row: RowMap::from([("service_name".into(), "Weekday service".into())]),
             line: 2,
         }];
         let mut ti = TripInternTable::new();
@@ -11678,7 +11673,7 @@ mod tests {
         use crate::k2::translations::TranslationRecord;
         let (mut recs, _map) = empty();
         let mk = |id: &str, name: &str| {
-            let mut row = std::collections::HashMap::new();
+            let mut row = RowMap::default();
             row.insert("stop_id".to_string(), id.to_string());
             row.insert("stop_name".to_string(), name.to_string());
             StopRecord {
@@ -11730,7 +11725,7 @@ mod tests {
         use crate::k2::stops::StopRecord;
         use crate::k2::translations::TranslationRecord;
         let (mut recs, _map) = empty();
-        let mut row = std::collections::HashMap::new();
+        let mut row = RowMap::default();
         row.insert("stop_id".to_string(), "S1".to_string());
         row.insert("stop_name".to_string(), "Merkez".to_string());
         recs.stops = vec![StopRecord {
@@ -11846,7 +11841,7 @@ mod tests {
         use crate::k2::stops::StopRecord;
         let (mut recs, mut map) = empty();
         let stop = |id: &str, lt: Option<u32>, parent: &str| {
-            let mut row = std::collections::HashMap::new();
+            let mut row = RowMap::default();
             row.insert("stop_id".to_string(), id.to_string());
             row.insert("parent_station".to_string(), parent.to_string());
             StopRecord {
@@ -11913,7 +11908,7 @@ mod tests {
     #[test]
     fn jpn_013_reports_invalid_agency_zip_number() {
         let (mut recs, _map) = empty();
-        let mut row = std::collections::HashMap::new();
+        let mut row = RowMap::default();
         row.insert("agency_zip_number".to_string(), "123-4567".to_string());
         recs.agency_jp = vec![AgencyJpRecord {
             agency_id: Some("A1".into()),
@@ -12492,7 +12487,7 @@ mod tests {
     #[test]
     fn jpn_020_reports_bad_office_url_and_phone() {
         let (mut recs, _map) = empty();
-        let mut row = std::collections::HashMap::new();
+        let mut row = RowMap::default();
         row.insert("office_url".to_string(), "not-a-url".to_string());
         row.insert("office_phone".to_string(), "x".to_string());
         recs.office_jp = vec![OfficeJpRecord {

@@ -3,7 +3,7 @@ use gtfs_core::EntityType;
 use super::common::{
     amount_has_iso4217_decimals, build_row_map, get_raw_field, get_trimmed_field,
     iso4217_minor_unit, make_k2_notice, parse_f64, parse_u32, validate_enum,
-    whitespace_only_parser_failure, RowMap,
+    whitespace_only_parser_failure, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 use crate::WhitespaceSuppressions;
@@ -71,11 +71,11 @@ fn validate_fare_attributes_inner(
     // FAR_013: ONE summary per file — one feed produced 1.1M rows in the measurement.
     let mut iso_bad: u64 = 0;
     let mut iso_first: Option<(u64, String, String)> = None;
-    let columns: Arc<[String]> = file.headers.clone().into();
+    let columns = shared_columns(&file.headers);
 
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
         let fare_id = get_raw_field(&row_map, "fare_id").unwrap_or("").to_string();
         // FAR_012: fare_id required (if the column is absent, ARC_025 takes over → skip)
@@ -479,11 +479,11 @@ mod tests {
         );
         let (records, _) = validate_fare_attributes(&file);
         for (record, row) in records.iter().zip(&file.rows) {
-            let map = build_row_map(&file.headers, row);
+            let map = build_row_map(&shared_columns(&file.headers), row);
             for field in ["fare_id", "price", "currency_type", "transfers"] {
                 assert_eq!(
                     record.raw_field(field),
-                    map.get(field).map(String::as_str),
+                    map.get(field),
                     "{field}"
                 );
             }

@@ -2,7 +2,7 @@ use gtfs_core::EntityType;
 
 use super::common::{
     build_row_map, get_raw_field, get_trimmed_field, make_k2_notice, parse_f64, parse_i32,
-    parse_u32, validate_enum, RowMap,
+    parse_u32, validate_enum, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -86,10 +86,11 @@ pub fn validate_pathways(file: &RawFile) -> (Vec<PathwayRecord>, Vec<gtfs_core::
     let mut pth029_count: u32 = 0;
     let mut pth029_examples: Vec<String> = Vec::new();
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
         let first_notice = notices.len();
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
         let pathway_id = get_raw_field(&row_map, "pathway_id")
             .unwrap_or("")
             .to_string();

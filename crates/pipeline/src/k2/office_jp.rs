@@ -1,4 +1,4 @@
-use super::common::{build_row_map, get_raw_field, get_trimmed_field, RowMap};
+use super::common::{build_row_map, get_raw_field, get_trimmed_field, shared_columns, RowMap};
 use crate::k1_parse::RawFile;
 
 /// GTFS-JP `office_jp.txt` — operator office definitions. `office_id` is the primary
@@ -12,11 +12,12 @@ pub struct OfficeJpRecord {
 }
 
 pub fn parse_office_jp(file: &RawFile) -> Vec<OfficeJpRecord> {
+    let columns = shared_columns(&file.headers);
     file.rows
         .iter()
         .enumerate()
         .map(|(row_idx, row)| {
-            let row_map = build_row_map(&file.headers, row);
+            let row_map = build_row_map(&columns, row);
             OfficeJpRecord {
                 office_id: get_raw_field(&row_map, "office_id")
                     .unwrap_or("")

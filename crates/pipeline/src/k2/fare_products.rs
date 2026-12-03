@@ -2,7 +2,7 @@ use gtfs_core::EntityType;
 
 use super::common::{
     add_row_fields, amount_has_iso4217_decimals, build_row_map, get_raw_field, get_trimmed_field,
-    iso4217_minor_unit, make_k2_notice, parse_f64, RowMap,
+    iso4217_minor_unit, make_k2_notice, parse_f64, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -36,9 +36,10 @@ pub fn validate_fare_products(file: &RawFile) -> (Vec<FareProductRecord>, Vec<gt
     let mut iso_bad: u64 = 0;
     let mut iso_first: Option<(u64, String, String)> = None;
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
         let id = get_raw_field(&row_map, "fare_product_id")
             .unwrap_or("")

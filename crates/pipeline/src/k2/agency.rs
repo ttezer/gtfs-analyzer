@@ -3,7 +3,7 @@ use gtfs_core::EntityType;
 use super::common::{
     build_row_map, get_lexical_field, get_raw_field, get_trimmed_field, looks_like_bcp47,
     looks_like_email, looks_like_iana_timezone, looks_like_phone, looks_like_url, make_k2_notice,
-    parse_u32, whitespace_only_format_failure, RowMap,
+    parse_u32, whitespace_only_format_failure, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -31,9 +31,10 @@ pub fn validate_agency(file: &RawFile) -> (Vec<AgencyRecord>, Vec<gtfs_core::Not
     // (otherwise routes/fares cannot be assigned to an agency). MD: missing_required_agency_id.
     let multiple_agencies = file.rows.len() > 1;
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
 
         let agency_id = get_raw_field(&row_map, "agency_id")

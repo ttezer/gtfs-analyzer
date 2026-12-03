@@ -2383,6 +2383,9 @@ fn validate_bytes_inspected_with_name_index(
         let jump_floor_km = config.max_shape_jump_km.min(config.max_shape_jump_km_rail);
         build_derived_with_files_jump_floor(&k2.records, &k3.entity_map, &availability, jump_floor_km)
     };
+    // Only K4 and K5 read the entity map (it lists every shape point); K6 is where memory peaks.
+    let k3_notices = k3.notices;
+    drop(k3.entity_map);
     crate::timing::mem_log("after K5-derived");
 
     let k6 = {
@@ -2403,7 +2406,7 @@ fn validate_bytes_inspected_with_name_index(
     }
     all.extend(k1.notices);
     all.extend(k2.notices);
-    all.extend(k3.notices);
+    all.extend(k3_notices);
     all.extend(k4.notices);
     all.extend(k5.notices);
     all.extend(k6.notices);

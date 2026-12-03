@@ -1099,7 +1099,7 @@ mod tests {
     #[test]
     fn zone_ids_collected_from_stops() {
         let mut records = empty_records();
-        let mut row: std::collections::HashMap<String, String> = Default::default();
+        let mut row = crate::k2::common::RowMap::default();
         row.insert("zone_id".into(), "ZoneA".into());
         records.stops = vec![StopRecord {
             stop_id: "S1".into(),

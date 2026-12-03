@@ -3,7 +3,7 @@ use gtfs_core::EntityType;
 use super::common::{
     build_row_map, get_lexical_field, get_trimmed_field, looks_like_bcp47, looks_like_email,
     looks_like_url, make_k2_notice, parse_service_date, whitespace_only_format_failure,
-    whitespace_trimmed_service_date, RowMap,
+    whitespace_trimmed_service_date, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -26,9 +26,10 @@ pub fn validate_feed_info(file: &RawFile) -> (Vec<FeedInfoRecord>, Vec<gtfs_core
     let mut records = Vec::new();
     let mut counter = 0;
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
 
         let publisher_name = get_trimmed_field(&row_map, "feed_publisher_name")
             .unwrap_or("")

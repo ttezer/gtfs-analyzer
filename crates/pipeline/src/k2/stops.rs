@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use super::common::{
     build_row_map, get_lexical_field, get_raw_field, get_trimmed_field, looks_like_iana_timezone,
-    looks_like_url, make_k2_notice, parse_f64, parse_u32, validate_enum, RowMap,
+    looks_like_url, make_k2_notice, parse_f64, parse_u32, validate_enum, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -45,9 +45,10 @@ pub fn validate_stops(file: &RawFile) -> (Vec<StopRecord>, Vec<gtfs_core::Notice
     let mut stp045_count: usize = 0;
     let mut stp045_examples: Vec<String> = Vec::new();
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
 
         let stop_id = get_raw_field(&row_map, "stop_id").unwrap_or("").to_string();
         let entity_id = (!stop_id.is_empty()).then_some(stop_id.clone());

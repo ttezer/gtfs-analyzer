@@ -735,6 +735,9 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
     t_start!("K5-derived");
     let k5 = build_derived_with_files(&k2.records, &k3.entity_map, &availability);
     t_end!("K5-derived");
+    // Only K4 and K5 read the entity map (it lists every shape point); release it before K6.
+    let k3_notices = k3.notices;
+    drop(k3.entity_map);
 
     t_start!("K6-analytics");
     let k6 = analyze_k6_with_files(&k2.records, &k5.derived, config, today, &availability);
@@ -742,7 +745,7 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
 
     let mut all_notices = k1.notices;
     all_notices.extend(k2.notices);
-    all_notices.extend(k3.notices);
+    all_notices.extend(k3_notices);
     if !partial.is_empty() {
         partial.extend_skipped_checks(k4.skipped_checks);
         partial.extend_skipped_checks(k5.skipped_checks);

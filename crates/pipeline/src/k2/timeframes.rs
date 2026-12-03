@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use super::common::{
     add_row_fields, build_row_map, get_raw_field, get_trimmed_field, make_k2_notice,
-    parse_gtfs_time, RowMap,
+    parse_gtfs_time, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -26,9 +26,10 @@ pub fn validate_timeframes(file: &RawFile) -> (Vec<TimeframeRecord>, Vec<gtfs_co
     let mut records = Vec::new();
     let mut counter = 0;
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
         let group_id = get_raw_field(&row_map, "timeframe_group_id")
             .unwrap_or("")

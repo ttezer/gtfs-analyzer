@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use super::bcp47_grandfathered::GRANDFATHERED;
 use super::iso4217_generated::ISO4217;
@@ -9,7 +10,69 @@ use smol_str::SmolStr;
 use url::Url;
 
 pub type HeaderIndex = HashMap<String, usize>;
-pub type RowMap = HashMap<String, String>;
+
+/// One row, read by column name. Millions of these stay in memory for the whole run (transfers,
+/// stops, pathways), so the column names are shared by all rows of a file and the values of a row
+/// sit in one string.
+#[derive(Debug, Clone, Default)]
+pub struct RowMap {
+    columns: Arc<[String]>,
+    /// The row's values, one after the other.
+    text: Box<str>,
+    /// Where each value ends in `text`, in column order.
+    ends: Box<[u32]>,
+}
+
+impl RowMap {
+    fn new<'v>(columns: Arc<[String]>, values: impl Iterator<Item = &'v str>) -> Self {
+        let mut text = String::new();
+        let mut ends = Vec::with_capacity(columns.len());
+        for value in values {
+            text.push_str(value);
+            ends.push(u32::try_from(text.len()).expect("a row is shorter than 4 GiB"));
+        }
+        debug_assert_eq!(ends.len(), columns.len());
+        Self { columns, text: text.into(), ends: ends.into() }
+    }
+
+    /// The value as written; `None` if the file has no such column. A repeated column name reads
+    /// its last occurrence.
+    pub fn get(&self, field: &str) -> Option<&str> {
+        let i = self.columns.iter().rposition(|column| column == field)?;
+        let start = if i == 0 { 0 } else { self.ends[i - 1] as usize };
+        Some(&self.text[start..self.ends[i] as usize])
+    }
+
+    #[cfg(test)]
+    pub fn insert(&mut self, field: String, value: String) {
+        let mut pairs: Vec<(String, String)> = self
+            .columns
+            .iter()
+            .filter(|column| **column != field)
+            .map(|column| (column.clone(), self.get(column).unwrap_or("").to_string()))
+            .collect();
+        pairs.push((field, value));
+        *self = pairs.into_iter().collect();
+    }
+}
+
+impl FromIterator<(String, String)> for RowMap {
+    fn from_iter<I: IntoIterator<Item = (String, String)>>(pairs: I) -> Self {
+        let (columns, values): (Vec<String>, Vec<String>) = pairs.into_iter().unzip();
+        Self::new(columns.into(), values.iter().map(String::as_str))
+    }
+}
+
+impl<const N: usize> From<[(String, String); N]> for RowMap {
+    fn from(pairs: [(String, String); N]) -> Self {
+        pairs.into_iter().collect()
+    }
+}
+
+/// The column names of a file, in the form all its [`RowMap`]s share.
+pub fn shared_columns(headers: &[String]) -> Arc<[String]> {
+    headers.into()
+}
 
 /// Shared validation context for K2 modules.
 #[derive(Debug, Clone)]
@@ -44,19 +107,13 @@ pub fn build_header_index(headers: &[String]) -> HeaderIndex {
 /// Thus `get_trimmed_field` returning `None` means only "the column is absent from the header"
 /// (a short row is `Some("")`). This distinction lets required-field rules stay silent when
 /// the column is absent and defer to ARC_025.
-pub fn build_row_map(headers: &[String], row: &[SmolStr]) -> RowMap {
-    headers
-        .iter()
-        .enumerate()
-        .map(|(i, header)| {
-            let value = row.get(i).map(|v| v.to_string()).unwrap_or_default();
-            (header.clone(), value)
-        })
-        .collect()
+pub fn build_row_map(columns: &Arc<[String]>, row: &[SmolStr]) -> RowMap {
+    let values = (0..columns.len()).map(|i| row.get(i).map_or("", SmolStr::as_str));
+    RowMap::new(columns.clone(), values)
 }
 
 pub fn get_field<'a>(row: &'a RowMap, field: &str) -> Option<&'a str> {
-    row.get(field).map(String::as_str)
+    row.get(field)
 }
 
 /// Planner context: copies the given fields of a row, as written and trimmed, into each finding's
@@ -76,7 +133,7 @@ pub fn add_row_fields(row: &RowMap, keys: &[&str], findings: &mut [gtfs_core::No
 }
 
 pub fn get_trimmed_field<'a>(row: &'a RowMap, field: &str) -> Option<&'a str> {
-    row.get(field).map(String::as_str).map(str::trim)
+    row.get(field).map(str::trim)
 }
 
 pub fn has_nonempty_field(row: &RowMap, field: &str) -> bool {
@@ -108,7 +165,7 @@ pub fn has_nonempty_field(row: &RowMap, field: &str) -> bool {
 /// `get_raw_field(..).filter(|v| !v.trim().is_empty())` says "a whitespace-only value DOES NOT
 /// EXIST" while leaving the identity raw.
 pub fn get_raw_field<'a>(row: &'a RowMap, field: &str) -> Option<&'a str> {
-    row.get(field).map(|s| s.as_str())
+    row.get(field)
 }
 
 /// Raw streaming value for IDENTITY columns — the non-trimming counterpart of `get_col` (issue #85).
@@ -1112,7 +1169,7 @@ pub(crate) fn whitespace_only_parser_failure(
     observed: Option<&str>,
 ) -> bool {
     field.split('|').any(|name| {
-        let Some(raw) = row.get(name).map(String::as_str) else {
+        let Some(raw) = row.get(name) else {
             return false;
         };
         let trimmed = raw.trim();
@@ -1315,17 +1372,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn row_map_reads_short_rows_repeated_columns_and_non_ascii_values() {
+        let columns = shared_columns(&["a", "b", "a", "c"].map(String::from));
+        let map = build_row_map(&columns, &["ş1", "", "東"].map(SmolStr::from));
+        assert_eq!(map.get("a"), Some("東"), "the last of two columns with one name");
+        assert_eq!(map.get("b"), Some(""));
+        assert_eq!(map.get("c"), Some(""), "a short row has an empty value, not a missing column");
+        assert_eq!(map.get("d"), None);
+        let long = build_row_map(&columns, &["1", "2", "3", "4", "5"].map(SmolStr::from));
+        assert_eq!(long.get("c"), Some("4"));
+        assert_eq!(super::RowMap::default().get("a"), None);
+    }
+
+    #[test]
     fn build_row_map_aligns_headers() {
         let headers = vec!["a".to_string(), "b".to_string()];
         let row = vec![SmolStr::from("1"), SmolStr::from("2")];
-        let map = build_row_map(&headers, &row);
+        let map = build_row_map(&shared_columns(&headers), &row);
         assert_eq!(get_field(&map, "a"), Some("1"));
         assert_eq!(get_field(&map, "b"), Some("2"));
     }
 
     #[test]
     fn derive_scope_key_supports_pipe_separated_keys() {
-        let row = HashMap::from([
+        let row = RowMap::from([
             ("from_stop_id".to_string(), "S1".to_string()),
             ("to_stop_id".to_string(), "S2".to_string()),
         ]);
@@ -1335,14 +1405,14 @@ mod tests {
 
     #[test]
     fn parse_gtfs_time_accepts_25h_clock() {
-        let row = HashMap::from([("arrival_time".to_string(), "25:10:05".to_string())]);
+        let row = RowMap::from([("arrival_time".to_string(), "25:10:05".to_string())]);
         let parsed = parse_gtfs_time(&row, "arrival_time").expect("geçerli GTFS saati");
         assert_eq!(parsed, Some((25, 10, 5)));
     }
 
     #[test]
     fn parse_service_date_rejects_bad_format() {
-        let row = HashMap::from([("start_date".to_string(), "2026-05-14".to_string())]);
+        let row = RowMap::from([("start_date".to_string(), "2026-05-14".to_string())]);
         assert!(parse_service_date(&row, "start_date").is_err());
     }
 
@@ -1360,7 +1430,7 @@ mod tests {
 
     #[test]
     fn make_k2_notice_derives_scope_key_from_registry() {
-        let row = HashMap::from([("trip_id".to_string(), "T1".to_string())]);
+        let row = RowMap::from([("trip_id".to_string(), "T1".to_string())]);
         let mut counter = 0;
         let notice = make_k2_notice(
             &mut counter,

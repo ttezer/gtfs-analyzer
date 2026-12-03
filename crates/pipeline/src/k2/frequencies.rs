@@ -2,7 +2,7 @@ use gtfs_core::EntityType;
 
 use super::common::{
     build_row_map, get_raw_field, get_trimmed_field, make_k2_notice, parse_gtfs_time, parse_u32,
-    validate_enum, RowMap,
+    validate_enum, RowMap, shared_columns,
 };
 use crate::k1_parse::RawFile;
 
@@ -40,9 +40,10 @@ pub fn validate_frequencies(file: &RawFile) -> (Vec<FrequencyRecord>, Vec<gtfs_c
     let mut records = Vec::new();
     let mut counter = 0u32;
 
+    let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = (row_idx + 2) as u64;
-        let row_map = build_row_map(&file.headers, row);
+        let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
 
         let trip_id = get_raw_field(&row_map, "trip_id").unwrap_or("").to_string();

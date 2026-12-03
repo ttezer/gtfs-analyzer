@@ -851,7 +851,7 @@ impl<'a> IdSets<'a> {
             records
                 .stops
                 .iter()
-                .filter_map(|r| r.row.get("zone_id").map(String::as_str)),
+                .filter_map(|r| r.row.get("zone_id")),
         );
         refs
     }

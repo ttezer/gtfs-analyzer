@@ -1,4 +1,4 @@
-use super::common::{build_row_map, get_trimmed_field, RowMap};
+use super::common::{build_row_map, get_trimmed_field, shared_columns, RowMap};
 use crate::k1_parse::RawFile;
 
 /// GTFS-JP `routes_jp.txt` — Japan-specific route information linked to routes.txt.
@@ -16,11 +16,12 @@ pub struct RoutesJpRecord {
 }
 
 pub fn parse_routes_jp(file: &RawFile) -> Vec<RoutesJpRecord> {
+    let columns = shared_columns(&file.headers);
     file.rows
         .iter()
         .enumerate()
         .map(|(row_idx, row)| {
-            let row_map = build_row_map(&file.headers, row);
+            let row_map = build_row_map(&columns, row);
             RoutesJpRecord {
                 route_id: get_trimmed_field(&row_map, "route_id")
                     .unwrap_or("")
