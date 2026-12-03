@@ -9764,7 +9764,8 @@ fn check_remaining_analytics<'a>(
             // equal-distance pair → when a shape had both a repeated point (023) and below-threshold (029),
             // only the FIRST was reported (Spelunca: 6 SHP_023 missed). Now scan all pairs, emit each type
             // once, and exit early once all three are found.
-            let mut fired_023 = false;
+            // Rows without a shape_id are not one shape; SHP_001 reports them.
+            let mut fired_023 = shape_id.is_empty();
             let mut fired_028 = false;
             let mut fired_029 = false;
             for w in idxs.windows(2) {
@@ -22275,6 +22276,27 @@ mod tests {
             "iki interleaved trip için 2 STM_036 (non-contiguous) beklenir: {:?}",
             stm036.iter().map(|n| &n.message).collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn shp_023_ignores_points_without_a_shape_id() {
+        use crate::k2::shapes::ShapePointRecord;
+        let mut records = records_with(vec![], vec![], vec![], vec![]);
+        records.shape_interns = ShapeInternTable::new();
+        let shape = records.shape_interns.intern("S1");
+        let point = |shape: u32, seq: u32, line: u32| {
+            ShapePointRecord::new(shape, Some(41.0), Some(29.0), Some(seq), Some(5.0), line)
+        };
+        // Index 0 is the empty shape_id.
+        records.shapes = vec![point(0, 1, 2), point(0, 2, 3), point(shape, 1, 4), point(shape, 2, 5)].into();
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let shapes: Vec<Option<&str>> = result
+            .notices
+            .iter()
+            .filter(|n| n.rule_id == "SHP_023")
+            .map(|n| n.entity_id.as_deref())
+            .collect();
+        assert_eq!(shapes, [Some("S1")]);
     }
 
     #[test]

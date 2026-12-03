@@ -614,8 +614,9 @@ pub fn validate_shapes_with_limits(
                 }
             };
 
-            // SHP_008: shape_pt_sequence yineleniyor
-            if let Some(seq) = shape_pt_sequence {
+            // SHP_008: repeated shape_pt_sequence. Rows without a shape_id are not one shape; SHP_001
+            // reports them.
+            if let Some(seq) = shape_pt_sequence.filter(|_| !shape_id.is_empty()) {
                 if seq_seen.len() <= shape_idx as usize {
                     seq_seen.resize_with(shape_idx as usize + 1, SeqSeen::default);
                 }
@@ -1154,6 +1155,25 @@ mod tests {
         );
         let (_, _interns, notices) = validate_shapes(&file, None);
         assert!(notices.iter().any(|n| n.rule_id == "SHP_004"));
+    }
+
+    #[test]
+    fn rows_without_a_shape_id_are_not_one_shape() {
+        let file = make_file(
+            vec!["shape_id", "shape_pt_lat", "shape_pt_lon", "shape_pt_sequence"],
+            vec![
+                vec!["", "41.0", "29.0", "1"],
+                vec!["", "41.1", "29.1", "1"],
+                vec!["S1", "41.0", "29.0", "1"],
+                vec!["S1", "41.1", "29.1", "1"],
+            ],
+        );
+        let (_, _, notices) = validate_shapes(&file, None);
+        let lines = |rule: &str| -> Vec<Option<u64>> {
+            notices.iter().filter(|n| n.rule_id == rule).map(|n| n.line).collect()
+        };
+        assert_eq!(lines("SHP_001"), [Some(2), Some(3)]);
+        assert_eq!(lines("SHP_008"), [Some(5)]);
     }
 
     #[test]

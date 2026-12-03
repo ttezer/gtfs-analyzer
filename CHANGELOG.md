@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`TRF_020` also checks `min_transfer_time=0`.** Zero means an instant transfer; it is now reported when the two stops are more than 100 m apart (50 s at 2 m/s). MobilityData 9.0 warns at any distance, which hits producers writing 0 for same-platform transfers. Local corpus: 6 of 515 feeds with transfers change (e.g. mdb-2898: 0 s for 428 m).
 - **`STP_020` notes platforms likely published only for GTFS-RT.** An unused platform with a `platform_code` whose station has a served sibling platform (MobilityData gtfs-validator #2262) is still reported, with unchanged severity and counts, but its `details` now carry `rt_platform_parent_station`, `rt_platform_code`, `rt_platform_used_sibling_id` and the feed-wide count `rt_platform_feed_count`; the planner card explains that such platforms often exist for live platform changes (`assigned_stop_id`).
 - **`VAT_001` names the same route every time.** Of two routes with nearly the same stops, the one reported depended on the order of an internal table. Pairs are now taken in `route_id` order. On 813 local feeds the output changes on 130, the number of findings on 16 (1,200 → 1,201 over the changed feeds) and no overall score.
+- **`SHP_008` and `SHP_023` skip rows without a `shape_id`.** They treated all such rows as one shape and reported a repeated point sequence on it. `SHP_001` already reports the missing id. One feed in the 4,523-feed corpus has such rows (tdg-82547).
 
 ### Performance
 
@@ -34,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Faster speed check and agency breakdown.** Stops and shapes are looked up by number instead of by name for every `stop_times` row: the main loop of the speed check takes 28% to 45% less time on three local feeds, the report stage 24% to 55% less, the VAT checks 25% to 50% less on four.
 - **Feeds above 15 million `stop_times` rows.** The speed and VAT checks run in the same batch, `SHP_017` keeps results for one shape at a time, and on Linux freed memory is returned to the system around the analytics stage.
 
-Together, measured on one CI runner per feed: mdb-2014 (BODS) peak RSS 14.3 → 12.2 GiB and mdb-3215 (DELFI) 12.6 → 9.5 GiB. MobilityData 9.0.1 on the same runners: 12.4 and 10.4 GiB. Run time against MobilityData: BODS 6:30 to 8:32, DELFI 5:19 to 4:49. Reports are unchanged by all of these.
+Together, measured once per feed on the same CI runner as MobilityData 9.0.1: mdb-3215 (DELFI) 3:24 and 9.5 GiB peak RSS against 3:55 and 10.5 GiB, mdb-2014 (BODS) 6:17 and 12.1 GiB against 7:56 and 12.4 GiB. Before this work the same feeds peaked at 12.6 and 14.3 GiB. Reports are unchanged by all of these.
 
 ## [0.23.0] - 2026-11-26
 
