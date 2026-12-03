@@ -291,12 +291,16 @@ pub fn analyze_with_files(
     let headway_coverage = std::sync::Mutex::new(HeadwayCoverage::default());
     let opr005_coverage = std::sync::Mutex::new(HeadwayCoverage::default());
     let mut tasks: Vec<K6Task> = Vec::new();
+    #[cfg(feature = "parallel")]
+    let mut task_names: Vec<&str> = Vec::new();
     let mut skipped_checks = Vec::new();
     record_data_quality_skips(availability, config, today_yyyymmdd, &mut skipped_checks);
     macro_rules! add_task {
         ($name:literal, $condition:expr, $body:expr) => {
             if $condition {
                 tasks.push(Box::new($body));
+                #[cfg(feature = "parallel")]
+                task_names.push($name);
             } else {
                 skipped_checks.push($name.to_string());
             }
@@ -560,20 +564,34 @@ pub fn analyze_with_files(
         } else {
             3
         };
+        // Run order only: results are stored by task, so the output does not depend on it. Each batch
+        // waits for its slowest task, and the three slowest (speed, remaining, vat) sat in three
+        // batches. Speed and vat now share one. `remaining_analytics` stays apart: it alone needs
+        // about as much temporary memory as those two together, and it sets the peak.
+        let mut order: Vec<usize> = (0..tasks.len()).collect();
+        if large {
+            let at = |name: &str| task_names.iter().position(|&n| n == name);
+            if let (Some(a), Some(b)) = (at("K6::route_headway"), at("K6::vat_analytics")) {
+                order.swap(a, b);
+            }
+        }
         let mut out: Vec<Vec<Notice>> = tasks.iter().map(|_| Vec::new()).collect();
-        for (i, (out_chunk, task_chunk)) in
-            out.chunks_mut(batch).zip(tasks.chunks(batch)).enumerate()
-        {
+        for (i, chunk) in order.chunks(batch).enumerate() {
             if large {
                 crate::timing::mem_log(&format!("K6 batch {i} start"));
             }
+            let mut results: Vec<Vec<Notice>> = chunk.iter().map(|_| Vec::new()).collect();
             rayon::scope(|s| {
-                for (slot, task) in out_chunk.iter_mut().zip(task_chunk.iter()) {
+                for (slot, &t) in results.iter_mut().zip(chunk) {
+                    let task = &tasks[t];
                     s.spawn(move |_| {
                         *slot = task();
                     });
                 }
             });
+            for (&t, r) in chunk.iter().zip(results) {
+                out[t] = r;
+            }
             if large {
                 crate::timing::mem_log(&format!("K6 batch {i} end"));
             }
