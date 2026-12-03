@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use gtfs_core::{EntityType, Severity};
 
@@ -237,6 +237,55 @@ impl From<Vec<ShapePointRecord>> for ShapeRows {
     }
 }
 
+/// SHP_008: the `shape_pt_sequence` values one shape has used so far.
+///
+/// While the values increase, none can repeat, so only the largest is kept, plus where the shape's
+/// rows are. The first value that does not increase builds the full set from the rows already
+/// stored. That happens at most once per shape, so the total work stays linear for any row order.
+/// Keeping a set for every shape cost one hash insert and one entry per point (~100M on mdb-2014).
+#[derive(Default)]
+struct SeqSeen {
+    max: Option<u32>,
+    /// Row positions of this shape as [start, end) runs; usually the single `first` run.
+    first: (u32, u32),
+    rest: Vec<(u32, u32)>,
+    set: Option<HashSet<u32>>,
+}
+
+impl SeqSeen {
+    /// Records `seq` of the row about to be stored at `pos`; false when the shape already used it.
+    fn insert(&mut self, seq: u32, pos: u32, rows: &ShapeRows) -> bool {
+        if let Some(set) = &mut self.set {
+            return set.insert(seq);
+        }
+        let Some(max) = self.max else {
+            self.max = Some(seq);
+            self.first = (pos, pos + 1);
+            return true;
+        };
+        if seq > max {
+            self.max = Some(seq);
+            let last = self.rest.last_mut().unwrap_or(&mut self.first);
+            if last.1 == pos {
+                last.1 += 1;
+            } else {
+                self.rest.push((pos, pos + 1));
+            }
+            return true;
+        }
+        // `max` is added by hand: u32::MAX is the stored form of a missing sequence.
+        let mut set: HashSet<u32> = std::iter::once(self.first)
+            .chain(std::mem::take(&mut self.rest))
+            .flat_map(|(a, b)| &rows[a as usize..b as usize])
+            .filter_map(ShapePoint::shape_pt_sequence)
+            .chain([max])
+            .collect();
+        let new = set.insert(seq);
+        self.set = Some(set);
+        new
+    }
+}
+
 struct Cols {
     shape_id: Option<usize>,
     shape_pt_lat: Option<usize>,
@@ -331,9 +380,8 @@ pub fn validate_shapes_with_limits(
     let header_count = file.headers.len();
     let mut arc021_fired = false;
     let mut arc030_fired = false;
-    // SHP_008's key is now an intern index: shape_id used to be CLONED on every row
-    // (40.9M String allocations for this map alone).
-    let mut seen_seq_by_shape: HashMap<u32, HashSet<u32>> = HashMap::new();
+    // SHP_008 state per shape, by intern index (dense).
+    let mut seq_seen: Vec<SeqSeen> = Vec::new();
     // shape_id interning state. Since points for the same shape arrive consecutively, remember
     // the last id and skip hash lookup entirely on ~99.9% of rows.
     let mut intern = ShapeInternTable::new();
@@ -564,7 +612,11 @@ pub fn validate_shapes_with_limits(
 
             // SHP_008: shape_pt_sequence yineleniyor
             if let Some(seq) = shape_pt_sequence {
-                if !seen_seq_by_shape.entry(shape_idx).or_default().insert(seq) {
+                if seq_seen.len() <= shape_idx as usize {
+                    seq_seen.resize_with(shape_idx as usize + 1, SeqSeen::default);
+                }
+                // `records.len()` is this row's position: every row that gets here is stored below.
+                if !seq_seen[shape_idx as usize].insert(seq, records.len() as u32, &records) {
                     notices.push(make_k2_notice(
                         &mut counter,
                         "SHP_008",
@@ -986,6 +1038,36 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+        }
+    }
+
+    #[test]
+    fn seq_seen_agrees_with_a_plain_set_for_any_row_order() {
+        // Interleaved shapes, increasing runs, drops, repeats and u32::MAX (stored as "missing").
+        let mut x: u32 = 12345;
+        let mut next = || {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            x
+        };
+        for round in 0..300 {
+            let mut rows = ShapeRows::default();
+            let mut seen: Vec<SeqSeen> = (0..4).map(|_| SeqSeen::default()).collect();
+            let mut plain: Vec<HashSet<u32>> = vec![HashSet::new(); 4];
+            let mut last = [0u32; 4];
+            for pos in 0..60u32 {
+                let sh = if round % 2 == 0 { (pos / 15) as usize } else { (next() % 4) as usize };
+                let seq = match next() % 12 {
+                    0 => last[sh],
+                    1 => next() % 20,
+                    2 if round % 5 == 0 => u32::MAX,
+                    _ => last[sh].saturating_add(1 + next() % 3),
+                };
+                last[sh] = seq;
+                assert_eq!(seen[sh].insert(seq, pos, &rows), plain[sh].insert(seq), "round {round} row {pos}");
+                rows.push(ShapePointRecord::new(sh as u32, None, None, Some(seq), None, pos));
+            }
         }
     }
 
