@@ -3490,7 +3490,8 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       const short = n.severity === 'INFO';
       const d = n.details ?? {};
       const decimal = d.message_variant === 'decimal_comma';
-      const variant = short ? '_short' : decimal ? '_decimal' : '';
+      const trailing = d.message_variant === 'trailing_comma';
+      const variant = short ? '_short' : decimal ? '_decimal' : trailing ? '_trailing' : '';
       const value = d.cause_value ?? '';
       const what = t(`producer.card.ARC_012.what${variant}`, {
         file: dqListLabel(n) || n.file || t('producer.card.unknown_file'),

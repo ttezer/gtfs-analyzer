@@ -3426,6 +3426,8 @@ describe('ARC dosya kartları (ARC_002–011)', () => {
     expect(comma).toContain('Örnek: “Bed, Bath &amp; Beyond”.');
     const decimal = render(file('ARC_012', 'stops.txt', { severity: 'CRITICAL', details: { affected_rows: '9', message_variant: 'decimal_comma', cause_column: 'stop_lat', cause_value: '38,4186' } }));
     expect(decimal).toContain('9 satırda koordinatlar ondalık virgülle yazılmış (örnek: 38,4186)');
+    const trailing = render(file('ARC_012', 'stops.txt', { severity: 'CRITICAL', details: { affected_rows: '5', message_variant: 'trailing_comma', cause_column: '', cause_value: '' } }));
+    expect(trailing).toContain('5 satırın sonunda fazladan bir virgül var');
     const short = render(file('ARC_012', 'routes.txt', { details: { affected_rows: '2' } }));
     expect(short).toContain('Satır sonunda boş alanlar atlanmış');
     expect(short).toContain('Bu geçerli bir kullanımdır.');

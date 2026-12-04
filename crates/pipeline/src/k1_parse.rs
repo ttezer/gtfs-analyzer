@@ -1432,6 +1432,7 @@ pub(crate) fn arc012_check(
 /// * `unquoted_comma` — "Bed, Bath & Beyond" without quotes: the extra fields start with the space of
 ///   the prose and belong to one text column. A genuinely extra field has no such space.
 /// * `decimal_comma` — coordinates written `38,4186,27,1258`.
+/// * `trailing_comma` — the extra fields are empty and end the row.
 fn extra_fields_cause(
     row: &[impl AsRef<str>],
     headers: &[String],
@@ -1447,7 +1448,15 @@ fn extra_fields_cause(
         Some(d)
     };
 
-    let number = |v: &str, max: i32| v.trim().parse::<i32>().is_ok_and(|n| n.abs() <= max);
+    if (headers.len()..row.len()).all(|i| cell(i).trim().is_empty()) {
+        let mut d = gtfs_core::NoticeDetails::default();
+        d.insert("message_variant", "trailing_comma");
+        d.insert("cause_column", "");
+        d.insert("cause_value", "");
+        return Some(d);
+    }
+    let number =
+        |v: &str, max: i32| v.trim().parse::<i32>().is_ok_and(|n| (-max..=max).contains(&n));
     let fraction = |v: &str| v.trim().len() > 2 && v.trim().bytes().all(|b| b.is_ascii_digit());
     if extra == 2 {
         let at = (1..headers.len())

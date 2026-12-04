@@ -7061,8 +7061,11 @@ fn extra_fields_name_their_cause_only_when_the_row_shows_it() {
     let long = "x".repeat(200);
     let (_, _, value) = cause(&format!("{H}S1,{long} cars, trucks,41.0,29.0\nS2,B,41.1,29.1\n"));
     assert!(value.unwrap().ends_with("x cars, trucks"));
-    // An extra field, a trailing comma, and a file that puts a space after every comma.
-    for row in ["S1,A,Z1,41.0,29.0", "S1,A,41.0,29.0,", "S1, A, B, 41.0, 29.0"] {
+    // mdb-2013 ends every row with a comma.
+    assert_eq!(cause(&format!("{H}S1,A,41.0,29.0,\nS2,B,41.1,29.1,\n")), some("trailing_comma", "", ""));
+    // An extra field and a file that puts a space after every comma.
+    // i32::MIN has no absolute value.
+    for row in ["S1,A,Z1,41.0,29.0", "S1, A, B, 41.0, 29.0", "S1,A,-2147483648,000,123,456"] {
         assert_eq!(cause(&format!("{H}{row}\nS2,B,41.1,29.1\n")), (None, None, None), "{row}");
     }
 }

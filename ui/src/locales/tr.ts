@@ -3074,6 +3074,8 @@ const tr = {
     'producer.card.ARC_012.what_example': "Örnek: “{value}”.",
     'producer.card.ARC_012.what_decimal': "{file} içinde {n} satırda koordinatlar ondalık virgülle yazılmış (örnek: {value}); virgül alanları kaydırıyor.",
     'producer.card.ARC_012.action_decimal': "Dışa aktarma ayarında ondalık ayırıcıyı nokta yapın.",
+    'producer.card.ARC_012.what_trailing': "{file} içinde {n} satırın sonunda fazladan bir virgül var; bu yüzden başlıktan bir alan fazla çıkıyor.",
+    'producer.card.ARC_012.action_trailing': "Dışa aktarımda satır sonundaki fazla virgülü kaldırın. Bu bir dosya biçimi sorunu; dosyayı üreten ekibe ya da yazılıma iletin.",
     'producer.card.ARC_025.title': 'Dosyada zorunlu alan eksik',
     'producer.card.ARC_025.what': "{file} içinde {field} sütunu yok.",
     'producer.card.ARC_025.action': 'İlgili dosyada eksik zorunlu alanı tamamlayın.',
@@ -5002,6 +5004,7 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'ARC_012': {
     'Put text that contains a comma in quotation marks ("Bed, Bath & Beyond").': 'İçinde virgül olan metinleri tırnak içine alın ("Bed, Bath & Beyond").',
+    'Remove the extra comma at the end of each row.': 'Her satırın sonundaki fazla virgülü kaldırın.',
     'Write coordinates with a decimal point (38.4186).': 'Koordinatları ondalık noktayla yazın (38.4186).',
     'Ensure each row contains exactly as many comma-separated values as the header.': 'Her satırın başlık sayısı kadar virgülle ayrılmış değer içerdiğinden emin olun.',
     'Trailing empty fields may be omitted in CSV; required fields must not be left empty.': 'CSV\'de sondaki boş alanlar atlanabilir; zorunlu alanlar boş bırakılmamalıdır.',
@@ -5963,6 +5966,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   'ARC_012': {
     '\'{file_name}\' line {line} has extra fields: {row_len} (expected {header_count}) — an unescaped comma or a format error.': '\'{file_name}\' {line}. satırda fazla alan: {row_len} (beklenen {header_count}) — kaçmamış virgül veya format hatası.',
     '\'{file_name}\' line {line} omits {missing} trailing optional fields ({row_len} columns, header: {header_count}).': '\'{file_name}\' {line}. satırda sondaki {missing} isteğe bağlı alan atlanmış ({row_len} sütun, başlık: {header_count}).',
+    'In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: an extra comma at the end of the row.': '{file} içinde {affected_rows} satırın sütun sayısı başlıkla uyuşmuyor. Olası neden: satır sonunda fazladan virgül.',
     'In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: {column} is written with a decimal comma.': '{file} içinde {affected_rows} satırın sütun sayısı başlıkla uyuşmuyor. Olası neden: {column} ondalık virgülle yazılmış.',
     'In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: a comma in {column} without quotation marks.': '{file} içinde {affected_rows} satırın sütun sayısı başlıkla uyuşmuyor. Olası neden: {column} içinde tırnaksız virgül.',
     'In {file}, the column count of {affected_rows} rows does not match the header.': '{file} içinde {affected_rows} satırın sütun sayısı başlıkla uyuşmuyor.',

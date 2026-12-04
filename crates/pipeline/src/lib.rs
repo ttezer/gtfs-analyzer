@@ -655,6 +655,9 @@ fn aggregate_arc012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
                 Some(((kind, column), _)) if kind == "decimal_comma" => format!(
                     "In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: {column} is written with a decimal comma."
                 ),
+                Some(((kind, _), _)) if kind == "trailing_comma" => format!(
+                    "In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: an extra comma at the end of the row."
+                ),
                 Some(((_, column), _)) => format!(
                     "In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: a comma in {column} without quotation marks."
                 ),
@@ -666,6 +669,9 @@ fn aggregate_arc012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
         match &cause {
             Some(((kind, _), _)) if kind == "decimal_comma" => {
                 aggregate.remediation = "Write coordinates with a decimal point (38.4186).".into();
+            }
+            Some(((kind, _), _)) if kind == "trailing_comma" => {
+                aggregate.remediation = "Remove the extra comma at the end of each row.".into();
             }
             Some(_) => {
                 aggregate.remediation =
