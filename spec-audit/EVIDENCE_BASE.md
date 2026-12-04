@@ -36,7 +36,7 @@
 
 | eksen | değer | ne demek |
 |---|---|---|
-| **Düzyazı hükümleri** | **142 / 143** | Spec metnindeki normatif cümlelerden feed'den doğrulanabilir olanlar |
+| **Düzyazı hükümleri** | **143 / 143** | Spec metnindeki normatif cümlelerden feed'den doğrulanabilir olanlar |
 | **Alan tablosu atomları** | **300 / 300 ÇAPALI** | Her geçerli atomda EN AZ BİR Spec notice çapası var — **semantik tamlık DEĞİL** (§5.4) |
 | Yumuşak hükümler | 45 / 69 (%65,2) | **Hedef değil** — Quality sinyali |
 
@@ -76,6 +76,7 @@ BİREBİR aynı çıktı — hüküm ölçülmüyordu, ölçülüyor SANILIYORDU
 - `Pfedb83cf` → **KISMİ**: tırnak yarısı ölçülüyor, **virgül yarısı yapısal olarak
   saptanamaz** (tırnaksız virgül fazladan sütun üretir; `ARC_012` bunu bildirir ama sebebini
   söyleyemez). Pay 147 → **146**.
+  → 2026-12-04: **KANITLI** (`ARC_012`, `ARC_033`); gerekçe ve sınır `PROVISION_TRIAGE.md` satırında
 
 🔴 **AYNI GÜN PAYDA DA BÜYÜDÜ (147 → 148, issue #81).** *"All file and field names are
 case-sensitive."* cümlesi katalogda **hiç yoktu**: modal taşımıyor, tarama ise
