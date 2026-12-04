@@ -3251,14 +3251,10 @@ fn check_fare_rules(
 
     // FAR_010: multiple fare_id values for the same (route_id, origin_id, destination_id, contains_id) combination.
     {
-        type FareRuleKey<'a> = (
-            Option<&'a str>,
-            Option<&'a str>,
-            Option<&'a str>,
-            Option<&'a str>,
-        );
-        type FareRuleByKey<'a> = HashMap<FareRuleKey<'a>, &'a str>;
-        let mut rule_key_to_fare: FareRuleByKey<'_> = HashMap::new();
+        // Row conditions as numbers (0 = empty field): the four texts took 81 bytes per slot, 1 GB
+        // on mdb-2595.
+        let mut numbers: FxHashMap<&str, u32> = FxHashMap::default();
+        let mut rule_key_to_fare: FxHashMap<[u32; 4], u32> = FxHashMap::default();
         // One feed summary. Its count, examples and agencies are collected here: a notice per row
         // reached 1.1 million on mdb-2837 and was then folded into one.
         let mut first: Option<usize> = None;
@@ -3266,17 +3262,16 @@ fn check_fare_rules(
         let mut examples: BTreeSet<String> = BTreeSet::new();
         let mut agencies = gtfs_core::agency::AgencyDistribution::new();
         let resolver = std::cell::OnceCell::new();
-        for rec in &records.fare_rules {
+        for (index, rec) in records.fare_rules.iter().enumerate() {
             if rec.fare_id.is_empty() {
                 continue;
             }
-            let key = (
-                rec.route_id.as_deref(),
-                rec.origin_id.as_deref(),
-                rec.destination_id.as_deref(),
-                rec.contains_id.as_deref(),
-            );
-            if let Some(&prev_fare) = rule_key_to_fare.get(&key) {
+            let key = [&rec.route_id, &rec.origin_id, &rec.destination_id, &rec.contains_id].map(|v| {
+                let next = numbers.len() as u32 + 1;
+                v.as_deref().map_or(0, |text| *numbers.entry(text).or_insert(next))
+            });
+            if let Some(&prev) = rule_key_to_fare.get(&key) {
+                let prev_fare = records.fare_rules[prev as usize].fare_id.as_str();
                 if prev_fare != rec.fare_id.as_str() {
                     affected_rows += 1;
                     let resolver =
@@ -3312,7 +3307,7 @@ fn check_fare_rules(
                     ));
                 }
             } else {
-                rule_key_to_fare.insert(key, rec.fare_id.as_str());
+                rule_key_to_fare.insert(key, index as u32);
             }
         }
         if let Some(summary) = first.map(|index| &mut notices[index]) {
@@ -8151,7 +8146,8 @@ fn translation_target_values<'a>(
             }
             let mut values: HashSet<&str> = index
                 .stop_headsigns
-                .values()
+                .texts()
+                .iter()
                 .map(smol_str::SmolStr::as_str)
                 .collect();
             values.extend(

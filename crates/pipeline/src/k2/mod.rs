@@ -29,6 +29,7 @@ pub mod routes;
 pub mod routes_jp;
 pub mod shapes;
 pub mod stop_areas;
+pub mod stop_headsigns;
 pub mod stop_times;
 pub mod stops;
 pub mod timeframes;

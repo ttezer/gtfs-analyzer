@@ -1695,6 +1695,19 @@ impl<'a> ShapePts<'a> {
 }
 
 impl<'a> ShapeIndex<'a> {
+    /// Calls `row` with the position in `records.shapes` of each point of the shape, in file order.
+    fn with_rows(&self, shape_id: &str, mut row: impl FnMut(usize)) {
+        match self.runs.get(shape_id) {
+            Some(ShapeRun::Range(from, to)) => (*from..*to).for_each(|i| row(i as usize)),
+            Some(ShapeRun::Idx(rows)) => {
+                let mut rows = rows.to_vec();
+                rows.sort_unstable();
+                rows.into_iter().for_each(|i| row(i as usize));
+            }
+            None => {}
+        }
+    }
+
     /// #15 (build_maps OOM/312s): points are grouped by row index (4 B/point, transient).
     /// Sorting is STABLE (`sort_by_key`) — file order is preserved for equal `shape_pt_sequence`.
     fn build(records: &'a EntityRecords) -> Self {
@@ -10293,112 +10306,133 @@ fn check_remaining_analytics<'a>(
     {
         let _ts24 = Timer::start("K6::rem::shp_024");
 
-        // shape_id → sorted Vec<(dist, lat, lon)> — only points with dist_traveled.
-        let mut shape_sdt_pts: FxHashMap<&str, Vec<(f64, f64, f64)>> = FxHashMap::default();
-        for (sp, dist) in records.shapes.iter_with_dist() {
-            if let (Some(dist), Some(lat), Some(lon)) = (
-                dist,
-                sp.shape_pt_lat(),
-                sp.shape_pt_lon(),
-            ) {
-                shape_sdt_pts
-                    .entry(records.shape_interns.id(sp))
-                    .or_default()
-                    .push((dist, lat, lon));
+        let coord_at: Vec<Option<(f64, f64)>> = idx
+            .k2
+            .stop_intern
+            .iter()
+            .map(|id| stop_coords.get(id.as_str()).copied())
+            .collect();
+        let coord_without_id = stop_coords.get("").copied();
+        // Shape by shape: the points with a distance are copied for one shape at a time. A copy for
+        // all shapes took 1.9 GB on mdb-2393 and set its memory peak.
+        let mut trips_by_shape: FxHashMap<&str, Vec<u32>> = FxHashMap::default();
+        if records.shapes.has_dist() {
+            for (i, trip) in records.trips.iter().enumerate() {
+                if let Some(shape_id) = ti_rem.shape_id(trip).filter(|s| !s.is_empty()) {
+                    trips_by_shape.entry(shape_id).or_default().push(i as u32);
+                }
             }
         }
-        for pts in shape_sdt_pts.values_mut() {
-            pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        struct Off<'a> {
+            trip: u32,
+            row: u32,
+            shape_id: &'a str,
+            dist_km: f64,
+            threshold_km: f64,
+            implied: (f64, f64),
         }
-        let stop_sdt_coords: FxHashMap<&str, (f64, f64)> = records
-            .stops
-            .iter()
-            .filter_map(|stop| {
-                recoverable_stop_coord(stop).map(|coords| (stop.stop_id.as_str(), coords))
-            })
-            .collect();
-
-        let mut seen_shp024: FxHashSet<(&str, &str)> = FxHashSet::default(); // (stop_id, shape_id)
-
-        for trip in &records.trips {
-            let shape_id = match ti_rem.shape_id(trip).filter(|s| !s.is_empty()) {
-                Some(s) => s,
-                None => continue,
-            };
-            let sdt_pts = match shape_sdt_pts.get(shape_id) {
-                Some(pts) if pts.len() >= 2 => pts,
-                _ => continue,
-            };
+        let mut found: Vec<Off<'_>> = Vec::new();
+        let mut sdt_pts: Vec<(f64, f64, f64)> = Vec::new();
+        let mut seen: FxHashSet<u32> = FxHashSet::default(); // stops already reported for the shape
+        for (shape_id, trips) in trips_by_shape {
+            sdt_pts.clear();
+            shape_coords.with_rows(shape_id, |i| {
+                let point = &records.shapes[i];
+                if let (Some(dist), Some(lat), Some(lon)) =
+                    (records.shapes.dist(i), point.shape_pt_lat(), point.shape_pt_lon())
+                {
+                    sdt_pts.push((dist, lat, lon));
+                }
+            });
+            if sdt_pts.len() < 2 {
+                continue;
+            }
+            sdt_pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
             // Threshold per shape (platform-center deviation is legitimate at rail stations).
             let threshold_km = stop_shape_threshold_m(shape_id, rail_shapes, config) / 1000.0;
-            let stimes = match idx.by_trip.get(trip.trip_id.as_str()) {
-                Some(v) => v,
-                None => continue,
-            };
-
-            for st in stimes.iter() {
-                let sdt = match st.shape_dist_traveled() {
-                    Some(d) => d,
-                    None => continue,
-                };
-                let stop_id = idx.stop_id_of(st);
-                if seen_shp024.contains(&(stop_id, shape_id)) {
+            seen.clear();
+            for trip_no in trips {
+                let trip = &records.trips[trip_no as usize];
+                let Some(stimes) = idx.by_trip.get(trip.trip_id.as_str()) else {
                     continue;
-                }
-
-                let (slat, slon) = match stop_sdt_coords.get(stop_id) {
-                    Some(&c) => c,
-                    None => continue,
                 };
-
-                // Find the position corresponding to the sdt value by interpolating on the shape.
-                let pos = sdt_pts.partition_point(|&(d, _, _)| d <= sdt);
-                let (ilat, ilon) = if pos == 0 {
-                    let &(_, la, lo) = sdt_pts.first().unwrap();
-                    (la, lo)
-                } else if pos >= sdt_pts.len() {
-                    let &(_, la, lo) = sdt_pts.last().unwrap();
-                    (la, lo)
-                } else {
-                    let (da, la, loa) = sdt_pts[pos - 1];
-                    let (db, lb, lob) = sdt_pts[pos];
-                    if (db - da).abs() < 1e-9 {
-                        (la, loa)
-                    } else {
-                        let t = (sdt - da) / (db - da);
-                        (la + t * (lb - la), loa + t * (lob - loa))
+                for (row, st) in stimes.iter().enumerate() {
+                    let Some(sdt) = st.shape_dist_traveled() else {
+                        continue;
+                    };
+                    if seen.contains(&st.stop_idx) {
+                        continue;
                     }
-                };
+                    let Some((slat, slon)) =
+                        coord_at.get(st.stop_idx as usize).copied().unwrap_or(coord_without_id)
+                    else {
+                        continue;
+                    };
 
-                let dist_km = haversine_km(slat, slon, ilat, ilon);
-                if dist_km > threshold_km {
-                    seen_shp024.insert((stop_id, shape_id));
-                    let stop_name = stop_names.get(stop_id).copied().unwrap_or(stop_id);
-                    let mut n024 = k6_notice(
-                        ctr, "SHP_024", EntityType::Stop,
-                        Some(stop_id.to_string()), Some(stop_id.to_string()),
-                        "stop_times.txt", Some(st.line as u64), Some("shape_dist_traveled"),
-                        Some(format!(
-                            "distance={:.1}m; shape_id={shape_id}; shape_dist_traveled={sdt:.3}",
-                            dist_km * 1000.0
-                        )),
-                        Some(format!("≤ {:.0}m", threshold_km * 1000.0)),
-                        format!("Stop '{}' (shape_dist_traveled={sdt:.3}) is {:.1}m from its shape_dist_traveled position (threshold: {:.0}m).",
-                            stop_name, dist_km * 1000.0, threshold_km * 1000.0),
-                        "Fix the shape_dist_traveled value in stop_times.txt or the stop coordinates.",
-                    );
-                    // Planner context: the shape, the trip, the distance written and the place on
-                    // the line that distance points to.
-                    let d = n024.details.get_or_insert_with(Default::default);
-                    d.insert("shape_id".to_string(), shape_id.to_string());
-                    d.insert("trip_id".to_string(), trip.trip_id.to_string());
-                    d.insert("shape_dist_traveled".to_string(), format!("{sdt}"));
-                    d.insert("distance_m".to_string(), format!("{:.0}", dist_km * 1000.0));
-                    d.insert("implied_lat".to_string(), format!("{ilat:.6}"));
-                    d.insert("implied_lon".to_string(), format!("{ilon:.6}"));
-                    notices.push(n024);
+                    // Find the position corresponding to the sdt value by interpolating on the shape.
+                    let pos = sdt_pts.partition_point(|&(d, _, _)| d <= sdt);
+                    let implied = if pos == 0 {
+                        (sdt_pts[0].1, sdt_pts[0].2)
+                    } else if pos >= sdt_pts.len() {
+                        let (_, la, lo) = sdt_pts[sdt_pts.len() - 1];
+                        (la, lo)
+                    } else {
+                        let (da, la, loa) = sdt_pts[pos - 1];
+                        let (db, lb, lob) = sdt_pts[pos];
+                        if (db - da).abs() < 1e-9 {
+                            (la, loa)
+                        } else {
+                            let t = (sdt - da) / (db - da);
+                            (la + t * (lb - la), loa + t * (lob - loa))
+                        }
+                    };
+
+                    let dist_km = haversine_km(slat, slon, implied.0, implied.1);
+                    if dist_km > threshold_km {
+                        seen.insert(st.stop_idx);
+                        found.push(Off {
+                            trip: trip_no,
+                            row: row as u32,
+                            shape_id,
+                            dist_km,
+                            threshold_km,
+                            implied,
+                        });
+                    }
                 }
             }
+        }
+        // In the order of the trips in the file.
+        found.sort_unstable_by_key(|off| (off.trip, off.row));
+        for Off { trip, row, shape_id, dist_km, threshold_km, implied: (ilat, ilon) } in found {
+            let trip = &records.trips[trip as usize];
+            let st = &idx.by_trip[trip.trip_id.as_str()][row as usize];
+            let Some(sdt) = st.shape_dist_traveled() else { continue };
+            let stop_id = idx.stop_id_of(st);
+            let stop_name = stop_names.get(stop_id).copied().unwrap_or(stop_id);
+            let mut n024 = k6_notice(
+                ctr, "SHP_024", EntityType::Stop,
+                Some(stop_id.to_string()), Some(stop_id.to_string()),
+                "stop_times.txt", Some(st.line as u64), Some("shape_dist_traveled"),
+                Some(format!(
+                    "distance={:.1}m; shape_id={shape_id}; shape_dist_traveled={sdt:.3}",
+                    dist_km * 1000.0
+                )),
+                Some(format!("≤ {:.0}m", threshold_km * 1000.0)),
+                format!("Stop '{}' (shape_dist_traveled={sdt:.3}) is {:.1}m from its shape_dist_traveled position (threshold: {:.0}m).",
+                    stop_name, dist_km * 1000.0, threshold_km * 1000.0),
+                "Fix the shape_dist_traveled value in stop_times.txt or the stop coordinates.",
+            );
+            // Planner context: the shape, the trip, the distance written and the place on
+            // the line that distance points to.
+            let d = n024.details.get_or_insert_with(Default::default);
+            d.insert("shape_id".to_string(), shape_id.to_string());
+            d.insert("trip_id".to_string(), trip.trip_id.to_string());
+            d.insert("shape_dist_traveled".to_string(), format!("{sdt}"));
+            d.insert("distance_m".to_string(), format!("{:.0}", dist_km * 1000.0));
+            d.insert("implied_lat".to_string(), format!("{ilat:.6}"));
+            d.insert("implied_lon".to_string(), format!("{ilon:.6}"));
+            notices.push(n024);
         }
     }
 
@@ -22321,6 +22355,56 @@ mod tests {
             "iki interleaved trip için 2 STM_036 (non-contiguous) beklenir: {:?}",
             stm036.iter().map(|n| &n.message).collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn shp_024_reports_a_stop_once_per_shape_in_trip_order() {
+        use crate::k2::shapes::ShapePointRecord;
+        use crate::k2::stop_times::StopTimeRecord;
+        // A lies 11 km off the place its distance points to, on two shapes.
+        let trips = vec![
+            trip_sh("T1", "R1", "S2"),
+            trip_sh("T2", "R1", "S1"),
+            trip_sh("T3", "R1", "S2"),
+            trip_sh("T4", "R1", "S1"),
+        ];
+        let mut rows = Vec::new();
+        for trip in ["T1", "T2", "T3", "T4"] {
+            for (seq, stop, dist) in [(1, "B", 0.0), (2, "A", 5.0), (3, "C", 10.0)] {
+                rows.push(StopTimeRecord {
+                    trip_id: trip.into(),
+                    stop_id: stop.into(),
+                    stop_sequence: Some(seq),
+                    shape_dist_traveled: Some(dist),
+                    ..Default::default()
+                });
+            }
+        }
+        let stops = vec![stop("A", 41.1, 29.05), stop("B", 41.0, 29.0), stop("C", 41.0, 29.1)];
+        let mut records = records_with(stops, vec![route("R1", 3)], trips, rows);
+        records.shape_interns = ShapeInternTable::new();
+        let mut points = Vec::new();
+        for shape in ["S1", "S2"] {
+            let shape = records.shape_interns.intern(shape);
+            // Not in sequence order in the file.
+            for (seq, lon, dist) in [(2, 29.1, 10.0), (1, 29.0, 0.0)] {
+                let line = points.len() as u32 + 2;
+                points.push(ShapePointRecord::new(shape, Some(41.0), Some(lon), Some(seq), Some(dist), line));
+            }
+        }
+        records.shapes = points.into();
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let found: Vec<String> = result
+            .notices
+            .iter()
+            .filter(|n| n.rule_id == "SHP_024")
+            .map(|n| {
+                let d = n.details.as_ref().unwrap();
+                let get = |key: &str| d.get(key).unwrap().to_string();
+                format!("{} {} {} {}", n.entity_id.as_deref().unwrap(), get("shape_id"), get("trip_id"), get("implied_lon"))
+            })
+            .collect();
+        assert_eq!(found, ["A S2 T1 29.050000", "A S1 T2 29.050000"]);
     }
 
     #[test]

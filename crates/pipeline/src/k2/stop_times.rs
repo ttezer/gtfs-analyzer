@@ -6,6 +6,7 @@ use std::borrow::Cow;
 use std::io;
 use std::io::{Cursor, Read};
 
+use super::stop_headsigns::StopHeadsigns;
 use super::common::{get_col, get_col_raw, make_k2_notice, ParseError};
 #[cfg(feature = "parallel")]
 use crate::decompress_guard::{DecompressionLimits, GuardedReader, DEFAULT_DECOMPRESSION_LIMITS};
@@ -351,9 +352,9 @@ pub struct StopTimesIndex {
     pub stop_intern: Vec<SmolStr>,
     /// #38: stop_id → stop_idx (reverse lookup; for K4 XFL_021).
     pub stop_id_to_idx: FxHashMap<SmolStr, u32>,
-    /// #38: CSV line → stop_headsign (rare; moved outside CompactStopTime).
+    /// #38: CSV line → stop_headsign (moved outside CompactStopTime).
     /// Key = st.line (u32). Independent of sorting/permutation—line is fixed in the CSV.
-    pub stop_headsigns: FxHashMap<u32, SmolStr>,
+    pub stop_headsigns: StopHeadsigns,
     /// Header presence is kept separately because an entirely empty optional column
     /// is different from a missing column when translations.field_value is checked.
     pub has_stop_headsign_field: bool,
@@ -720,7 +721,7 @@ impl StopTimesIndex {
     }
     /// Returns CompactStopTime's stop_headsign (from the CSV-line-keyed side map).
     pub fn stop_headsign_of(&self, st: &CompactStopTime) -> Option<&SmolStr> {
-        self.stop_headsigns.get(&st.line)
+        self.stop_headsigns.get(st.line)
     }
     /// Returns CompactStopTime's flex fields (from the CSV-line-keyed side map).
     pub fn flex_of(&self, st: &CompactStopTime) -> Option<&StopTimeFlex> {
@@ -978,7 +979,7 @@ impl StopTimesIndex {
             }
             // stop_headsign side map (line-keyed, independent of sorting).
             if let Some(ref hs) = st.stop_headsign {
-                idx.stop_headsigns.insert(st.line as u32, hs.clone());
+                idx.stop_headsigns.insert(st.line as u32, hs);
             }
             let restriction = boarding_restriction_bits(st.pickup_type, st.drop_off_type);
             if restriction != 0 {
@@ -1923,7 +1924,7 @@ struct StChunk {
     stop_intern: Vec<SmolStr>,
     stop_id_to_idx: FxHashMap<SmolStr, u32>,
     /// #38: side maps—keyed by CSV line (independent of sorting/permutation).
-    stop_headsigns: FxHashMap<u32, SmolStr>,
+    stop_headsigns: StopHeadsigns,
     flex_map: FxHashMap<u32, Box<StopTimeFlex>>,
     boarding_restrictions: FxHashMap<u32, u8>,
     /// OOM/perf: ALL trip_id-keyed per-trip state in one map → 1–2 hashmap ops per row instead of ~8.
@@ -1987,8 +1988,8 @@ impl StChunk {
             self.notices.capacity(),
         ));
         crate::timing::mem_note(&format!(
-            "K2 st {label} side: headsigns {}/{} flex {}/{} boarding {}/{} trip_id_cache {}/{} stop_first_line {}/{} unsorted {} notices {}",
-            self.stop_headsigns.len(), self.stop_headsigns.capacity(),
+            "K2 st {label} side: headsigns {} flex {}/{} boarding {}/{} trip_id_cache {}/{} stop_first_line {}/{} unsorted {} notices {}",
+            self.stop_headsigns.texts().len(),
             self.flex_map.len(), self.flex_map.capacity(),
             self.boarding_restrictions.len(), self.boarding_restrictions.capacity(),
             self.trip_id_cache.len(), self.trip_id_cache.capacity(),
@@ -2295,7 +2296,7 @@ impl StChunk {
         self.arc030_fired |= other.arc030_fired;
         self.counter += other.counter;
         self.trip_id_cache.extend(other.trip_id_cache);
-        self.stop_headsigns.extend(other.stop_headsigns); // key = CSV line, no collision
+        self.stop_headsigns.merge(other.stop_headsigns);
         self.flex_map.extend(other.flex_map);
         self.boarding_restrictions
             .extend(other.boarding_restrictions);
@@ -3513,7 +3514,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 st.row_trip.push(trip_idx);
                 // side maps: keyed by CSV line number (independent of permutation).
                 if let Some(ref hs) = stop_headsign {
-                    st.stop_headsigns.insert(line as u32, hs.clone());
+                    st.stop_headsigns.insert(line as u32, hs);
                 }
                 let restriction = boarding_restriction_bits(pickup_type, drop_off_type);
                 if restriction != 0 {
@@ -3856,9 +3857,16 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         })
                                         .collect();
                                     crate::timing::mem_log("K2 st body parsed");
+                                    // The parts own their data; free the text before the merge.
+                                    drop(body);
+                                    let rows: usize = parts.iter().map(|p| p.all_rows.len()).sum();
                                     let mut it = parts.into_iter();
                                     if let Some(first) = it.next() {
                                         st = first;
+                                        // Room for all parts at once: growing by doubling kept up to
+                                        // half of the list empty.
+                                        st.all_rows.reserve_exact(rows - st.all_rows.len());
+                                        st.row_trip.reserve_exact(rows - st.row_trip.len());
                                     }
                                     for c in it {
                                         st.merge(c);
