@@ -68,72 +68,72 @@ The **For Planners** page of the web app tells the same analysis result in the p
 
 ## Our Corpus Results
 
-Every release is run against **MobilityDatabase's entire GTFS Schedule catalogue**. Latest run (`44623468896`, 2026-11-19):
+Every release is run against **MobilityDatabase's entire GTFS Schedule catalogue**. Latest run (`47310836219`, 2026-12-04):
 
 | | |
 |---|---:|
-| Feeds attempted | **4,481** |
-| Valid ZIPs downloaded | **4,449** |
-| Analysis completed | **4,449** (no failures) |
-| Partial report (broken/missing file skipped safely) | 76 |
-| Countries | 95 |
-| Rules triggered | 423 / 621 (previous measurement) |
-| Median time per feed | **0.05 s** (p90 1.1 s) |
-| Median peak memory per feed | **15 MB** (p90 149 MB) |
-| Total time | 86.7 min |
+| Feeds attempted | **4,573** |
+| Valid ZIPs downloaded | **4,541** |
+| Analysis completed | **4,541** (no failures) |
+| Partial report (broken/missing file skipped safely) | 78 |
+| Countries | 98 |
+| Rules triggered | 427 / 635 |
+| Median time per feed | **0.04 s** (p90 0.9 s) |
+| Median peak memory per feed | **16 MB** (p90 119 MB) |
+| Total time | 67.4 min |
 
-**Speed.** The whole catalogue, 25.8 GB of compressed GTFS, was validated in **86.7 minutes** on a 4-core CI machine:
+**Speed.** The whole catalogue, 27.9 GB of compressed GTFS, was validated in **67.4 minutes** on a 4-core CI machine:
 
 | Validation time | Feeds | Share |
 |---|---:|---:|
-| Under 0.1 seconds | 2,761 | **62.1%** |
-| Under 1 second | 3,968 | **89.2%** |
-| Under 10 seconds | 4,370 | **98.2%** |
-| Under 1 minute | 4,437 | **99.7%** |
+| Under 0.1 seconds | 2,910 | **64.1%** |
+| Under 1 second | 4,102 | **90.3%** |
+| Under 10 seconds | 4,471 | **98.5%** |
+| Under 1 minute | 4,530 | **99.8%** |
 
-**Memory.** Peak memory per feed: **mean 100 MB, median 15 MB**.
+**Memory.** Peak memory per feed: **mean 84 MB, median 16 MB**.
 
 | Peak memory | Feeds | Share |
 |---|---:|---:|
-| Under 100 MB | 3,866 | **86.9%** |
-| Under 500 MB | 4,281 | **96.2%** |
-| Under 1 GB | 4,367 | **98.2%** |
-| Under 4 GB | 4,438 | **99.8%** |
+| Under 100 MB | 4,027 | **88.7%** |
+| Under 500 MB | 4,398 | **96.9%** |
+| Under 1 GB | 4,472 | **98.5%** |
+| Under 4 GB | 4,532 | **99.8%** |
 
 The largest feeds finish in minutes too:
 
 | Feed | ZIP | Extracted | Time | Peak memory |
 |---|---:|---:|---:|---:|
-| Sweden-wide (Trafiklab, `mdb-2939`) | 908 MB | 4.5 GB | 2 min 48 s | 9.3 GB |
-| Baden-Württemberg (NVBW, `mdb-2393`) | 700 MB | 4.6 GB | 1 min 26 s | 7.0 GB |
-| Germany-wide (DELFI, `mdb-3215`) | 589 MB | 4.9 GB | 6 min 1 s | 12.9 GB |
-| Entur (`mdb-1078`) | 554 MB | 3.4 GB | 1 min 1 s | 5.0 GB |
-| Great Britain-wide (BODS, `mdb-2014`) | 1.93 GB | 11.7 GB | 6 min 36 s | 13.2 GB |
-| Czechia (`mdb-2904`) | 86 MB | 0.85 GB | 58 s | 5.5 GB |
+| Sweden-wide (Trafiklab, `mdb-2939`) | 969 MB | 4.7 GB | 1 min 23 s | 6.5 GB |
+| Baden-Württemberg (NVBW, `mdb-2393`) | 700 MB | 4.6 GB | 1 min 8 s | 4.7 GB |
+| Germany-wide (DELFI, `mdb-3215`) | 621 MB | 5.1 GB | 3 min 10 s | 9.3 GB |
+| Entur (`mdb-1078`) | 567 MB | 3.5 GB | 1 min 6 s | 3.7 GB |
+| Great Britain-wide (BODS, `mdb-2014`) | 2.16 GB | 13.2 GB | 4 min 7 s | 12.9 GB |
+| Czechia (`mdb-2904`) | 86 MB | 0.85 GB | 47 s | 5.0 GB |
 
 The tables inside these feeds are huge as well; every row is read and checked:
 
 | Feed | `stop_times` | Trips | Shape points | Calendar exceptions | Transfers | Time |
 |---|---:|---:|---:|---:|---:|---:|
-| Germany-wide (DELFI, `mdb-3215`) | **65.1 million** | 3.17 million | 10.5 million | 456 k | 1.07 million | 6 min 1 s |
-| Switzerland-wide (SKI+, `mdb-2898`) | **42.6 million** | 2.62 million | — | **10.5 million** | 1.12 million | 1 min 51 s |
-| Baden-Württemberg (NVBW, `mdb-2393`) | 6.5 million | 373 k | **57.5 million** | 340 k | 106 k | 1 min 26 s |
-| Buenos Aires (Colectivos, `mdb-1220`) | **29.3 million** | 436 k | 756 k | 95 | — | 53 s |
-| Bogotá (SIMUR, `mdb-3358`) | 9.6 million | 182 k | 942 k | 126 | — | 22 s |
-| Great Britain-wide (BODS, `mdb-2014`) | **69.5 million** | 1.76 million | **89.7 million** | 278 k | — | 6 min 36 s |
-| Czechia (`mdb-2904`) | 9.6 million | 494 k | — | **4.4 million** | — | 58 s |
+| Germany-wide (DELFI, `mdb-3215`) | **69.2 million** | 3.33 million | 10.5 million | 392 k | 1.09 million | 3 min 10 s |
+| Switzerland-wide (SKI+, `mdb-2898`) | **42.6 million** | 2.61 million | — | **9.5 million** | 1.17 million | 1 min 32 s |
+| Baden-Württemberg (NVBW, `mdb-2393`) | 6.5 million | 373 k | **57.5 million** | 340 k | 106 k | 1 min 8 s |
+| Buenos Aires (Colectivos, `mdb-1220`) | **29.3 million** | 436 k | 756 k | 95 | — | 30 s |
+| Bogotá (SIMUR, `mdb-3358`) | 9.6 million | 182 k | 942 k | 126 | — | 12 s |
+| Great Britain-wide (BODS, `mdb-2014`) | **75.6 million** | 2.39 million | **105.3 million** | 290 k | — | 4 min 7 s |
+| Czechia (`mdb-2904`) | 9.6 million | 494 k | — | **4.4 million** | — | 47 s |
 
-A prior 621-rule build validated Buenos Aires' 29.3 million `stop_times` rows in 53 seconds: about **548,000 rows per second**.
+Buenos Aires' 29.3 million `stop_times` rows were validated in 30 seconds: about **960,000 rows per second**.
 
-The Great Britain-wide BODS feed, the Germany-wide DELFI feed and two regional Nouvelle-Aquitaine feeds (77 and 83 MB) are among the feeds MobilityData's `gtfs-validator` stopped with an internal error in this run; GTFS Analyzer validated all four to the end.
+MobilityData's `gtfs-validator` 9.0.1 ran on the same feeds and machines. On the 4,463 feeds with a full report GTFS Analyzer took **67 minutes** in total, `gtfs-validator` **334 minutes**. `gtfs-validator` was faster on 6 feeds and used less memory on 7.
 
 **Size.** There is no fixed feed size limit. The only ceiling is a 16 GB safety guard on extracted data against zip bombs; in the browser, browsers with Memory64 use the WASM64 engine and the device's memory sets the limit.
 
-The largest feed in the catalogue, **Great Britain-wide BODS** (`mdb-2014`): 11.7 GB of data and 69.5 million `stop_times` rows are validated end to end in **6.5 minutes** on a 16 GB CI machine; it also opens **in the browser** (Memory64, ~8.5 minutes, ~13.6 GB of WASM memory).
+The largest feed in the catalogue, **Great Britain-wide BODS** (`mdb-2014`): 13.2 GB of data and 75.6 million `stop_times` rows are validated end to end in **about 4 minutes** on a 16 GB CI machine; it also opens **in the browser** (Memory64, November 2026: ~8.5 minutes, ~13.6 GB of WASM memory).
 
 The **Czechia** feed (`mdb-2904`) is a genuinely broken feed with 494,000 trips and 1.07 million findings: it is validated in **under a minute** and also opens **in the browser**.
 
-Partial reports are not failures: in feeds whose files sit in a subfolder instead of the ZIP root (48), that lack a required file (22) or whose geometry file exceeds the safety limit (6), independent checks continue and the skipped checks are listed in the report. Raw results: [`audit-results/`](audit-results/).
+Partial reports are not failures: in feeds whose files sit in a subfolder instead of the ZIP root (48), that lack a required file (24) or whose geometry file exceeds the safety limit (6), independent checks continue and the skipped checks are listed in the report. Raw results: [`audit-results/`](audit-results/).
 
 ---
 
