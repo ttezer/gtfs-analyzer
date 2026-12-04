@@ -90,7 +90,12 @@ fn on_their_places(stops: &[Stop], ruler: &Ruler, pts: ShapePts<'_>) -> bool {
         off[mid]
     };
     let last = ruler.dist[ruler.dist.len() - 1];
-    median < NEAR_M && stops[stops.len() - 1].0 <= last * FEED_RATIO
+    // On a short trip a wrong unit moves the stops by less than NEAR_M too.
+    let hops_m: f64 = stops
+        .windows(2)
+        .map(|w| haversine_km(w[0].1, w[0].2, w[1].1, w[1].2) * 1000.0)
+        .sum();
+    median < NEAR_M.min(hops_m * 0.1) && stops[stops.len() - 1].0 <= last * FEED_RATIO
 }
 
 /// Places the stops on the line without going back, as near to it as possible (km per stop).
@@ -101,18 +106,25 @@ fn place(stops: &[Stop], ruler: &Ruler, pts: ShapePts<'_>) -> Option<Vec<f64>> {
         let options = shape_positions_near(pts, &ruler.cum_km, lat, lon, NEAR_M);
         let step: Vec<(f64, f64, usize)> = match steps.last() {
             None => options.iter().map(|&(km, m)| (km, m * m, 0)).collect(),
-            Some(prev) => options
-                .iter()
-                .filter_map(|&(km, m)| {
+            Some(prev) => {
+                // Both lists run along the line: the cheapest place so far is kept, not searched for
+                // again, so a line that passes a stop very often stays cheap.
+                let (mut next, mut best): (usize, Option<usize>) = (0, None);
+                let mut step = Vec::with_capacity(options.len());
+                for &(km, m) in &options {
                     // 1 m of tolerance: two stops at one place.
-                    let (at, best) = prev
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, p)| p.0 <= km + 0.001)
-                        .min_by(|a, b| a.1 .1.total_cmp(&b.1 .1))?;
-                    Some((km, best.1 + m * m, at))
-                })
-                .collect(),
+                    while next < prev.len() && prev[next].0 <= km + 0.001 {
+                        if best.is_none_or(|b| prev[next].1 < prev[b].1) {
+                            best = Some(next);
+                        }
+                        next += 1;
+                    }
+                    if let Some(at) = best {
+                        step.push((km, prev[at].1 + m * m, at));
+                    }
+                }
+                step
+            }
         };
         if step.is_empty() {
             return None;
@@ -223,7 +235,9 @@ pub(super) fn check(
             continue;
         };
         seen.clear();
-        let mut sampled = n % step != 0;
+        let in_sample = n % step == 0;
+        // Of the shape's trips, the one furthest from the shape's own scale.
+        let mut furthest: Option<f64> = None;
         for &trip in trips {
             if !stops_of(trip, &mut stops) {
                 continue;
@@ -234,15 +248,14 @@ pub(super) fn check(
                 continue;
             }
             let fits = on_their_places(&stops, &ruler, pts);
-            if fits && sampled {
+            if fits && !in_sample {
                 continue;
             }
             let Some(ratio) = scale(&stops, &ruler, pts) else {
                 continue;
             };
-            if !sampled {
-                sampled = true;
-                sample.push(ratio);
+            if furthest.is_none_or(|f| ratio.ln().abs() > f.ln().abs()) {
+                furthest = Some(ratio);
             }
             if !fits && ratio.ln().abs() > SHAPE_RATIO.ln() {
                 flags.push(Flag {
@@ -255,6 +268,9 @@ pub(super) fn check(
                 break;
             }
         }
+        if in_sample {
+            sample.extend(furthest);
+        }
     }
     if flags.is_empty() {
         if let Some(shared) = shared_ratio(&mut sample) {
@@ -265,13 +281,19 @@ pub(super) fn check(
                 let Some(pts) = shapes.get(shape_id) else {
                     continue;
                 };
-                let Some(&trip) = trips.iter().find(|&&t| stops_of(t, &mut stops)) else {
-                    continue;
-                };
-                let Some(ratio) = scale(&stops, &ruler, pts) else {
-                    continue;
-                };
-                if (ratio / shared).ln().abs() < 0.02 {
+                seen.clear();
+                let found = trips.iter().find_map(|&trip| {
+                    if !stops_of(trip, &mut stops) {
+                        return None;
+                    }
+                    let (first, last) = (stops[0].0, stops[stops.len() - 1].0);
+                    if !seen.insert((first.to_bits(), last.to_bits(), stops.len())) {
+                        return None;
+                    }
+                    let ratio = scale(&stops, &ruler, pts)?;
+                    ((ratio / shared).ln().abs() < 0.02).then_some((trip, ratio))
+                });
+                if let Some((trip, ratio)) = found {
                     flags.push(Flag {
                         trip: trip as usize,
                         shape_id,
@@ -321,6 +343,12 @@ fn emit(
                 .trip_interns
                 .shape_id(t)
                 .is_some_and(|s| flagged.contains(s))
+                && idx.by_trip.get(t.trip_id.as_str()).is_some_and(|st| {
+                    st.iter()
+                        .filter(|st| st.shape_dist_traveled().is_some())
+                        .count()
+                        > 1
+                })
         })
         .count();
     // The last stop with a distance: what the planner card compares with the shape's end.

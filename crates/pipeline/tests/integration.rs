@@ -6965,6 +6965,76 @@ fn unit_mismatch_compares_distances_at_the_stops_places() {
 }
 
 #[test]
+fn unit_mismatch_on_a_short_line_and_its_trip_count() {
+    // A 300 m line in km, the trip's distances in miles: each stop is under 100 m from the place its
+    // own distance names, and the unit is still wrong. T2 runs the shape without distances.
+    let mut files = base_files();
+    files[1] = (
+        "stops.txt",
+        b"stop_id,stop_name,stop_lat,stop_lon\nA,A,41.0,29.0\nB,B,41.001349,29.0\nC,C,41.002698,29.0\n",
+    );
+    files[3] = (
+        "trips.txt",
+        b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,H\nR1,SVC1,T2,H\n",
+    );
+    files[4] = (
+        "stop_times.txt",
+        b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
+          T1,08:00:00,08:00:00,A,1,0\nT1,08:02:00,08:02:00,B,2,0.0932\nT1,08:04:00,08:04:00,C,3,0.1864\n\
+          T2,09:00:00,09:00:00,A,1,\nT2,09:02:00,09:02:00,B,2,\nT2,09:04:00,09:04:00,C,3,\n",
+    );
+    files.push((
+        "shapes.txt",
+        b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n\
+          H,41.0,29.0,1,0\nH,41.001349,29.0,2,0.15\nH,41.002698,29.0,3,0.3\n",
+    ));
+    let ValidateResult::Ok(vr) = run(&files) else {
+        panic!("ValidateResult::Ok expected");
+    };
+    let found: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "STM_024").collect();
+    assert_eq!(found.len(), 1);
+    let d = found[0].details.as_ref().unwrap();
+    assert_eq!(d.get("affected_trips").map(String::as_str), Some("1"));
+}
+
+#[test]
+fn unit_mismatch_is_found_when_only_a_later_trip_of_each_shape_has_it() {
+    // Six 4 km lines in metres. On each, the first trip agrees and the second writes yards.
+    let mut shp =
+        String::from("shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n");
+    let mut stops = String::from("stop_id,stop_name,stop_lat,stop_lon\n");
+    let mut trips = String::from("route_id,service_id,trip_id,shape_id\n");
+    let mut times = String::from(
+        "trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n",
+    );
+    for s in 0..6 {
+        for km in 0..=4 {
+            let lat = 41.0 + km as f64 * 0.0089932;
+            shp += &format!("H{s},{lat:.6},{},{km},{}\n", 29 + s, km * 1000);
+            stops += &format!("K{s}_{km},Stop,{lat:.6},{}\n", 29 + s);
+        }
+        for (name, unit) in [("a", 1.0), ("b", 1.093613)] {
+            trips += &format!("R1,SVC1,T{s}{name},H{s}\n");
+            for km in 0..=4 {
+                let (at, dist) = (km * 5, km as f64 * 1000.0 * unit);
+                times += &format!("T{s}{name},08:{at:02}:00,08:{at:02}:00,K{s}_{km},{km},{dist}\n");
+            }
+        }
+    }
+    let mut files = base_files();
+    files[1] = ("stops.txt", stops.as_bytes());
+    files[3] = ("trips.txt", trips.as_bytes());
+    files[4] = ("stop_times.txt", times.as_bytes());
+    files.push(("shapes.txt", shp.as_bytes()));
+    let ValidateResult::Ok(vr) = run(&files) else {
+        panic!("ValidateResult::Ok expected");
+    };
+    let found: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "STM_024").collect();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].observed_value.as_deref(), Some("6"));
+}
+
+#[test]
 fn same_place_stop_pair_is_one_finding_across_trips_and_directions() {
     // mdb-853 (FlixBus): one stop pair at one coordinate gave 18 findings, one per monthly trip
     // copy and direction. The record to fix is the pair, so A→B and B→A on any number of trips
