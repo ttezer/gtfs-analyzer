@@ -1,7 +1,7 @@
 Package: gtfsanalyzer
 Type: Package
 Title: Validate and Analyse 'GTFS' Schedule Feeds with 'GTFS Analyzer'
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: person("Tacettin", "Tezer", email = "ttezer@gmail.com",
     role = c("aut", "cre"))
 Description: An interface to the 'GTFS Analyzer' command line validator

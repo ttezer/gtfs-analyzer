@@ -1,3 +1,7 @@
+# gtfsanalyzer 0.1.1
+
+* Pinned to GTFS Analyzer engine 0.24.0.
+
 # gtfsanalyzer 0.1.0
 
 * Initial version: `ga_install()`, `ga_binary()`, `ga_analyze()`,
