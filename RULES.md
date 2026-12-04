@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-635 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+636 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -99,6 +99,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | AGN_017 | Agency'ler arası agency_lang tutarsız | DÜŞÜK | Interop |
 | AGN_018 | Tek kuruluşta agency_id boş | BİLGİ | Quality |
 | AGN_019 | agency_timezone durakların konumundan uzak | DÜŞÜK | Quality |
+| AGN_020 | agency_phone numaranın yanında açıklama içeriyor | DÜŞÜK | Spec |
 
 ## STP — Stops (Duraklar)
 

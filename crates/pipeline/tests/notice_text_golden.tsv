@@ -21,6 +21,7 @@ en	AGN_016	agency_phone suspect/placeholder	agency_phone '888-281-2681' is a kno
 en	AGN_017	Inconsistent agency_lang across agencies	The agencies in the feed carry different agency_lang values (en, tr) — inconsistent languages.	Make agency_lang consistent across agencies (or ignore for a genuinely multilingual network).
 en	AGN_018	agency_id empty in a single-agency feed	agency_id is empty in a single-agency feed; the spec recommends it there too.	Add an agency_id to agency.txt so routes and fares can reference it once a second agency is added.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'America/Los_Angeles' and the stops' location (about UTC+1.94) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
+en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'America/New_York' and the stops' location (about UTC+1.94) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'Asia/Tokyo' and the stops' location (about UTC+1.94) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+1.93) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+1.94) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
@@ -31,6 +32,7 @@ en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' an
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+2.68) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+2.70) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+9.27) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
+en	AGN_020	agency_phone contains text besides the number	agency_phone '503-238-7433 INFO' contains text besides the phone number. (id: 1)	Remove the text and leave only the phone number.
 en	ARC_002	File cannot be read as UTF-8	'feed_info.txt' cannot be read as UTF-8.	Re-save the file with UTF-8 encoding.
 en	ARC_003	UTF-8 encoding error in optional file	'feed_info.txt' was skipped because it is not UTF-8.	Save all GTFS files with UTF-8 encoding.
 en	ARC_004	Required file missing	Required GTFS file is missing: 'agency.txt'.	Add the missing file to the feed ZIP archive.
@@ -81,6 +83,7 @@ en	ARC_011	File size (info)	'agency.txt' size: 102 bytes.	Informational notice; 
 en	ARC_011	File size (info)	'agency.txt' size: 104 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 113 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 119 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'agency.txt' size: 122 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 205 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 68 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 74 bytes.	Informational notice; no action required.
@@ -1717,6 +1720,7 @@ fr	AGN_016	agency_phone suspect ou factice	Agence « 1 » : agency_phone �
 fr	AGN_017	agency_lang incohérent entre agences	Les agences du jeu de données déclarent des valeurs agency_lang différentes (en, tr) — incohérence entre exploitants.	Rendez agency_lang cohérent entre les agences (ou ignorez pour un réseau réellement multilingue).
 fr	AGN_018	agency_id vide dans un flux à agence unique	agency_id est vide dans un flux à agence unique ; la spécification le recommande aussi dans ce cas.	Ajoutez un agency_id dans agency.txt pour que lignes et tarifs puissent y faire référence quand une seconde agence sera ajoutée.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « America/Los_Angeles » et l’emplacement des arrêts (environ UTC+1.94) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
+fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « America/New_York » et l’emplacement des arrêts (environ UTC+1.94) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « Asia/Tokyo » et l’emplacement des arrêts (environ UTC+1.94) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+1.93) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+1.94) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
@@ -1727,6 +1731,7 @@ fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timez
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+2.68) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+2.70) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+9.27) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
+fr	AGN_020	agency_phone contient du texte en plus du numéro	Agence « 1 » : agency_phone « 503-238-7433 INFO » contient du texte en plus du numéro de téléphone.	Supprimez le texte et ne laissez que le numéro de téléphone.
 fr	ARC_002	Fichier illisible en UTF-8	Le fichier « feed_info.txt » est illisible en UTF-8.	Réenregistrez le fichier avec l’encodage UTF-8.
 fr	ARC_003	Erreur d’encodage UTF-8 dans un fichier optionnel	Le fichier « feed_info.txt » comporte une erreur d’encodage UTF-8.	Enregistrez tous les fichiers GTFS avec l’encodage UTF-8.
 fr	ARC_004	Fichier obligatoire manquant	Le fichier obligatoire « agency.txt » est absent.	Ajoutez le fichier manquant dans l’archive ZIP du jeu de données.
@@ -1777,6 +1782,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 102 bytes.	
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 104 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 113 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 119 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 122 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 205 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 68 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 74 bytes.	Signalement informatif ; aucune action requise.
@@ -3266,6 +3272,7 @@ ja	AGN_016	agency_phoneが疑わしい/プレースホルダー	事業者「1」
 ja	AGN_017	事業者間で agency_lang が不一致	フィード内の事業者が異なる agency_lang 値（en, tr）を宣言しています — 事業者間の不整合です。	事業者間で agency_lang を統一してください（多言語ネットワークの場合は無視可）。
 ja	AGN_018	単一事業者でagency_idが空	事業者が1つのフィードでagency_idが空です。仕様は単一事業者でも入力を推奨しています。	agency.txtにagency_idを入力してください。将来2つ目の事業者を追加したとき、路線や運賃から参照できます。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'America/Los_Angeles' と停留所の所在地（約UTC+1.94）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
+ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'America/New_York' と停留所の所在地（約UTC+1.94）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'Asia/Tokyo' と停留所の所在地（約UTC+1.94）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+1.93）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+1.94）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
@@ -3276,6 +3283,7 @@ ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_time
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+2.68）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+2.70）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+9.27）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
+ja	AGN_020	agency_phoneに番号以外の文章がある	事業者'1'：agency_phone'503-238-7433 INFO'に電話番号以外の文章が含まれています。	文章を削除し、電話番号だけを残してください。
 ja	ARC_002	ファイルをUTF-8で読み込めません	ファイル'feed_info.txt'をUTF-8として読み取れません。	ファイルをUTF-8エンコードで再保存してください。
 ja	ARC_003	オプションファイルにUTF-8エンコードエラー	ファイル'feed_info.txt'にUTF-8エンコードエラーがあります。	すべてのGTFSファイルをUTF-8エンコードで保存してください。
 ja	ARC_004	必須ファイルが不足	必須ファイル'agency.txt'がありません。	不足しているファイルをフィードのZIPアーカイブに追加してください。
@@ -3326,6 +3334,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：102 byte
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：104 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：113 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：119 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：122 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：205 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：68 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：74 bytes。	情報通知のため対応不要です。
@@ -4816,6 +4825,7 @@ tr	AGN_016	agency_phone şüpheli/yer-tutucu numara	agency_phone '888-281-2681' 
 tr	AGN_017	Agency'ler arası agency_lang tutarsız	Feed'deki agency'ler farklı agency_lang değerleri taşıyor (en, tr) — diller arası tutarsızlık.	Aynı feed'deki agency'lerin agency_lang değerlerini tutarlı hale getirin (çok dilli ağ ise yok sayılabilir).
 tr	AGN_018	Tek kuruluşta agency_id boş	Tek kuruluşlu feed'de agency_id boş; spec tek kuruluşta da önerir.	agency.txt'e bir agency_id girin; ileride ikinci bir kuruluş eklenince routes ve ücretler ona bağlanabilir.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'America/Los_Angeles' (UTC-7.00) ile durakların konumu (ortanca boylam 29.050, yaklaşık UTC+1.94) arasında 8.94 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
+tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'America/New_York' (UTC-4.00) ile durakların konumu (ortanca boylam 29.050, yaklaşık UTC+1.94) arasında 5.94 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'Asia/Tokyo' (UTC+9.00) ile durakların konumu (ortanca boylam 29.050, yaklaşık UTC+1.94) arasında 7.06 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 139.000, yaklaşık UTC+9.27) arasında 9.27 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 29.000, yaklaşık UTC+1.93) arasında 1.93 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
@@ -4836,6 +4846,7 @@ tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UT
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 40.250, yaklaşık UTC+2.68) arasında 2.68 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 40.500, yaklaşık UTC+2.70) arasında 2.70 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 40.550, yaklaşık UTC+2.70) arasında 2.70 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
+tr	AGN_020	agency_phone numaranın yanında açıklama içeriyor	agency_phone '503-238-7433 INFO' telefon numarasının yanında açıklama içeriyor.	Açıklamayı silin, yalnız telefon numarasını bırakın.
 tr	ARC_002	Dosya UTF-8 ile okunamıyor	'feed_info.txt' UTF-8 kodlamasıyla okunamıyor.	Dosyayı UTF-8 kodlamasıyla yeniden kaydedin.
 tr	ARC_003	İsteğe bağlı dosyada UTF-8 kodlama hatası	'feed_info.txt' UTF-8 dışı olduğu için dosya atlandı.	Tüm GTFS dosyalarını UTF-8 kodlamasıyla kaydedin.
 tr	ARC_004	Zorunlu dosya eksik	Zorunlu GTFS dosyası eksik: 'agency.txt'.	Eksik dosyayı feed ZIP arşivine ekleyin.
@@ -4886,6 +4897,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 102 bayt.	Bilgi amaçlı; d
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 104 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 113 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 119 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 122 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 205 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 68 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 74 bayt.	Bilgi amaçlı; düzeltme gerekmez.

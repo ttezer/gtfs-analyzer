@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`AGN_020` text besides the phone number (636 rules).** The GTFS reference permits dialable text in `agency_phone` (`503-238-RIDE`) and forbids any other text (`503-238-7433 INFO`). Letters are reported when the number is whole without them in its country's numbering plan and dialing them gives no valid number. Low severity, Spec; such values were `AGN_007` before. The numbering plans come from Google's libphonenumber (Apache-2.0).
+
 ### Changed
 
 - **`STM_024` finds different `shape_dist_traveled` units by the stops' places on the line** and is now a Spec rule of medium severity (was Quality, info): the GTFS reference requires the same units in `stop_times.txt` and `shapes.txt`. It compared the two totals, which accused trips that run only a part of their shape and missed kilometres against miles. Each stop is now placed on its trip's shape and the two distances there are compared; no unit is guessed.

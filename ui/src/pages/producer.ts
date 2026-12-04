@@ -70,7 +70,7 @@ function agencyLabel(n: Notice, result: ValidationResult): string {
 }
 
 /** Agency cards: the agency by name, then the value written in the field the rule checks. */
-const AGN_AGENCY_RULES = new Set(['AGN_002', 'AGN_004', 'AGN_006', 'AGN_007', 'AGN_008', 'AGN_009', 'AGN_010', 'AGN_012', 'AGN_013', 'AGN_014', 'AGN_015', 'AGN_016', 'AGN_018']);
+const AGN_AGENCY_RULES = new Set(['AGN_002', 'AGN_004', 'AGN_006', 'AGN_007', 'AGN_008', 'AGN_009', 'AGN_010', 'AGN_012', 'AGN_013', 'AGN_014', 'AGN_015', 'AGN_016', 'AGN_018', 'AGN_020']);
 function agnText(n: Notice, result: ValidationResult): string {
   const value = visibleValue(n.observed_value ?? null);
   const parts = [t(`producer.card.${n.rule_id}.what`), t('producer.card.AGN.agency', { agency: agencyLabel(n, result) })];
@@ -3530,7 +3530,7 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       };
     case 'AGN_002': case 'AGN_004': case 'AGN_006': case 'AGN_007': case 'AGN_008': case 'AGN_009':
     case 'AGN_010': case 'AGN_012': case 'AGN_013': case 'AGN_014': case 'AGN_015': case 'AGN_016':
-    case 'AGN_018':
+    case 'AGN_018': case 'AGN_020':
       return { title: t(`producer.card.${g.ruleId}.title`), what: agnText(n, result), action: t(`producer.card.${g.ruleId}.action`) };
     case 'AGN_003':
       return {

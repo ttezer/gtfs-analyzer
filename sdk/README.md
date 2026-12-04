@@ -401,4 +401,5 @@ profile. The package-size gate is checked in CI.
 
 ## License
 
-MIT
+MIT. The WASM engines include telephone numbering data derived from
+[libphonenumber](https://github.com/google/libphonenumber) (Apache License 2.0).

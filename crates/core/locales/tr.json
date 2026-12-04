@@ -13,6 +13,7 @@
     "AGN_005": "Tüm işleticilerde aynı IANA timezone'u kullanın.",
     "AGN_006": "Geçerli bir BCP-47 dil kodu kullanın (örn. tr, en-US); değerin başında veya sonunda boşluk bırakmayın.",
     "AGN_007": "Çevrilebilir bir telefon numarası kullanın; numaranın dışında açıklayıcı metin bulunmasın.",
+    "AGN_020": "Açıklamayı silin, yalnız telefon numarasını bırakın.",
     "AGN_008": "agency_fare_url için geçerli bir http/https URL'si kullanın.",
     "AGN_009": "agency_email için geçerli bir e-posta adresi kullanın.",
     "AGN_010": "Her işleticiye benzersiz bir agency_id atayın.",
@@ -549,6 +550,9 @@
     },
     "CAL_026": {
       "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin."
+    },
+    "AGN_020": {
+      "Remove the text and leave only the phone number.": "Açıklamayı silin, yalnız telefon numarasını bırakın."
     },
     "AGN_019": {
       "Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.": "İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı."
@@ -1424,6 +1428,9 @@
     },
     "CAL_026": {
       "The feed_info period ({fs_s}–{fe_s}) extends beyond the service window ({first}–{last}) by more than {CAL026_TOLERANCE_DAYS} days: {before} days before, {after} days after.": "feed_info dönemi ({fs_s}–{fe_s}) servis penceresini ({first}–{last}) {CAL026_TOLERANCE_DAYS} günden fazla aşıyor: {before} gün önce, {after} gün sonra."
+    },
+    "AGN_020": {
+      "agency_phone '{phone}' contains text besides the phone number.": "agency_phone '{phone}' telefon numarasının yanında açıklama içeriyor."
     },
     "AGN_019": {
       "agency_timezone '{zone}' (UTC{off_s}) and the stops' location (median longitude {lon_s}, about UTC{exp_s}) are {diff_s} hours apart: either the timezone or the stop coordinates are wrong.": "agency_timezone '{zone}' (UTC{off_s}) ile durakların konumu (ortanca boylam {lon_s}, yaklaşık UTC{exp_s}) arasında {diff_s} saat fark var: ya saat dilimi ya da durak koordinatları yanlış."
@@ -3197,6 +3204,7 @@
     "AGN_005": "Kuruluşlar arası saat dilimi tutarsızlığı",
     "AGN_006": "agency_lang geçersiz",
     "AGN_007": "agency_phone geçersiz",
+    "AGN_020": "agency_phone numaranın yanında açıklama içeriyor",
     "AGN_008": "agency_fare_url geçersiz",
     "AGN_009": "agency_email geçersiz",
     "AGN_010": "agency_id yineleniyor",
@@ -3832,6 +3840,11 @@
       "title": "Saat dilimi duraklarla uyuşmuyor",
       "what": "Kuruluşun saat dilimi, durakların bulunduğu yerden saatlerce uzak. Ya saat dilimi ya da durak koordinatları yanlış; yanlış olan saat dilimiyse bütün kalkış saatleri saatlerce kaymış görünür.",
       "action": "agency_timezone'u ve durak koordinatlarını kontrol edin; hangisi yanlışsa onu düzeltin."
+    },
+    "AGN_020": {
+      "title": "İşletmeci telefonunda açıklama var",
+      "what": "İşletmecinin telefon alanında numaranın yanında açıklama yazıyor; yolcu bunu yazıldığı gibi arayamaz.",
+      "action": "Açıklamayı silin, yalnız telefon numarasını bırakın."
     },
     "ARC_001": {
       "title": "Veri seti dosyası açılamıyor",

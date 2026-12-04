@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-635 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+636 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -99,6 +99,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | AGN_017 | Inconsistent agency_lang across agencies | LOW | Interop |
 | AGN_018 | agency_id empty in a single-agency feed | INFO | Quality |
 | AGN_019 | agency_timezone far from the stops' location | LOW | Quality |
+| AGN_020 | agency_phone contains text besides the number | LOW | Spec |
 
 ## STP — Stops
 

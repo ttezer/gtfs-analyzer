@@ -351,6 +351,10 @@ pub static RULES: &[RuleMeta] = &[
     // 1.75 h; MD issue #2171). Coarse heuristic → Low, Quality, one feed notice.
     r!("AGN_019", Dusuk, Quality, 1, &[], None, VS, Feed,
         "agency_timezone far from the stops' location"),
+    // AGN_020: "Dialable text ... is permitted, but the field must not contain any other descriptive
+    // text." Measured with the numbering plan of the agency's country (`phone.rs`).
+    r!("AGN_020", Dusuk, Spec, 1, &[], Some("agency_id"), VS, Entity,
+        "agency_phone contains text besides the number"),
 
     // ── STP: Stops ─────────────────────────────────────────────────────────────
     r!("STP_001", Kritik, Spec, 1,
@@ -2543,6 +2547,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("STP_050", ProjectQuality),
     ("CAL_026", ProjectQuality),
     ("AGN_019", ProjectQuality),
+    ("AGN_020", GtfsSpec),
     ("STP_046", ProjectQuality),
     ("STP_047", ProjectQuality),
     ("TFR_001", GtfsSpec),

@@ -12,6 +12,8 @@ pub mod k5_derived;
 pub mod k6_analytics;
 pub mod k7_reporting;
 pub(crate) mod notice_factory;
+mod phone;
+mod phone_regions;
 pub mod recovery;
 pub mod validation_date;
 pub mod zone_longitude;

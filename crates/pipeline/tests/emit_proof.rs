@@ -387,6 +387,7 @@ fn fixtures() -> Vec<Fixture> {
         // AGN_019: stops at longitude 29 (≈UTC+2) with America/Los_Angeles.
         fx("AGN_019", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone\n1,Test,https://x.example,America/Los_Angeles\n")]),
         fx("AGN_006", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_lang\n1,Test,https://x.example,UTC,!!bad\n")]),
+        fx("AGN_020", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_phone\n1,Test,https://x.example,America/New_York,503-238-7433 INFO\n")]),
         fx("AGN_007", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_phone\n1,Test,https://x.example,UTC,12\n")]),
         fx("AGN_008", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_fare_url\n1,Test,https://x.example,UTC,notaurl\n")]),
         fx("AGN_009", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_email\n1,Test,https://x.example,UTC,notanemail\n")]),
@@ -3357,7 +3358,7 @@ fn provision_atoms(ftype: &str, presence: &str) -> Vec<&'static str> {
         // `Phone number` is INTENTIONALLY ABSENT: the spec's type definition is exactly
         // "A phone number." — it imposes no grammar, so there is no CHECKABLE provision.
         // Including it here created an untracked debt (agency_phone showed AGN_007 as "missing",
-        // although AGN_007 is correctly Quality). A strict phone check rejects valid
+        // although AGN_007 is correctly Quality; the ban on other text is prose, measured by AGN_020). A strict phone check rejects valid
         // international formats.
         "Time" | "Local time" | "Date" | "Color" | "URL" | "Email" | "Language code"
         | "Timezone" | "Currency code" | "Currency amount" | "Latitude" | "Longitude" => {
@@ -3382,7 +3383,7 @@ fn provision_atoms(ftype: &str, presence: &str) -> Vec<&'static str> {
 /// Per field: which provisions exist · which `GtfsSpec` rules are anchored · which OTHER-CLASS
 /// rules are anchored.
 ///
-/// The third set is critical: AGN_007 (Quality) measures `agency_phone`; no Spec rule does.
+/// The third set is critical: a field may be measured only by a Quality rule.
 /// A Spec-only ledger shows it as "unchecked" and tempts the reader to rewrite an EXISTING rule.
 /// Measured: 11 of 32 ledger rows are in this situation.
 type CoverageRow = (

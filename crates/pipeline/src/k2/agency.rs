@@ -233,12 +233,19 @@ pub fn validate_agency(file: &RawFile) -> (Vec<AgencyRecord>, Vec<gtfs_core::Not
             }
         }
 
-        // AGN_007: agency_phone format
+        // AGN_020 / AGN_007: agency_phone holds text beside the number / is not a phone number
         let agency_phone = get_trimmed_field(&row_map, "agency_phone")
             .filter(|v| !v.trim().is_empty())
             .map(str::to_string);
         if let Some(ref phone) = agency_phone {
-            if !looks_like_phone(phone) {
+            if crate::phone::has_text(phone, Some(&agency_timezone)) {
+                notices.push(make_k2_notice(
+                    &mut counter, "AGN_020", EntityType::Agency, entity_id.clone(), Some(&row_map),
+                    &file.name, Some(line), Some("agency_phone"), Some(phone.clone()), None,
+                    format!("agency_phone '{phone}' contains text besides the phone number."),
+                    "Remove the text and leave only the phone number.",
+                ));
+            } else if !looks_like_phone(phone) {
                 notices.push(make_k2_notice(
                     &mut counter, "AGN_007", EntityType::Agency, entity_id.clone(), Some(&row_map),
                     &file.name, Some(line), Some("agency_phone"), Some(phone.clone()), None,

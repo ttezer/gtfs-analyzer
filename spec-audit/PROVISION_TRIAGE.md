@@ -6,7 +6,7 @@ burası her adayın hüküm olup olmadığına ve karşılanıp karşılanmadı�
 Katalog toplamı **300 aday** (sert 185 · yumuşak 115) ve **300'ünün tamamı**
 adjudike edildi. Bölümler tam bitirilir, yarım bırakılmaz — kalan sayısı böyle güvenilir kalır.
 
-> **DURUM (2026-12-04): düzyazı ekseni %98,6 — 141/143.**
+> **DURUM (2026-12-04): düzyazı ekseni %99,3 — 142/143.**
 >
 > ⚠️ Bu satır `spec-audit/badge_status.py` çıktısıdır ve **o betik başlığı kendisi
 > denetler**: hesapladığı `n/d` ilk 20 satırda geçmiyorsa **exit 1** döner, CI kırılır.
@@ -610,7 +610,7 @@ düşünmeye itiyor; bu repoda `DQ_021` gibi çapraz kurallar tam bu boşluklar�
 | `P5a1c0ffc` | agency_id | Birden çok ajans varsa zorunlu | **KANITLI** | `AGN_014`. |
 | `Pb135ca49` | agency_id | Aksi hâlde önerilir *(soft)* | **KANITLI** | `AGN_011` (`FIN_013` ile birlikte). |
 | `Pf27a2fd0` | agency_timezone | Çoklu ajansın hepsi aynı saat dilimini taşımalı | **KANITLI** | `AGN_005` (Quality→**Spec**, #96 — *"each must have the same agency_timezone"* normatif). |
-| `Pbb82f19e` | agency_phone | Çevrilebilir metin izinli, başka açıklama **yasak** | KISMİ | `AGN_007` (+ `AGN_016` yer-tutucu numaralar). 🔴 **#96'da düşürüldü (önce kanıtlı sayılıyordu):** `looks_like_phone` bilinçli bir **kalite yaklaşımıdır**, telefon grameri değil — spec `Phone number` tipi için gramer tanımlamaz. Bilinen sınır (#95'te ölçülüp belgelendi): baştan sona büyük harf düzyazı (`1234 CALL US NOW`) vanity'den ayırt edilemez ve kabul edilir. Sınıfı Spec'e taşımak, yaklaşık bir predikata norm gücü atfetmek olurdu. ⛔ Eski gerekçe metni (aşağıda) da bayattı: `looks_like_phone` harf içeren değeri reddediyor — TriMet'in "503-238-RIDE" biçimi ⚠️ **spec'te açıkça izinli ama bizim doğrulayıcımız reddeder.** Aşağıda. |
+| `Pbb82f19e` | agency_phone | Çevrilebilir metin izinli, başka açıklama **yasak** | **KANITLI** | ✅ **2026-12-04:** `AGN_020` (Spec). Harfler, numara ülkesinin numara planına göre onlarsız tamsa ve tuş karşılığı geçerli bir numara vermiyorsa açıklamadır (`phone.rs`, libphonenumber 9.0.45 verisi). Ölçüm: 26.800 geçerli harfli numarada 0 yanlış uyarı; açıklamalı 4.038 numaranın 3.737'si yakalanıyor, kalanlar yazıldığı gibi çevrilebiliyor. Eski kanıt `AGN_007` (Quality) biçim denetimi olarak duruyor. |
 | `P130f8673` | agency_email | Yolcunun ulaşabileceği doğrudan adres olmalı *(soft)* | **KAPSAM DIŞI** | `AGN_009` biçimi ölçer; "doğrudan temas noktası" doğrulanamaz. "doğrudan temas noktası" bir e-postadan makine ile doğrulanamaz. 📌 **§'Yumuşak KISMİ'ler (22)' triyajında karara bağlandı; buraya YAZILMADIĞI için ayrıştırıcı KISMİ okumaya devam ediyordu — makine-okunur hâle getirildi.** |
 | `P722127e8` · `P3005b227` | cemv_support | `routes.cemv_support` önceliklidir; fare dosyalarıyla çelişmemeli | **KAPSAM DIŞI** | 🔴 **#96'da düşürüldü (önce kanıtlı sayılıyordu).** Cümle bir ÖNCELİK kuralıdır: çelişki hâlinde hangi değerin geçerli olduğunu TÜKETİCİYE söyler, feed'e bir yasak koymaz. Çelişkili bir feed bu cümleyi İHLAL ETMEZ — cümle çelişkiyi öngörür ve çözer. `XFL_027` artık yalnızca skor dışı Info/Interop precedence bildirimi olarak kalır; AGN/RTS enum kuralları bağımsızdır. |
 | `P572bb984` | cemv_support | Yalnız tüm hizmetler cEMV kabul ediyorsa bildirilmeli *(soft)* | **KAPSAM DIŞI** | `XFL_028` yakınsıyor; "tüm hizmetler" koşulu ölçülmüyor. `P803cfa49` ile aynı koşul. 📌 **§'Yumuşak KISMİ'ler (22)' triyajında karara bağlandı; buraya YAZILMADIĞI için ayrıştırıcı KISMİ okumaya devam ediyordu — makine-okunur hâle getirildi.** |

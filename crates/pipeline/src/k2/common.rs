@@ -909,18 +909,40 @@ pub fn looks_like_phone(value: &str) -> bool {
         || words.iter().all(|w| w.chars().all(|c| c.is_ascii_uppercase()))
 }
 
-/// 0-9 in the scripts phone numbers are written in. `char::is_numeric` also takes `①` and `¾`.
-fn is_decimal_digit(c: char) -> bool {
+/// The ASCII digit of 0-9 in the scripts phone numbers are written in. `char::is_numeric` also takes
+/// `①` and `¾`.
+pub(crate) fn decimal_digit(c: char) -> Option<u8> {
     // Arabic, Persian, Devanagari to Malayalam, Thai, Lao, Burmese, Khmer, full width.
-    const ZEROS: [u32; 16] = [
-        0x0660, 0x06F0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66,
+    const ZEROS: [u32; 17] = [
+        0x30, 0x0660, 0x06F0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66,
         0x0E50, 0x0ED0, 0x1040, 0x17E0, 0xFF10,
     ];
-    c.is_ascii_digit() || ZEROS.iter().any(|&zero| (zero..zero + 10).contains(&(c as u32)))
+    let code = c as u32;
+    let zero = ZEROS.iter().find(|&&zero| (zero..zero + 10).contains(&code))?;
+    u8::try_from(code - zero).ok().map(|n| b'0' + n)
+}
+
+fn is_decimal_digit(c: char) -> bool {
+    decimal_digit(c).is_some()
+}
+
+/// The telephone key of a letter (ITU-T E.161).
+pub(crate) fn keypad_digit(c: char) -> Option<u8> {
+    Some(match c.to_ascii_uppercase() {
+        'A'..='C' => b'2',
+        'D'..='F' => b'3',
+        'G'..='I' => b'4',
+        'J'..='L' => b'5',
+        'M'..='O' => b'6',
+        'P'..='S' => b'7',
+        'T'..='V' => b'8',
+        'W'..='Z' => b'9',
+        _ => return None,
+    })
 }
 
 /// The number without a trailing extension: `… ext. 555`, `… X 175`, `…, Option #2`, `…(内線249)`.
-fn without_extension(value: &str) -> &str {
+pub(crate) fn without_extension(value: &str) -> &str {
     const WORDS: [&str; 10] =
         ["extension", "option", "dahili", "poste", "ext", "opt", "int", "x", "内線", "#"];
     let close = |c: char| c.is_whitespace() || matches!(c, ')' | '）');
@@ -962,18 +984,8 @@ fn without_extension(value: &str) -> &str {
 }
 
 /// The number without its letters repeated as digits: `626-PARK (7275)`.
-fn without_repeated_digits(value: &str) -> &str {
-    let key = |c: char| match c.to_ascii_uppercase() {
-        'A'..='C' => '2',
-        'D'..='F' => '3',
-        'G'..='I' => '4',
-        'J'..='L' => '5',
-        'M'..='O' => '6',
-        'P'..='S' => '7',
-        'T'..='V' => '8',
-        'W'..='Z' => '9',
-        _ => c,
-    };
+pub(crate) fn without_repeated_digits(value: &str) -> &str {
+    let key = |c: char| keypad_digit(c).map_or(c, char::from);
     let Some((number, again)) = value.trim_end().strip_suffix(')').and_then(|v| v.rsplit_once('('))
     else {
         return value;

@@ -90,6 +90,11 @@
       "what": "La zona horaria de la agencia está a varias horas de donde están las paradas. O la zona horaria o las coordenadas de las paradas son erróneas; si es la zona horaria, todos los horarios se muestran desfasados varias horas.",
       "action": "Revise agency_timezone y las coordenadas de las paradas, y corrija lo que sea erróneo."
     },
+    "AGN_020": {
+      "title": "Texto en el teléfono del operador",
+      "what": "El campo de teléfono del operador contiene texto además del número, así que los viajeros no pueden marcarlo tal como está.",
+      "action": "Borre el texto y deje solo el número de teléfono."
+    },
     "ARC_001": {
       "title": "No se puede abrir el archivo del conjunto de datos",
       "what": "No se pudo abrir el archivo ZIP subido; no se pudo leer nada de su contenido.",

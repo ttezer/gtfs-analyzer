@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-635 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+636 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -99,6 +99,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | AGN_017 | agency_lang incohérent entre agences | FAIBLE | Interop |
 | AGN_018 | agency_id vide dans un flux à agence unique | INFO | Quality |
 | AGN_019 | agency_timezone éloigné de l’emplacement des arrêts | FAIBLE | Quality |
+| AGN_020 | agency_phone contient du texte en plus du numéro | FAIBLE | Spec |
 
 ## STP — Arrêts
 
