@@ -1399,9 +1399,10 @@ fn entry_name_error(index: usize, e: &zip::result::ZipError) -> FatalError {
 pub(crate) fn arc012_check(
     file_name: &str,
     line: u64,
-    row_len: usize,
-    header_count: usize,
-) -> Option<(String, &'static str, String, bool)> {
+    row: &[impl AsRef<str>],
+    headers: &[String],
+) -> Option<(String, &'static str, String, bool, Option<gtfs_core::NoticeDetails>)> {
+    let (row_len, header_count) = (row.len(), headers.len());
     if row_len == header_count {
         return None;
     }
@@ -1423,7 +1424,61 @@ pub(crate) fn arc012_check(
         tip,
         format!("{row_len} columns (expected {header_count})"),
         short,
+        extra_fields_cause(row, headers),
     ))
+}
+
+/// Why a row has more fields than the header, when the row itself shows it (ARC_012 `details`):
+/// * `unquoted_comma` — "Bed, Bath & Beyond" without quotes: the extra fields start with the space of
+///   the prose and belong to one text column. A genuinely extra field has no such space.
+/// * `decimal_comma` — coordinates written `38,4186,27,1258`.
+fn extra_fields_cause(
+    row: &[impl AsRef<str>],
+    headers: &[String],
+) -> Option<gtfs_core::NoticeDetails> {
+    let extra = row.len().checked_sub(headers.len()).filter(|&n| n > 0)?;
+    let cell = |i: usize| row.get(i).map_or("", |v| v.as_ref());
+    let column = |i: usize| headers[i].trim();
+    let found = |cause: &str, i: usize, value: String| {
+        let mut d = gtfs_core::NoticeDetails::default();
+        d.insert("message_variant", cause);
+        d.insert("cause_column", column(i).to_string());
+        d.insert("cause_value", value.chars().take(120).collect::<String>());
+        Some(d)
+    };
+
+    let number = |v: &str, max: i32| v.trim().parse::<i32>().is_ok_and(|n| n.abs() <= max);
+    let fraction = |v: &str| v.trim().len() > 2 && v.trim().bytes().all(|b| b.is_ascii_digit());
+    if extra == 2 {
+        let at = (1..headers.len())
+            .find(|&i| column(i - 1).ends_with("_lat") && column(i).ends_with("_lon"));
+        if let Some(i) = at.map(|lon| lon - 1) {
+            if number(cell(i), 90)
+                && fraction(cell(i + 1))
+                && number(cell(i + 2), 180)
+                && fraction(cell(i + 3))
+            {
+                return found("decimal_comma", i, format!("{},{}", cell(i), cell(i + 1)));
+            }
+        }
+    }
+
+    let spaced = |i: usize| cell(i).starts_with(' ') && !cell(i).trim().is_empty();
+    let mut places = (0..headers.len()).filter(|&i| {
+        ["_name", "_desc", "_headsign"].iter().any(|end| column(i).ends_with(end))
+            && (i + 1..=i + extra).all(spaced)
+            // A file that writes ", " between all its fields has no prose to show.
+            && !spaced(i)
+            && !spaced(i + extra + 1)
+    });
+    let i = places.next().filter(|_| places.next().is_none())?;
+    // The text around the first comma; a long description would otherwise be cut before it.
+    let before = cell(i);
+    let skipped = before.chars().count().saturating_sub(50);
+    let before: String = before.chars().skip(skipped).collect();
+    let after: Vec<&str> = (i + 1..=i + extra).map(cell).collect();
+    let cut = if skipped > 0 { "…" } else { "" };
+    found("unquoted_comma", i, format!("{cut}{before},{}", after.join(",")))
 }
 
 /// ARC_021: searches the row for an unprintable/problematic character and returns the first
@@ -3169,7 +3224,6 @@ pub fn parse_with_limits(
             }
         }
 
-        let header_count = headers.len();
         let req_flds = required_fields(&raw_name);
         // stop_times.stop_id is conditionally required (spec): "Required if stop_times.location_group_id
         // AND stop_times.location_id are NOT defined." If either appears in the header, the file
@@ -3217,8 +3271,8 @@ pub fn parse_with_limits(
             // ARC_012: inconsistent column count.
             // row < header: trailing empty optional fields omitted — valid CSV practice → INFO.
             // row > header: extra fields — unescaped comma or format error → CRITICAL.
-            if let Some((msg, tip, observed, is_info)) =
-                arc012_check(&raw_name, line_num, row.len(), header_count)
+            if let Some((msg, tip, observed, is_info, cause)) =
+                arc012_check(&raw_name, line_num, &row, &headers)
             {
                 let mut n = make_notice(
                     &mut counter,
@@ -3232,6 +3286,7 @@ pub fn parse_with_limits(
                     msg,
                     tip,
                 );
+                n.details = cause;
                 if is_info {
                     n.severity = Severity::Bilgi;
                 }

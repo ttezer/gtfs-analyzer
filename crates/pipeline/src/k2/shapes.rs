@@ -381,7 +381,6 @@ pub fn validate_shapes_with_limits(
     let mut zip_unclosed = false;
 
     let cols = Cols::from_headers(&file.headers);
-    let header_count = file.headers.len();
     let mut arc021_fired = false;
     let mut arc030_fired = false;
     // SHP_008 state per shape, by intern index (dense).
@@ -402,8 +401,8 @@ pub fn validate_shapes_with_limits(
         let mut process = |row: &[Cow<'_, str>], line: u64| {
             // ── Moved generic file/row-level notices (from K1) ──
             // ARC_012: inconsistent column count
-            if let Some((msg, tip, observed, is_info)) =
-                crate::k1_parse::arc012_check(&file.name, line, row.len(), header_count)
+            if let Some((msg, tip, observed, is_info, cause)) =
+                crate::k1_parse::arc012_check(&file.name, line, row, &file.headers)
             {
                 let mut n = make_k2_notice(
                     &mut counter,
@@ -419,6 +418,7 @@ pub fn validate_shapes_with_limits(
                     msg,
                     tip,
                 );
+                n.details = cause;
                 if is_info {
                     n.severity = Severity::Bilgi;
                 }

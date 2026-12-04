@@ -2423,8 +2423,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
         let process = |st: &mut StChunk, row: &[Cow<'_, str>], line: u64| {
             // ── Carried file/row-level notices (from K1)—NO missing data ──
             // ARC_012: inconsistent column count.
-            if let Some((msg, tip, observed, is_info)) =
-                crate::k1_parse::arc012_check(&file.name, line, row.len(), header_count)
+            if let Some((msg, tip, observed, is_info, cause)) =
+                crate::k1_parse::arc012_check(&file.name, line, row, &file.headers)
             {
                 let mut n = make_k2_notice(
                     &mut st.counter,
@@ -2440,6 +2440,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                     msg,
                     tip,
                 );
+                n.details = cause;
                 if is_info {
                     n.severity = Severity::Bilgi;
                 }

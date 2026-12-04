@@ -116,7 +116,6 @@ pub fn validate_calendar_dates_with_limits(
     let mut arc021_fired = false;
     let mut arc030_fired = false;
 
-    let header_count = file.headers.len();
     let mut process = |row: &[Cow<'_, str>], line: u64| {
         // ARC_012: the row's field count does not match the header. This is the same mechanism
         // described by the `ARC_034` comment below — because the file is streamed in K1, it never
@@ -124,8 +123,8 @@ pub fn validate_calendar_dates_with_limits(
         // `shapes.rs` had moved it, but `trips.rs` had not (found in corpus run 17; evidence:
         // `mdb-2013`'s trips.txt, where all 15,170 malformed rows were silent).
         // ⚠️ The rule is Critical·Spec, so it is visible to the R1 publication gate.
-        if let Some((msg, tip, observed, is_info)) =
-            crate::k1_parse::arc012_check(&file.name, line, row.len(), header_count)
+        if let Some((msg, tip, observed, is_info, cause)) =
+            crate::k1_parse::arc012_check(&file.name, line, row, &file.headers)
         {
             let mut n = make_k2_notice(
                 &mut counter,
@@ -141,6 +140,7 @@ pub fn validate_calendar_dates_with_limits(
                 msg,
                 tip,
             );
+            n.details = cause;
             if is_info {
                 n.severity = gtfs_core::Severity::Bilgi;
             }

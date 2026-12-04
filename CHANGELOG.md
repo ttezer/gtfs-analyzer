@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **`STM_024` finds different `shape_dist_traveled` units by the stops' places on the line** and is now a Spec rule of medium severity (was Quality, info): the GTFS reference requires the same units in `stop_times.txt` and `shapes.txt`. It compared the two totals, which accused trips that run only a part of their shape and missed kilometres against miles. Each stop is now placed on its trip's shape and the two distances there are compared; no unit is guessed.
+- **`ARC_012` names a possible cause.** When rows have more columns than the header, the message adds the cause the rows show: a comma in a text column without quotation marks, or coordinates written with a decimal comma. Counts and severity are unchanged.
 - **`AGN_007` and `BKR_022` accept phone numbers as they are written locally.** Separators such as `02/530 16 24`, short numbers (`311`), extensions (`ext. 555`) and lettered numbers repeated in digits (`626-PARK (7275)`) were refused. A value is now refused when it cannot be one number to dial: text around the number, two numbers, or no number.
 
 ## [0.24.0] - 2026-12-03

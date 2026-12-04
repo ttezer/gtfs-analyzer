@@ -3488,13 +3488,19 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'ARC_012': {
       // INFO = rows that leave out trailing optional fields (valid CSV); the rest have extra fields.
       const short = n.severity === 'INFO';
+      const d = n.details ?? {};
+      const decimal = d.message_variant === 'decimal_comma';
+      const variant = short ? '_short' : decimal ? '_decimal' : '';
+      const value = d.cause_value ?? '';
+      const what = t(`producer.card.ARC_012.what${variant}`, {
+        file: dqListLabel(n) || n.file || t('producer.card.unknown_file'),
+        n: localizedNumber(d.affected_rows ?? '1'),
+        value,
+      });
       return {
         title: t(short ? 'producer.card.ARC_012.title_short' : 'producer.card.ARC_012.title'),
-        what: t(short ? 'producer.card.ARC_012.what_short' : 'producer.card.ARC_012.what', {
-          file: dqListLabel(n) || n.file || t('producer.card.unknown_file'),
-          n: localizedNumber(n.details?.affected_rows ?? '1'),
-        }),
-        action: t(short ? 'producer.card.ARC_012.action_short' : 'producer.card.ARC_012.action'),
+        what: value && !decimal ? `${what} ${t('producer.card.ARC_012.what_example', { value })}` : what,
+        action: t(`producer.card.ARC_012.action${variant}`),
       };
     }
     case 'ARC_020': {

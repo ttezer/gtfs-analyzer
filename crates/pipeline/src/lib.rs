@@ -614,6 +614,22 @@ fn aggregate_arc012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 
     let mut aggregates = Vec::with_capacity(grouped.len());
     for ((file, severity_key), mut matches) in grouped {
+        // The cause most of the rows show (`extra_fields_cause`); the first row that shows it is the example.
+        let mut causes: BTreeMap<(String, String), (usize, String)> = BTreeMap::new();
+        for d in matches.iter().filter_map(|n| n.details.as_ref()) {
+            if let (Some(cause), Some(column), Some(value)) =
+                (d.get("message_variant"), d.get("cause_column"), d.get("cause_value"))
+            {
+                let seen = causes
+                    .entry((cause.to_string(), column.to_string()))
+                    .or_insert_with(|| (0, value.to_string()));
+                seen.0 += 1;
+            }
+        }
+        let cause = causes
+            .into_iter()
+            .max_by_key(|(_, (rows, _))| *rows)
+            .filter(|(_, (rows, _))| rows * 2 > matches.len());
         let mut aggregate = take_representative(&mut matches, resolver);
         let affected_rows = matches.len() + 1;
         let mut lines: Vec<u64> = aggregate.line.into_iter()
@@ -635,13 +651,36 @@ fn aggregate_arc012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
             4 => format!(
                 "In {file}, {affected_rows} rows omit trailing optional columns."
             ),
-            _ => format!(
-                "In {file}, the column count of {affected_rows} rows does not match the header."
-            ),
+            _ => match &cause {
+                Some(((kind, column), _)) if kind == "decimal_comma" => format!(
+                    "In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: {column} is written with a decimal comma."
+                ),
+                Some(((_, column), _)) => format!(
+                    "In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: a comma in {column} without quotation marks."
+                ),
+                None => format!(
+                    "In {file}, the column count of {affected_rows} rows does not match the header."
+                ),
+            },
         };
+        match &cause {
+            Some(((kind, _), _)) if kind == "decimal_comma" => {
+                aggregate.remediation = "Write coordinates with a decimal point (38.4186).".into();
+            }
+            Some(_) => {
+                aggregate.remediation =
+                    "Put text that contains a comma in quotation marks (\"Bed, Bath & Beyond\").".into();
+            }
+            None => {}
+        }
         aggregate.details = Some({
             let mut details = BTreeMap::new();
             details.insert("affected_rows".to_string(), affected_rows.to_string());
+            if let Some(((kind, column), (_, value))) = cause {
+                details.insert("message_variant".to_string(), kind);
+                details.insert("cause_column".to_string(), column);
+                details.insert("cause_value".to_string(), value);
+            }
             if !lines.is_empty() {
                 details.insert(
                     "example_lines".to_string(),

@@ -7035,6 +7035,39 @@ fn unit_mismatch_is_found_when_only_a_later_trip_of_each_shape_has_it() {
 }
 
 #[test]
+fn extra_fields_name_their_cause_only_when_the_row_shows_it() {
+    let cause = |stops: &str| {
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops.as_bytes());
+        let ValidateResult::Ok(vr) = run(&files) else {
+            panic!("ValidateResult::Ok expected");
+        };
+        let n = vr.notices.iter().find(|n| n.rule_id == "ARC_012").expect("ARC_012");
+        let get = |k: &str| n.details.as_ref().and_then(|d| d.get(k)).map(|v| v.to_string());
+        (get("message_variant"), get("cause_column"), get("cause_value"))
+    };
+    let some = |a: &str, b: &str, c: &str| (Some(a.into()), Some(b.into()), Some(c.into()));
+    const H: &str = "stop_id,stop_name,stop_lat,stop_lon\n";
+    // ntd-60097 and tld-4310.
+    assert_eq!(
+        cause(&format!("{H}S1,Bed, Bath & Beyond,41.0,29.0\nS2,B,41.1,29.1\n")),
+        some("unquoted_comma", "stop_name", "Bed, Bath & Beyond")
+    );
+    assert_eq!(
+        cause(&format!("{H}S1,Konak,38,4186111,27,1258333\nS2,B,41.1,29.1\n")),
+        some("decimal_comma", "stop_lat", "38,4186111")
+    );
+    // A long text is shown around its comma (ntd-20223).
+    let long = "x".repeat(200);
+    let (_, _, value) = cause(&format!("{H}S1,{long} cars, trucks,41.0,29.0\nS2,B,41.1,29.1\n"));
+    assert!(value.unwrap().ends_with("x cars, trucks"));
+    // An extra field, a trailing comma, and a file that puts a space after every comma.
+    for row in ["S1,A,Z1,41.0,29.0", "S1,A,41.0,29.0,", "S1, A, B, 41.0, 29.0"] {
+        assert_eq!(cause(&format!("{H}{row}\nS2,B,41.1,29.1\n")), (None, None, None), "{row}");
+    }
+}
+
+#[test]
 fn same_place_stop_pair_is_one_finding_across_trips_and_directions() {
     // mdb-853 (FlixBus): one stop pair at one coordinate gave 18 findings, one per monthly trip
     // copy and direction. The record to fix is the pair, so A→B and B→A on any number of trips

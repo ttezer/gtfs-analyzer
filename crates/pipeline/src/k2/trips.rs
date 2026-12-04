@@ -294,7 +294,6 @@ pub fn validate_trips_with_limits(
     let mut jp_pattern_map: FxHashMap<String, u32> = FxHashMap::default();
 
         // Row processor — called by both the stream (raw_text) and rows fallback paths.
-    let header_count = file.headers.len();
     let mut process = |row: &[Cow<'_, str>], line: u64| {
         // ARC_012: row field count does not match the header.
         //
@@ -307,8 +306,8 @@ pub fn validate_trips_with_limits(
         // Evidence `mdb-2013`: all 15,170 rows were malformed; MD reported 38,893
         // `invalid_row_length`, while we reported 23,723 — exactly the trips.txt share.
         // ⚠️ The rule is Kritik·Spec, so it is visible to the R1 publication gate.
-        if let Some((msg, tip, observed, is_info)) =
-            crate::k1_parse::arc012_check(&file.name, line, row.len(), header_count)
+        if let Some((msg, tip, observed, is_info, cause)) =
+            crate::k1_parse::arc012_check(&file.name, line, row, &file.headers)
         {
             let mut n = make_k2_notice(
                 &mut counter,
@@ -324,6 +323,7 @@ pub fn validate_trips_with_limits(
                 msg,
                 tip,
             );
+            n.details = cause;
             if is_info {
                 n.severity = gtfs_core::Severity::Bilgi;
             }
