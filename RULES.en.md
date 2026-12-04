@@ -272,7 +272,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | STM_020 | Zero travel time (distance > 200m) | HIGH | Quality |
 | STM_021 | Distance between stops is zero or negative | INFO | Analytics |
 | STM_022 | timepoint invalid | MEDIUM | Spec |
-| STM_024 | shape_dist_traveled unit inconsistency | INFO | Quality |
+| STM_024 | shape_dist_traveled unit inconsistency | MEDIUM | Spec |
 | STM_025 | Short segment timing | INFO | Analytics |
 | STM_026 | Excessive distance between stops | INFO | Analytics |
 | STM_028 | Trip duration too long | HIGH | Analytics |

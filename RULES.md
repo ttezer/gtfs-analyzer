@@ -272,7 +272,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | STM_020 | Sıfır geçiş süresi (mesafe > 200m) | YÜKSEK | Quality |
 | STM_021 | Duraklar arası mesafe sıfır veya negatif | BİLGİ | Analytics |
 | STM_022 | timepoint geçersiz | ORTA | Spec |
-| STM_024 | shape_dist_traveled birim tutarsızlığı | BİLGİ | Quality |
+| STM_024 | shape_dist_traveled birim tutarsızlığı | ORTA | Spec |
 | STM_025 | Kısa segment zamanlaması | BİLGİ | Analytics |
 | STM_026 | Durak arası mesafe aşırı uzun | BİLGİ | Analytics |
 | STM_028 | Sefer süresi çok uzun | YÜKSEK | Analytics |

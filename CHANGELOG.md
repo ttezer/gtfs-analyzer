@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`STM_024` finds different `shape_dist_traveled` units by the stops' places on the line** and is now a Spec rule of medium severity (was Quality, info): the GTFS reference requires the same units in `stop_times.txt` and `shapes.txt`. It compared the two totals, which accused trips that run only a part of their shape and missed kilometres against miles. Each stop is now placed on its trip's shape and the two distances there are compared; no unit is guessed.
+
 ## [0.24.0] - 2026-12-03
 
 Highlights. **Large feeds:** the two largest feeds in the corpus use 2 to 3 GiB less memory and finish faster than MobilityData 9.0.1 on the same machine. **Five new rules (635):** `STP_049`, `STP_050`, `CAL_026`, `AGN_019` and `TRP_036` (duplicate trips). "Today" is now the date in the feed's own timezone, and `VAT_001`, `SHP_016` and `TRF_020` are more accurate.

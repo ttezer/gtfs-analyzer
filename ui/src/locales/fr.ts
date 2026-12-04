@@ -3964,8 +3964,8 @@ const fr: LocaleShape = {
     'STM_020': 'Course « {entity_id} » : temps de parcours nul avec une distance > 200 m ({observed_value}).',
     'STM_021': 'Course « {entity_id} » : des arrêts différents partagent les mêmes coordonnées.',
     'STM_022': '{observed_value} lignes de stop_times.txt ont un timepoint invalide.',
-    'STM_024': 'Course « {entity_id} » : incohérence d’unité pour shape_dist_traveled.',
-    'STM_024.feed_summary': "{observed_value} tracés ont un rapport shape_dist_traveled anormal entre stop_times.txt et shapes.txt ({affected_trips} courses) — possible incohérence d’unités (mètres/pieds/km).",
+    'STM_024': "Course « {entity_id} » : shape_dist_traveled n’a pas la même unité dans stop_times.txt et shapes.txt.",
+    'STM_024.feed_summary': "Sur {observed_value} tracés, shape_dist_traveled n’a pas la même unité dans stop_times.txt et shapes.txt ({affected_trips} courses).",
     'STM_025.feed_summary': "{short_segments} temps entre arrêts sur {timed_segments} ({share_pct} %) sont inférieurs à 10 secondes et les arrêts sont typiquement distants de {median_distance_m} m — des points de la route ont peut-être été écrits comme arrêts.",
     'STM_025': 'Ligne « {route_label} » (sens {direction_id}) : les arrêts {stop_a} → {stop_b} sont espacés de {observed_value} sur {trip_count} course(s) — vérifiez ce signal de durée très courte s’il n’est pas intentionnel.',
     'STM_026': 'Course « {entity_id} » : distance excessive entre arrêts — {observed_value} (limite : {expected_value}).',
@@ -5118,7 +5118,7 @@ const fr: LocaleShape = {
     'SHP_010': 'Retirez du tracé la coordonnée consécutive répétée.',
     'SHP_018': 'Supprimez le tracé inutilisé, ou rattachez-le à une course via shape_id dans trips.txt.',
     // STM
-    'STM_024': 'Assurez-vous que les unités de shape_dist_traveled sont cohérentes sur tous les enregistrements stop_times de cette course.',
+    'STM_024': "Écrivez shape_dist_traveled dans la même unité dans stop_times.txt et shapes.txt.",
     'STM_024.feed_summary': "Utilisez la même unité de distance pour shape_dist_traveled dans stop_times.txt et shapes.txt ; l’unité qui correspond à la longueur réelle du tracé est la bonne.",
     'STM_025.feed_summary': "Ne gardez dans stops.txt et stop_times.txt que les lieux où l’on monte ou descend ; les points de la route vont dans shapes.txt.",
     // TRF

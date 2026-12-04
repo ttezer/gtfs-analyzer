@@ -4065,6 +4065,7 @@ fn is_regular_headway(gaps: &[u32]) -> bool {
 
 mod headway_calendar;
 mod frequency_schedule;
+mod distance_scale;
 mod opr005_calendar;
 use headway_calendar::check_route_headway;
 
@@ -10371,6 +10372,12 @@ fn check_remaining_analytics<'a>(
                 // SHP_013 removed — it reported the same physical condition as GEO_009 (double count).
             }
         }
+    }
+
+    // ── STM_024: shape_dist_traveled on two scales in stop_times.txt and shapes.txt ─
+    {
+        let _t = Timer::start("K6::rem::stm_024");
+        distance_scale::check(records, idx, shape_coords, &stop_coords, notices, ctr);
     }
 
     // ── SHP_024: stop-to-shape distance is inconsistent with shape_dist_traveled ─

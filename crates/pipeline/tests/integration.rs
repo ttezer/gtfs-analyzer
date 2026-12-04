@@ -6919,6 +6919,52 @@ fn unit_mismatch_on_several_shapes_is_one_feed_summary_with_shape_examples() {
 }
 
 #[test]
+fn unit_mismatch_compares_distances_at_the_stops_places() {
+    // A 20 km line with a point every km; the trip runs km 2 to km 8 only.
+    let found = |shapes: usize, stop_unit: f64, loop_line: bool| {
+        let mut shp = String::from(
+            "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n",
+        );
+        let mut trips = String::from("route_id,service_id,trip_id,shape_id\n");
+        let mut times = String::from(
+            "trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n",
+        );
+        for s in 0..shapes {
+            for i in 0..=20 {
+                // The loop goes 10 km out and comes back over the same road.
+                let at = if loop_line && i > 10 { 20 - i } else { i };
+                shp += &format!("H{s},{:.6},29.0,{i},{}\n", 41.0 + at as f64 * 0.0089932, i * 1000);
+            }
+            trips += &format!("R1,SVC1,T{s},H{s}\n");
+            for (n, km) in [2, 5, 8].into_iter().enumerate() {
+                let dist = km as f64 * 1000.0 * stop_unit;
+                times += &format!("T{s},08:{0:02}:00,08:{0:02}:00,K{km},{n},{dist}\n", n * 10);
+            }
+        }
+        let mut stops = String::from("stop_id,stop_name,stop_lat,stop_lon\n");
+        for km in [2, 5, 8] {
+            stops += &format!("K{km},Stop {km},{:.6},29.0\n", 41.0 + km as f64 * 0.0089932);
+        }
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops.as_bytes());
+        files[3] = ("trips.txt", trips.as_bytes());
+        files[4] = ("stop_times.txt", times.as_bytes());
+        files.push(("shapes.txt", shp.as_bytes()));
+        let ValidateResult::Ok(vr) = run(&files) else {
+            panic!("ValidateResult::Ok expected");
+        };
+        vr.notices.iter().filter(|n| n.rule_id == "STM_024").count()
+    };
+    assert_eq!(found(1, 1.0, false), 0, "a part of the line, same unit");
+    assert_eq!(found(1, 1.0, true), 0, "a line that passes each stop twice, same unit");
+    assert_eq!(found(1, 0.621371, false), 1, "miles for kilometres");
+    assert_eq!(found(1, 1000.0, false), 1, "millimetres for metres");
+    assert_eq!(found(1, 1.093613, false), 0, "yards on one shape are too close to call");
+    assert_eq!(found(6, 1.093613, false), 1, "yards on the whole feed");
+    assert_eq!(found(6, 1.0, false), 0);
+}
+
+#[test]
 fn same_place_stop_pair_is_one_finding_across_trips_and_directions() {
     // mdb-853 (FlixBus): one stop pair at one coordinate gave 18 findings, one per monthly trip
     // copy and direction. The record to fix is the pair, so A→B and B→A on any number of trips

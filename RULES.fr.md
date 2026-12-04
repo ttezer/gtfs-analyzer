@@ -272,7 +272,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STM_020 | Temps de parcours nul (distance > 200 m) | ÉLEVÉE | Quality |
 | STM_021 | Distance entre arrêts nulle ou négative | INFO | Analytics |
 | STM_022 | timepoint invalide | MOYENNE | Spec |
-| STM_024 | Incohérence d’unité pour shape_dist_traveled | INFO | Quality |
+| STM_024 | Incohérence d’unité pour shape_dist_traveled | MOYENNE | Spec |
 | STM_025 | Durée de segment très courte | INFO | Analytics |
 | STM_026 | Distance excessive entre deux arrêts | INFO | Analytics |
 | STM_028 | Durée de course trop longue | ÉLEVÉE | Analytics |

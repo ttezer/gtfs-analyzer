@@ -3962,8 +3962,8 @@ const en: LocaleShape = {
     'STM_020': "Trip '{entity_id}': zero travel time with distance > 200 m ({observed_value}).",
     'STM_021': "Trip '{entity_id}': different stops share the same coordinates.",
     'STM_022': '{observed_value} rows in stop_times.txt have an invalid timepoint.',
-    'STM_024': "Trip '{entity_id}': shape_dist_traveled unit inconsistency.",
-    'STM_024.feed_summary': "{observed_value} shapes have an abnormal shape_dist_traveled ratio between stop_times.txt and shapes.txt ({affected_trips} trips) — possible unit mismatch (metres/feet/km).",
+    'STM_024': "Trip '{entity_id}': shape_dist_traveled uses different units in stop_times.txt and shapes.txt.",
+    'STM_024.feed_summary': "On {observed_value} shapes, shape_dist_traveled in stop_times.txt and shapes.txt use different units ({affected_trips} trips).",
     'STM_025.feed_summary': "{short_segments} of {timed_segments} stop-to-stop times ({share_pct}%) are under 10 seconds and the stops are typically {median_distance_m} m apart — points along the road may have been written as stops.",
     'STM_025': "Route '{route_label}' (direction {direction_id}): stops {stop_a} → {stop_b} are scheduled {observed_value} apart on {trip_count} trip(s) — review this short-timing signal if unintended.",
     'STM_026': "Trip '{entity_id}': excessive distance between stops — {observed_value} (limit: {expected_value}).",
@@ -5116,7 +5116,7 @@ const en: LocaleShape = {
     'SHP_010': 'Remove the repeated consecutive coordinate from the shape.',
     'SHP_018': 'Remove the unused shape or assign it to a trip via shape_id in trips.txt.',
     // STM
-    'STM_024': 'Ensure shape_dist_traveled units are consistent across all stop_times rows for this trip.',
+    'STM_024': "Write shape_dist_traveled in the same unit in stop_times.txt and shapes.txt.",
     'STM_024.feed_summary': "Use the same distance unit for shape_dist_traveled in stop_times.txt and shapes.txt; the unit that matches the drawn shape length is the right one.",
     'STM_025.feed_summary': "Keep only the places where riders board or alight in stops.txt and stop_times.txt; the points of the road belong in shapes.txt.",
     // TRF
