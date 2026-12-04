@@ -1848,6 +1848,8 @@ const en: LocaleShape = {
     'producer.card.STM_025.title': "Very short time between two stops",
     'producer.card.STM_025.what': "The scheduled time between two consecutive stops is under 10 seconds. This alone is not an error, just a signal to check.",
     'producer.card.STM_025.action': "If the stops really are very close, no action is needed; otherwise review the times.",
+    'producer.card.STM_025.what_feed': "{short} of {timed} stop-to-stop times ({share}%) are under 10 seconds, and the stops are typically {distance} m apart. Points along the road may have been entered as stops.",
+    'producer.card.STM_025.action_feed': "Look at the stops of the example trip. Keep as stops only the places where riders board or alight; the other points belong to the route line.",
     'producer.card.STM_025.what_detail': "The planned time from {from} (stop sequence {from_sequence}) to {to} (stop sequence {to_sequence}) is {duration} s on {trips} trips; the two stops are {distance} m apart in a straight line. This is not an error by itself, only a flag to check.",
     'producer.card.STM_026.title': "Very long distance between two stops",
     'producer.card.STM_026.what': "There is an unusually long distance between two consecutive stops of the trip; the stop order or location may be wrong.",
@@ -3962,6 +3964,7 @@ const en: LocaleShape = {
     'STM_022': '{observed_value} rows in stop_times.txt have an invalid timepoint.',
     'STM_024': "Trip '{entity_id}': shape_dist_traveled unit inconsistency.",
     'STM_024.feed_summary': "{observed_value} shapes have an abnormal shape_dist_traveled ratio between stop_times.txt and shapes.txt ({affected_trips} trips) — possible unit mismatch (metres/feet/km).",
+    'STM_025.feed_summary': "{short_segments} of {timed_segments} stop-to-stop times ({share_pct}%) are under 10 seconds and the stops are typically {median_distance_m} m apart — points along the road may have been written as stops.",
     'STM_025': "Route '{route_label}' (direction {direction_id}): stops {stop_a} → {stop_b} are scheduled {observed_value} apart on {trip_count} trip(s) — review this short-timing signal if unintended.",
     'STM_026': "Trip '{entity_id}': excessive distance between stops — {observed_value} (limit: {expected_value}).",
     'STM_028': "Trip '{entity_id}': total duration {observed_value} exceeds limit {expected_value}.",
@@ -5115,6 +5118,7 @@ const en: LocaleShape = {
     // STM
     'STM_024': 'Ensure shape_dist_traveled units are consistent across all stop_times rows for this trip.',
     'STM_024.feed_summary': "Use the same distance unit for shape_dist_traveled in stop_times.txt and shapes.txt; the unit that matches the drawn shape length is the right one.",
+    'STM_025.feed_summary': "Keep only the places where riders board or alight in stops.txt and stop_times.txt; the points of the road belong in shapes.txt.",
     // TRF
     'TRF_006': 'Use a valid trip_id from trips.txt for from_trip_id.',
     'TRF_007': 'Use a valid trip_id from trips.txt for to_trip_id.',

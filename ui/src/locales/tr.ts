@@ -1846,6 +1846,8 @@ const tr = {
     'producer.card.STM_025.title': "İki durak arası süre çok kısa",
     'producer.card.STM_025.what': "Ardışık iki durak arasındaki planlı süre 10 saniyenin altında. Bu tek başına hata değil, kontrol için bir işarettir.",
     'producer.card.STM_025.action': "Duraklar gerçekten çok yakınsa bir şey yapmanıza gerek yok; değilse saatleri gözden geçirin.",
+    'producer.card.STM_025.what_feed': "Durak arası {timed} sürenin {short} tanesi (%{share}) 10 saniyenin altında; duraklar genellikle {distance} m arayla. Yol üzerindeki noktalar durak olarak yazılmış olabilir.",
+    'producer.card.STM_025.action_feed': "Örnek seferin duraklarına bakın. Yalnız yolcunun binip indiği yerleri durak olarak bırakın; kalan noktalar güzergâh çizgisine aittir.",
     'producer.card.STM_025.what_detail': "{from} (durak sırası {from_sequence}) → {to} (durak sırası {to_sequence}) arası planlı süre {trips} seferde {duration} sn; iki durak kuş uçuşu {distance} m arayla. Bu tek başına hata değil, kontrol için bir işarettir.",
     'producer.card.STM_026.title': "İki durak arası mesafe çok uzun",
     'producer.card.STM_026.what': "Seferde arka arkaya gelen iki durak arasında olağandışı uzun bir mesafe var; durak sırası ya da konumu yanlış olabilir.",
@@ -5292,6 +5294,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   'STM_024': {
     'Ensure shape_dist_traveled units are consistent across all stop_times rows for this trip.': 'stop_times.txt ve shapes.txt\'teki shape_dist_traveled değerlerinin aynı birimi (metre, ayak veya kilometre) kullandığını doğrulayın.',
   },
+  'STM_025': {
+    'Keep only the places where riders board or alight in stops.txt and stop_times.txt; the points of the road belong in shapes.txt.': 'stops.txt ve stop_times.txt içinde yalnız yolcunun binip indiği yerleri bırakın; yolun noktaları shapes.txt dosyasına aittir.',
+  },
   'STM_036': {
     'Order the stop_times.txt rows by ascending trip_id and stop_sequence.': 'stop_times.txt satırlarını trip_id ve stop_sequence değerine göre artan sırada düzenleyin.',
     'Sort stop_times.txt by trip_id and stop_sequence.': 'stop_times.txt\'i trip_id ve stop_sequence\'a göre sıralayın.',
@@ -6957,6 +6962,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'In {a0} shapes the shape_dist_traveled ratio between stop_times.txt and shapes.txt is abnormal ({a1} trips) — a unit mismatch (metres/feet/km mix) is possible.': '{a0} shape\'te stop_times.txt ile shapes.txt\'teki shape_dist_traveled oranı anormal ({a1} sefer) — birim uyumsuzluğu (metre/ayak/km karışımı) olabilir.',
   },
   'STM_025': {
+    '{short} of {timed} stop-to-stop times ({share}%) are under 10 seconds and the stops are typically {distance} m apart — points along the road may have been written as stops.': 'Durak arası {timed} sürenin {short} tanesi (%{share}) 10 saniyenin altında ve duraklar genellikle {distance} m arayla — yol üzerindeki noktalar durak olarak yazılmış olabilir.',
     'Route \'{route_label}\' direction {dir}, trip \'{a0}\': the planned time {stop_a} → {stop_b} is {duration_max}s — a short timing signal.': '\'{route_label}\' kodlu hattın {dir} yönünde \'{a0}\' seferinde {stop_a} → {stop_b} arası planlı süre {duration_max}s — kısa zamanlama sinyali.',
     'Route \'{route_label}\' direction {dir}: the planned time {stop_a} → {stop_b} is under 10 seconds on {n_trips} trips ({duration_min}-{duration_max}s) — a short timing signal. One stop pair, one root cause: trips are not listed one by one.': '\'{route_label}\' kodlu hattın {dir} yönünde {stop_a} → {stop_b} arası planlı süre {n_trips} seferde 10 saniyenin altında ({duration_min}-{duration_max}s) — kısa zamanlama sinyali. Tek durak çifti, tek kök neden: seferler ayrı ayrı listelenmez.',
   },

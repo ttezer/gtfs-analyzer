@@ -3294,6 +3294,17 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'STM_025':
     case 'STM_026': {
       const d = n.details ?? {};
+      // Most of the feed is under 10 s: one finding for the feed, without a stop pair.
+      if (d.message_variant === 'feed_summary') {
+        return {
+          title: t('producer.card.STM_025.title'),
+          what: t('producer.card.STM_025.what_feed', {
+            short: localizedNumber(d.short_segments ?? ''), timed: localizedNumber(d.timed_segments ?? ''),
+            share: d.share_pct ?? '', distance: localizedNumber(d.median_distance_m ?? ''),
+          }),
+          action: t('producer.card.STM_025.action_feed'),
+        };
+      }
       if (!d.stop_a || !d.stop_b || !d.distance_meters) return null;
       const name = (id: string) => result.name_index.stops?.[id] || id;
       const common = {
@@ -5920,8 +5931,9 @@ function plannerMapRaw(n: Notice, result: ValidationResult): PlannerMap {
         .slice(0, 150);
       for (const [stopId] of near) addStop(stopId, false);
     }
-  } else if (n.entity_type === 'Route' && routeIdOfNotice(n)) {
-    const routeId = routeIdOfNotice(n)!;
+  } else if (routeIdOfNotice(n) || (n.rule_id === 'STM_025' && n.details?.route_id)) {
+    // STM_025's feed summary has no route of its own and draws its example trip.
+    const routeId = routeIdOfNotice(n) ?? n.details!.route_id!;
     const color = routeColor(routeId);
     stopRing = color;
     if (n.rule_id === 'STM_014' || n.rule_id === 'STM_061' || n.rule_id === 'STM_025') {

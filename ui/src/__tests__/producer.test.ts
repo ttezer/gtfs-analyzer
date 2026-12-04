@@ -363,6 +363,28 @@ describe('Üretici kartı görünümü', () => {
     expect(html).toContain('29.03.2026 – 31.03.2026');
   });
 
+  it('STM_025 feed özeti payı, durak aralığını ve örnek seferin haritasını gösterir', () => {
+    const ni: NameIndex = {
+      ...emptyNameIndex,
+      stops: { S1: 'Yol 1', S2: 'Yol 2' },
+      routes: { R1: '10' },
+      trip_routes: { T1: 'R1' },
+      trip_stops: { T1: ['S1', 'S2'] },
+      stop_coords: { S1: [41.0, 29.0], S2: [41.0002, 29.0] },
+    };
+    const summary = notice('a', 'STM_025', 'INFO', {
+      entity_type: 'Feed', entity_id: null, observed_value: '300', expected_value: 'review',
+      details: {
+        message_variant: 'feed_summary', short_segments: '300', timed_segments: '400', share_pct: '75',
+        median_distance_m: '19', affected_pairs: '120', route_id: 'R1', example_trip_id: 'T1',
+      },
+    });
+    const root = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+    renderProducer(root, result([summary], [], [['STM_025', 1, 1]], true, ni));
+    expect(root.innerHTML).toContain('Durak arası 400 sürenin 300 tanesi (%75) 10 saniyenin altında; duraklar genellikle 19 m arayla');
+    expect(plannerMap(summary, result([summary], [], [['STM_025', 1, 1]], true, ni)).opts.pins).toHaveLength(2);
+  });
+
   it('STM_025 ve STM_026 kartları bölümün duraklarını sıra, saat, koordinat ve ölçülen değerle gösterir', () => {
     const ni: NameIndex = {
       ...emptyNameIndex,

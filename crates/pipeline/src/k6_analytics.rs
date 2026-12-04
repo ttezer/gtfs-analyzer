@@ -1429,6 +1429,54 @@ fn recoverable_stop_coord(stop: &crate::k2::stops::StopRecord) -> Option<(f64, f
     parse("stop_lat").zip(parse("stop_lon"))
 }
 
+/// Stop pairs above which STM_025 can become one feed summary.
+const STM025_SUMMARY_PAIRS: usize = 50;
+
+/// STM_025 for a feed where most segments are under 10 seconds.
+fn stm025_summary(
+    segs: &FxHashMap<(&str, &str, &str, &str), Stm025Seg<'_>>,
+    short: usize,
+    timed: usize,
+    ctr: &mut u32,
+) -> Notice {
+    let mut distances: Vec<f64> = segs.values().map(|seg| seg.distance_m).collect();
+    distances.sort_unstable_by(f64::total_cmp);
+    let distance = distances[distances.len() / 2];
+    let share = short * 100 / timed;
+    let mut n = k6_notice(
+        ctr,
+        "STM_025",
+        EntityType::Feed,
+        None,
+        None,
+        "stop_times.txt",
+        None,
+        Some("arrival_time"),
+        Some(short.to_string()),
+        Some("review".to_string()),
+        format!(
+            "{short} of {timed} stop-to-stop times ({share}%) are under 10 seconds and the stops are typically {distance:.0} m apart — points along the road may have been written as stops."
+        ),
+        "Keep only the places where riders board or alight in stops.txt and stop_times.txt; the points of the road belong in shapes.txt.",
+    );
+    let d = n.details.get_or_insert_with(Default::default);
+    d.insert("message_variant", "feed_summary");
+    d.insert("short_segments", short.to_string());
+    d.insert("timed_segments", timed.to_string());
+    d.insert("share_pct", share.to_string());
+    d.insert("median_distance_m", format!("{distance:.0}"));
+    d.insert("affected_pairs", segs.len().to_string());
+    // The smallest trip code among the pairs' examples: the same on native and WASM.
+    if let Some((&(route, ..), seg)) = segs
+        .iter()
+        .min_by_key(|(key, seg)| (seg.example_trip, **key))
+    {
+        d.insert("route_id", route);
+        d.insert("example_trip_id", seg.example_trip);
+    }
+    n
+}
+
 /// Every trip as `trips`, `trips_2`, `trips_3`… and their number as `trips_parts`: a notice value is
 /// capped at MAX_NOTICE_VALUE_CHARS, so the list is split on trip boundaries.
 fn trip_list_parts(trips: &[impl AsRef<str>]) -> Vec<(String, String)> {
@@ -2348,6 +2396,8 @@ fn check_speed_and_duration<'a>(
         FxHashMap::default();
     // STM_025 aggregation: same key form as STM_014/STM_061.
     let mut stm025_segs: FxHashMap<(&str, &str, &str, &str), Stm025Seg<'_>> = FxHashMap::default();
+    // Segments with a duration and a distance, the base of STM_025's share.
+    let mut timed_segments = 0usize;
     // STM_053: collect affected trips within one route into one route-level notice.
     // Detection and threshold are unchanged; only per-trip Quality noise moves into the Analytics summary.
     // The last field is the representative trip's planner context (`stm053_run_details`).
@@ -3034,6 +3084,7 @@ fn check_speed_and_duration<'a>(
                     continue;
                 }
 
+                timed_segments += 1;
                 // STM_025: <10s is not an error by itself; speed rules assess physical consistency.
                 // Emission is deferred: one notice per (route, direction, stop pair).
                 if dt_sec < 10 {
@@ -3707,6 +3758,19 @@ fn check_speed_and_duration<'a>(
     // FxHashMap iteration is unordered → sort by key (golden determinism).
     {
         let _t = Timer::start("K6::sd::stm025_emit");
+        // More than half of the feed under 10 s is one cause, not a finding per stop pair: the stops
+        // are metres apart because the points of the road were written as stops (mdb-2865: 259,027
+        // pairs, a median of 19 m apart). Ordinary feeds stay under a third.
+        let short_segments: usize = stm025_segs.values().map(|seg| seg.segments).sum();
+        if stm025_segs.len() > STM025_SUMMARY_PAIRS && short_segments * 2 > timed_segments {
+            notices.push(stm025_summary(
+                &stm025_segs,
+                short_segments,
+                timed_segments,
+                ctr,
+            ));
+            stm025_segs.clear();
+        }
         let mut keys: Vec<(&str, &str, &str, &str)> = stm025_segs.keys().copied().collect();
         keys.sort_unstable();
         for key in keys {

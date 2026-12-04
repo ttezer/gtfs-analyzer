@@ -7046,6 +7046,48 @@ fn stm025_is_one_finding_per_route_direction_and_stop_pair() {
 }
 
 #[test]
+fn stm025_is_one_feed_summary_when_most_segments_are_short() {
+    // 101 stops 20 m apart, one trip. `short` segments take 5 s, the rest 20 s.
+    let found = |short: usize| {
+        let mut stops = String::from("stop_id,stop_name,stop_lat,stop_lon\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        let mut at = 8 * 3600;
+        for i in 0..=100 {
+            stops += &format!("S{i},Point {i},{:.6},29.0\n", 41.0 + i as f64 * 0.00018);
+            if i > 0 {
+                at += if i <= short { 5 } else { 20 };
+            }
+            let clock = format!("{:02}:{:02}:{:02}", at / 3600, at / 60 % 60, at % 60);
+            times += &format!("T1,{clock},{clock},S{i},{i}\n");
+        }
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops.as_bytes());
+        files[4] = ("stop_times.txt", times.as_bytes());
+        let ValidateResult::Ok(vr) = run(&files) else {
+            panic!("ValidateResult::Ok expected");
+        };
+        vr.notices
+            .iter()
+            .filter(|n| n.rule_id == "STM_025")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    // Half of the segments is not "most": still one finding per stop pair.
+    assert_eq!(found(50).len(), 50);
+
+    let summary = found(60);
+    assert_eq!(summary.len(), 1);
+    let d = summary[0].details.as_ref().unwrap();
+    let get = |k: &str| d.get(k).map(|v| v.to_string());
+    assert_eq!(get("message_variant").as_deref(), Some("feed_summary"));
+    assert_eq!(get("short_segments").as_deref(), Some("60"));
+    assert_eq!(get("timed_segments").as_deref(), Some("100"));
+    assert_eq!(get("share_pct").as_deref(), Some("60"));
+    assert_eq!(get("median_distance_m").as_deref(), Some("20"));
+    assert_eq!(get("example_trip_id").as_deref(), Some("T1"));
+}
+
+#[test]
 fn short_time_and_long_distance_segments_carry_their_stops_and_measures() {
     // STM_025 (under 10 s) and STM_026 (over 50 km straight line) carry the segment context the
     // planner card lists: both stops' sequences and times, the neighbours, and the measured
