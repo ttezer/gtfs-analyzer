@@ -7063,6 +7063,16 @@ fn extra_fields_name_their_cause_only_when_the_row_shows_it() {
     assert!(value.unwrap().ends_with("x cars, trucks"));
     // mdb-2013 ends every row with a comma.
     assert_eq!(cause(&format!("{H}S1,A,41.0,29.0,\nS2,B,41.1,29.1,\n")), some("trailing_comma", "", ""));
+    // The shifted row ends with its own empty fields, which are not extra commas.
+    const D: &str = "stop_id,stop_lat,stop_lon,stop_name,stop_desc\n";
+    assert_eq!(
+        cause(&format!("{D}S1,41.0,29.0,Otogar, Merkez,\nS2,41.1,29.1,B,\n")),
+        some("unquoted_comma", "stop_name", "Otogar, Merkez")
+    );
+    assert_eq!(
+        cause(&format!("{D}S1,38,4186111,27,1258333,,\nS2,41.1,29.1,B,\n")),
+        some("decimal_comma", "stop_lat", "38,4186111")
+    );
     // An extra field and a file that puts a space after every comma.
     // i32::MIN has no absolute value.
     for row in ["S1,A,Z1,41.0,29.0", "S1, A, B, 41.0, 29.0", "S1,A,-2147483648,000,123,456"] {

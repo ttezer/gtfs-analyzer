@@ -1432,7 +1432,7 @@ pub(crate) fn arc012_check(
 /// * `unquoted_comma` — "Bed, Bath & Beyond" without quotes: the extra fields start with the space of
 ///   the prose and belong to one text column. A genuinely extra field has no such space.
 /// * `decimal_comma` — coordinates written `38,4186,27,1258`.
-/// * `trailing_comma` — the extra fields are empty and end the row.
+/// * `trailing_comma` — the extra fields are empty, end the row and no other cause shows.
 fn extra_fields_cause(
     row: &[impl AsRef<str>],
     headers: &[String],
@@ -1448,13 +1448,6 @@ fn extra_fields_cause(
         Some(d)
     };
 
-    if (headers.len()..row.len()).all(|i| cell(i).trim().is_empty()) {
-        let mut d = gtfs_core::NoticeDetails::default();
-        d.insert("message_variant", "trailing_comma");
-        d.insert("cause_column", "");
-        d.insert("cause_value", "");
-        return Some(d);
-    }
     let number =
         |v: &str, max: i32| v.trim().parse::<i32>().is_ok_and(|n| (-max..=max).contains(&n));
     let fraction = |v: &str| v.trim().len() > 2 && v.trim().bytes().all(|b| b.is_ascii_digit());
@@ -1480,7 +1473,20 @@ fn extra_fields_cause(
             && !spaced(i)
             && !spaced(i + extra + 1)
     });
-    let i = places.next().filter(|_| places.next().is_none())?;
+    let Some(i) = places.next() else {
+        // Last: a row shifted by one of the causes above can end with its own empty fields.
+        if !(headers.len()..row.len()).all(|i| cell(i).trim().is_empty()) {
+            return None;
+        }
+        let mut d = gtfs_core::NoticeDetails::default();
+        d.insert("message_variant", "trailing_comma");
+        d.insert("cause_column", "");
+        d.insert("cause_value", "");
+        return Some(d);
+    };
+    if places.next().is_some() {
+        return None;
+    }
     // The text around the first comma; a long description would otherwise be cut before it.
     let before = cell(i);
     let skipped = before.chars().count().saturating_sub(50);
