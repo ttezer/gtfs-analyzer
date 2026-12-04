@@ -860,8 +860,8 @@ pub fn looks_like_bcp47(value: &str) -> bool {
 ///
 /// ⚠️ A QUALITY heuristic, not a grammar: GTFS defines none. Some text passes (`0800 1234 HELP`).
 pub fn looks_like_phone(value: &str) -> bool {
-    // Digits of any script; separators also in full width, and the invisible marks of a copied number.
-    let digit = char::is_numeric;
+    // Separators also in full width, and the invisible marks of a copied number.
+    let digit = is_decimal_digit;
     let separator = |c: char| {
         c.is_whitespace()
             || matches!(c, '+' | '-' | '(' | ')' | '.' | '/' | '*' | '#' | '‐'..='―' | '−' | 'ー')
@@ -881,6 +881,11 @@ pub fn looks_like_phone(value: &str) -> bool {
     let letters = v.chars().filter(char::is_ascii_alphabetic).count();
     // A country code alone (`+39`) is not a number; `311` is.
     if digits == 0 || digits + letters < 3 || (v.trim_start().starts_with('+') && digits + letters < 5) {
+        return false;
+    }
+    // `/` groups a number (`02/530 16 24`); with a whole number on both sides it separates two.
+    let slashed = v.split(['/', '／']);
+    if slashed.filter(|part| part.chars().filter(|c| digit(*c)).count() > 6).count() > 1 {
         return false;
     }
     if letters == 0 {
@@ -904,13 +909,23 @@ pub fn looks_like_phone(value: &str) -> bool {
         || words.iter().all(|w| w.chars().all(|c| c.is_ascii_uppercase()))
 }
 
+/// 0-9 in the scripts phone numbers are written in. `char::is_numeric` also takes `①` and `¾`.
+fn is_decimal_digit(c: char) -> bool {
+    // Arabic, Persian, Devanagari to Malayalam, Thai, Lao, Burmese, Khmer, full width.
+    const ZEROS: [u32; 16] = [
+        0x0660, 0x06F0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66,
+        0x0E50, 0x0ED0, 0x1040, 0x17E0, 0xFF10,
+    ];
+    c.is_ascii_digit() || ZEROS.iter().any(|&zero| (zero..zero + 10).contains(&(c as u32)))
+}
+
 /// The number without a trailing extension: `… ext. 555`, `… X 175`, `…, Option #2`, `…(内線249)`.
 fn without_extension(value: &str) -> &str {
     const WORDS: [&str; 10] =
         ["extension", "option", "dahili", "poste", "ext", "opt", "int", "x", "内線", "#"];
     let close = |c: char| c.is_whitespace() || matches!(c, ')' | '）');
     let end = value.trim_end_matches(close);
-    let rest = end.trim_end_matches(char::is_numeric);
+    let rest = end.trim_end_matches(is_decimal_digit);
     if !(1..=6).contains(&end[rest.len()..].chars().count()) {
         return value;
     }
@@ -935,7 +950,7 @@ fn without_extension(value: &str) -> &str {
         };
         // The word must stand alone and follow a number.
         if number.chars().next_back().is_some_and(char::is_alphabetic)
-            || number.chars().filter(|c| c.is_numeric()).count() < 3
+            || number.chars().filter(|c| is_decimal_digit(*c)).count() < 3
         {
             return value;
         }
@@ -1833,6 +1848,7 @@ mod tests {
             "+43 (0) 1/ 90 444",
             "+49 5561 – 9325-0",
             "02/530 16 24",
+            "+49 (0)5561 / 9325",
             "952/882-7500",
             "311",
             "8787",
@@ -1877,6 +1893,8 @@ mod tests {
             "503-238-1234 (customer service)",
             "1234 call us now",
             "0800 123456 HELP",
+            "02/530 16 24 / 03/123 45 67",
+            "①②③④⑤⑥⑦",
             "555 1234 Call Us",
         ] {
             assert!(!super::looks_like_phone(v), "{v}");
