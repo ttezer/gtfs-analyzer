@@ -408,7 +408,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRF_010 | Aktarma süresi çok uzun | ORTA | Analytics |
 | TRF_011 | Aktarma tanımlandı ama mesafe uzak | BİLGİ | Quality |
 | TRF_012 | Yinelenen aktarma kaydı | KRİTİK | Spec |
-| TRF_013 | Aktarma türü bağlamla uyumsuz | KRİTİK | Quality |
+| TRF_013 | Aktarma türü bağlamla uyumsuz | KRİTİK | Spec |
 | TRF_014 | in-seat aktarma için sefer yok | YÜKSEK | Spec |
 | TRF_015 | in-seat aktarma geçersiz | YÜKSEK | Quality |
 | TRF_016 | Aktarma koşulu çelişkili | KRİTİK | Spec |
@@ -583,7 +583,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | PTH_011 | Geçit döngü oluşturuyor | YÜKSEK | Quality |
 | PTH_012 | İstasyona erişilebilir yol yok | YÜKSEK | Spec |
 | PTH_013 | Erişilebilir yol analizi | BİLGİ | Analytics |
-| PTH_014 | Geçit istasyon sınırını aşıyor | KRİTİK | Quality |
+| PTH_014 | Geçit istasyon sınırını aşıyor | ORTA | Quality |
 | PTH_015 | Geçit hedefi erişilemeyen durakta | ORTA | Analytics |
 | PTH_016 | Çıkış kapısı çift yönlü tanımlanmış | YÜKSEK | Spec |
 | PTH_017 | max_slope sayı değil | ORTA | Spec |

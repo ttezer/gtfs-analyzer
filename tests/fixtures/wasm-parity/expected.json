@@ -4860,7 +4860,7 @@
           "message": "from_trip_id and to_trip_id are required for transfer_type=4.",
           "observed_value": null,
           "remediation": "Fill in both from_trip_id and to_trip_id for linked-trip transfers.",
-          "rule_class": "QUALITY",
+          "rule_class": "SPEC",
           "rule_id": "TRF_013",
           "scope_key": null,
           "service_id": null,
@@ -4882,7 +4882,7 @@
           "message": "from_trip_id and to_trip_id are required for transfer_type=5.",
           "observed_value": null,
           "remediation": "Fill in both from_trip_id and to_trip_id for linked-trip transfers.",
-          "rule_class": "QUALITY",
+          "rule_class": "SPEC",
           "rule_id": "TRF_013",
           "scope_key": null,
           "service_id": null,
@@ -5169,9 +5169,9 @@
         ],
         "agency_count": 1
       },
-      "publishable": true,
+      "publishable": false,
       "removed": [],
-      "score": 96.4
+      "score": 94.6
     },
     "PTH_007": {
       "added": [

@@ -1135,7 +1135,8 @@ pub static RULES: &[RuleMeta] = &[
     // requirement → NOT Quality, Spec. TRF_012 is the trip/route-free subcase of this key.
     r!("TRF_012", Kritik, Spec, 1, &[], None, VS_K, Row,
         "Duplicate transfer record"),
-    r!("TRF_013", Kritik, Quality, 2, &[], None, VS, Row,
+    // "Conditionally Required: Required if transfer_type is 4 or 5" (from_trip_id, to_trip_id).
+    r!("TRF_013", Kritik, Spec, 2, &[], None, VS_K, Row,
         "Transfer type inconsistent with context"),
     r!("TRF_014", Yuksek, Spec, 2, &[], None, VS, Row,
         "No trip for in-seat transfer"),
@@ -1485,7 +1486,8 @@ pub static RULES: &[RuleMeta] = &[
         "No accessible pathway to station"),
     r!("PTH_013", Bilgi,  Analytics, 3, &[], Some("stop_id"), VA_ACC, Entity,
         "Accessible pathway analysis"),
-    r!("PTH_014", Kritik, Quality, 1, &[], Some("pathway_id"), VS, Entity,
+    // The reference has no such ban and the 300 m limit is ours: not critical (2026-12-04).
+    r!("PTH_014", Orta,   Quality, 1, &[], Some("pathway_id"), VS, Entity,
         "Pathway crosses station boundary"),
     r!("PTH_015", Orta,   Analytics, 2, &[], Some("pathway_id"), VA, Entity,
         "Pathway leads to an unreachable stop"),
@@ -2579,7 +2581,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("TRF_010", ProjectAnalytics),
     ("TRF_011", ProjectQuality),
     ("TRF_012", GtfsSpec),
-    ("TRF_013", ProjectQuality),
+    ("TRF_013", GtfsSpec),
     ("TRF_014", GtfsSpec),
     ("TRF_015", ProjectQuality),
     ("TRF_016", GtfsSpec),

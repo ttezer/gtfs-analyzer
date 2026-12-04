@@ -408,7 +408,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRF_010 | Temps de correspondance trop long | MOYENNE | Analytics |
 | TRF_011 | Correspondance définie mais distance importante | INFO | Quality |
 | TRF_012 | Enregistrement de correspondance en double | CRITIQUE | Spec |
-| TRF_013 | Type de correspondance incohérent avec le contexte | CRITIQUE | Quality |
+| TRF_013 | Type de correspondance incohérent avec le contexte | CRITIQUE | Spec |
 | TRF_014 | Aucune course pour une correspondance sans changement de véhicule | ÉLEVÉE | Spec |
 | TRF_015 | Correspondance sans changement de véhicule invalide | ÉLEVÉE | Quality |
 | TRF_016 | Conditions de correspondance contradictoires | CRITIQUE | Spec |
@@ -583,7 +583,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | PTH_011 | Le cheminement forme une boucle | ÉLEVÉE | Quality |
 | PTH_012 | Aucun cheminement accessible vers la station | ÉLEVÉE | Spec |
 | PTH_013 | Analyse des cheminements accessibles | INFO | Analytics |
-| PTH_014 | Le cheminement franchit la limite de la station | CRITIQUE | Quality |
+| PTH_014 | Le cheminement franchit la limite de la station | MOYENNE | Quality |
 | PTH_015 | Le cheminement mène à un arrêt inatteignable | MOYENNE | Analytics |
 | PTH_016 | Sortie définie comme bidirectionnelle | ÉLEVÉE | Spec |
 | PTH_017 | max_slope n’est pas un nombre | MOYENNE | Spec |

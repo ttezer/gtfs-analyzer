@@ -408,7 +408,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRF_010 | Transfer time too long | MEDIUM | Analytics |
 | TRF_011 | Transfer defined but distance is far | INFO | Quality |
 | TRF_012 | Duplicate transfer record | CRITICAL | Spec |
-| TRF_013 | Transfer type inconsistent with context | CRITICAL | Quality |
+| TRF_013 | Transfer type inconsistent with context | CRITICAL | Spec |
 | TRF_014 | No trip for in-seat transfer | HIGH | Spec |
 | TRF_015 | in-seat transfer invalid | HIGH | Quality |
 | TRF_016 | Transfer condition conflicting | CRITICAL | Spec |
@@ -583,7 +583,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | PTH_011 | Pathway forms a loop | HIGH | Quality |
 | PTH_012 | No accessible pathway to station | HIGH | Spec |
 | PTH_013 | Accessible pathway analysis | INFO | Analytics |
-| PTH_014 | Pathway crosses station boundary | CRITICAL | Quality |
+| PTH_014 | Pathway crosses station boundary | MEDIUM | Quality |
 | PTH_015 | Pathway leads to an unreachable stop | MEDIUM | Analytics |
 | PTH_016 | Exit defined as bidirectional | HIGH | Spec |
 | PTH_017 | max_slope is not a number | MEDIUM | Spec |
