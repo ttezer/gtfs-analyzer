@@ -5,7 +5,7 @@
 [![アプリを開く](https://img.shields.io/badge/%E3%82%A2%E3%83%97%E3%83%AA%E3%82%92%E9%96%8B%E3%81%8F-gtfs--analyzer-2ea44f?style=flat&logo=googlechrome&logoColor=white)](https://ttezer.github.io/gtfs-analyzer/)
 [![GTFS-JP](https://img.shields.io/badge/GTFS--JP-v3%2Fv4%20100%25-c8102e?style=flat)](https://www.gtfs.jp/)
 [![ルール数](https://img.shields.io/badge/rules-635-blue?style=flat)](RULES.ja.md)
-![GTFS Spec カバレッジ](https://img.shields.io/badge/GTFS%20Spec-97.2%25-007ec6?style=flat)
+![GTFS Spec カバレッジ](https://img.shields.io/badge/GTFS%20Spec-98.6%25-007ec6?style=flat)
 [![crates.io](https://img.shields.io/crates/v/gtfs-analyzer?style=flat&label=crates.io)](https://crates.io/crates/gtfs-analyzer)
 [![npm](https://img.shields.io/npm/v/gtfs-sdk?style=flat&label=npm)](https://www.npmjs.com/package/gtfs-sdk)
 [![PyPI](https://img.shields.io/pypi/v/gtfs-analyzer?style=flat&label=PyPI)](https://pypi.org/project/gtfs-analyzer/)
@@ -30,7 +30,7 @@
 
 ## 主な特長
 
-- **635 の検証・分析ルール**（39 グループ）。GTFS 仕様の測定可能な規定の **97.2%** をカバーし、フィールド台帳の **300 の要素すべて**に少なくとも 1 つの Spec の根拠があります。全リスト：[`RULES.ja.md`](RULES.ja.md)。
+- **635 の検証・分析ルール**（39 グループ）。GTFS 仕様の測定可能な規定の **98.6%** をカバーし、フィールド台帳の **300 の要素すべて**に少なくとも 1 つの Spec の根拠があります。全リスト：[`RULES.ja.md`](RULES.ja.md)。
 - **ローカルで動作：** ブラウザ、CLI、ライブラリ、npm/Python パッケージはフィードをご自身の端末で処理します。
 - **仕様準拠を超えた品質・運行分析：** 異常な速度区間、運行頻度の不整合、孤立した停留所、運行の空白、ネットワーク構造。
 - **4 つのクラス、5 つの重大度：** すべての検出結果に Spec · Interop · Quality · Analytics と 致命的 → 情報 が付き、数千件の結果を絞り込み、優先順位を付けられます。

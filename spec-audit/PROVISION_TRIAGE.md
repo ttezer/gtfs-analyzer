@@ -6,7 +6,7 @@ burası her adayın hüküm olup olmadığına ve karşılanıp karşılanmadı�
 Katalog toplamı **300 aday** (sert 185 · yumuşak 115) ve **300'ünün tamamı**
 adjudike edildi. Bölümler tam bitirilir, yarım bırakılmaz — kalan sayısı böyle güvenilir kalır.
 
-> **DURUM (2026-08-11): düzyazı ekseni %97,2 — 139/143.**
+> **DURUM (2026-12-04): düzyazı ekseni %98,6 — 141/143.**
 >
 > ⚠️ Bu satır `spec-audit/badge_status.py` çıktısıdır ve **o betik başlığı kendisi
 > denetler**: hesapladığı `n/d` ilk 20 satırda geçmiyorsa **exit 1** döner, CI kırılır.
@@ -627,7 +627,7 @@ düşünmeye itiyor; bu repoda `DQ_021` gibi çapraz kurallar tam bu boşluklar�
 |---|---|---|---|---|
 | `P67d6bd72` | shape_pt_sequence | Artmalı, ardışık olmak zorunda değil | **KANITLI** | `SHP_004` + `SHP_008` (yinelenen). ✅ **İzin tarafı doğrulandı:** ardışık olmayan diziye ateşleyen kural yok — `stop_sequence` için yapılan aynı kontrol. |
 | `P2a0dbcd7` | shape_dist_traveled | `shape_pt_sequence` ile artmalı, ters seyahat göstermemeli | **KANITLI** | `SHP_005` + `SHP_021` + `SHP_028`. |
-| `Pdef3d025` | shape_dist_traveled | Birimler `stop_times.txt` ile tutarlı olmalı | KISMİ | 🔴 **#96'da düşürüldü (önce kanıtlı sayılıyordu).** Kanıt `STM_024`/`SHP_024`/`SHP_025` (üçü de Quality) — ve sınıfları taşımak YANLIŞ olurdu: **GTFS birimi hiçbir yerde BEYAN ETMEZ.** "Aynı birim" ancak oran sezgiseliyle (metre↔km gibi kaba sapma) yaklaşık ölçülebilir; birbirine yakın iki yanlış birim saptanamaz. Hüküm feed'i bağlar ama Spec gücünde ölçülemez → KISMİ, kurallar Quality kalır. |
+| `Pdef3d025` | shape_dist_traveled | Birimler `stop_times.txt` ile tutarlı olmalı | KANITLI | ✅ **2026-12-04: KANITLI.** `STM_024` artık Spec kuralı ve iki dosyanın mesafesini aynı durak noktasında karşılaştırıyor (`distance_scale.rs`): birim tahmin edilmez, shape mesafesi cetveldir. Ölçüm: 52.518 shape, yanlış bulgu 0; km–mil, ayak, ×10 ve ×1000 karışımları bulunur. Sınır: karşılaştırılabilir shape'lerin ~%9'unda susar (çoğu `SHP_005`/`SHP_028`'in bildirdiği bozuk mesafe). |
 | `P984ec73b` | shape_dist_traveled | Döngü/iç içe hatlarda önerilir *(soft)* | KISMİ | `SHP_017` komşu; döngü koşulu ölçülmüyor (`stop_times` tarafındaki `P7c96867d` ile aynı durum). |
 | `Pd03c58da` | — | Duraklar shape'i tam kesmese de küçük mesafede olmalı *(soft)* | **KANITLI** | `SHP_012` · `SHP_014` · `GEO_009`. |
 | `Pecd3617b` | — | Rota tabanlı hizmetler için `shapes.txt` bulunmalı, bölge tabanlı DRT için gerek yok *(soft)* | **KANITLI** | `RTS_017` (shape'siz hat) + `ARC_020`'nin DRT muafiyeti ([[project_arc020_drt_exemption]]) — istisna da doğru modellenmiş. |
@@ -1237,7 +1237,7 @@ biçiminde başlıyor. Sekiz eşleşmenin sekizi de gerçek hüküm çıktı —
 | `Pedaac477` | `networks.network_id` benzersiz olmalı | **KANITLI** | `NET_001` |
 | `P05d556b5` | `pathways.pathway_id` veri setinde benzersiz olmalı | **KANITLI** | `PTH_001` |
 | `Pc1ed2281` · `Pb194db96` | pathway uç noktası peron/giriş/düğüm/biniş alanı olmalı | **KANITLI** | `PTH_026` |
-| `P3db455d6` | `stop_times.shape_dist_traveled` shapes ile aynı birimde olmalı | KISMİ | 🔴 **#96'da düşürüldü** — `Pdef3d025`'in ikizi (aynı hüküm, iki dosyadan yazılmış). Gerekçe orada: birim beyan edilmediği için yalnız kaba oran sapması ölçülebilir. |
+| `P3db455d6` | `stop_times.shape_dist_traveled` shapes ile aynı birimde olmalı | KANITLI | ✅ **2026-12-04: KANITLI.** `STM_024` artık Spec kuralı ve iki dosyanın mesafesini aynı durak noktasında karşılaştırıyor (`distance_scale.rs`): birim tahmin edilmez, shape mesafesi cetveldir. Ölçüm: 52.518 shape, yanlış bulgu 0; km–mil, ayak, ×10 ve ×1000 karışımları bulunur. Sınır: karşılaştırılabilir shape'lerin ~%9'unda susar (çoğu `SHP_005`/`SHP_028`'in bildirdiği bozuk mesafe). |
 | `Peb36dead` · `P28c5b709` | `timeframes` start/end_time > 24:00:00 yasak | **KANITLI** | `TFR_006` |
 | `P770d4d86` | `duration_limit` tam saniye tam sayısı olmalı | **KANITLI** | `FTR_006` |
 | `P2f291c33` | `locations.geojson` geometrisi Polygon/MultiPolygon olmalı | **KANITLI** | `LOC_002` (Kritik·Spec) — `k1_parse.rs:1879`. #96'da kural adı yazıldı: satır yalnız dosya adı veriyordu, kanıt makine-okunur DEĞİLDİ. |
