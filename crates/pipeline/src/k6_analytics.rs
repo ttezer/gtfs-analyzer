@@ -1431,6 +1431,15 @@ fn recoverable_stop_coord(stop: &crate::k2::stops::StopRecord) -> Option<(f64, f
 
 /// Stop pairs above which STM_025 can become one feed summary.
 const STM025_SUMMARY_PAIRS: usize = 50;
+/// Median distance (m) below which the stops look like points of the road. Farther apart they are
+/// real stops with wrong times (tld-4548: 137 m, one second per stop), which the pairs show.
+const STM025_SUMMARY_MAX_DISTANCE_M: f64 = 50.0;
+
+fn stm025_median_distance(segs: &FxHashMap<(&str, &str, &str, &str), Stm025Seg<'_>>) -> f64 {
+    let mut distances: Vec<f64> = segs.values().map(|seg| seg.distance_m).collect();
+    distances.sort_unstable_by(f64::total_cmp);
+    distances[distances.len() / 2]
+}
 
 /// STM_025 for a feed where most segments are under 10 seconds.
 fn stm025_summary(
@@ -1439,9 +1448,7 @@ fn stm025_summary(
     timed: usize,
     ctr: &mut u32,
 ) -> Notice {
-    let mut distances: Vec<f64> = segs.values().map(|seg| seg.distance_m).collect();
-    distances.sort_unstable_by(f64::total_cmp);
-    let distance = distances[distances.len() / 2];
+    let distance = stm025_median_distance(segs);
     let share = short * 100 / timed;
     let mut n = k6_notice(
         ctr,
@@ -3762,7 +3769,10 @@ fn check_speed_and_duration<'a>(
         // are metres apart because the points of the road were written as stops (mdb-2865: 259,027
         // pairs, a median of 19 m apart). Ordinary feeds stay under a third.
         let short_segments: usize = stm025_segs.values().map(|seg| seg.segments).sum();
-        if stm025_segs.len() > STM025_SUMMARY_PAIRS && short_segments * 2 > timed_segments {
+        if stm025_segs.len() > STM025_SUMMARY_PAIRS
+            && short_segments * 2 > timed_segments
+            && stm025_median_distance(&stm025_segs) < STM025_SUMMARY_MAX_DISTANCE_M
+        {
             notices.push(stm025_summary(
                 &stm025_segs,
                 short_segments,

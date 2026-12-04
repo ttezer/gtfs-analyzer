@@ -7047,13 +7047,14 @@ fn stm025_is_one_finding_per_route_direction_and_stop_pair() {
 
 #[test]
 fn stm025_is_one_feed_summary_when_most_segments_are_short() {
-    // 101 stops 20 m apart, one trip. `short` segments take 5 s, the rest 20 s.
-    let found = |short: usize| {
+    // 101 stops `step` degrees apart (0.00018 = 20 m), one trip. `short` segments take 5 s, the
+    // rest 20 s.
+    let found = |short: usize, step: f64| {
         let mut stops = String::from("stop_id,stop_name,stop_lat,stop_lon\n");
         let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
         let mut at = 8 * 3600;
         for i in 0..=100 {
-            stops += &format!("S{i},Point {i},{:.6},29.0\n", 41.0 + i as f64 * 0.00018);
+            stops += &format!("S{i},Point {i},{:.6},29.0\n", 41.0 + i as f64 * step);
             if i > 0 {
                 at += if i <= short { 5 } else { 20 };
             }
@@ -7073,9 +7074,11 @@ fn stm025_is_one_feed_summary_when_most_segments_are_short() {
             .collect::<Vec<_>>()
     };
     // Half of the segments is not "most": still one finding per stop pair.
-    assert_eq!(found(50).len(), 50);
+    assert_eq!(found(50, 0.00018).len(), 50);
+    // Stops 133 m apart are real stops with wrong times: the pairs say where.
+    assert_eq!(found(60, 0.0012).len(), 60);
 
-    let summary = found(60);
+    let summary = found(60, 0.00018);
     assert_eq!(summary.len(), 1);
     let d = summary[0].details.as_ref().unwrap();
     let get = |k: &str| d.get(k).map(|v| v.to_string());
