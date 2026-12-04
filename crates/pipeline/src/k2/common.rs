@@ -848,84 +848,128 @@ pub fn looks_like_bcp47(value: &str) -> bool {
     idx == parts.len()
 }
 
-/// GTFS `Phone number` type. Spec (`agency_phone`): *"Dialable text (for example, TriMet's
-/// **"503-238-RIDE"**) is permitted, but the field must not contain any other descriptive
-/// text."* The same type applies to `booking_rules.phone_number`.
+/// GTFS `Phone number` type. Spec (`agency_phone`): *"…presents the telephone number as typical for
+/// the agency's service area. It may contain punctuation marks to group the digits. Dialable text
+/// (for example, TriMet's "503-238-RIDE") is permitted, but the field must not contain any other
+/// descriptive text."* The same type applies to `booking_rules.phone_number`.
 ///
-/// Until 2026-08-03, the check rejected EVERY value containing letters, including the spec's own
-/// example. This `PTH_017` format was a bug: treating explicitly permitted data as a violation.
+/// A value is refused when it cannot be one number to dial. Letters are part of the number when the
+/// digits alone do not complete it (`1-800-GO-FEDEX`) and text when they do (`503-238-7433 INFO`).
+/// An extension (`ext. 555`, ITU-T E.123) and the digits of a lettered number (`626-PARK (7275)`)
+/// are not text. Local short numbers (`311`) and separators (`02/530 16 24`) are valid.
 ///
-/// **Vanity versus descriptive text:** letter groups must form a contiguous TAIL at the END
-/// of the value — `503-238-RIDE`, `+1 800 FLOWERS`, `1-800-GO-FEDEX` are valid;
-/// `Call 503-238-1234` ("Call" at the start), `555-1234 ext 99` ("ext" in the middle) are invalid.
-/// In vanity numbers, letters form the final blocks; descriptive text appears at the start or middle.
-///
-/// **Multiple letter groups require an additional condition (#95):** all must be UPPERCASE.
-/// Vanity spelling universally uses uppercase to mark keypad letters (`1-800-GO-FEDEX`);
-/// prose such as `1234 call us now` cannot pass. This condition is NOT required for one letter
-/// group — the change only EXPANDS the accepted set and newly rejects no value.
-///
-/// ⚠️ **This is a QUALITY heuristic, NOT a phone-number grammar.** GTFS `Phone number` does not
-/// define a full grammar; this measures the intuitive distinction between "translatable text"
-/// and "descriptive text". Known boundary: all-uppercase prose (`1234 CALL US NOW`) is accepted.
-/// The rule is reported only under the `Quality` authority via `AGN_007`/`BKR_022`; it makes no hard Spec claim.
-///
-/// ⚠️ The heuristic has NO MEASURED BENEFIT: not one vanity number appears in the 239-feed corpus.
-/// It exists for spec alignment; it is preserved because the distinction continues to reject two
-/// values actually present in the corpus (`80000078 (Liepājā); …`) — descriptive text forbidden by
-/// the spec, on which the rule is CORRECT.
+/// ⚠️ A QUALITY heuristic, not a grammar: GTFS defines none. Some text passes (`0800 1234 HELP`).
 pub fn looks_like_phone(value: &str) -> bool {
-    let trimmed = value.trim();
-    if trimmed.is_empty() {
+    // Digits of any script; separators also in full width, and the invisible marks of a copied number.
+    let digit = char::is_numeric;
+    let separator = |c: char| {
+        c.is_whitespace()
+            || matches!(c, '+' | '-' | '(' | ')' | '.' | '/' | '*' | '#' | '‐'..='―' | '−' | 'ー')
+            || matches!(c, '＋' | '－' | '（' | '）' | '．' | '／' | '\u{200b}'..='\u{200f}')
+            || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2060}' | '\u{feff}')
+    };
+    let mut v = value.trim();
+    if v.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("tel:")) {
+        v = &v[4..];
+    }
+    let v = without_extension(v);
+    let v = without_repeated_digits(v);
+    if !v.chars().all(|c| digit(c) || separator(c) || c.is_ascii_alphabetic()) {
         return false;
     }
-    // Threshold uses TRANSLATABLE DIGITS: in vanity numbers, letters replace digits
-    // (`+1 800 FLOWERS` has only four digits but is an eleven-digit number). Still require
-    // at least one digit, or `FLOWERS` alone would count as a phone number.
-    let digit_count = trimmed.chars().filter(|c| c.is_ascii_digit()).count();
-    let dialable_count = trimmed
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric())
-        .count();
-    if dialable_count < 5 || digit_count == 0 {
+    let digits = v.chars().filter(|c| digit(*c)).count();
+    let letters = v.chars().filter(char::is_ascii_alphabetic).count();
+    // A country code alone (`+39`) is not a number; `311` is.
+    if digits == 0 || digits + letters < 3 || (v.trim_start().starts_with('+') && digits + letters < 5) {
         return false;
     }
-    if !trimmed.chars().all(|c| {
-        c.is_ascii_digit()
-            || c.is_ascii_alphabetic()
-            || matches!(c, '+' | '-' | '(' | ')' | ' ' | '.')
-    }) {
+    if letters == 0 {
+        return true;
+    }
+    // Text before the number: `Tel. +34 971 177 777`.
+    if v.chars().find(|c| digit(*c) || c.is_ascii_alphabetic()).is_some_and(|c| !digit(c)) {
         return false;
     }
-    // Letter groups: parts consisting entirely of letters after splitting on separators.
-    let parts: Vec<&str> = trimmed
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|p| !p.is_empty())
+    let words: Vec<&str> = v
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter(|w| !w.is_empty())
         .collect();
-    let letter_group_indices: Vec<usize> = parts
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| p.chars().all(|c| c.is_ascii_alphabetic()))
-        .map(|(i, _)| i)
-        .collect();
-    if letter_group_indices.is_empty() {
-        return true; // saf numara
+    // Ten digits are a whole number already, so a word beside them is text.
+    if digits >= 10 && words.iter().any(|w| w.len() > 2) {
+        return false;
     }
-    // Letter groups must form a contiguous TAIL: all of the final n parts are letters.
-    let n = letter_group_indices.len();
-    let tail_is_contiguous = letter_group_indices
-        .iter()
-        .enumerate()
-        .all(|(k, &i)| i == parts.len() - n + k);
-    if !tail_is_contiguous {
-        return false; // letters at the start or in the middle → descriptive text
+    // Several words: a lettered number (`1-800-GO-FEDEX`, `888-ride-uta`), not prose.
+    words.len() == 1
+        || digits + letters <= 11
+        || words.iter().all(|w| w.chars().all(|c| c.is_ascii_uppercase()))
+}
+
+/// The number without a trailing extension: `… ext. 555`, `… X 175`, `…, Option #2`, `…(内線249)`.
+fn without_extension(value: &str) -> &str {
+    const WORDS: [&str; 10] =
+        ["extension", "option", "dahili", "poste", "ext", "opt", "int", "x", "内線", "#"];
+    let close = |c: char| c.is_whitespace() || matches!(c, ')' | '）');
+    let end = value.trim_end_matches(close);
+    let rest = end.trim_end_matches(char::is_numeric);
+    if !(1..=6).contains(&end[rest.len()..].chars().count()) {
+        return value;
     }
-    // One group: old behavior (case-insensitive). Multiple groups: uppercase vanity-writing
-    // convention — the only signal separating prose (#95).
-    n == 1
-        || letter_group_indices
-            .iter()
-            .all(|&i| parts[i].chars().all(|c| c.is_ascii_uppercase()))
+    let rest = rest.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '.' | ':'));
+    for word in WORDS {
+        let Some(at) = rest.len().checked_sub(word.len()) else { continue };
+        if !rest.get(at..).is_some_and(|w| w.eq_ignore_ascii_case(word)) {
+            continue;
+        }
+        let number = &rest[..at];
+        // `#` may stand after a word: `Option #2`.
+        let number = match word {
+            "#" => ["option", "ext", "opt"]
+                .iter()
+                .find_map(|w| {
+                    let n = number.trim_end().trim_end_matches('.');
+                    let at = n.len().checked_sub(w.len())?;
+                    n.get(at..)?.eq_ignore_ascii_case(w).then(|| &n[..at])
+                })
+                .unwrap_or(number),
+            _ => number,
+        };
+        // The word must stand alone and follow a number.
+        if number.chars().next_back().is_some_and(char::is_alphabetic)
+            || number.chars().filter(|c| c.is_numeric()).count() < 3
+        {
+            return value;
+        }
+        return number.trim_end_matches(|c: char| {
+            c.is_whitespace() || matches!(c, '(' | '（' | ',' | ';' | '-')
+        });
+    }
+    value
+}
+
+/// The number without its letters repeated as digits: `626-PARK (7275)`.
+fn without_repeated_digits(value: &str) -> &str {
+    let key = |c: char| match c.to_ascii_uppercase() {
+        'A'..='C' => '2',
+        'D'..='F' => '3',
+        'G'..='I' => '4',
+        'J'..='L' => '5',
+        'M'..='O' => '6',
+        'P'..='S' => '7',
+        'T'..='V' => '8',
+        'W'..='Z' => '9',
+        _ => c,
+    };
+    let Some((number, again)) = value.trim_end().strip_suffix(')').and_then(|v| v.rsplit_once('('))
+    else {
+        return value;
+    };
+    let again: String = again.chars().filter(char::is_ascii_digit).collect();
+    let dialed: String = number.chars().filter(char::is_ascii_alphanumeric).map(key).collect();
+    if number.contains(|c: char| c.is_ascii_alphabetic()) && !again.is_empty() && dialed.contains(&again) {
+        number
+    } else {
+        value
+    }
 }
 
 pub fn looks_like_iana_timezone(value: &str) -> bool {
@@ -1762,75 +1806,81 @@ mod tests {
     }
 
     #[test]
-    fn looks_like_phone_accepts_dialable_vanity_text() {
-        // The spec's OWN example — rejected until 2026-08-03 (PTH_017 format bug).
-        assert!(super::looks_like_phone("503-238-RIDE"));
-        assert!(super::looks_like_phone("+1 800 FLOWERS"));
-        assert!(super::looks_like_phone("1-800-COLLECT"));
-        // #95: MULTIPLE vanity letter groups — all uppercase and in the tail.
-        assert!(
-            super::looks_like_phone("1-800-GO-FEDEX"),
-            "iki vanity grubu kabul edilmeli"
-        );
-        assert!(
-            super::looks_like_phone("1 800 GO FEDEX"),
-            "ayırıcı boşluk da olabilir"
-        );
-        assert!(super::looks_like_phone("+1-800-NEW-CARS"));
-        // NO uppercase requirement for one group — preserve old behavior exactly (the accepted
-        // set only expanded; no value was newly rejected).
-        assert!(super::looks_like_phone("503-238-ride"));
-        // Numeric-only values: preserve behavior.
-        assert!(super::looks_like_phone("+90 212 555 12 34"));
-        assert!(super::looks_like_phone("(503) 238-7433"));
-        assert!(super::looks_like_phone("555.12.34"));
+    fn looks_like_phone_accepts_numbers_as_written_locally() {
+        // Values of real feeds unless marked; the first is the specification's own example.
+        for v in [
+            "503-238-RIDE",
+            "+1 503-238-RIDE",
+            "1-800-799-SAFE", // refuted an earlier "seven digits and letters" rule
+            "1-800-GO-FEDEX",
+            "1-800-MATTRESS",
+            "1-800-PROGRESSIVE",
+            "+61 1800 123 BUS",
+            "888-ride-uta",
+            "1-888-MST-BUS1",
+            "1\u{a0}888 VIA-RAIL",
+            "(520) 626-PARK (7275)",
+            "(814) 238-CATA(2282)",
+            "800-RIDE-INFO (743-3463)",
+            "855-POLKBUS (765-5287)",
+            "(541) 783-2219 X 175",
+            "(800) 851-4204 ext 555",
+            "519-941-0440 Ext. 2292",
+            "816-630-0754, ext. 4425",
+            "410-996-5295, Option #2",
+            "0574-25-2111(内線249)",
+            "0176-53-5111(内線538）",
+            "+43 (0) 1/ 90 444",
+            "+49 5561 – 9325-0",
+            "02/530 16 24",
+            "952/882-7500",
+            "311",
+            "8787",
+            "+90 212 555 12 34",
+            "(503) 238-7433",
+            "tel:+1-503-238-7433",
+            "٠٢١٢٥٥٥١٢١٢",
+            "０３－１２３４－５６７８", // full-width, as printed in Japan
+            "０３（１２３４）５６７８",
+            "03−1234−5678",
+            "๐๒ ๑๒๓ ๔๕๖๗",
+            "०११ २३४५ ६७८९",
+            "03-1234-5678 内線５５５",
+            "0212 555 12 12-13",
+            "\u{202a}+90 212 555 12 34\u{202c}", // invisible marks of a copied number
+        ] {
+            assert!(super::looks_like_phone(v), "{v}");
+        }
     }
 
     #[test]
-    fn looks_like_phone_rejects_descriptive_text() {
-        // Spec: "must not contain any other descriptive text."
-        assert!(
-            !super::looks_like_phone("Call 503-238-1234"),
-            "harf grubu BAŞTA"
-        );
-        assert!(
-            !super::looks_like_phone("555-1234 ext 99"),
-            "harf grubu ORTADA"
-        );
-        assert!(
-            !super::looks_like_phone("Call us at 503 238 1234"),
-            "birden çok harf grubu"
-        );
-        // #95 boundary: a multi-group TAIL counts as vanity only when UPPERCASE; prose cannot pass.
-        assert!(
-            !super::looks_like_phone("1234 call us now"),
-            "küçük harf kuyruk düzyazıdır"
-        );
-        assert!(
-            !super::looks_like_phone("555 1234 Call Us"),
-            "baş harfi büyük düzyazı vanity değil"
-        );
-        assert!(
-            !super::looks_like_phone("GO FEDEX 1 800"),
-            "harf kuyrukta değil, BAŞTA"
-        );
-        assert!(
-            !super::looks_like_phone("1-800-GO-FEDEX-now"),
-            "kuyruğun son grubu küçük harf"
-        );
-        // Two values ACTUALLY present in the corpus (mdb-2337, mdb-992) — the rule fires
-        // CORRECTLY on them and must continue to do so after the fix.
-        assert!(!super::looks_like_phone(
-            "80000078 (Liepājā); 80000079 (Pierīgā)"
-        ));
-        // Too few digits / no digits / empty: preserve behavior.
-        assert!(!super::looks_like_phone("RIDE"), "beş haneden kısa");
-        assert!(
-            !super::looks_like_phone("FLOWERS"),
-            "hiç rakam yok — telefon değil"
-        );
-        assert!(!super::looks_like_phone("12"));
-        assert!(!super::looks_like_phone(""));
+    fn looks_like_phone_refuses_text_and_other_data() {
+        for v in [
+            "Tel. +34 971 177 777",
+            "Kontori telefon: +372 443 0600",
+            "Allô Aléop 0 969 39 14 14",
+            "80000078 (Liepājā); 80000079 (Pierīgā)",
+            "Local: 416-869-3300; 1-844-GET-ON-UP (438-6687)",
+            "326 911 954, 315 671 659",
+            "Europe/Madrid",
+            "info@beanshuttle.com",
+            "(209) 649-4676 |",
+            "\"915-212-3333\"",
+            "+1",
+            "+39",
+            "12",
+            "\0",
+            "",
+            "FLOWERS",
+            "Call 503-238-1234",
+            "503-238-7433 INFO",
+            "503-238-1234 (customer service)",
+            "1234 call us now",
+            "0800 123456 HELP",
+            "555 1234 Call Us",
+        ] {
+            assert!(!super::looks_like_phone(v), "{v}");
+        }
     }
 
     #[test]
