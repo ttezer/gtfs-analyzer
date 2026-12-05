@@ -222,7 +222,7 @@
     "STM_038": "便'{entity_id}'：start_pickup_drop_off_windowがend_pickup_drop_off_windowより前ではありません。",
     "STM_039": "便'{entity_id}'：Flexコンテキストで乗降ウィンドウがありません。",
     "STM_040": "便'{entity_id}'：Flexのstop_timesにpickup/drop_off_booking_rule_idがありません。",
-    "STM_041": "便'{entity_id}'：stop_idとlocation_id/group_idは同時に使用できません。",
+    "STM_041": "便'{entity_id}'：stop_id、location_id、location_group_idは1つだけ指定できます。",
     "STM_042": "便'{entity_id}'：stop_headsignにGoogleトランジットがサポートしていない文字が含まれています。",
     "STM_043": "便'{entity_id}'は{observed_value}か所の停留所があります — 異常に多く、データ集約エラーの可能性があります。",
     "STM_044": "フィードのstop_timesは{observed_value}行あります — WASMコンシューマーに深刻なメモリ/パフォーマンスリスク。",
@@ -491,6 +491,7 @@
     "TRN_007": "フィードの主要言語（feed_lang）と同じ言語の翻訳があります。",
     "TRN_008": "翻訳：値が空です。",
     "TRN_009": "翻訳：record_idとfield_valueを同時に指定することはできません。",
+    "TRN_009.record_sub_id": "翻訳：record_sub_idとfield_valueを同時に指定することはできません。",
     "TRN_010": "翻訳：record_sub_id'{observed_value}'が無効です。",
     "TRN_011": "翻訳：field_name'{observed_value}'は翻訳可能ではありません。",
     "TRN_013": "翻訳：IDフィールドはfeed_info翻訳では使用できません。",
@@ -1175,6 +1176,7 @@
     "TRN_007": "feed_langと異なる言語の翻訳のみ追加してください。",
     "TRN_008": "翻訳フィールドに翻訳テキストを入力してください。",
     "TRN_009": "record_idとfield_valueのいずれか一方のみを使用してください。",
+    "TRN_009.record_sub_id": "field_valueを使用する場合は、record_sub_idを空のままにしてください。",
     "TRN_010": "record_sub_idをstop_sequence値に設定してください。",
     "TRN_011": "テキスト、URL、メール、電話番号コンテンツ向けに設計されたフィールドのみ翻訳してください。",
     "TRN_013": "feed_info行のrecord_id、record_sub_id、field_valueを空のままにしてください。",
@@ -1501,7 +1503,7 @@
     "STM_038": "start_pickup_drop_off_window >= end_pickup_drop_off_window",
     "STM_039": "Flexコンテキストで乗降ウィンドウが不足",
     "STM_040": "Flex stop_timesで予約ルールIDが不足（仕様上は任意）",
-    "STM_041": "stop_idとlocation_id/group_idの同時使用不可",
+    "STM_041": "stop_id、location_id、location_group_idの重複指定",
     "STM_042": "stop_headsignにGoogleトランジット非対応の文字",
     "STM_043": "便の停留所数が極端に多い（>200）",
     "STM_044": "stop_times行数が200万超（WASMパフォーマンス警告）",
@@ -4255,7 +4257,7 @@
     },
     "STM_041": {
       "title": "停留所とサービスエリアが同時に選ばれています",
-      "what": "同じ行に通常の停留所とデマンド型サービスエリアの両方があります。どちらか一方だけです。",
+      "what": "同じ便の行に、停留所・停留所グループ・デマンド区域のうち複数が指定されています。指定できるのは1つだけです。",
       "action": "通常停留所ならエリアを、デマンド型なら停留所を削除してください。"
     },
     "STM_042": {

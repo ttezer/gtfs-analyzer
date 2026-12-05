@@ -291,7 +291,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | STM_060 | Aynı seferde bölge, pencere ve pickup/drop_off eşzamanlı örtüşüyor | YÜKSEK | Spec |
 | STM_061 | Ardışık olmayan uzak duraklar arası imkânsız hız | YÜKSEK | Interop |
 | STM_059 | pickup_type/drop_off_type=2 iken booking_rule_id önerilir | DÜŞÜK | Quality |
-| STM_041 | stop_id ile location_id/group_id aynı anda kullanılamaz | YÜKSEK | Spec |
+| STM_041 | stop_id, location_id ve location_group_id alanlarından birden fazlası dolu | YÜKSEK | Spec |
 | STM_042 | stop_headsign Google Transit tarafından desteklenmeyen karakter içeriyor | DÜŞÜK | Interop |
 | STM_043 | Sefer aşırı fazla durağa sahip (>200) | BİLGİ | Analytics |
 | STM_044 | Feed stop_times satır sayısı 2 milyonu aşıyor | BİLGİ | Analytics |
@@ -410,7 +410,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRF_012 | Yinelenen aktarma kaydı | KRİTİK | Spec |
 | TRF_013 | Aktarma türü bağlamla uyumsuz | KRİTİK | Spec |
 | TRF_014 | in-seat aktarma için sefer yok | YÜKSEK | Spec |
-| TRF_015 | in-seat aktarma geçersiz | YÜKSEK | Quality |
+| TRF_015 | in-seat aktarma geçersiz | YÜKSEK | Spec |
 | TRF_016 | Aktarma koşulu çelişkili | KRİTİK | Spec |
 | TRF_017 | Sefer aktarması yanlış hat | YÜKSEK | Spec |
 | TRF_018 | Sefer aktarması aynı seferi gösteriyor | ORTA | Quality |

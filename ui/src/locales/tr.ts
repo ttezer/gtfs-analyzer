@@ -1915,7 +1915,7 @@ const tr = {
     'producer.card.STM_040.action': "Bu durak için biniş ya da iniş rezervasyon kuralını seçin.",
     'producer.card.STM_040.what_detail': "Bölge {zone} için talebe bağlı hizmet penceresi {start}–{end}, ama yolcunun nasıl rezervasyon yapacağı tanımlanmamış.",
     'producer.card.STM_041.title': "Durak ve hizmet bölgesi birlikte seçilmiş",
-    'producer.card.STM_041.what': "Aynı sefer satırında hem normal durak hem talebe bağlı hizmet bölgesi seçilmiş; yalnızca biri olabilir.",
+    'producer.card.STM_041.what': "Aynı sefer satırında durak, durak grubu ve talebe bağlı hizmet bölgesinden birden fazlası seçilmiş; yalnızca biri olabilir.",
     'producer.card.STM_041.action': "Satır normal duraksa hizmet bölgesini, talebe bağlıysa durağı kaldırın.",
     'producer.card.STM_041.what_detail': "{sequence}. sıradaki satırda hem {stop} durağı hem {zone} talebe bağlı hizmet bölgesi seçilmiş; yalnızca biri olabilir.",
     'producer.card.STM_042.title': "Durak tabelası metninde Google Transit'in desteklemediği karakter",
@@ -4538,7 +4538,7 @@ const tr = {
     'STM_038': 'start_pickup_drop_off_window >= end_pickup_drop_off_window',
     'STM_039': 'Flex bağlamında pickup/drop_off penceresi eksik',
     'STM_040': "Flex stop_times'ta pickup/drop_off_booking_rule_id eksik (spec'te Optional)",
-    'STM_041': 'stop_id ile location_id/group_id aynı anda kullanılamaz',
+    'STM_041': 'stop_id, location_id ve location_group_id alanlarından birden fazlası dolu',
     'STM_042': 'stop_headsign Google Transit tarafından desteklenmeyen karakter içeriyor',
     'STM_043': 'Sefer aşırı fazla durağa sahip (>200)',
     'STM_044': 'Feed stop_times satır sayısı 2 milyonu aşıyor',
@@ -4987,6 +4987,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'CAL_026': {
     "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
+  },
+  'TRN_009': {
+    'Leave record_sub_id empty when field_value is used.': 'field_value kullanılıyorsa record_sub_id alanını boş bırakın.',
   },
   'AGN_020': {
     "Remove the text and leave only the phone number.": "Açıklamayı silin, yalnız telefon numarasını bırakın.",
@@ -5799,6 +5802,7 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
   },
   'TRN_009': {
     'record_id and field_value cannot both be specified.': 'record_id ve field_value aynı anda kullanılamaz.',
+    'record_sub_id and field_value cannot both be specified.': 'record_sub_id ve field_value aynı anda kullanılamaz.',
   },
   'TRN_010': {
     'record_sub_id is not a valid stop_sequence in the trip identified by record_id.': 'record_sub_id, record_id ile belirlenen trip içindeki geçerli bir stop_sequence değil.',
@@ -7025,13 +7029,13 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'For trip_id \'{a0}\', start_pickup_drop_off_window is not before end_pickup_drop_off_window.': 'trip_id \'{a0}\' start_pickup_drop_off_window, end_pickup_drop_off_window\'dan önce değil.',
   },
   'STM_039': {
-    'Trip_id \'{a0}\' sets location_id/group_id but {missing} is missing.': 'trip_id \'{a0}\' location_id/group_id tanımlı ama {missing} eksik.',
+    '{missing} is missing on a Flex stop time of trip_id \'{a0}\'.': 'trip_id \'{a0}\' seferinin Flex satırında {missing} eksik.',
   },
   'STM_040': {
     'Trip_id \'{a0}\' has a Flex window but no pickup/drop_off_booking_rule_id.': 'trip_id \'{a0}\' Flex penceresi tanımlı ama pickup/drop_off_booking_rule_id eksik.',
   },
   'STM_041': {
-    'stop_id and location_id/group_id cannot both be set for trip_id \'{a0}\'.': 'trip_id \'{a0}\' stop_id ve location_id/group_id aynı anda tanımlı olamaz.',
+    'Only one of stop_id, location_id and location_group_id can be set for trip_id \'{a0}\'.': 'trip_id \'{a0}\' için stop_id, location_id ve location_group_id alanlarından yalnız biri dolu olabilir.',
   },
   'STM_042': {
     'stop_headsign \'{a0}\' contains a character Google Transit does not support: \'{bad}\'.': 'stop_headsign \'{a0}\' Google Transit tarafından desteklenmeyen karakter içeriyor: \'{bad}\'.',

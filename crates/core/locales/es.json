@@ -2327,7 +2327,7 @@
     },
     "STM_041": {
       "title": "Parada y zona de servicio elegidas a la vez",
-      "what": "La misma fila del viaje tiene una parada regular y una zona de servicio bajo demanda; solo se permite una.",
+      "what": "Una misma fila de viaje tiene más de uno entre parada, grupo de paradas y zona a demanda; solo se permite uno.",
       "action": "Si la fila es una parada regular, elimine la zona de servicio; si es bajo demanda, elimine la parada."
     },
     "STM_042": {

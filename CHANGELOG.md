@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Four rules now cover their whole provision.** `TRN_009` also reports `record_sub_id` with `field_value`, `STM_039` a pickup/drop-off window with only one end, `STM_041` `location_id` with `location_group_id`, and `TRF_015` is a Spec rule (was Quality). No feed in the corpus has these errors.
 - **`TRF_013` is now a Spec rule and blocks publication; `PTH_014` is medium (was critical).** The GTFS reference requires `from_trip_id` and `to_trip_id` for `transfer_type` 4 and 5; it does not forbid a pathway between two stations.
 - **`STM_024` finds different `shape_dist_traveled` units by the stops' places on the line** and is now a Spec rule of medium severity (was Quality, info): the GTFS reference requires the same units in `stop_times.txt` and `shapes.txt`. It compared the two totals, which accused trips that run only a part of their shape and missed kilometres against miles. Each stop is now placed on its trip's shape and the two distances there are compared; no unit is guessed.
 - **`ARC_012` names a possible cause.** When rows have more columns than the header, the message adds the cause the rows show: a comma in a text column without quotation marks, coordinates written with a decimal comma, or an extra comma at the end of the row. Counts and severity are unchanged.

@@ -214,7 +214,7 @@
     "STM_038": "Trip '{entity_id}': start_pickup_drop_off_window is not earlier than end_pickup_drop_off_window.",
     "STM_039": "Trip '{entity_id}': pickup/drop-off window is missing in a Flex context.",
     "STM_040": "Trip '{entity_id}': pickup/drop_off_booking_rule_id is missing in Flex stop_times.",
-    "STM_041": "Trip '{entity_id}': stop_id and location_id/group_id cannot be used together.",
+    "STM_041": "Trip '{entity_id}': only one of stop_id, location_id and location_group_id can be set.",
     "STM_042": "Trip '{entity_id}': stop_headsign contains characters unsupported by Google Transit.",
     "STM_043": "Trip '{entity_id}' has {observed_value} stops — unusually high, possible data aggregation error.",
     "STM_044": "Feed stop_times has {observed_value} rows — serious memory/performance risk for WASM consumers.",
@@ -483,6 +483,7 @@
     "TRN_007": "Translation: language matches the feed's primary language (feed_lang).",
     "TRN_008": "Translation: value is empty.",
     "TRN_009": "Translation: record_id and field_value cannot both be specified.",
+    "TRN_009.record_sub_id": "Translation: record_sub_id and field_value cannot both be specified.",
     "TRN_010": "Translation: record_sub_id '{observed_value}' is invalid.",
     "TRN_011": "Translation: field_name '{observed_value}' is not translatable.",
     "TRN_013": "Translation: identity field cannot be used in a feed_info translation.",
@@ -1729,6 +1730,7 @@
     "TRN_007": "Add translations only for languages different from feed_lang.",
     "TRN_008": "Enter the translated text in the translation field.",
     "TRN_009": "Use only one of record_id or field_value.",
+    "TRN_009.record_sub_id": "Leave record_sub_id empty when field_value is used.",
     "TRN_010": "Set record_sub_id to the stop_sequence value.",
     "TRN_011": "Only translate fields designed for text, URL, e-mail or phone content.",
     "TRN_013": "Leave record_id, record_sub_id and field_value empty for feed_info rows.",
@@ -2154,7 +2156,7 @@
     "STM_038": "start_pickup_drop_off_window >= end_pickup_drop_off_window",
     "STM_039": "Pickup/drop-off window missing in Flex context",
     "STM_040": "pickup/drop_off_booking_rule_id missing in Flex stop_times (Optional in the spec)",
-    "STM_041": "stop_id and location_id/group_id cannot be used together",
+    "STM_041": "More than one of stop_id, location_id and location_group_id",
     "STM_042": "stop_headsign contains characters unsupported by Google Transit",
     "STM_043": "Trip has extreme stop count (>200)",
     "STM_044": "Feed stop_times exceeds 2,000,000 rows (WASM performance warning)",
@@ -4908,7 +4910,7 @@
     },
     "STM_041": {
       "title": "Stop and service area chosen together",
-      "what": "The same trip row has both a regular stop and a demand-responsive service area; only one is allowed.",
+      "what": "One trip row has more than one of a stop, a stop group and an on-demand service area; only one is allowed.",
       "action": "If the row is a regular stop, remove the service area; if it is demand-responsive, remove the stop."
     },
     "STM_042": {

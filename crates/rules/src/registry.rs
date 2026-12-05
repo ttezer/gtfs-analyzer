@@ -830,7 +830,7 @@ pub static RULES: &[RuleMeta] = &[
     r!("STM_059", Dusuk, Quality, 1, &[], Some("trip_id"), VS, Entity,
         "booking_rule_id recommended when pickup_type/drop_off_type=2"),
     r!("STM_041", Yuksek, Spec, 1, &[], Some("trip_id"), VS, Entity,
-        "stop_id and location_id/group_id cannot be used together"),
+        "More than one of stop_id, location_id and location_group_id"),
     r!("STM_042", Dusuk, Interop, 1, &[], Some("trip_id"), VI, Row,
         "stop_headsign contains characters unsupported by Google Transit"),
     r!("STM_043", Bilgi,  Analytics, 1, &[], Some("trip_id"), VA, Entity,
@@ -1140,7 +1140,8 @@ pub static RULES: &[RuleMeta] = &[
         "Transfer type inconsistent with context"),
     r!("TRF_014", Yuksek, Spec, 2, &[], None, VS, Row,
         "No trip for in-seat transfer"),
-    r!("TRF_015", Yuksek, Quality, 2, &[], None, VS, Row,
+    // from_stop_id, to_stop_id: "must refer to a stop (location_type=0) if transfer_type is 4 or 5".
+    r!("TRF_015", Yuksek, Spec, 2, &[], None, VS, Row,
         "in-seat transfer invalid"),
     // The same primary-key requirement, in its full combination. MD counterpart `duplicate_key` (ERROR);
     // MD 10 in Entur mdb-1078, this project 10 → exact parity. Class is Spec, NOT Interop,
@@ -2583,7 +2584,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("TRF_012", GtfsSpec),
     ("TRF_013", GtfsSpec),
     ("TRF_014", GtfsSpec),
-    ("TRF_015", ProjectQuality),
+    ("TRF_015", GtfsSpec),
     ("TRF_016", GtfsSpec),
     ("TRF_017", GtfsSpec),
     ("TRF_018", ProjectQuality),

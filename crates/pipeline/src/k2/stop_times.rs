@@ -3388,8 +3388,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                     }
                 }
 
-                // STM_039: location_id/group_id present but window missing.
-                if has_location && (!has_start_window || !has_end_window) {
+                // STM_039: location_id/group_id present but window missing, or only one end of a window
+                // (each end is "Required if" the other "is defined").
+                if (has_location && !has_any_window) || has_start_window != has_end_window {
                     let missing = if !has_start_window {
                         "start_pickup_drop_off_window"
                     } else {
@@ -3399,7 +3400,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 &mut st.counter, "STM_039", EntityType::Trip, eid(),
                 None, &file.name, Some(line), Some(missing),
                 None, Some("HH:MM:SS".to_string()),
-                format!("Trip_id '{}' sets location_id/group_id but {missing} is missing.", trip_id),
+                format!("{missing} is missing on a Flex stop time of trip_id '{}'.", trip_id),
                 "Enter both start_pickup_drop_off_window and end_pickup_drop_off_window for flex stop_times.",
             ));
                 }
@@ -3415,8 +3416,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             ));
                 }
 
-                // STM_041: stop_id and location_id/group_id both present (conflict).
-                if !raw_stop.is_empty() && has_location {
+                // STM_041: more than one of stop_id, location_id and location_group_id.
+                let places = [raw_stop.is_empty(), loc_id_raw.is_empty(), loc_grp_raw.is_empty()];
+                if places.iter().filter(|empty| !**empty).count() > 1 {
                     st.notices.push(make_k2_notice(
                 &mut st.counter, "STM_041", EntityType::Trip, eid(),
                 None, &file.name, Some(line),
@@ -3425,7 +3427,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 Some("stop_id|location_id|location_group_id"),
                 Some(if loc_id_raw.is_empty() { loc_grp_raw.to_string() } else { loc_id_raw.to_string() }),
                 Some("(empty)".to_string()),
-                format!("stop_id and location_id/group_id cannot both be set for trip_id '{}'.", trip_id),
+                format!("Only one of stop_id, location_id and location_group_id can be set for trip_id '{}'.", trip_id),
                 "For a standard stop use only stop_id; for a flex stop use only location_id or location_group_id.",
             ));
                 }

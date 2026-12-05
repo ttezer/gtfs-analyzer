@@ -291,7 +291,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STM_060 | Zone, fenêtre et prise en charge/dépose se chevauchent simultanément au sein d’une course | ÉLEVÉE | Spec |
 | STM_061 | Vitesse impossible entre des arrêts éloignés non consécutifs | ÉLEVÉE | Interop |
 | STM_059 | booking_rule_id recommandé lorsque pickup_type/drop_off_type=2 | FAIBLE | Quality |
-| STM_041 | stop_id et location_id/group_id ne peuvent pas être utilisés ensemble | ÉLEVÉE | Spec |
+| STM_041 | Plusieurs champs parmi stop_id, location_id et location_group_id | ÉLEVÉE | Spec |
 | STM_042 | stop_headsign contient des caractères non pris en charge par Google Transit | FAIBLE | Interop |
 | STM_043 | Course au nombre d’arrêts extrême (>200) | INFO | Analytics |
 | STM_044 | Le fichier stop_times dépasse 2 000 000 d’enregistrements (avertissement de performance WASM) | INFO | Analytics |
@@ -410,7 +410,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRF_012 | Enregistrement de correspondance en double | CRITIQUE | Spec |
 | TRF_013 | Type de correspondance incohérent avec le contexte | CRITIQUE | Spec |
 | TRF_014 | Aucune course pour une correspondance sans changement de véhicule | ÉLEVÉE | Spec |
-| TRF_015 | Correspondance sans changement de véhicule invalide | ÉLEVÉE | Quality |
+| TRF_015 | Correspondance sans changement de véhicule invalide | ÉLEVÉE | Spec |
 | TRF_016 | Conditions de correspondance contradictoires | CRITIQUE | Spec |
 | TRF_017 | Correspondance de course sur la mauvaise ligne | ÉLEVÉE | Spec |
 | TRF_018 | La correspondance de course référence la même course | MOYENNE | Quality |

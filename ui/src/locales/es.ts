@@ -1359,7 +1359,7 @@ const es: { ui: Record<string, string> } = {
     "producer.card.STM_040.what": "Una parada que funciona con una franja horaria no define cómo reservan los pasajeros.",
     "producer.card.STM_040.action": "Elija la regla de reserva de subida o de bajada para esta parada.",
     "producer.card.STM_041.title": "Parada y zona de servicio elegidas a la vez",
-    "producer.card.STM_041.what": "La misma fila del viaje tiene una parada regular y una zona de servicio bajo demanda; solo se permite una.",
+    "producer.card.STM_041.what": "Una misma fila de viaje tiene más de uno entre parada, grupo de paradas y zona a demanda; solo se permite uno.",
     "producer.card.STM_041.action": "Si la fila es una parada regular, elimine la zona de servicio; si es bajo demanda, elimine la parada.",
     "producer.card.STM_042.title": "El letrero de destino de la parada tiene caracteres que Google Transit no admite",
     "producer.card.STM_042.what": "El letrero de destino mostrado en la parada contiene caracteres especiales que Google Maps no muestra. Si no publica en Google, esto no es un problema.",

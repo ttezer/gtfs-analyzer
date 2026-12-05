@@ -230,6 +230,32 @@ pub fn validate_translations_with_profile(
                 "record_id and field_value cannot both be specified.".to_string(),
                 "Use only one of record_id or field_value.",
             ));
+        } else if field_value.is_some()
+            && table_name != "feed_info"
+            && record_sub_id
+                .as_deref()
+                .is_some_and(|value| !value.is_empty() && !is_none_record_sub_id(value))
+        {
+            // record_sub_id: "Forbidden if field_value is defined". feed_info rows → TRN_013.
+            let mut notice = make_k2_notice(
+                &mut counter,
+                "TRN_009",
+                EntityType::Row,
+                None,
+                Some(&row_map),
+                &file.name,
+                Some(line),
+                Some("record_sub_id|field_value"),
+                None,
+                None,
+                "record_sub_id and field_value cannot both be specified.".to_string(),
+                "Leave record_sub_id empty when field_value is used.",
+            );
+            notice
+                .details
+                .get_or_insert_with(Default::default)
+                .insert("message_variant".to_string(), "record_sub_id".to_string());
+            notices.push(notice);
         }
 
         // 🔴 `table_known` IS REQUIRED. This heuristic assumes the field name resembles a
@@ -604,5 +630,21 @@ mod tests {
                 .any(|n| n.rule_id == "TRN_002" || n.rule_id == "TRN_011"),
             "{notices:?}"
         );
+    }
+
+    #[test]
+    fn record_sub_id_with_field_value_is_trn_009() {
+        let hits = |table: &str, sub: &str| {
+            let file = make_file(
+                vec!["table_name", "field_name", "language", "translation", "record_sub_id", "field_value"],
+                vec![vec![table, "stop_headsign", "fr", "Rue", sub, "X"]],
+            );
+            let (_, notices) = validate_translations(&file);
+            notices.iter().filter(|n| n.rule_id == "TRN_009").count()
+        };
+        assert_eq!(hits("stop_times", "1"), 1);
+        assert_eq!(hits("stop_times", ""), 0);
+        assert_eq!(hits("stop_times", "NONE"), 0);
+        assert_eq!(hits("feed_info", "1"), 0);
     }
 }

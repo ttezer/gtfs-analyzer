@@ -291,7 +291,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | STM_060 | Zone, window and pickup/drop-off overlap at once within a trip | HIGH | Spec |
 | STM_061 | Impossible speed between distant non-consecutive stops | HIGH | Interop |
 | STM_059 | booking_rule_id recommended when pickup_type/drop_off_type=2 | LOW | Quality |
-| STM_041 | stop_id and location_id/group_id cannot be used together | HIGH | Spec |
+| STM_041 | More than one of stop_id, location_id and location_group_id | HIGH | Spec |
 | STM_042 | stop_headsign contains characters unsupported by Google Transit | LOW | Interop |
 | STM_043 | Trip has extreme stop count (>200) | INFO | Analytics |
 | STM_044 | Feed stop_times exceeds 2,000,000 rows (WASM performance warning) | INFO | Analytics |
@@ -410,7 +410,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRF_012 | Duplicate transfer record | CRITICAL | Spec |
 | TRF_013 | Transfer type inconsistent with context | CRITICAL | Spec |
 | TRF_014 | No trip for in-seat transfer | HIGH | Spec |
-| TRF_015 | in-seat transfer invalid | HIGH | Quality |
+| TRF_015 | in-seat transfer invalid | HIGH | Spec |
 | TRF_016 | Transfer condition conflicting | CRITICAL | Spec |
 | TRF_017 | Trip transfer on wrong route | HIGH | Spec |
 | TRF_018 | Trip transfer references the same trip | MEDIUM | Quality |
