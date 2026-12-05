@@ -829,3 +829,27 @@ fn jpn_048_english_stop_name_v4() {
     assert!(hits[0].message.starts_with("1 Japanese"), "{}", hits[0].message);
     assert_eq!(fires(&[("stops.txt", stops), ("translations.txt", tr)], GtfsJpProfile::Auto, "JPN_048"), 0);
 }
+
+#[test]
+fn jpn_021_marks_alone_are_not_a_reading() {
+    for (reading, expected) in [
+        ("・・・", 1),
+        ("ーーー", 1),
+        ("ヽヾ", 1),
+        ("ｰｰ", 1),
+        ("ワン", 0),
+        ("ｼﾔｸｼｮ", 0),
+        ("ゆー・わん", 0),
+    ] {
+        let translations = format!(
+            "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,{reading},S1\n"
+        );
+        let stops = "stop_id,stop_name,stop_lat,stop_lon,location_type,zone_id\nS1,一号,35,139,0,Z\nS2,二号,35.001,139,0,\n";
+        let hits = validate(&[("stops.txt", stops), ("translations.txt", &translations)], GtfsJpProfile::Auto)
+            .notices
+            .into_iter()
+            .filter(|n| n.rule_id == "JPN_021" && n.entity_id.as_deref() == Some("S1"))
+            .count();
+        assert_eq!(hits, expected, "{reading}");
+    }
+}

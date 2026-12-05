@@ -4387,12 +4387,17 @@ fn has_japanese(s: &str) -> bool {
 
 /// A `ja-Hrkt` value must contain an actual reading. Kanji identifies Japanese
 /// source text, but does not by itself provide the Hiragana/Katakana reading.
+/// At least one kana letter is required: the middle dot 「・」, the long vowel
+/// mark 「ー」/「ｰ」, voicing marks and iteration marks are not a reading alone.
 fn has_kana_reading(s: &str) -> bool {
     s.chars().any(|c| {
         matches!(c,
-            '\u{3040}'..='\u{309F}'   // Hiragana
-            | '\u{30A0}'..='\u{30FF}' // Katakana
-            | '\u{FF66}'..='\u{FF9D}' // Half-width Katakana
+            '\u{3041}'..='\u{3096}'   // Hiragana letters
+            | '\u{309F}'               // ゟ
+            | '\u{30A1}'..='\u{30FA}' // Katakana letters
+            | '\u{30FF}'               // ヿ
+            | '\u{FF66}'..='\u{FF6F}' // Half-width ｦ and small letters
+            | '\u{FF71}'..='\u{FF9D}' // Half-width letters (ｰ excluded)
         )
     })
 }
