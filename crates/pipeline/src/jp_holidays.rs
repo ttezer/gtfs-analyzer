@@ -23,7 +23,7 @@ fn ymd(y: i32, m: u32, d: u32) -> NaiveDate {
 /// n-th Monday (1-based) of a month.
 fn nth_monday(y: i32, m: u32, n: u32) -> NaiveDate {
     let first = ymd(y, m, 1);
-    let offset = (7 + 0 - first.weekday().num_days_from_monday()) % 7;
+    let offset = (7 - first.weekday().num_days_from_monday()) % 7;
     ymd(y, m, 1 + offset + 7 * (n - 1))
 }
 
