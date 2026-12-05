@@ -625,6 +625,16 @@
     "JPN_036": "Stop name '{observed_value}' has different ja-Hrkt readings: {readings}.",
     "JPN_037": "{affected_records} English stop names translate a word of the Japanese name instead of writing it in romaji. Examples: {example_record_ids}.",
     "JPN_038": "agency_id '{observed_value}' looks like a 法人番号 but its check digit is wrong.",
+    "JPN_039": "{affected_records} stops lie outside Japan. Examples: {example_record_ids}.",
+    "JPN_040": "GTFS-JP v4 recommends {field} in {file}; it is missing or empty in {affected_records} of {total_records} rows.",
+    "JPN_041": "{affected_records} ja-Hrkt readings use half-width katakana. Examples: {example_record_ids}.",
+    "JPN_042": "GTFS-JP v4 marks {field} in {file} as not needed for Japan; {affected_records} rows fill it. Examples: {example_record_ids}.",
+    "JPN_043": "The feed contains GTFS-Flex files ({flex_files}); some journey planners do not read GTFS-Flex yet.",
+    "JPN_044": "feed_version '{observed_value}' contains no date; GTFS-JP v4 recommends combining the timetable revision date with a number.",
+    "JPN_045": "{affected_records} phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: {example_record_ids}.",
+    "JPN_046": "{affected_records} platform_code values use full-width letters or digits. Examples: {example_record_ids}.",
+    "JPN_047": "{affected_records} stop names contain a platform number. Examples: {example_record_ids}.",
+    "JPN_048": "{affected_records} Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: {example_record_ids}.",
     "JPN_034.auto.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     "JPN_034.v3.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     "JPN_034.v4.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
@@ -947,6 +957,16 @@
     "JPN_036",
     "JPN_037",
     "JPN_038",
+    "JPN_039",
+    "JPN_040",
+    "JPN_041",
+    "JPN_042",
+    "JPN_043",
+    "JPN_044",
+    "JPN_045",
+    "JPN_046",
+    "JPN_047",
+    "JPN_048",
     "LOC_001",
     "LOC_002",
     "LOC_003",
@@ -1475,6 +1495,16 @@
     "JPN_036": "Use one reading for the same stop name, unless the places really are read differently.",
     "JPN_037": "Write English stop names in the romaji used in announcements (for example Shiyakusho-mae), unless signs and announcements use the English words.",
     "JPN_038": "Check the 法人番号 against the National Tax Agency register; one digit is mistyped.",
+    "JPN_039": "Check the coordinates; latitude and longitude may be swapped or mistyped.",
+    "JPN_040": "Fill the recommended field where the information exists.",
+    "JPN_041": "Write readings in full-width kana (シヤクショ instead of ｼﾔｸｼｮ).",
+    "JPN_042": "The field can be left empty for a domestic feed; keep it only if a consumer needs it.",
+    "JPN_043": "Check that the services you publish to accept GTFS-Flex; trips that use only Flex may not appear there.",
+    "JPN_044": "Include the revision date in feed_version (for example 20260401_1).",
+    "JPN_045": "Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).",
+    "JPN_046": "Write platform_code in half-width letters and digits (1, A).",
+    "JPN_047": "Keep the stop name without the platform and put the platform number in platform_code.",
+    "JPN_048": "Add English stop names in translations.txt, in the romaji used in announcements.",
     "JPN_006.v4.missing_review": "Manually verify the MLIT complex-fare exception; otherwise provide fare_attributes.txt.",
     "AGN_002": "Fill in the agency_name field.",
     "AGN_003": "Enter a valid http/https URL for agency_url.",
@@ -2584,7 +2614,17 @@
     "JPN_035": "GTFS-JP: jp_trip_desc_symbol without jp_trip_desc",
     "JPN_036": "GTFS-JP: one stop name with different kana readings",
     "JPN_037": "GTFS-JP: English stop name translated instead of romanized",
-    "JPN_038": "GTFS-JP: 法人番号 check digit is wrong"
+    "JPN_038": "GTFS-JP: 法人番号 check digit is wrong",
+    "JPN_039": "GTFS-JP: stop coordinates outside Japan",
+    "JPN_040": "GTFS-JP v4: recommended field missing",
+    "JPN_041": "GTFS-JP: half-width katakana in kana reading",
+    "JPN_042": "GTFS-JP v4: field not needed in Japan is filled",
+    "JPN_043": "GTFS-JP: feed contains GTFS-Flex files",
+    "JPN_044": "GTFS-JP v4: feed_version has no date",
+    "JPN_045": "GTFS-JP: phone number without hyphens",
+    "JPN_046": "GTFS-JP: full-width characters in platform_code",
+    "JPN_047": "GTFS-JP: platform number in stop name",
+    "JPN_048": "GTFS-JP v4: English stop name missing"
   },
   "fatal_messages": {
     "ZipUnreadable.archive": "The ZIP archive could not be opened: {detail}",
@@ -4016,6 +4056,56 @@
       "title": "Operator number has a typo",
       "what": "The operator code looks like a 13-digit corporate number (法人番号), but its check digit does not match, so one digit is probably mistyped.",
       "action": "Check the number in the National Tax Agency register and correct it."
+    },
+    "JPN_039": {
+      "title": "Stop placed outside Japan",
+      "what": "Some stops have coordinates outside Japan; latitude and longitude may be swapped or mistyped.",
+      "action": "Check and correct the stop coordinates."
+    },
+    "JPN_040": {
+      "title": "Recommended information missing",
+      "what": "GTFS-JP v4 recommends this information (for example a phone number or route colour), but it is not filled.",
+      "action": "Fill it where you have the information."
+    },
+    "JPN_041": {
+      "title": "Reading in half-width katakana",
+      "what": "Some kana readings are written in half-width katakana.",
+      "action": "Write readings in full-width kana."
+    },
+    "JPN_042": {
+      "title": "Field not needed in Japan",
+      "what": "A field that GTFS-JP v4 marks as not needed for domestic feeds is filled.",
+      "action": "It can be left empty; keep it only if a data user needs it."
+    },
+    "JPN_043": {
+      "title": "Demand-responsive (Flex) files included",
+      "what": "The data contains demand-responsive service files (GTFS-Flex), which some journey planners do not read yet.",
+      "action": "Check that the services you publish to accept them."
+    },
+    "JPN_044": {
+      "title": "Version without a date",
+      "what": "The data version contains no date; GTFS-JP v4 recommends the timetable revision date plus a number.",
+      "action": "Put the revision date in the version (for example 20260401_1)."
+    },
+    "JPN_045": {
+      "title": "Phone number without hyphens",
+      "what": "Some phone numbers are written as digits only; GTFS-JP asks for the hyphenated form used in Japan.",
+      "action": "Write them with hyphens (03-5253-8111)."
+    },
+    "JPN_046": {
+      "title": "Full-width platform code",
+      "what": "Some platform codes use full-width letters or digits.",
+      "action": "Write platform codes in half-width characters."
+    },
+    "JPN_047": {
+      "title": "Platform number in the stop name",
+      "what": "Some stop names contain a platform number such as 1番のりば.",
+      "action": "Remove it from the name and enter it as the platform code."
+    },
+    "JPN_048": {
+      "title": "English stop name missing",
+      "what": "Some stops have no English name; GTFS-JP v4 recommends one.",
+      "action": "Add English names in the romaji used in announcements."
     },
     "LIC_001": {
       "title": "License value missing",

@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-641 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+651 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -843,3 +843,13 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | JPN_036 | GTFS-JP: aynı durak adına farklı kana okunuşları | DÜŞÜK | Quality |
 | JPN_037 | GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş | DÜŞÜK | Quality |
 | JPN_038 | GTFS-JP: 法人番号 kontrol hanesi yanlış | DÜŞÜK | Quality |
+| JPN_039 | GTFS-JP: durak koordinatı Japonya dışında | DÜŞÜK | Quality |
+| JPN_040 | GTFS-JP v4: önerilen alan eksik | BİLGİ | Quality |
+| JPN_041 | GTFS-JP: kana okunuşunda yarım genişlik katakana | BİLGİ | Quality |
+| JPN_042 | GTFS-JP v4: Japonya'da gerekmeyen alan dolu | BİLGİ | Quality |
+| JPN_043 | GTFS-JP: feed GTFS-Flex dosyaları içeriyor | BİLGİ | Quality |
+| JPN_044 | GTFS-JP v4: feed_version'da tarih yok | BİLGİ | Quality |
+| JPN_045 | GTFS-JP: telefon numarası tiresiz | BİLGİ | Quality |
+| JPN_046 | GTFS-JP: platform_code'da tam genişlik karakter | BİLGİ | Quality |
+| JPN_047 | GTFS-JP: durak adında peron numarası | DÜŞÜK | Quality |
+| JPN_048 | GTFS-JP v4: İngilizce durak adı eksik | BİLGİ | Quality |

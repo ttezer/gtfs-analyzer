@@ -68,6 +68,15 @@ impl StopHeadsigns {
         }
     }
 
+    /// Number of lines that have a headsign.
+    pub fn filled(&self) -> u64 {
+        self.pages
+            .iter()
+            .flatten()
+            .map(|page| page.iter().filter(|number| **number != 0).count() as u64)
+            .sum()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.texts.is_empty()
     }

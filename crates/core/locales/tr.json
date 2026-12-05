@@ -539,6 +539,36 @@
     "XFL_034": "Satırı bir stop_id'ye bağlayın."
   },
   "remediation_texts": {
+    "JPN_039": {
+      "Check the coordinates; latitude and longitude may be swapped or mistyped.": "Koordinatları kontrol edin; enlem ile boylam yer değiştirmiş ya da yanlış yazılmış olabilir."
+    },
+    "JPN_040": {
+      "Fill the recommended field where the information exists.": "Bilgi varsa önerilen alanı doldurun."
+    },
+    "JPN_041": {
+      "Write readings in full-width kana (シヤクショ instead of ｼﾔｸｼｮ).": "Okunuşları tam genişlik kana ile yazın (ｼﾔｸｼｮ yerine シヤクショ)."
+    },
+    "JPN_042": {
+      "The field can be left empty for a domestic feed; keep it only if a consumer needs it.": "Yurt içi feed'de bu alan boş bırakılabilir; yalnız bir kullanıcı gerektiriyorsa tutun."
+    },
+    "JPN_043": {
+      "Check that the services you publish to accept GTFS-Flex; trips that use only Flex may not appear there.": "Yayımladığınız hizmetlerin GTFS-Flex'i kabul ettiğini kontrol edin; yalnız Flex kullanan seferler orada görünmeyebilir."
+    },
+    "JPN_044": {
+      "Include the revision date in feed_version (for example 20260401_1).": "feed_version'a tarife değişiklik tarihini ekleyin (örneğin 20260401_1)."
+    },
+    "JPN_045": {
+      "Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).": "Telefon numaralarını Japonya'da arandığı gibi tireli yazın (03-5253-8111)."
+    },
+    "JPN_046": {
+      "Write platform_code in half-width letters and digits (1, A).": "platform_code'u yarım genişlik harf ve rakamla yazın (1, A)."
+    },
+    "JPN_047": {
+      "Keep the stop name without the platform and put the platform number in platform_code.": "Durak adını peron olmadan bırakın, peron numarasını platform_code'a yazın."
+    },
+    "JPN_048": {
+      "Add English stop names in translations.txt, in the romaji used in announcements.": "translations.txt'e anonslardaki romaji ile İngilizce durak adları ekleyin."
+    },
     "ARC_002": {
       "Re-save the file as UTF-8 (in Excel: CSV UTF-8).": "Dosyayı UTF-8 olarak yeniden kaydedin (Excel'de: CSV UTF-8)."
     },
@@ -1445,6 +1475,37 @@
     }
   },
   "message_templates": {
+    "JPN_039": {
+      "{count} stops lie outside Japan. Examples: {examples}.": "{count} durak Japonya dışında. Örnekler: {examples}."
+    },
+    "JPN_040": {
+      "GTFS-JP v4 recommends {name} in {file}; it is missing or empty in {count} of {total} rows.": "GTFS-JP v4 {file} içinde {name} alanını öneriyor; {total} satırın {count} tanesinde eksik veya boş.",
+      "GTFS-JP v4 recommends {name} in {file}; it is missing or empty in {count} of {total} rows. Examples: {list}.": "GTFS-JP v4 {file} içinde {name} alanını öneriyor; {total} satırın {count} tanesinde eksik veya boş. Örnekler: {list}."
+    },
+    "JPN_041": {
+      "{count} ja-Hrkt readings use half-width katakana. Examples: {examples}.": "{count} ja-Hrkt okunuşu yarım genişlik katakana kullanıyor. Örnekler: {examples}."
+    },
+    "JPN_042": {
+      "GTFS-JP v4 marks {name} in {file} as not needed for Japan; {count} rows fill it. Examples: {examples}.": "GTFS-JP v4 {file} içindeki {name} alanını Japonya için gereksiz sayıyor; {count} satır dolduruyor. Örnekler: {examples}."
+    },
+    "JPN_043": {
+      "The feed contains GTFS-Flex files ({list}); some journey planners do not read GTFS-Flex yet.": "Feed GTFS-Flex dosyaları içeriyor ({list}); bazı yol planlama hizmetleri GTFS-Flex'i henüz okumuyor."
+    },
+    "JPN_044": {
+      "feed_version '{version}' contains no date; GTFS-JP v4 recommends combining the timetable revision date with a number.": "feed_version '{version}' tarih içermiyor; GTFS-JP v4 tarife değişiklik tarihini bir numarayla birleştirmeyi öneriyor."
+    },
+    "JPN_045": {
+      "{count} phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: {examples}.": "{count} telefon numarası yalnız rakamla yazılmış; GTFS-JP tireli yurt içi biçimini istiyor (03-5253-8111). Örnekler: {examples}."
+    },
+    "JPN_046": {
+      "{count} platform_code values use full-width letters or digits. Examples: {examples}.": "{count} platform_code değeri tam genişlik harf veya rakam kullanıyor. Örnekler: {examples}."
+    },
+    "JPN_047": {
+      "{count} stop names contain a platform number. Examples: {examples}.": "{count} durak adı peron numarası içeriyor. Örnekler: {examples}."
+    },
+    "JPN_048": {
+      "{count} Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: {examples}.": "{count} Japonca durak adının İngilizce (en) çevirisi yok; GTFS-JP v4 bunu öneriyor. Örnekler: {examples}."
+    },
     "JPN_038": {
       "agency_id '{agency_id}' looks like a 法人番号 but its check digit is wrong.": "agency_id '{agency_id}' 法人番号'na benziyor ama kontrol hanesi yanlış."
     },
@@ -3800,7 +3861,17 @@
     "JPN_035": "GTFS-JP: jp_trip_desc olmadan jp_trip_desc_symbol",
     "JPN_036": "GTFS-JP: aynı durak adına farklı kana okunuşları",
     "JPN_037": "GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş",
-    "JPN_038": "GTFS-JP: 法人番号 kontrol hanesi yanlış"
+    "JPN_038": "GTFS-JP: 法人番号 kontrol hanesi yanlış",
+    "JPN_039": "GTFS-JP: durak koordinatı Japonya dışında",
+    "JPN_040": "GTFS-JP v4: önerilen alan eksik",
+    "JPN_041": "GTFS-JP: kana okunuşunda yarım genişlik katakana",
+    "JPN_042": "GTFS-JP v4: Japonya'da gerekmeyen alan dolu",
+    "JPN_043": "GTFS-JP: feed GTFS-Flex dosyaları içeriyor",
+    "JPN_044": "GTFS-JP v4: feed_version'da tarih yok",
+    "JPN_045": "GTFS-JP: telefon numarası tiresiz",
+    "JPN_046": "GTFS-JP: platform_code'da tam genişlik karakter",
+    "JPN_047": "GTFS-JP: durak adında peron numarası",
+    "JPN_048": "GTFS-JP v4: İngilizce durak adı eksik"
   },
   "cards": {
     "AGN_002": {
@@ -5207,6 +5278,56 @@
       "title": "İşletmeci numarasında yazım hatası",
       "what": "İşletmeci kodu 13 haneli kurum numarasına (法人番号) benziyor ama kontrol hanesi tutmuyor; büyük olasılıkla bir hane yanlış yazılmış.",
       "action": "Numarayı Ulusal Vergi İdaresi kaydından kontrol edip düzeltin."
+    },
+    "JPN_039": {
+      "title": "Durak Japonya dışında",
+      "what": "Bazı durakların koordinatları Japonya dışında; enlem ile boylam yer değiştirmiş ya da yanlış yazılmış olabilir.",
+      "action": "Durak koordinatlarını kontrol edip düzeltin."
+    },
+    "JPN_040": {
+      "title": "Önerilen bilgi eksik",
+      "what": "GTFS-JP v4 bu bilgiyi öneriyor (örneğin telefon numarası ya da hat rengi) ama doldurulmamış.",
+      "action": "Bilgi elinizdeyse doldurun."
+    },
+    "JPN_041": {
+      "title": "Okunuş yarım genişlik katakana",
+      "what": "Bazı kana okunuşları yarım genişlik katakana ile yazılmış.",
+      "action": "Okunuşları tam genişlik kana ile yazın."
+    },
+    "JPN_042": {
+      "title": "Japonya'da gerekmeyen alan",
+      "what": "GTFS-JP v4'ün yurt içi için gereksiz saydığı bir alan dolu.",
+      "action": "Boş bırakılabilir; yalnız bir veri kullanıcısı istiyorsa tutun."
+    },
+    "JPN_043": {
+      "title": "Talebe bağlı (Flex) dosyalar var",
+      "what": "Veride talebe bağlı hizmet dosyaları (GTFS-Flex) var; bazı yol planlama hizmetleri bunları henüz okumuyor.",
+      "action": "Yayımladığınız hizmetlerin bunları kabul ettiğini kontrol edin."
+    },
+    "JPN_044": {
+      "title": "Sürümde tarih yok",
+      "what": "Veri sürümünde tarih yok; GTFS-JP v4 tarife değişiklik tarihi ile bir numarayı öneriyor.",
+      "action": "Sürüme değişiklik tarihini ekleyin (örneğin 20260401_1)."
+    },
+    "JPN_045": {
+      "title": "Telefon numarası tiresiz",
+      "what": "Bazı telefon numaraları yalnız rakamla yazılmış; GTFS-JP Japonya'daki tireli yazımı istiyor.",
+      "action": "Tireli yazın (03-5253-8111)."
+    },
+    "JPN_046": {
+      "title": "Peron kodu tam genişlik",
+      "what": "Bazı peron kodlarında tam genişlik harf ya da rakam var.",
+      "action": "Peron kodlarını yarım genişlik karakterle yazın."
+    },
+    "JPN_047": {
+      "title": "Durak adında peron numarası",
+      "what": "Bazı durak adlarında 1番のりば gibi peron numarası var.",
+      "action": "Numarayı addan çıkarıp peron kodu olarak girin."
+    },
+    "JPN_048": {
+      "title": "İngilizce durak adı eksik",
+      "what": "Bazı durakların İngilizce adı yok; GTFS-JP v4 öneriyor.",
+      "action": "İngilizce adları anonslardaki romaji ile ekleyin."
     },
     "LIC_001": {
       "title": "Lisans değeri eksik",

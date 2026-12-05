@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-641 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+651 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -843,3 +843,13 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | JPN_036 | GTFS-JP: one stop name with different kana readings | LOW | Quality |
 | JPN_037 | GTFS-JP: English stop name translated instead of romanized | LOW | Quality |
 | JPN_038 | GTFS-JP: 法人番号 check digit is wrong | LOW | Quality |
+| JPN_039 | GTFS-JP: stop coordinates outside Japan | LOW | Quality |
+| JPN_040 | GTFS-JP v4: recommended field missing | INFO | Quality |
+| JPN_041 | GTFS-JP: half-width katakana in kana reading | INFO | Quality |
+| JPN_042 | GTFS-JP v4: field not needed in Japan is filled | INFO | Quality |
+| JPN_043 | GTFS-JP: feed contains GTFS-Flex files | INFO | Quality |
+| JPN_044 | GTFS-JP v4: feed_version has no date | INFO | Quality |
+| JPN_045 | GTFS-JP: phone number without hyphens | INFO | Quality |
+| JPN_046 | GTFS-JP: full-width characters in platform_code | INFO | Quality |
+| JPN_047 | GTFS-JP: platform number in stop name | LOW | Quality |
+| JPN_048 | GTFS-JP v4: English stop name missing | INFO | Quality |

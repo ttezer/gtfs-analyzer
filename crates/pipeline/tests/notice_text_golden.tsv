@@ -32,6 +32,7 @@ en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' an
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+2.67) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+2.68) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+2.70) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
+en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+5.80) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+9.27) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_020	agency_phone contains text besides the number	agency_phone '503-238-7433 INFO' contains text besides the phone number. (id: 1)	Remove the text and leave only the phone number.
 en	ARC_002	File cannot be read as UTF-8	'feed_info.txt' cannot be read as UTF-8.	Re-save the file with UTF-8 encoding.
@@ -205,6 +206,7 @@ en	ARC_011	File size (info)	'feed_info.txt' size: 73 bytes.	Informational notice
 en	ARC_011	File size (info)	'feed_info.txt' size: 74 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 77 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 80 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'feed_info.txt' size: 90 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 91 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 93 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 97 bytes.	Informational notice; no action required.
@@ -239,6 +241,7 @@ en	ARC_011	File size (info)	'location_group_stops.txt' size: 31 bytes.	Informati
 en	ARC_011	File size (info)	'location_group_stops.txt' size: 35 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'location_group_stops.txt' size: 36 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'location_groups.txt' size: 44 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'location_groups.txt' size: 46 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'location_groups.txt' size: 47 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'location_groups.txt' size: 48 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'location_groups.txt' size: 49 bytes.	Informational notice; no action required.
@@ -416,6 +419,7 @@ en	ARC_011	File size (info)	'stops.txt' size: 76 bytes.	Informational notice; no
 en	ARC_011	File size (info)	'stops.txt' size: 77 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 78 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 79 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'stops.txt' size: 81 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 82 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 85 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'stops.txt' size: 88 bytes.	Informational notice; no action required.
@@ -469,6 +473,7 @@ en	ARC_011	File size (info)	'translations.txt' size: 80 bytes.	Informational not
 en	ARC_011	File size (info)	'translations.txt' size: 90 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 91 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 93 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'translations.txt' size: 96 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 102 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 106 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 123 bytes.	Informational notice; no action required.
@@ -902,10 +907,12 @@ en	GEO_014	Feed geographic coverage too wide	The feed covers a wide area: 3923km
 en	GEO_014	Feed geographic coverage too wide	The feed covers a wide area: 5353km diagonal (bbox: 0.500,0.500 → 41.100,29.100).	Informational notice; expected for large networks.
 en	GEO_014	Feed geographic coverage too wide	The feed covers a wide area: 5382km diagonal (bbox: 41.100,29.000 → 89.500,29.100).	Informational notice; expected for large networks.
 en	GEO_014	Feed geographic coverage too wide	The feed covers a wide area: 5427km diagonal (bbox: 0.010,0.010 → 41.100,29.100).	Informational notice; expected for large networks.
+en	GEO_014	Feed geographic coverage too wide	The feed covers a wide area: 6492km diagonal (bbox: 35.000,35.100 → 139.100,139.000).	Informational notice; expected for large networks.
 en	GEO_014	Feed geographic coverage too wide	The feed covers a wide area: 742km diagonal (bbox: 40.000,29.000 → 45.000,35.000).	Informational notice; expected for large networks.
 en	GEO_014	Feed geographic coverage too wide	The feed covers a wide area: 928km diagonal (bbox: 40.000,29.100 → 41.100,40.000).	Informational notice; expected for large networks.
 en	GEO_014	Feed geographic coverage too wide	The feed covers a wide area: 935km diagonal (bbox: 40.100,29.100 → 41.100,40.100).	Informational notice; expected for large networks.
 en	GEO_015	Stop coordinates outside Japan bounds (feed_lang: ja)	The coordinates of stop 'Stop1' (41.000000,29.000000) are outside Japan (lat: 20.25–45.33, lon: 122.56–153.59). (id: S1)	Verify the stop coordinates; all stops in a Japanese feed (feed_lang: ja) must be within Japan.
+en	GEO_015	Stop coordinates outside Japan bounds (feed_lang: ja)	The coordinates of stop 'Stop2' (139.100000,35.100000) are outside Japan (lat: 20.25–45.33, lon: 122.56–153.59). (id: S2)	Verify the stop coordinates; all stops in a Japanese feed (feed_lang: ja) must be within Japan.
 en	GEO_015	Stop coordinates outside Japan bounds (feed_lang: ja)	The coordinates of stop 'Stop2' (41.100000,29.100000) are outside Japan (lat: 20.25–45.33, lon: 122.56–153.59). (id: S2)	Verify the stop coordinates; all stops in a Japanese feed (feed_lang: ja) must be within Japan.
 en	GEO_015	Stop coordinates outside Japan bounds (feed_lang: ja)	The coordinates of stop '東京駅' (41.000000,29.000000) are outside Japan (lat: 20.25–45.33, lon: 122.56–153.59). (id: S1)	Verify the stop coordinates; all stops in a Japanese feed (feed_lang: ja) must be within Japan.
 en	GEO_015	Stop coordinates outside Japan bounds (feed_lang: ja)	The coordinates of stop '渋谷駅' (41.100000,29.100000) are outside Japan (lat: 20.25–45.33, lon: 122.56–153.59). (id: S2)	Verify the stop coordinates; all stops in a Japanese feed (feed_lang: ja) must be within Japan.
@@ -947,6 +954,7 @@ en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'StationA' (41,29) are integers — low-precision or placeholder data. (id: ST_A)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'Stop' (35,139) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'Stop' (40,40) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
+en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'Stop1' (35,139) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'Stop1' (40,29) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'Stop1' (40,40) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'Stop1' (41,200) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
@@ -961,14 +969,20 @@ en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'merkez' (41,29) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop '市役所前' (41,29) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop '東京駅' (41,29) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
+en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop '東西駅 1番のりば' (35,139) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
+en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop '東西駅' (35,139) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_020	Shape is degenerate — all points at the same location	All 2 points of shape 'SH1' are at coordinate (40.000000,40.000000) — degenerate geometry.	Correct the shape coordinates in shapes.txt to follow the actual route path.
 en	GEO_021	More than 30% of stops share coordinates (systematic issue)	4/5 stops (80%) share their coordinate with another stop — a systematic coordinate problem.	Fix duplicate stop coordinates in stops.txt; each physical stop should have a unique location.
 en	GEO_022	Stop latitude near a pole (|lat| > 89)	The latitude of stop 'Stop1' (89.500000) is extremely close to a pole — a possible coordinate error. (id: S1)	Verify that stop_lat reflects the real location.
 en	GEO_022	Stop latitude near a pole (|lat| > 89)	The latitude of stop 'Stop1' (999.000000) is extremely close to a pole — a possible coordinate error. (id: S1)	Verify that stop_lat reflects the real location.
+en	GEO_022	Stop latitude near a pole (|lat| > 89)	The latitude of stop 'Stop2' (139.100000) is extremely close to a pole — a possible coordinate error. (id: S2)	Verify that stop_lat reflects the real location.
 en	GGL_001	transfer_type=4/5 not supported by Google Transit	In transfers.txt, 1 records are ignored by Google Transit.	Select a transfer_type between 0 and 3 for Google Transit compatibility.
 en	GGL_001	transfer_type=4/5 not supported by Google Transit	In transfers.txt, 2 records are ignored by Google Transit.	Select a transfer_type between 0 and 3 for Google Transit compatibility.
 en	GGL_002	ic_price (Google-specific) invalid value	ic_price '-5' is invalid: it must be -1 or zero/positive (>= 0). (id: F1)	Set ic_price to -1 (unknown) or a zero-or-positive number.
 en	JPN_001	GTFS-JP: stop name missing kana (ja-Hrkt) reading	Stop 'S1': the kana (ja-Hrkt) reading of its name ('東京駅') is missing — required in GTFS-JP.	Add a language=ja-Hrkt (kana) translation for this stop in translations.txt.
+en	JPN_001	GTFS-JP: stop name missing kana (ja-Hrkt) reading	Stop 'S1': the kana (ja-Hrkt) reading of its name ('東西駅 1番のりば') is missing — required in GTFS-JP.	Add a language=ja-Hrkt (kana) translation for this stop in translations.txt.
+en	JPN_001	GTFS-JP: stop name missing kana (ja-Hrkt) reading	Stop 'S1': the kana (ja-Hrkt) reading of its name ('東西駅') is missing — required in GTFS-JP.	Add a language=ja-Hrkt (kana) translation for this stop in translations.txt.
+en	JPN_001	GTFS-JP: stop name missing kana (ja-Hrkt) reading	Stop 'S2': the kana (ja-Hrkt) reading of its name ('南北') is missing — required in GTFS-JP.	Add a language=ja-Hrkt (kana) translation for this stop in translations.txt.
 en	JPN_001	GTFS-JP: stop name missing kana (ja-Hrkt) reading	Stop 'S2': the kana (ja-Hrkt) reading of its name ('渋谷駅') is missing — required in GTFS-JP.	Add a language=ja-Hrkt (kana) translation for this stop in translations.txt.
 en	JPN_002	GTFS-JP: jp_office_id not defined in office_jp.txt	Trip 'T1' has a jp_office_id ('BADREF') that is not defined in office_jp.txt.	Point jp_office_id at an office_id defined in office_jp.txt.
 en	JPN_003	GTFS-JP: agency_jp agency_id not defined in agency.txt	The agency_id ('NOPE') in agency_jp.txt is not defined in agency.txt.	Point the agency_jp.txt agency_id at an agency_id defined in agency.txt.
@@ -1020,6 +1034,30 @@ en	JPN_035	GTFS-JP: jp_trip_desc_symbol without jp_trip_desc	1 trips set jp_trip
 en	JPN_036	GTFS-JP: one stop name with different kana readings	Stop name '市役所前' has 2 different ja-Hrkt readings: 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Use one reading for the same stop name, unless the places really are read differently.
 en	JPN_037	GTFS-JP: English stop name translated instead of romanized	1 English stop names translate a word of the Japanese name instead of writing it in romaji. Examples: 市役所前 → 'City Hall'. (id: S1)	Write English stop names in the romaji used in announcements (for example Shiyakusho-mae), unless signs and announcements use the English words.
 en	JPN_038	GTFS-JP: 法人番号 check digit is wrong	agency_id '3000123456789' looks like a 法人番号 but its check digit is wrong.	Check the 法人番号 against the National Tax Agency register; one digit is mistyped.
+en	JPN_039	GTFS-JP: stop coordinates outside Japan	1 stops lie outside Japan. Examples: S2 (139.1, 35.1, lat/lon swapped?).	Check the coordinates; latitude and longitude may be swapped or mistyped.
+en	JPN_039	GTFS-JP: stop coordinates outside Japan	2 stops lie outside Japan. Examples: S1 (41, 29), S2 (41.1, 29.1).	Check the coordinates; latitude and longitude may be swapped or mistyped.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends agency_email in agency.txt; it is missing or empty in 1 of 1 rows. Examples: 1.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends agency_email in agency.txt; it is missing or empty in 1 of 1 rows. Examples: 3000123456789.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends agency_fare_url in agency.txt; it is missing or empty in 1 of 1 rows. Examples: 1.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends agency_fare_url in agency.txt; it is missing or empty in 1 of 1 rows. Examples: 3000123456789.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends agency_phone in agency.txt; it is missing or empty in 1 of 1 rows. Examples: 1.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends agency_phone in agency.txt; it is missing or empty in 1 of 1 rows. Examples: 3000123456789.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends direction_id in trips.txt; it is missing or empty in 1 of 1 rows. Examples: T1.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends feed_contact_email in feed_info.txt; it is missing or empty in 1 of 1 rows. Examples: Pub.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends feed_contact_url in feed_info.txt; it is missing or empty in 1 of 1 rows. Examples: Pub.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends route_color in routes.txt; it is missing or empty in 1 of 1 rows. Examples: R1.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends route_text_color in routes.txt; it is missing or empty in 1 of 1 rows. Examples: R1.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends stop_headsign in stop_times.txt; it is missing or empty in 1 of 2 rows.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends stop_headsign in stop_times.txt; it is missing or empty in 2 of 2 rows.	Fill the recommended field where the information exists.
+en	JPN_040	GTFS-JP v4: recommended field missing	GTFS-JP v4 recommends trip_headsign in trips.txt; it is missing or empty in 1 of 1 rows. Examples: T1.	Fill the recommended field where the information exists.
+en	JPN_041	GTFS-JP: half-width katakana in kana reading	1 ja-Hrkt readings use half-width katakana. Examples: ｽﾄｯﾌﾟ.	Write readings in full-width kana (シヤクショ instead of ｼﾔｸｼｮ).
+en	JPN_042	GTFS-JP v4: field not needed in Japan is filled	GTFS-JP v4 marks tts_stop_name in stops.txt as not needed for Japan; 1 rows fill it. Examples: S1.	The field can be left empty for a domestic feed; keep it only if a consumer needs it.
+en	JPN_043	GTFS-JP: feed contains GTFS-Flex files	The feed contains GTFS-Flex files (location_groups.txt); some journey planners do not read GTFS-Flex yet.	Check that the services you publish to accept GTFS-Flex; trips that use only Flex may not appear there.
+en	JPN_044	GTFS-JP v4: feed_version has no date	feed_version 'v3' contains no date; GTFS-JP v4 recommends combining the timetable revision date with a number.	Include the revision date in feed_version (for example 20260401_1).
+en	JPN_045	GTFS-JP: phone number without hyphens	1 phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: 0352538111.	Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).
+en	JPN_046	GTFS-JP: full-width characters in platform_code	1 platform_code values use full-width letters or digits. Examples: S1 (１).	Write platform_code in half-width letters and digits (1, A).
+en	JPN_047	GTFS-JP: platform number in stop name	1 stop names contain a platform number. Examples: S1 (東西駅 1番のりば).	Keep the stop name without the platform and put the platform number in platform_code.
+en	JPN_048	GTFS-JP v4: English stop name missing	2 Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: S1 (東西駅), S2 (南北).	Add English stop names in translations.txt, in the romaji used in announcements.
 en	LIC_001	License value missing	Neither license field is filled in this licenses.txt row.	Fill in one license SPDX ID or custom license URL.
 en	LIC_002	Two license values supplied	Both license fields are filled in this licenses.txt row.	Keep only one license field.
 en	LIC_003	Unknown licensed table	The table name does not identify a known GTFS file.	Use a GTFS file name without the .txt extension.
@@ -1298,6 +1336,7 @@ en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 06:01 stop_seq
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 32117 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 32291 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 32561 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
+en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 38949 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 4451 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 5014 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 65040 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
@@ -1338,6 +1377,7 @@ en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_se
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 5381.8 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 5426.9 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 55.6 km.	Verify stops.txt coordinates and stop_times.txt sequence.
+en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 6491.6 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 741.9 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_028	Trip duration too long	Route 'R1' trip 08:00 has a total duration of 25:00:00 — threshold 24:00:00. (id: T1)	Verify the first departure and last arrival times: this duration is normal for long-distance schedules but signals a data error on urban routes.
 en	STM_029	Trip duration too short	Route 'R1' trip 08:00 has a total duration of 0s — threshold 60s. (id: T1)	Check stop_times time values; the trip should not be this short.
@@ -1401,6 +1441,7 @@ en	STP_003	stop_name missing or stop_lat out of range	A stop name (stop_name) is
 en	STP_003	stop_name missing or stop_lat out of range	A stop name (stop_name) is required for stop 'S2'.	Enter a readable stop_name and ensure stop_lat is between -90 and 90.
 en	STP_003	stop_name missing or stop_lat out of range	A stop name (stop_name) is required for stop 'X'.	Enter a readable stop_name and ensure stop_lat is between -90 and 90.
 en	STP_003	stop_name missing or stop_lat out of range	A stop name (stop_name) is required for stop 'Y'.	Enter a readable stop_name and ensure stop_lat is between -90 and 90.
+en	STP_003	stop_name missing or stop_lat out of range	stop_lat 139.1 is outside the range [-90, 90]. (id: S2)	Enter a readable stop_name and ensure stop_lat is between -90 and 90.
 en	STP_003	stop_name missing or stop_lat out of range	stop_lat 999 is outside the range [-90, 90]. (id: S1)	Enter a readable stop_name and ensure stop_lat is between -90 and 90.
 en	STP_004	stop_lat is not numeric	In stops.txt, stop_lat is not numeric for 1 stops.	Fill in stop_lat with a decimal latitude value.
 en	STP_005	stop_lon invalid or out of range	In stops.txt, stop_lon is invalid or out of range for 1 stops.	Enter a value between -180 and 180 for stop_lon.
@@ -1743,6 +1784,7 @@ fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timez
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+2.67) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+2.68) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+2.70) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
+fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+5.80) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+9.27) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_020	agency_phone contient du texte en plus du numéro	Agence « 1 » : agency_phone « 503-238-7433 INFO » contient du texte en plus du numéro de téléphone.	Supprimez le texte et ne laissez que le numéro de téléphone.
 fr	ARC_002	Fichier illisible en UTF-8	Le fichier « feed_info.txt » est illisible en UTF-8.	Réenregistrez le fichier avec l’encodage UTF-8.
@@ -1916,6 +1958,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 73 bytes
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 74 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 77 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 80 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 90 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 91 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 93 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 97 bytes.	Signalement informatif ; aucune action requise.
@@ -1950,6 +1993,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « location_group_stops.txt »�
 fr	ARC_011	Taille du fichier (info)	Fichier « location_group_stops.txt » : 35 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « location_group_stops.txt » : 36 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « location_groups.txt » : 44 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « location_groups.txt » : 46 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « location_groups.txt » : 47 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « location_groups.txt » : 48 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « location_groups.txt » : 49 bytes.	Signalement informatif ; aucune action requise.
@@ -2127,6 +2171,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 76 bytes.	Si
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 77 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 78 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 79 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 81 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 82 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 85 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « stops.txt » : 88 bytes.	Signalement informatif ; aucune action requise.
@@ -2180,6 +2225,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 80 by
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 90 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 91 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 93 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 96 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 102 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 106 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 123 bytes.	Signalement informatif ; aucune action requise.
@@ -2573,10 +2619,12 @@ fr	GEO_014	Couverture géographique du jeu de données trop étendue	La couvertu
 fr	GEO_014	Couverture géographique du jeu de données trop étendue	La couverture géographique du jeu de données est très étendue : 5353 km.	Signalement informatif ; attendu pour les grands réseaux.
 fr	GEO_014	Couverture géographique du jeu de données trop étendue	La couverture géographique du jeu de données est très étendue : 5382 km.	Signalement informatif ; attendu pour les grands réseaux.
 fr	GEO_014	Couverture géographique du jeu de données trop étendue	La couverture géographique du jeu de données est très étendue : 5427 km.	Signalement informatif ; attendu pour les grands réseaux.
+fr	GEO_014	Couverture géographique du jeu de données trop étendue	La couverture géographique du jeu de données est très étendue : 6492 km.	Signalement informatif ; attendu pour les grands réseaux.
 fr	GEO_014	Couverture géographique du jeu de données trop étendue	La couverture géographique du jeu de données est très étendue : 742 km.	Signalement informatif ; attendu pour les grands réseaux.
 fr	GEO_014	Couverture géographique du jeu de données trop étendue	La couverture géographique du jeu de données est très étendue : 928 km.	Signalement informatif ; attendu pour les grands réseaux.
 fr	GEO_014	Couverture géographique du jeu de données trop étendue	La couverture géographique du jeu de données est très étendue : 935 km.	Signalement informatif ; attendu pour les grands réseaux.
 fr	GEO_015	Coordonnées d’arrêt hors des limites du Japon (feed_lang : ja)	Arrêt « S1 » : les coordonnées 41.000000,29.000000 sont hors des limites du Japon (lat 20,25–45,33, lon 122,56–153,59).	Vérifiez les coordonnées de l’arrêt ; dans un jeu de données japonais (feed_lang : ja), tous les arrêts doivent se situer au Japon.
+fr	GEO_015	Coordonnées d’arrêt hors des limites du Japon (feed_lang : ja)	Arrêt « S2 » : les coordonnées 139.100000,35.100000 sont hors des limites du Japon (lat 20,25–45,33, lon 122,56–153,59).	Vérifiez les coordonnées de l’arrêt ; dans un jeu de données japonais (feed_lang : ja), tous les arrêts doivent se situer au Japon.
 fr	GEO_015	Coordonnées d’arrêt hors des limites du Japon (feed_lang : ja)	Arrêt « S2 » : les coordonnées 41.100000,29.100000 sont hors des limites du Japon (lat 20,25–45,33, lon 122,56–153,59).	Vérifiez les coordonnées de l’arrêt ; dans un jeu de données japonais (feed_lang : ja), tous les arrêts doivent se situer au Japon.
 fr	GEO_016	Arrêt situé à proximité de Null Island (|lat|<0,1 et |lon|<0,1)	Arrêt « S1 » : les coordonnées 0.010000,0.010000 se situent à proximité de Null Island — probablement une erreur de données.	Corrigez les valeurs stop_lat et stop_lon ; (0,0) se situe dans le golfe de Guinée — il s’agit probablement d’une coordonnée manquante.
 fr	GEO_017	Point de tracé situé à proximité de Null Island	Le tracé « SH1 » comporte un point à proximité de Null Island (0.010000,0.010000) — perte de signal GPS ou erreur de données.	Vérifiez dans shapes.txt les enregistrements avec shape_pt_lat=0 et shape_pt_lon=0 ; ce sont probablement des pertes de signal GPS.
@@ -2611,6 +2659,7 @@ fr	GEO_020	Tracé dégénéré — tous les points au même endroit	Tracé « 
 fr	GEO_021	Plus de 30 % des arrêts partagent des coordonnées (problème systématique)	80% des arrêts partagent leurs coordonnées avec un autre arrêt — problème systématique de coordonnées.	Corrigez les coordonnées d’arrêt en double dans stops.txt ; chaque arrêt physique doit avoir un emplacement unique.
 fr	GEO_022	Latitude d’arrêt proche d’un pôle (|lat| > 89)	Arrêt « S1 » : la latitude 89.500000 est extrêmement proche d’un pôle (|lat| > 89) — probablement une erreur de coordonnées.	Vérifiez que stop_lat reflète bien l’emplacement réel.
 fr	GEO_022	Latitude d’arrêt proche d’un pôle (|lat| > 89)	Arrêt « S1 » : la latitude 999.000000 est extrêmement proche d’un pôle (|lat| > 89) — probablement une erreur de coordonnées.	Vérifiez que stop_lat reflète bien l’emplacement réel.
+fr	GEO_022	Latitude d’arrêt proche d’un pôle (|lat| > 89)	Arrêt « S2 » : la latitude 139.100000 est extrêmement proche d’un pôle (|lat| > 89) — probablement une erreur de coordonnées.	Vérifiez que stop_lat reflète bien l’emplacement réel.
 fr	GGL_001	transfer_type=4/5 non pris en charge par Google Transit	1 correspondances sont ignorées par Google Transit.	Choisissez un transfer_type compris entre 0 et 3 pour la compatibilité Google Transit.
 fr	GGL_001	transfer_type=4/5 non pris en charge par Google Transit	2 correspondances sont ignorées par Google Transit.	Choisissez un transfer_type compris entre 0 et 3 pour la compatibilité Google Transit.
 fr	GGL_002	Valeur ic_price invalide (spécifique à Google)	ic_price « -5 » n’est pas une valeur valide.	Mettez ic_price à -1 (inconnu) ou à un nombre nul ou positif.
@@ -2664,6 +2713,27 @@ fr	JPN_035	GTFS-JP : jp_trip_desc_symbol sans jp_trip_desc	1 voyages renseignent
 fr	JPN_036	GTFS-JP : un nom d’arrêt avec plusieurs lectures kana	Le nom d’arrêt « 市役所前 » a plusieurs lectures ja-Hrkt : 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Donnez une seule lecture au même nom d’arrêt, sauf si les lieux se lisent vraiment différemment.
 fr	JPN_037	GTFS-JP : nom d’arrêt anglais traduit au lieu d’être romanisé	1 noms d’arrêt anglais traduisent un mot du nom japonais au lieu de l’écrire en rōmaji. Exemples : 市役所前 → 'City Hall'.	Écrivez les noms d’arrêt anglais dans le rōmaji des annonces (par exemple Shiyakusho-mae), sauf si les panneaux et annonces utilisent les mots anglais.
 fr	JPN_038	GTFS-JP : chiffre de contrôle du 法人番号 erroné	agency_id « 3000123456789 » ressemble à un 法人番号 mais son chiffre de contrôle est erroné.	Vérifiez le 法人番号 dans le registre de l’Agence nationale des impôts ; un chiffre est mal saisi.
+fr	JPN_039	GTFS-JP : coordonnées d’arrêt hors du Japon	1 arrêts se trouvent hors du Japon. Exemples : S2 (139.1, 35.1, lat/lon swapped?).	Vérifiez les coordonnées ; latitude et longitude sont peut-être inversées ou mal saisies.
+fr	JPN_039	GTFS-JP : coordonnées d’arrêt hors du Japon	2 arrêts se trouvent hors du Japon. Exemples : S1 (41, 29), S2 (41.1, 29.1).	Vérifiez les coordonnées ; latitude et longitude sont peut-être inversées ou mal saisies.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande agency_email dans agency.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande agency_fare_url dans agency.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande agency_phone dans agency.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande direction_id dans trips.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande feed_contact_email dans feed_info.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande feed_contact_url dans feed_info.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande route_color dans routes.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande route_text_color dans routes.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande stop_headsign dans stop_times.txt ; il est absent ou vide dans 1 lignes sur 2.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande stop_headsign dans stop_times.txt ; il est absent ou vide dans 2 lignes sur 2.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_040	GTFS-JP v4 : champ recommandé manquant	GTFS-JP v4 recommande trip_headsign dans trips.txt ; il est absent ou vide dans 1 lignes sur 1.	Renseignez le champ recommandé lorsque l’information existe.
+fr	JPN_041	GTFS-JP : katakana demi-chasse dans une lecture kana	1 lectures ja-Hrkt utilisent des katakana demi-chasse. Exemples : ｽﾄｯﾌﾟ.	Écrivez les lectures en kana pleine chasse (シヤクショ au lieu de ｼﾔｸｼｮ).
+fr	JPN_042	GTFS-JP v4 : champ inutile au Japon renseigné	GTFS-JP v4 indique que tts_stop_name dans stops.txt est inutile au Japon ; 1 lignes le renseignent. Exemples : S1.	Le champ peut rester vide pour un flux national ; gardez-le seulement si un utilisateur en a besoin.
+fr	JPN_043	GTFS-JP : le flux contient des fichiers GTFS-Flex	Le flux contient des fichiers GTFS-Flex (location_groups.txt) ; certains calculateurs d’itinéraire ne lisent pas encore GTFS-Flex.	Vérifiez que les services où vous publiez acceptent GTFS-Flex ; les voyages uniquement Flex peuvent ne pas y apparaître.
+fr	JPN_044	GTFS-JP v4 : feed_version sans date	feed_version « v3 » ne contient pas de date ; GTFS-JP v4 recommande d’associer la date de révision de l’horaire à un numéro.	Incluez la date de révision dans feed_version (par exemple 20260401_1).
+fr	JPN_045	GTFS-JP : numéro de téléphone sans tirets	1 numéros de téléphone sont écrits en chiffres seuls ; GTFS-JP demande la forme nationale avec tirets (03-5253-8111). Exemples : 0352538111.	Écrivez les numéros avec tirets, comme on les compose au Japon (03-5253-8111).
+fr	JPN_046	GTFS-JP : caractères pleine chasse dans platform_code	1 valeurs de platform_code utilisent des lettres ou chiffres pleine chasse. Exemples : S1 (１).	Écrivez platform_code en lettres et chiffres demi-chasse (1, A).
+fr	JPN_047	GTFS-JP : numéro de quai dans le nom d’arrêt	1 noms d’arrêt contiennent un numéro de quai. Exemples : S1 (東西駅 1番のりば).	Gardez le nom d’arrêt sans le quai et mettez le numéro de quai dans platform_code.
+fr	JPN_048	GTFS-JP v4 : nom d’arrêt anglais manquant	2 noms d’arrêt japonais n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : S1 (東西駅), S2 (南北).	Ajoutez les noms d’arrêt anglais dans translations.txt, dans le rōmaji des annonces.
 fr	LIC_001	Licence manquante	Les deux champs de licence de cette ligne sont vides.	Renseignez un identifiant SPDX ou une URL de licence personnalisée.
 fr	LIC_002	Deux licences indiquées	Les deux champs de licence de cette ligne sont remplis.	Conservez un seul champ de licence.
 fr	LIC_003	Table sous licence inconnue	Le nom ne correspond à aucun fichier GTFS connu.	Utilisez le nom du fichier GTFS sans extension .txt.
@@ -2899,6 +2969,7 @@ fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitess
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 32117 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 32291 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 32561 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
+fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 38949 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 4451 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 5014 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 65040 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
@@ -2935,6 +3006,7 @@ fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distanc
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 5381.8 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 5426.9 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 55.6 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
+fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 6491.6 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 741.9 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_028	Durée de course trop longue	Course « T1 » : la durée totale 25:00:00 dépasse la limite 24:00:00.	Vérifiez la première heure de départ et la dernière heure d’arrivée : cette durée est normale pour les services longue distance mais signale une erreur de données sur les lignes urbaines.
 fr	STM_029	Durée de course trop courte	Course « T1 » : la durée totale 0s est inférieure au minimum ≥ 60s.	Vérifiez les valeurs horaires de stop_times ; la course ne devrait pas être aussi courte.
@@ -3306,6 +3378,7 @@ ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_time
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+2.67）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+2.68）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+2.70）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
+ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+5.80）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+9.27）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_020	agency_phoneに番号以外の文章がある	事業者'1'：agency_phone'503-238-7433 INFO'に電話番号以外の文章が含まれています。	文章を削除し、電話番号だけを残してください。
 ja	ARC_002	ファイルをUTF-8で読み込めません	ファイル'feed_info.txt'をUTF-8として読み取れません。	ファイルをUTF-8エンコードで再保存してください。
@@ -3479,6 +3552,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：73 by
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：74 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：77 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：80 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：90 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：91 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：93 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：97 bytes。	情報通知のため対応不要です。
@@ -3513,6 +3587,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'location_group_stops.t
 ja	ARC_011	ファイルサイズ（情報）	ファイル'location_group_stops.txt'：35 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'location_group_stops.txt'：36 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'location_groups.txt'：44 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'location_groups.txt'：46 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'location_groups.txt'：47 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'location_groups.txt'：48 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'location_groups.txt'：49 bytes。	情報通知のため対応不要です。
@@ -3690,6 +3765,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：76 bytes�
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：77 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：78 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：79 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：81 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：82 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：85 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'stops.txt'：88 bytes。	情報通知のため対応不要です。
@@ -3743,6 +3819,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：80
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：90 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：91 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：93 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：96 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：102 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：106 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：123 bytes。	情報通知のため対応不要です。
@@ -4136,10 +4213,12 @@ ja	GEO_014	フィードの地理的カバレッジが非常に広い	フィー�
 ja	GEO_014	フィードの地理的カバレッジが非常に広い	フィードの地理的カバレッジが非常に広いです：5353 km。	情報通知です。大規模ネットワークでは想定内です。
 ja	GEO_014	フィードの地理的カバレッジが非常に広い	フィードの地理的カバレッジが非常に広いです：5382 km。	情報通知です。大規模ネットワークでは想定内です。
 ja	GEO_014	フィードの地理的カバレッジが非常に広い	フィードの地理的カバレッジが非常に広いです：5427 km。	情報通知です。大規模ネットワークでは想定内です。
+ja	GEO_014	フィードの地理的カバレッジが非常に広い	フィードの地理的カバレッジが非常に広いです：6492 km。	情報通知です。大規模ネットワークでは想定内です。
 ja	GEO_014	フィードの地理的カバレッジが非常に広い	フィードの地理的カバレッジが非常に広いです：742 km。	情報通知です。大規模ネットワークでは想定内です。
 ja	GEO_014	フィードの地理的カバレッジが非常に広い	フィードの地理的カバレッジが非常に広いです：928 km。	情報通知です。大規模ネットワークでは想定内です。
 ja	GEO_014	フィードの地理的カバレッジが非常に広い	フィードの地理的カバレッジが非常に広いです：935 km。	情報通知です。大規模ネットワークでは想定内です。
 ja	GEO_015	停留所座標が日本の範囲外（feed_lang: ja）	停留所'S1'：座標41.000000,29.000000が日本の範囲外です（緯度20.25〜45.33、経度122.56〜153.59）。	停留所座標を確認してください。feed_lang: jaのフィードの全停留所は日本国内に存在する必要があります。
+ja	GEO_015	停留所座標が日本の範囲外（feed_lang: ja）	停留所'S2'：座標139.100000,35.100000が日本の範囲外です（緯度20.25〜45.33、経度122.56〜153.59）。	停留所座標を確認してください。feed_lang: jaのフィードの全停留所は日本国内に存在する必要があります。
 ja	GEO_015	停留所座標が日本の範囲外（feed_lang: ja）	停留所'S2'：座標41.100000,29.100000が日本の範囲外です（緯度20.25〜45.33、経度122.56〜153.59）。	停留所座標を確認してください。feed_lang: jaのフィードの全停留所は日本国内に存在する必要があります。
 ja	GEO_016	停留所がNull Island付近（|lat|<0.1かつ|lon|<0.1）	停留所'S1'：座標0.010000,0.010000がNull Island付近にあります — データエラーの可能性があります。	stop_latとstop_lonの値を修正してください。(0,0)はギニア湾沖にあります — 座標が未設定の可能性があります。
 ja	GEO_017	形状点がNull Island付近	シェープ'SH1'：Null Island付近の点があります（0.010000,0.010000）— GPSドロップアウトまたはデータエラー。	shapes.txtでshape_pt_lat=0かつshape_pt_lon=0の行を確認してください。GPSドロップアウトの可能性があります。
@@ -4174,6 +4253,7 @@ ja	GEO_020	シェープが退化（全点が同一座標）	シェープ'SH1'：
 ja	GEO_021	停留所の30%以上が座標を共有（系統的エラー）	停留所の80%が別の停留所と座標を共有しています — 系統的な座標エラーです。	stops.txtの重複座標を修正してください。各物理的停留所には固有の位置が必要です。
 ja	GEO_022	停留所の緯度が極に近い（|lat| > 89）	停留所'S1'：緯度 89.500000 が極に極端に近い（|lat| > 89）— 座標エラーの可能性。	stop_lat が実際の位置を反映していることを確認してください。
 ja	GEO_022	停留所の緯度が極に近い（|lat| > 89）	停留所'S1'：緯度 999.000000 が極に極端に近い（|lat| > 89）— 座標エラーの可能性。	stop_lat が実際の位置を反映していることを確認してください。
+ja	GEO_022	停留所の緯度が極に近い（|lat| > 89）	停留所'S2'：緯度 139.100000 が極に極端に近い（|lat| > 89）— 座標エラーの可能性。	stop_lat が実際の位置を反映していることを確認してください。
 ja	GGL_001	transfer_type=4/5はGoogleトランジット非対応	1件の乗り換えがGoogleトランジットで無視されます。	Googleトランジット互換性のためにtransfer_typeを0〜3の間で選択してください。
 ja	GGL_001	transfer_type=4/5はGoogleトランジット非対応	2件の乗り換えがGoogleトランジットで無視されます。	Googleトランジット互換性のためにtransfer_typeを0〜3の間で選択してください。
 ja	GGL_002	ic_priceが無効な値	ic_price'-5'が有効な値ではありません。	ic_priceを-1（不明）または0以上の数値に設定してください。
@@ -4227,6 +4307,27 @@ ja	JPN_035	GTFS-JP：jp_trip_descのないjp_trip_desc_symbol	1便でjp_trip_des
 ja	JPN_036	GTFS-JP：同じ停留所名に異なる読み仮名	停留所名「市役所前」に異なるja-Hrktの読みがあります：'いちやくしょまえ' (S2), 'しやくしょまえ' (S1)。	実際に読み方が異なる場所でない限り、同じ停留所名には同じ読みを設定してください。
 ja	JPN_037	GTFS-JP：英語の停留所名がローマ字でなく翻訳	英語の停留所名1件が、日本語名の語をローマ字で書かずに翻訳しています。例：市役所前 → 'City Hall'。	英語の停留所名は案内放送と同じローマ字で記入してください（例：Shiyakusho-mae）。案内板や放送が英語の語を使う場合はそのままで構いません。
 ja	JPN_038	GTFS-JP：法人番号の検査用数字が誤り	agency_id「3000123456789」は法人番号の形式ですが、検査用数字が正しくありません。	国税庁の法人番号公表サイトで番号を確認してください。いずれかの桁が誤っています。
+ja	JPN_039	GTFS-JP：停留所の座標が日本国外	1件の停留所が日本国外にあります。例：S2 (139.1, 35.1, lat/lon swapped?)。	座標を確認してください。緯度と経度が逆、または誤入力の可能性があります。
+ja	JPN_039	GTFS-JP：停留所の座標が日本国外	2件の停留所が日本国外にあります。例：S1 (41, 29), S2 (41.1, 29.1)。	座標を確認してください。緯度と経度が逆、または誤入力の可能性があります。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではagency.txtのagency_emailが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではagency.txtのagency_fare_urlが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではagency.txtのagency_phoneが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではfeed_info.txtのfeed_contact_emailが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではfeed_info.txtのfeed_contact_urlが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではroutes.txtのroute_colorが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではroutes.txtのroute_text_colorが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではstop_times.txtのstop_headsignが推奨されていますが、2行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではstop_times.txtのstop_headsignが推奨されていますが、2行中2行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではtrips.txtのdirection_idが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_040	GTFS-JP v4：推奨項目が未設定	GTFS-JP第4版ではtrips.txtのtrip_headsignが推奨されていますが、1行中1行で未設定または空です。	情報がある場合は推奨項目を設定してください。
+ja	JPN_041	GTFS-JP：読み仮名に半角カタカナ	ja-Hrktの読み1件に半角カタカナが使われています。例：ｽﾄｯﾌﾟ。	読みは全角かなで記入してください（ｼﾔｸｼｮではなくシヤクショ）。
+ja	JPN_042	GTFS-JP v4：国内では不要な項目が設定されている	GTFS-JP第4版ではstops.txtのtts_stop_nameは国内では不要ですが、1行で設定されています。例：S1。	国内向けフィードでは空欄で構いません。利用者が必要とする場合のみ残してください。
+ja	JPN_043	GTFS-JP：GTFS-Flexのファイルを含む	GTFS-Flexのファイル（location_groups.txt）が含まれています。GTFS-Flexにまだ対応していない経路検索サービスがあります。	掲載先のサービスがGTFS-Flexに対応しているか確認してください。Flexのみの便は表示されない場合があります。
+ja	JPN_044	GTFS-JP v4：feed_versionに日付がない	feed_version「v3」に日付が含まれていません。GTFS-JP第4版ではダイヤ改正日と番号の組み合わせが推奨されています。	feed_versionにダイヤ改正日を含めてください（例：20260401_1）。
+ja	JPN_045	GTFS-JP：電話番号にハイフンがない	電話番号1件が数字のみで記載されています。GTFS-JPでは国内形式のハイフン区切り（03-5253-8111）が求められます。例：0352538111。	電話番号は国内でかける形式のハイフン区切りで記入してください（03-5253-8111）。
+ja	JPN_046	GTFS-JP：platform_codeに全角文字	platform_code1件に全角の英数字が使われています。例：S1 (１)。	platform_codeは半角英数字で記入してください（1、A）。
+ja	JPN_047	GTFS-JP：停留所名にのりば番号	停留所名1件にのりば番号が含まれています。例：S1 (東西駅 1番のりば)。	停留所名からのりば番号を外し、番号はplatform_codeに記入してください。
+ja	JPN_048	GTFS-JP v4：英語の停留所名がない	日本語の停留所名2件に英語（en）の翻訳がありません（GTFS-JP第4版で推奨）。例：S1 (東西駅), S2 (南北)。	translations.txtに、案内放送と同じローマ字で英語の停留所名を追加してください。
 ja	LIC_001	ライセンス情報がありません	ライセンスの二つの欄がどちらも空です。	SPDX IDまたは独自ライセンスURLの一方を入力してください。
 ja	LIC_002	ライセンス情報が重複	ライセンスの二つの欄が両方入力されています。	一方の欄だけを残してください。
 ja	LIC_003	不明な対象ファイル	指定された名前は既知のGTFSファイルではありません。	.txt拡張子を除いたGTFSファイル名を使用してください。
@@ -4462,6 +4563,7 @@ ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 2936 km/h�
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 32117 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 32291 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 32561 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
+ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 38949 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 4451 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 5014 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 65040 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
@@ -4498,6 +4600,7 @@ ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大�
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 5381.8 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 5426.9 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 55.6 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
+ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 6491.6 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 741.9 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_028	便の総所要時間が上限超過	便'T1'：総所要時間25:00:00が制限24:00:00を超えています。	最初の出発時刻と最後の到着時刻を確認してください。長距離ダイヤではこの所要時間は正常ですが、都市内路線ではデータ誤りの兆候です。
 ja	STM_029	便の総所要時間が下限未満	便'T1'：総所要時間0sが最小≥ 60sを下回っています。	stop_timesの時刻値を確認してください。便がこれほど短くなるべきではありません。
@@ -4862,6 +4965,7 @@ tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'America/
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'America/New_York' (UTC-4.00) ile durakların konumu (ortanca boylam 29.050, yaklaşık UTC+1.94) arasında 5.94 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'Asia/Tokyo' (UTC+9.00) ile durakların konumu (ortanca boylam 29.050, yaklaşık UTC+1.94) arasında 7.06 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 139.000, yaklaşık UTC+9.27) arasında 9.27 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
+tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 139.050, yaklaşık UTC+9.27) arasında 9.27 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 29.000, yaklaşık UTC+1.93) arasında 1.93 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 29.005, yaklaşık UTC+1.93) arasında 1.93 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 29.006, yaklaşık UTC+1.93) arasında 1.93 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
@@ -4880,6 +4984,7 @@ tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UT
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 40.250, yaklaşık UTC+2.68) arasında 2.68 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 40.500, yaklaşık UTC+2.70) arasında 2.70 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 40.550, yaklaşık UTC+2.70) arasında 2.70 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
+tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 87.050, yaklaşık UTC+5.80) arasında 5.80 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_020	agency_phone numaranın yanında açıklama içeriyor	agency_phone '503-238-7433 INFO' telefon numarasının yanında açıklama içeriyor.	Açıklamayı silin, yalnız telefon numarasını bırakın.
 tr	ARC_002	Dosya UTF-8 ile okunamıyor	'feed_info.txt' UTF-8 kodlamasıyla okunamıyor.	Dosyayı UTF-8 kodlamasıyla yeniden kaydedin.
 tr	ARC_003	İsteğe bağlı dosyada UTF-8 kodlama hatası	'feed_info.txt' UTF-8 dışı olduğu için dosya atlandı.	Tüm GTFS dosyalarını UTF-8 kodlamasıyla kaydedin.
@@ -5052,6 +5157,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 73 bayt.	Bilgi amaçlı;
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 74 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 77 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 80 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 90 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 91 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 93 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 97 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5086,6 +5192,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'location_group_stops.txt' boyutu: 31 bayt.	Bilg
 tr	ARC_011	Dosya boyutu (bilgi)	'location_group_stops.txt' boyutu: 35 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'location_group_stops.txt' boyutu: 36 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'location_groups.txt' boyutu: 44 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'location_groups.txt' boyutu: 46 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'location_groups.txt' boyutu: 47 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'location_groups.txt' boyutu: 48 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'location_groups.txt' boyutu: 49 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5263,6 +5370,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 76 bayt.	Bilgi amaçlı; dü
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 77 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 78 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 79 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 81 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 82 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 85 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'stops.txt' boyutu: 88 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5316,6 +5424,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 80 bayt.	Bilgi amaçl
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 90 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 91 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 93 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 96 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 102 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 106 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 123 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5739,10 +5848,12 @@ tr	GEO_014	Feed coğrafi kapsamı çok geniş	Feed coğrafi kapsamı geniş: 392
 tr	GEO_014	Feed coğrafi kapsamı çok geniş	Feed coğrafi kapsamı geniş: 5353km köşegen (bbox: 0.500,0.500 → 41.100,29.100).	Bu bilgi notu; büyük ağlar için beklenen bir durumdur.
 tr	GEO_014	Feed coğrafi kapsamı çok geniş	Feed coğrafi kapsamı geniş: 5382km köşegen (bbox: 41.100,29.000 → 89.500,29.100).	Bu bilgi notu; büyük ağlar için beklenen bir durumdur.
 tr	GEO_014	Feed coğrafi kapsamı çok geniş	Feed coğrafi kapsamı geniş: 5427km köşegen (bbox: 0.010,0.010 → 41.100,29.100).	Bu bilgi notu; büyük ağlar için beklenen bir durumdur.
+tr	GEO_014	Feed coğrafi kapsamı çok geniş	Feed coğrafi kapsamı geniş: 6492km köşegen (bbox: 35.000,35.100 → 139.100,139.000).	Bu bilgi notu; büyük ağlar için beklenen bir durumdur.
 tr	GEO_014	Feed coğrafi kapsamı çok geniş	Feed coğrafi kapsamı geniş: 742km köşegen (bbox: 40.000,29.000 → 45.000,35.000).	Bu bilgi notu; büyük ağlar için beklenen bir durumdur.
 tr	GEO_014	Feed coğrafi kapsamı çok geniş	Feed coğrafi kapsamı geniş: 928km köşegen (bbox: 40.000,29.100 → 41.100,40.000).	Bu bilgi notu; büyük ağlar için beklenen bir durumdur.
 tr	GEO_014	Feed coğrafi kapsamı çok geniş	Feed coğrafi kapsamı geniş: 935km köşegen (bbox: 40.100,29.100 → 41.100,40.100).	Bu bilgi notu; büyük ağlar için beklenen bir durumdur.
 tr	GEO_015	Durak koordinatları Japonya sınırları dışında (feed_lang: ja)	'Stop1' durağının koordinatları (41.000000,29.000000) Japonya sınırları dışında (lat: 20.25–45.33, lon: 122.56–153.59).	stop_lat ve stop_lon değerlerinin doğru olduğunu kontrol edin.
+tr	GEO_015	Durak koordinatları Japonya sınırları dışında (feed_lang: ja)	'Stop2' durağının koordinatları (139.100000,35.100000) Japonya sınırları dışında (lat: 20.25–45.33, lon: 122.56–153.59).	stop_lat ve stop_lon değerlerinin doğru olduğunu kontrol edin.
 tr	GEO_015	Durak koordinatları Japonya sınırları dışında (feed_lang: ja)	'Stop2' durağının koordinatları (41.100000,29.100000) Japonya sınırları dışında (lat: 20.25–45.33, lon: 122.56–153.59).	stop_lat ve stop_lon değerlerinin doğru olduğunu kontrol edin.
 tr	GEO_015	Durak koordinatları Japonya sınırları dışında (feed_lang: ja)	'東京駅' durağının koordinatları (41.000000,29.000000) Japonya sınırları dışında (lat: 20.25–45.33, lon: 122.56–153.59).	stop_lat ve stop_lon değerlerinin doğru olduğunu kontrol edin.
 tr	GEO_015	Durak koordinatları Japonya sınırları dışında (feed_lang: ja)	'渋谷駅' durağının koordinatları (41.100000,29.100000) Japonya sınırları dışında (lat: 20.25–45.33, lon: 122.56–153.59).	stop_lat ve stop_lon değerlerinin doğru olduğunu kontrol edin.
@@ -5780,6 +5891,7 @@ tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Station1' d
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'StationA' durağının koordinatları (41,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Stop' durağının koordinatları (35,139) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Stop' durağının koordinatları (40,40) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
+tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Stop1' durağının koordinatları (35,139) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Stop1' durağının koordinatları (40,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Stop1' durağının koordinatları (40,40) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Stop1' durağının koordinatları (41,200) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
@@ -5794,14 +5906,20 @@ tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'X' durağı
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'merkez' durağının koordinatları (41,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'市役所前' durağının koordinatları (41,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'東京駅' durağının koordinatları (41,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
+tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'東西駅 1番のりば' durağının koordinatları (35,139) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
+tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'東西駅' durağının koordinatları (35,139) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_020	Shape dejenere — tüm noktalar aynı koordinatta	'SH1' şeklinin tüm 2 noktası (40.000000,40.000000) koordinatında — dejenere geometri.	shapes.txt'deki koordinatları gerçek güzergaha karşılık gelecek şekilde düzeltin.
 tr	GEO_021	Durakların %30+ koordinatı paylaşıyor (sistematik hata)	4/5 durak (80%) koordinatını başka bir durakla paylaşıyor — sistematik koordinat sorunu.	stops.txt'deki tekrar eden koordinatları düzeltin.
 tr	GEO_022	Durak enlemi kutba aşırı yakın (|lat| > 89)	'Stop1' durağının enlemi (89.500000) kutba aşırı yakın — olası koordinat hatası.	stop_lat değerinin gerçek konuma karşılık geldiğini doğrulayın.
 tr	GEO_022	Durak enlemi kutba aşırı yakın (|lat| > 89)	'Stop1' durağının enlemi (999.000000) kutba aşırı yakın — olası koordinat hatası.	stop_lat değerinin gerçek konuma karşılık geldiğini doğrulayın.
+tr	GEO_022	Durak enlemi kutba aşırı yakın (|lat| > 89)	'Stop2' durağının enlemi (139.100000) kutba aşırı yakın — olası koordinat hatası.	stop_lat değerinin gerçek konuma karşılık geldiğini doğrulayın.
 tr	GGL_001	transfer_type=4/5 Google Transit tarafından desteklenmiyor	transfers.txt içinde 1 kayıt Google Transit tarafından yoksayılıyor.	Google Transit uyumluluğu gerekiyorsa transfer_type değerini 0–3 arasında seçin.
 tr	GGL_001	transfer_type=4/5 Google Transit tarafından desteklenmiyor	transfers.txt içinde 2 kayıt Google Transit tarafından yoksayılıyor.	Google Transit uyumluluğu gerekiyorsa transfer_type değerini 0–3 arasında seçin.
 tr	GGL_002	ic_price (Google-özel) geçersiz değer	ic_price '-5' geçersiz: -1 veya sıfır/pozitif (>= 0) bir değer olmalıdır.	ic_price değerini -1 (bilinmiyor) veya sıfır ya da pozitif bir sayı olarak ayarlayın.
 tr	JPN_001	GTFS-JP: durak adında kana (ja-Hrkt) okuması eksik	'S1' durağının adı ('東京駅') için kana (ja-Hrkt) okuması eksik — GTFS-JP'de zorunlu.	translations.txt'e bu durak için language=ja-Hrkt (かな) çevirisi ekleyin.
+tr	JPN_001	GTFS-JP: durak adında kana (ja-Hrkt) okuması eksik	'S1' durağının adı ('東西駅 1番のりば') için kana (ja-Hrkt) okuması eksik — GTFS-JP'de zorunlu.	translations.txt'e bu durak için language=ja-Hrkt (かな) çevirisi ekleyin.
+tr	JPN_001	GTFS-JP: durak adında kana (ja-Hrkt) okuması eksik	'S1' durağının adı ('東西駅') için kana (ja-Hrkt) okuması eksik — GTFS-JP'de zorunlu.	translations.txt'e bu durak için language=ja-Hrkt (かな) çevirisi ekleyin.
+tr	JPN_001	GTFS-JP: durak adında kana (ja-Hrkt) okuması eksik	'S2' durağının adı ('南北') için kana (ja-Hrkt) okuması eksik — GTFS-JP'de zorunlu.	translations.txt'e bu durak için language=ja-Hrkt (かな) çevirisi ekleyin.
 tr	JPN_001	GTFS-JP: durak adında kana (ja-Hrkt) okuması eksik	'S2' durağının adı ('渋谷駅') için kana (ja-Hrkt) okuması eksik — GTFS-JP'de zorunlu.	translations.txt'e bu durak için language=ja-Hrkt (かな) çevirisi ekleyin.
 tr	JPN_002	GTFS-JP: jp_office_id office_jp.txt'te tanımlı değil	'T1' seferindeki jp_office_id ('BADREF') office_jp.txt'te tanımlı değil.	jp_office_id değerini office_jp.txt'te tanımlı bir office_id ile eşleştirin.
 tr	JPN_003	GTFS-JP: agency_jp.agency_id agency.txt'te tanımlı değil	agency_jp.txt'teki agency_id ('NOPE') agency.txt'te tanımlı değil.	agency_jp.txt'teki agency_id değerini agency.txt'te tanımlı bir agency_id ile eşleştirin.
@@ -5852,6 +5970,30 @@ tr	JPN_035	GTFS-JP: jp_trip_desc olmadan jp_trip_desc_symbol	1 seferde jp_trip_d
 tr	JPN_036	GTFS-JP: aynı durak adına farklı kana okunuşları	'市役所前' durak adının 2 farklı ja-Hrkt okunuşu var: 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Yerler gerçekten farklı okunmuyorsa aynı durak adına tek okunuş verin.
 tr	JPN_037	GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş	1 İngilizce durak adı, Japonca adı romaji ile yazmak yerine içindeki bir sözcüğü çeviriyor. Örnekler: 市役所前 → 'City Hall'.	İngilizce durak adlarını anonslardaki romaji ile yazın (örneğin Shiyakusho-mae); tabela ve anonslar İngilizce sözcükleri kullanıyorsa böyle bırakın.
 tr	JPN_038	GTFS-JP: 法人番号 kontrol hanesi yanlış	agency_id '3000123456789' 法人番号'na benziyor ama kontrol hanesi yanlış.	法人番号'nı Ulusal Vergi İdaresi kaydından kontrol edin; bir hane yanlış yazılmış.
+tr	JPN_039	GTFS-JP: durak koordinatı Japonya dışında	1 durak Japonya dışında. Örnekler: S2 (139.1, 35.1, lat/lon swapped?).	Koordinatları kontrol edin; enlem ile boylam yer değiştirmiş ya da yanlış yazılmış olabilir.
+tr	JPN_039	GTFS-JP: durak koordinatı Japonya dışında	2 durak Japonya dışında. Örnekler: S1 (41, 29), S2 (41.1, 29.1).	Koordinatları kontrol edin; enlem ile boylam yer değiştirmiş ya da yanlış yazılmış olabilir.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 agency.txt içinde agency_email alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: 1.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 agency.txt içinde agency_email alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: 3000123456789.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 agency.txt içinde agency_fare_url alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: 1.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 agency.txt içinde agency_fare_url alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: 3000123456789.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 agency.txt içinde agency_phone alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: 1.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 agency.txt içinde agency_phone alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: 3000123456789.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 feed_info.txt içinde feed_contact_email alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: Pub.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 feed_info.txt içinde feed_contact_url alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: Pub.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 routes.txt içinde route_color alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: R1.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 routes.txt içinde route_text_color alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: R1.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 stop_times.txt içinde stop_headsign alanını öneriyor; 2 satırın 1 tanesinde eksik veya boş.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 stop_times.txt içinde stop_headsign alanını öneriyor; 2 satırın 2 tanesinde eksik veya boş.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 trips.txt içinde direction_id alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: T1.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_040	GTFS-JP v4: önerilen alan eksik	GTFS-JP v4 trips.txt içinde trip_headsign alanını öneriyor; 1 satırın 1 tanesinde eksik veya boş. Örnekler: T1.	Bilgi varsa önerilen alanı doldurun.
+tr	JPN_041	GTFS-JP: kana okunuşunda yarım genişlik katakana	1 ja-Hrkt okunuşu yarım genişlik katakana kullanıyor. Örnekler: ｽﾄｯﾌﾟ.	Okunuşları tam genişlik kana ile yazın (ｼﾔｸｼｮ yerine シヤクショ).
+tr	JPN_042	GTFS-JP v4: Japonya'da gerekmeyen alan dolu	GTFS-JP v4 stops.txt içindeki tts_stop_name alanını Japonya için gereksiz sayıyor; 1 satır dolduruyor. Örnekler: S1.	Yurt içi feed'de bu alan boş bırakılabilir; yalnız bir kullanıcı gerektiriyorsa tutun.
+tr	JPN_043	GTFS-JP: feed GTFS-Flex dosyaları içeriyor	Feed GTFS-Flex dosyaları içeriyor (location_groups.txt); bazı yol planlama hizmetleri GTFS-Flex'i henüz okumuyor.	Yayımladığınız hizmetlerin GTFS-Flex'i kabul ettiğini kontrol edin; yalnız Flex kullanan seferler orada görünmeyebilir.
+tr	JPN_044	GTFS-JP v4: feed_version'da tarih yok	feed_version 'v3' tarih içermiyor; GTFS-JP v4 tarife değişiklik tarihini bir numarayla birleştirmeyi öneriyor.	feed_version'a tarife değişiklik tarihini ekleyin (örneğin 20260401_1).
+tr	JPN_045	GTFS-JP: telefon numarası tiresiz	1 telefon numarası yalnız rakamla yazılmış; GTFS-JP tireli yurt içi biçimini istiyor (03-5253-8111). Örnekler: 0352538111.	Telefon numaralarını Japonya'da arandığı gibi tireli yazın (03-5253-8111).
+tr	JPN_046	GTFS-JP: platform_code'da tam genişlik karakter	1 platform_code değeri tam genişlik harf veya rakam kullanıyor. Örnekler: S1 (１).	platform_code'u yarım genişlik harf ve rakamla yazın (1, A).
+tr	JPN_047	GTFS-JP: durak adında peron numarası	1 durak adı peron numarası içeriyor. Örnekler: S1 (東西駅 1番のりば).	Durak adını peron olmadan bırakın, peron numarasını platform_code'a yazın.
+tr	JPN_048	GTFS-JP v4: İngilizce durak adı eksik	2 Japonca durak adının İngilizce (en) çevirisi yok; GTFS-JP v4 bunu öneriyor. Örnekler: S1 (東西駅), S2 (南北).	translations.txt'e anonslardaki romaji ile İngilizce durak adları ekleyin.
 tr	LIC_001	Lisans değeri eksik	Bu lisans satırında iki lisans alanı da boş.	SPDX kimliği veya özel lisans URL alanlarından birini doldurun.
 tr	LIC_002	İki lisans değeri girilmiş	Bu lisans satırında iki lisans alanı da dolu.	Lisans alanlarından yalnızca birini bırakın.
 tr	LIC_003	Lisanslanan tablo adı bilinmiyor	licensed_table_name alanındaki stops.txt değeri .txt uzantısı içeriyor.	GTFS dosya adını .txt uzantısı olmadan yazın.
@@ -6122,6 +6264,7 @@ tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 32117 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 32291 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 32561 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
+tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 38949 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 4451 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 5014 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 65040 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
@@ -6161,6 +6304,7 @@ tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 5381.8 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 5426.9 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 55.6 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
+tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 6491.6 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 741.9 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_028	Sefer süresi çok uzun	'R1' hattının 08:00 seferinin toplam süresi 25:00:00 — eşik 24:00:00.	İlk kalkış ve son varış saatlerini doğrulayın; uzun mesafe tarifelerinde bu süre olağandır, şehir içi hatlarda veri hatası işaretidir.
 tr	STM_029	Sefer süresi çok kısa	'R1' hattının 08:00 seferinin toplam süresi 0sn — eşik 60sn.	stop_times zaman değerlerini kontrol edin; sefer gerçekten bu kadar kısa olmamalı.
@@ -6220,6 +6364,7 @@ tr	STP_003	stop_name eksik veya stop_lat/stop_lon aralık dışı (aynı ID alt�
 tr	STP_003	stop_name eksik veya stop_lat/stop_lon aralık dışı (aynı ID altında iki ayrı koşul)	'S2' durağı için durak adı (stop_name) zorunludur.	Okunabilir bir stop_name değeri girin.
 tr	STP_003	stop_name eksik veya stop_lat/stop_lon aralık dışı (aynı ID altında iki ayrı koşul)	'X' durağı için durak adı (stop_name) zorunludur.	Okunabilir bir stop_name değeri girin.
 tr	STP_003	stop_name eksik veya stop_lat/stop_lon aralık dışı (aynı ID altında iki ayrı koşul)	'Y' durağı için durak adı (stop_name) zorunludur.	Okunabilir bir stop_name değeri girin.
+tr	STP_003	stop_name eksik veya stop_lat/stop_lon aralık dışı (aynı ID altında iki ayrı koşul)	stop_lat 139.1 değeri [-90, 90] aralığı dışında.	stop_lat için -90 ile 90 arasında bir değer girin.
 tr	STP_003	stop_name eksik veya stop_lat/stop_lon aralık dışı (aynı ID altında iki ayrı koşul)	stop_lat 999 değeri [-90, 90] aralığı dışında.	stop_lat için -90 ile 90 arasında bir değer girin.
 tr	STP_004	stop_lat sayısal değil	stops.txt içinde 1 stop için stop_lat sayısal değil.	stop_lat alanını ondalıklı enlem değeriyle doldurun.
 tr	STP_005	stop_lon geçersiz veya aralık dışı	stops.txt içinde 1 stop için stop_lon geçersiz veya aralık dışında.	stop_lon için -180 ile 180 arasında bir değer girin.

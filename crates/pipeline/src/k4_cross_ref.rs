@@ -5067,6 +5067,23 @@ fn check_gtfs_jp(
     // JPN_033 itself is never a detection input.
     check_gtfs_jp_namespace(records, notices, ctr);
     check_jp_quality_hints(records, notices, ctr);
+    let flex_files: Vec<&str> = [
+        ("locations.geojson", false),
+        ("location_groups.txt", !records.location_groups.is_empty()),
+        ("location_group_stops.txt", !records.location_group_stops.is_empty()),
+        ("booking_rules.txt", !records.booking_rules.is_empty()),
+    ]
+    .into_iter()
+    .filter(|(name, typed)| {
+        if availability.has_inventory() {
+            availability.present(name)
+        } else {
+            *typed
+        }
+    })
+    .map(|(name, _)| name)
+    .collect();
+    check_jp_profile_hints(records, notices, ctr, &flex_files);
     let kana_requirement = match records.gtfs_jp_profile {
         GtfsJpProfile::V3 => "required",
         GtfsJpProfile::V4 => "recommended",
@@ -12898,4 +12915,404 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
     }
     finding.details = Some(details.into());
     notices.push(finding);
+}
+
+// ── JPN_039–JPN_048: GTFS-JP v4 recommendations and Japanese-layer hints (2026-12-06) ──
+// Behind the JP detection gate. JPN_040/042/044/048 come from the V4 requirement table
+// (推奨 / 不要) and run only with the explicit V4 profile, like JPN_022/029. All are
+// Quality; one finding per feed, or per (file, field) for JPN_040/042.
+
+/// Japan's extent with a margin: 沖ノ鳥島 20.4°N … 択捉島 45.6°N, 与那国島 122.9°E … 南鳥島 154.0°E.
+fn inside_japan(lat: f64, lon: f64) -> bool {
+    (20.0..=46.0).contains(&lat) && (122.0..=154.5).contains(&lon)
+}
+
+fn has_full_width_alnum(s: &str) -> bool {
+    s.chars().any(|c| matches!(c, '\u{FF10}'..='\u{FF19}' | '\u{FF21}'..='\u{FF3A}' | '\u{FF41}'..='\u{FF5A}'))
+}
+
+fn has_half_width_katakana(s: &str) -> bool {
+    s.chars().any(|c| matches!(c, '\u{FF65}'..='\u{FF9F}'))
+}
+
+/// Domestic number written as digits only: 0 + 9 or 10 digits (03-5253-8111 → 0352538111).
+fn phone_without_hyphen(raw: &str) -> bool {
+    let v = raw.trim();
+    v.starts_with('0') && (10..=11).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// A platform number inside a stop name: 「1番のりば」「3番線」「のりばA」「２番乗り場」.
+fn stop_name_has_platform(name: &str) -> bool {
+    let is_id = |c: char| c.is_ascii_alphanumeric() || has_full_width_alnum(&c.to_string());
+    let chars: Vec<char> = name.chars().collect();
+    let text: String = chars.iter().collect();
+    for word in ["番線", "番のりば", "番乗り場", "番乗場"] {
+        let mut from = 0;
+        while let Some(pos) = text[from..].find(word) {
+            let at = text[..from + pos].chars().count();
+            if at > 0 && is_id(chars[at - 1]) {
+                return true;
+            }
+            from += pos + word.len();
+        }
+    }
+    for word in ["のりば", "乗り場", "乗場"] {
+        let mut from = 0;
+        while let Some(pos) = text[from..].find(word) {
+            let after = text[..from + pos + word.len()].chars().count();
+            if chars.get(after).is_some_and(|c| is_id(*c)) {
+                return true;
+            }
+            from += pos + word.len();
+        }
+    }
+    false
+}
+
+/// One aggregate finding: count, first five examples, first location.
+#[allow(clippy::too_many_arguments)]
+fn jp_aggregate(
+    notices: &mut Vec<Notice>,
+    ctr: &mut u32,
+    rule: &str,
+    entity_type: EntityType,
+    file: &str,
+    field: &str,
+    hits: &[(String, u64)],
+    count: usize,
+    message: String,
+    remediation: &str,
+) {
+    let Some((first, line)) = hits.first() else {
+        return;
+    };
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    let mut finding = notice(
+        ctr,
+        rule,
+        entity_type,
+        Some(first.clone()),
+        None,
+        file,
+        Some(*line),
+        Some(field),
+        Some(count.to_string()),
+        None,
+        message,
+        remediation,
+    );
+    finding.details = Some(
+        BTreeMap::from([
+            ("affected_records".to_string(), count.to_string()),
+            ("example_record_ids".to_string(), examples),
+            ("field".to_string(), field.to_string()),
+        ])
+        .into(),
+    );
+    notices.push(finding);
+}
+
+fn push_example(hits: &mut Vec<(String, u64)>, example: String, line: u64) {
+    if hits.len() < 5 && !hits.iter().any(|(e, _)| *e == example) {
+        hits.push((example, line));
+    }
+}
+
+fn check_jp_profile_hints(
+    records: &EntityRecords,
+    notices: &mut Vec<Notice>,
+    ctr: &mut u32,
+    flex_files: &[&str],
+) {
+    let v4 = matches!(records.gtfs_jp_profile, GtfsJpProfile::V4);
+    use crate::k2::common::get_trimmed_field;
+
+    // JPN_039: stop coordinates outside Japan.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    for stop in &records.stops {
+        if let (Some(lat), Some(lon)) = (stop.stop_lat, stop.stop_lon) {
+            if lat == 0.0 && lon == 0.0 {
+                continue; // STP rules own the 0,0 placeholder.
+            }
+            if !inside_japan(lat, lon) {
+                count += 1;
+                let swapped = if inside_japan(lon, lat) { ", lat/lon swapped?" } else { "" };
+                push_example(&mut hits, format!("{} ({lat}, {lon}{swapped})", stop.stop_id), stop.line);
+            }
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_039", EntityType::Stop, "stops.txt", "stop_lat", &hits, count,
+        format!("{count} stops lie outside Japan. Examples: {examples}."),
+        "Check the coordinates; latitude and longitude may be swapped or mistyped.");
+
+    // JPN_040: V4 推奨 fields missing or empty, one finding per (file, field).
+    if v4 {
+        let mut missing: Vec<(&str, &str, Vec<(String, u64)>, usize, usize)> = Vec::new();
+        let mut field = |file: &'static str, name: &'static str, rows: Vec<(bool, String, u64)>| {
+            let total = rows.len();
+            let (mut hits, mut count) = (Vec::new(), 0usize);
+            for (empty, id, line) in rows {
+                if empty {
+                    count += 1;
+                    push_example(&mut hits, id, line);
+                }
+            }
+            if count > 0 {
+                missing.push((file, name, hits, count, total));
+            }
+        };
+        let empty = |v: Option<&str>| v.is_none_or(|v| v.trim().is_empty());
+        let agency_id = |a: &crate::k2::agency::AgencyRecord| a.agency_id.clone().unwrap_or_else(|| a.agency_name.clone());
+        field("agency.txt", "agency_phone", records.agencies.iter().map(|a| (empty(a.agency_phone.as_deref()), agency_id(a), a.line)).collect());
+        field("agency.txt", "agency_fare_url", records.agencies.iter().map(|a| (empty(a.agency_fare_url.as_deref()), agency_id(a), a.line)).collect());
+        field("agency.txt", "agency_email", records.agencies.iter().map(|a| (empty(a.agency_email.as_deref()), agency_id(a), a.line)).collect());
+        field("feed_info.txt", "feed_contact_email", records.feed_info.iter().map(|f| (empty(f.feed_contact_email.as_deref()), f.feed_publisher_name.clone(), f.line)).collect());
+        field("feed_info.txt", "feed_contact_url", records.feed_info.iter().map(|f| (empty(f.feed_contact_url.as_deref()), f.feed_publisher_name.clone(), f.line)).collect());
+        field("routes.txt", "route_color", records.routes.iter().map(|r| (empty(r.route_color.as_deref()), r.route_id.clone(), r.line)).collect());
+        field("routes.txt", "route_text_color", records.routes.iter().map(|r| (empty(r.route_text_color.as_deref()), r.route_id.clone(), r.line)).collect());
+        // platform_code is 推奨 for platforms: stops that belong to a station.
+        field("stops.txt", "platform_code", records.stops.iter()
+            .filter(|s| matches!(s.location_type, None | Some(0)) && get_trimmed_field(&s.row, "parent_station").is_some_and(|v| !v.is_empty()))
+            .map(|s| (empty(get_trimmed_field(&s.row, "platform_code")), s.stop_id.clone(), s.line)).collect());
+        let ti = &records.trip_interns;
+        field("trips.txt", "trip_headsign", records.trips.iter().map(|t| (empty(ti.headsign(t)), t.trip_id.to_string(), 0)).collect());
+        field("trips.txt", "direction_id", records.trips.iter().map(|t| (t.direction_id.is_none(), t.trip_id.to_string(), 0)).collect());
+        let st = &records.stop_times_index;
+        if st.total_rows > 0 {
+            let filled = st.stop_headsigns.filled() as usize;
+            let count = st.total_rows.saturating_sub(filled);
+            if count > 0 {
+                missing.push(("stop_times.txt", "stop_headsign", Vec::new(), count, st.total_rows));
+            }
+        }
+        for (file, name, hits, count, total) in missing {
+            let list = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+            let message = if hits.is_empty() {
+                format!("GTFS-JP v4 recommends {name} in {file}; it is missing or empty in {count} of {total} rows.")
+            } else {
+                format!("GTFS-JP v4 recommends {name} in {file}; it is missing or empty in {count} of {total} rows. Examples: {list}.")
+            };
+            let line = hits.first().map(|(_, l)| *l).filter(|l| *l > 0);
+            let mut finding = notice(
+                ctr,
+                "JPN_040",
+                EntityType::Feed,
+                None,
+                None,
+                file,
+                line,
+                Some(name),
+                Some(format!("{count}/{total}")),
+                None,
+                message,
+                "Fill the recommended field where the information exists.",
+            );
+            finding.details = Some(
+                BTreeMap::from([
+                    ("affected_records".to_string(), count.to_string()),
+                    ("total_records".to_string(), total.to_string()),
+                    ("field".to_string(), name.to_string()),
+                    ("example_record_ids".to_string(), hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ")),
+                ])
+                .into(),
+            );
+            notices.push(finding);
+        }
+    }
+
+    // JPN_041: half-width katakana in ja-Hrkt readings.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    for t in &records.translations {
+        if t.language.eq_ignore_ascii_case("ja-Hrkt") && has_half_width_katakana(&t.translation) {
+            count += 1;
+            push_example(&mut hits, t.translation.trim().to_string(), t.line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_041", EntityType::Feed, "translations.txt", "translation", &hits, count,
+        format!("{count} ja-Hrkt readings use half-width katakana. Examples: {examples}."),
+        "Write readings in full-width kana (シヤクショ instead of ｼﾔｸｼｮ).");
+
+    // JPN_042: V4 不要 fields that are filled.
+    if v4 {
+        let mut unneeded: Vec<(&str, &str, Vec<(String, u64)>, usize)> = Vec::new();
+        let mut add = |file: &'static str, name: &'static str, rows: Vec<(String, u64)>| {
+            let count = rows.len();
+            let mut hits = Vec::new();
+            for (id, line) in rows {
+                push_example(&mut hits, id, line);
+            }
+            if count > 0 {
+                unneeded.push((file, name, hits, count));
+            }
+        };
+        add("feed_info.txt", "default_lang", records.feed_info.iter()
+            .filter(|f| get_trimmed_field(&f.row, "default_lang").is_some_and(|v| !v.is_empty()))
+            .map(|f| (f.feed_publisher_name.clone(), f.line)).collect());
+        add("stops.txt", "tts_stop_name", records.stops.iter()
+            .filter(|s| s.tts_stop_name.as_deref().is_some_and(|v| !v.trim().is_empty()))
+            .map(|s| (s.stop_id.clone(), s.line)).collect());
+        add("stops.txt", "stop_timezone", records.stops.iter()
+            .filter(|s| s.stop_timezone.as_deref().is_some_and(|v| !v.trim().is_empty()))
+            .map(|s| (s.stop_id.clone(), s.line)).collect());
+        for (file, name, hits, count) in unneeded {
+            let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+            let mut finding = notice(
+                ctr,
+                "JPN_042",
+                EntityType::Feed,
+                hits.first().map(|(e, _)| e.clone()),
+                None,
+                file,
+                hits.first().map(|(_, l)| *l),
+                Some(name),
+                Some(count.to_string()),
+                None,
+                format!("GTFS-JP v4 marks {name} in {file} as not needed for Japan; {count} rows fill it. Examples: {examples}."),
+                "The field can be left empty for a domestic feed; keep it only if a consumer needs it.",
+            );
+            finding.details = Some(
+                BTreeMap::from([
+                    ("affected_records".to_string(), count.to_string()),
+                    ("field".to_string(), name.to_string()),
+                    ("example_record_ids".to_string(), examples),
+                ])
+                .into(),
+            );
+            notices.push(finding);
+        }
+    }
+
+    // JPN_043: GTFS-Flex files in a GTFS-JP feed.
+    if let Some(first) = flex_files.first() {
+        let list = flex_files.join(", ");
+        let mut finding = notice(
+            ctr,
+            "JPN_043",
+            EntityType::Feed,
+            None,
+            None,
+            first,
+            None,
+            None,
+            Some(list.clone()),
+            None,
+            format!("The feed contains GTFS-Flex files ({list}); some journey planners do not read GTFS-Flex yet."),
+            "Check that the services you publish to accept GTFS-Flex; trips that use only Flex may not appear there.",
+        );
+        finding.details = Some(BTreeMap::from([("flex_files".to_string(), list)]).into());
+        notices.push(finding);
+    }
+
+    // JPN_044: V4 recommends a date in feed_version.
+    if v4 {
+        for f in &records.feed_info {
+            let Some(version) = f.feed_version.as_deref().map(str::trim).filter(|v| !v.is_empty()) else {
+                continue; // FIN_007 owns a missing version.
+            };
+            let digits: Vec<u32> = version
+                .split(|c: char| !c.is_ascii_digit())
+                .filter(|run| !run.is_empty())
+                .flat_map(|run| run.as_bytes().windows(8).map(|w| std::str::from_utf8(w).unwrap_or("0").parse().unwrap_or(0)).collect::<Vec<u32>>())
+                .collect();
+            let has_date = digits.iter().any(|d| valid_gtfs_jp_date(&format!("{d:08}")) && *d >= 1990_0101)
+                || version.split(|c: char| !c.is_ascii_digit()).collect::<Vec<_>>().windows(3).any(|w| {
+                    w[0].len() == 4 && (1..=2).contains(&w[1].len()) && (1..=2).contains(&w[2].len())
+                });
+            if !has_date {
+                notices.push(notice(
+                    ctr,
+                    "JPN_044",
+                    EntityType::Feed,
+                    None,
+                    None,
+                    "feed_info.txt",
+                    Some(f.line),
+                    Some("feed_version"),
+                    Some(version.to_string()),
+                    Some("a date, e.g. 20260401_1".to_string()),
+                    format!("feed_version '{version}' contains no date; GTFS-JP v4 recommends combining the timetable revision date with a number."),
+                    "Include the revision date in feed_version (for example 20260401_1).",
+                ));
+            }
+        }
+    }
+
+    // JPN_045: phone numbers written as digits only.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    for a in &records.agencies {
+        if let Some(phone) = a.agency_phone.as_deref().filter(|p| phone_without_hyphen(p)) {
+            count += 1;
+            push_example(&mut hits, phone.trim().to_string(), a.line);
+        }
+    }
+    for a in &records.attributions {
+        if let Some(phone) = get_trimmed_field(&a.row, "attribution_phone").filter(|p| phone_without_hyphen(p)) {
+            count += 1;
+            push_example(&mut hits, phone.to_string(), a.line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_045", EntityType::Agency, "agency.txt", "agency_phone", &hits, count,
+        format!("{count} phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: {examples}."),
+        "Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).");
+
+    // JPN_046: full-width letters or digits in platform_code.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    for s in &records.stops {
+        if let Some(pc) = get_trimmed_field(&s.row, "platform_code").filter(|v| has_full_width_alnum(v)) {
+            count += 1;
+            push_example(&mut hits, format!("{} ({pc})", s.stop_id), s.line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_046", EntityType::Stop, "stops.txt", "platform_code", &hits, count,
+        format!("{count} platform_code values use full-width letters or digits. Examples: {examples}."),
+        "Write platform_code in half-width letters and digits (1, A).");
+
+    // JPN_047: a platform number inside the stop name of a platform.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    for s in &records.stops {
+        if !matches!(s.location_type, None | Some(0)) {
+            continue;
+        }
+        if let Some(name) = s.stop_name.as_deref().filter(|n| stop_name_has_platform(&outside_brackets(n))) {
+            count += 1;
+            push_example(&mut hits, format!("{} ({name})", s.stop_id), s.line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_047", EntityType::Stop, "stops.txt", "stop_name", &hits, count,
+        format!("{count} stop names contain a platform number. Examples: {examples}."),
+        "Keep the stop name without the platform and put the platform number in platform_code.");
+
+    // JPN_048: V4 recommends an English (en) stop name.
+    if v4 {
+        let mut by_record: HashSet<&str> = HashSet::new();
+        let mut by_value: HashSet<&str> = HashSet::new();
+        for t in &records.translations {
+            if t.table_name == "stops" && t.field_name == "stop_name" && t.language.eq_ignore_ascii_case("en") && !t.translation.trim().is_empty() {
+                if let Some(r) = t.record_id.as_deref().filter(|v| !v.is_empty()) {
+                    by_record.insert(r);
+                } else if let Some(v) = t.field_value.as_deref() {
+                    by_value.insert(v);
+                }
+            }
+        }
+        let (mut hits, mut count) = (Vec::new(), 0usize);
+        for s in &records.stops {
+            let Some(name) = s.stop_name.as_deref().map(str::trim).filter(|n| has_japanese(n)) else {
+                continue;
+            };
+            if !by_record.contains(s.stop_id.as_str()) && !by_value.contains(name) {
+                count += 1;
+                push_example(&mut hits, format!("{} ({name})", s.stop_id), s.line);
+            }
+        }
+        let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+        jp_aggregate(notices, ctr, "JPN_048", EntityType::Stop, "translations.txt", "stop_name", &hits, count,
+            format!("{count} Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: {examples}."),
+            "Add English stop names in translations.txt, in the romaji used in announcements.");
+    }
 }

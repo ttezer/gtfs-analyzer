@@ -625,6 +625,16 @@
     "JPN_036": "Le nom d’arrêt « {observed_value} » a plusieurs lectures ja-Hrkt : {readings}.",
     "JPN_037": "{affected_records} noms d’arrêt anglais traduisent un mot du nom japonais au lieu de l’écrire en rōmaji. Exemples : {example_record_ids}.",
     "JPN_038": "agency_id « {observed_value} » ressemble à un 法人番号 mais son chiffre de contrôle est erroné.",
+    "JPN_039": "{affected_records} arrêts se trouvent hors du Japon. Exemples : {example_record_ids}.",
+    "JPN_040": "GTFS-JP v4 recommande {field} dans {file} ; il est absent ou vide dans {affected_records} lignes sur {total_records}.",
+    "JPN_041": "{affected_records} lectures ja-Hrkt utilisent des katakana demi-chasse. Exemples : {example_record_ids}.",
+    "JPN_042": "GTFS-JP v4 indique que {field} dans {file} est inutile au Japon ; {affected_records} lignes le renseignent. Exemples : {example_record_ids}.",
+    "JPN_043": "Le flux contient des fichiers GTFS-Flex ({flex_files}) ; certains calculateurs d’itinéraire ne lisent pas encore GTFS-Flex.",
+    "JPN_044": "feed_version « {observed_value} » ne contient pas de date ; GTFS-JP v4 recommande d’associer la date de révision de l’horaire à un numéro.",
+    "JPN_045": "{affected_records} numéros de téléphone sont écrits en chiffres seuls ; GTFS-JP demande la forme nationale avec tirets (03-5253-8111). Exemples : {example_record_ids}.",
+    "JPN_046": "{affected_records} valeurs de platform_code utilisent des lettres ou chiffres pleine chasse. Exemples : {example_record_ids}.",
+    "JPN_047": "{affected_records} noms d’arrêt contiennent un numéro de quai. Exemples : {example_record_ids}.",
+    "JPN_048": "{affected_records} noms d’arrêt japonais n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : {example_record_ids}.",
     "JPN_034.auto.all": "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
     "JPN_034.v3.all": "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
     "JPN_034.v4.all": "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
@@ -881,6 +891,16 @@
     "JPN_036": "Donnez une seule lecture au même nom d’arrêt, sauf si les lieux se lisent vraiment différemment.",
     "JPN_037": "Écrivez les noms d’arrêt anglais dans le rōmaji des annonces (par exemple Shiyakusho-mae), sauf si les panneaux et annonces utilisent les mots anglais.",
     "JPN_038": "Vérifiez le 法人番号 dans le registre de l’Agence nationale des impôts ; un chiffre est mal saisi.",
+    "JPN_039": "Vérifiez les coordonnées ; latitude et longitude sont peut-être inversées ou mal saisies.",
+    "JPN_040": "Renseignez le champ recommandé lorsque l’information existe.",
+    "JPN_041": "Écrivez les lectures en kana pleine chasse (シヤクショ au lieu de ｼﾔｸｼｮ).",
+    "JPN_042": "Le champ peut rester vide pour un flux national ; gardez-le seulement si un utilisateur en a besoin.",
+    "JPN_043": "Vérifiez que les services où vous publiez acceptent GTFS-Flex ; les voyages uniquement Flex peuvent ne pas y apparaître.",
+    "JPN_044": "Incluez la date de révision dans feed_version (par exemple 20260401_1).",
+    "JPN_045": "Écrivez les numéros avec tirets, comme on les compose au Japon (03-5253-8111).",
+    "JPN_046": "Écrivez platform_code en lettres et chiffres demi-chasse (1, A).",
+    "JPN_047": "Gardez le nom d’arrêt sans le quai et mettez le numéro de quai dans platform_code.",
+    "JPN_048": "Ajoutez les noms d’arrêt anglais dans translations.txt, dans le rōmaji des annonces.",
     "JPN_006.v4.missing_review": "Vérifiez manuellement l'exception MLIT des tarifs complexes ; sinon, fournissez fare_attributes.txt.",
     "AGN_002": "Renseignez le champ agency_name.",
     "AGN_003": "Saisissez une URL http/https valide pour agency_url.",
@@ -1990,7 +2010,17 @@
     "JPN_035": "GTFS-JP : jp_trip_desc_symbol sans jp_trip_desc",
     "JPN_036": "GTFS-JP : un nom d’arrêt avec plusieurs lectures kana",
     "JPN_037": "GTFS-JP : nom d’arrêt anglais traduit au lieu d’être romanisé",
-    "JPN_038": "GTFS-JP : chiffre de contrôle du 法人番号 erroné"
+    "JPN_038": "GTFS-JP : chiffre de contrôle du 法人番号 erroné",
+    "JPN_039": "GTFS-JP : coordonnées d’arrêt hors du Japon",
+    "JPN_040": "GTFS-JP v4 : champ recommandé manquant",
+    "JPN_041": "GTFS-JP : katakana demi-chasse dans une lecture kana",
+    "JPN_042": "GTFS-JP v4 : champ inutile au Japon renseigné",
+    "JPN_043": "GTFS-JP : le flux contient des fichiers GTFS-Flex",
+    "JPN_044": "GTFS-JP v4 : feed_version sans date",
+    "JPN_045": "GTFS-JP : numéro de téléphone sans tirets",
+    "JPN_046": "GTFS-JP : caractères pleine chasse dans platform_code",
+    "JPN_047": "GTFS-JP : numéro de quai dans le nom d’arrêt",
+    "JPN_048": "GTFS-JP v4 : nom d’arrêt anglais manquant"
   },
   "fatal_messages": {
     "ZipUnreadable.archive": "L’archive ZIP n’a pas pu être ouverte : {detail}",
@@ -3422,6 +3452,56 @@
       "title": "Numéro d’exploitant mal saisi",
       "what": "Le code d’exploitant ressemble à un numéro d’entreprise à 13 chiffres (法人番号), mais son chiffre de contrôle ne correspond pas ; un chiffre est sans doute mal saisi.",
       "action": "Vérifiez le numéro dans le registre de l’Agence nationale des impôts et corrigez-le."
+    },
+    "JPN_039": {
+      "title": "Arrêt situé hors du Japon",
+      "what": "Des arrêts ont des coordonnées hors du Japon ; latitude et longitude sont peut-être inversées ou mal saisies.",
+      "action": "Vérifiez et corrigez les coordonnées."
+    },
+    "JPN_040": {
+      "title": "Information recommandée manquante",
+      "what": "GTFS-JP v4 recommande cette information (par exemple un téléphone ou une couleur de ligne), mais elle n’est pas renseignée.",
+      "action": "Renseignez-la si vous l’avez."
+    },
+    "JPN_041": {
+      "title": "Lecture en katakana demi-chasse",
+      "what": "Des lectures kana sont écrites en katakana demi-chasse.",
+      "action": "Écrivez les lectures en kana pleine chasse."
+    },
+    "JPN_042": {
+      "title": "Champ inutile au Japon",
+      "what": "Un champ que GTFS-JP v4 juge inutile pour un flux national est renseigné.",
+      "action": "Il peut rester vide ; gardez-le seulement si un utilisateur en a besoin."
+    },
+    "JPN_043": {
+      "title": "Fichiers de transport à la demande (Flex)",
+      "what": "Les données contiennent des fichiers de transport à la demande (GTFS-Flex), que certains calculateurs ne lisent pas encore.",
+      "action": "Vérifiez que les services où vous publiez les acceptent."
+    },
+    "JPN_044": {
+      "title": "Version sans date",
+      "what": "La version des données ne contient pas de date ; GTFS-JP v4 recommande la date de révision plus un numéro.",
+      "action": "Mettez la date de révision dans la version (par exemple 20260401_1)."
+    },
+    "JPN_045": {
+      "title": "Téléphone sans tirets",
+      "what": "Des numéros sont écrits en chiffres seuls ; GTFS-JP demande la forme avec tirets utilisée au Japon.",
+      "action": "Écrivez-les avec tirets (03-5253-8111)."
+    },
+    "JPN_046": {
+      "title": "Code de quai pleine chasse",
+      "what": "Des codes de quai utilisent des lettres ou chiffres pleine chasse.",
+      "action": "Écrivez-les en caractères demi-chasse."
+    },
+    "JPN_047": {
+      "title": "Numéro de quai dans le nom",
+      "what": "Des noms d’arrêt contiennent un numéro de quai comme 1番のりば.",
+      "action": "Retirez-le du nom et saisissez-le comme code de quai."
+    },
+    "JPN_048": {
+      "title": "Nom anglais manquant",
+      "what": "Des arrêts n’ont pas de nom anglais ; GTFS-JP v4 le recommande.",
+      "action": "Ajoutez les noms anglais dans le rōmaji des annonces."
     },
     "LIC_001": {
       "title": "Licence manquante",

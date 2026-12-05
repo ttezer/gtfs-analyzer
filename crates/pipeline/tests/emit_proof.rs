@@ -1095,6 +1095,55 @@ fn fixtures() -> Vec<Fixture> {
             ("routes.txt", "route_id,agency_id,route_short_name,route_type\nR1,3000123456789,101,3\n"),
         ]),
 
+        // JPN_039: a stop outside Japan in a GTFS-JP feed.
+        fx("JPN_039", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,Stop1,35.0,139.0\nS2,Stop2,139.1,35.1\n"),
+        ]),
+        // JPN_040: V4 recommended agency_phone missing.
+        fx_v4("JPN_040", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_lang\n1,Agency,http://test.example,Asia/Tokyo,ja\n"),
+        ]),
+        // JPN_041: half-width katakana reading.
+        fx("JPN_041", vec![
+            ("translations.txt", "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,ｽﾄｯﾌﾟ,S1\n"),
+        ]),
+        // JPN_042: V4 marks tts_stop_name as not needed.
+        fx_v4("JPN_042", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon,tts_stop_name\nS1,Stop1,35.0,139.0,ストップ\nS2,Stop2,35.1,139.1,\n"),
+        ]),
+        // JPN_043: a GTFS-Flex file in a GTFS-JP feed.
+        fx("JPN_043", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("location_groups.txt", "location_group_id,location_group_name\nG1,Zone\n"),
+        ]),
+        // JPN_044: V4 feed_version without a date.
+        fx_v4("JPN_044", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang,feed_version\nPub,https://x.example,ja,v3\n"),
+        ]),
+        // JPN_045: phone number written as digits only.
+        fx("JPN_045", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_phone\n1,Agency,http://test.example,Asia/Tokyo,0352538111\n"),
+        ]),
+        // JPN_046: full-width platform_code.
+        fx("JPN_046", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon,platform_code\nS1,Stop1,35.0,139.0,１\nS2,Stop2,35.1,139.1,\n"),
+        ]),
+        // JPN_047: platform number inside the stop name.
+        fx("JPN_047", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,東西駅 1番のりば,35.0,139.0\nS2,Stop2,35.1,139.1\n"),
+        ]),
+        // JPN_048: V4 Japanese stop name without English translation.
+        fx_v4("JPN_048", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,東西駅,35.0,139.0\nS2,南北,35.1,139.1\n"),
+        ]),
+
         // ── LOC group (locations.geojson; k1_parse::validate_locations_geojson) ─
         // LOC_001: feature geometry type is unsupported (Point). ⚠️ The fixture changed on
         // 2026-09-11: it used to be "not valid json", but that path now belongs to LOC_012 —

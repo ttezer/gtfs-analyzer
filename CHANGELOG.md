@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Four GTFS-JP quality hints: `JPN_034`, `JPN_035`, `JPN_036`, `JPN_037` (640 rules).** For feeds detected as GTFS-JP: weekday services that run as usual on Japanese national holidays with no `calendar_dates.txt` row (`JPN_034`; the holiday table covers 2000–2099 with 振替休日 and 国民の休日, equinoxes only for announced years), `jp_trip_desc_symbol` without `jp_trip_desc` (`JPN_035`), one stop name with different `ja-Hrkt` readings (`JPN_036`), and English stop names that translate a word instead of romanizing it (`JPN_037`). All low severity, Quality, one finding per feed (`JPN_036`: per stop name).
 
+- **Ten more GTFS-JP checks, `JPN_039` to `JPN_048` (651 rules).** Stops outside Japan (`JPN_039`) and platform numbers in stop names (`JPN_047`), low severity; and information-level hints: v4 recommended fields missing (`JPN_040`), half-width katakana readings (`JPN_041`), fields v4 marks as not needed (`JPN_042`), GTFS-Flex files (`JPN_043`), `feed_version` without a date (`JPN_044`), phone numbers without hyphens (`JPN_045`), full-width `platform_code` (`JPN_046`) and missing English stop names (`JPN_048`). `JPN_040`, `JPN_042`, `JPN_044` and `JPN_048` run only with the explicit v4 profile.
+
 ### Changed
 
 - **`JPN_032` checks the 法人番号 check digit** in the GTFS-JP V3 profile; the new low-severity hint **`JPN_038` (641 rules)** reports the same mistyped digit in the V4 and automatic profiles, where any `agency_id` is allowed.

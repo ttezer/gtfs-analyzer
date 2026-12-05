@@ -1405,6 +1405,56 @@
       "what": "El código del operador parece un número corporativo de 13 dígitos (法人番号), pero su dígito de control no coincide; probablemente hay un dígito mal escrito.",
       "action": "Compruebe el número en el registro de la Agencia Nacional de Impuestos y corríjalo."
     },
+    "JPN_039": {
+      "title": "Parada fuera de Japón",
+      "what": "Algunas paradas tienen coordenadas fuera de Japón; latitud y longitud pueden estar invertidas o mal escritas.",
+      "action": "Compruebe y corrija las coordenadas."
+    },
+    "JPN_040": {
+      "title": "Falta información recomendada",
+      "what": "GTFS-JP v4 recomienda esta información (por ejemplo un teléfono o un color de línea), pero no está completada.",
+      "action": "Complétela si dispone de ella."
+    },
+    "JPN_041": {
+      "title": "Lectura en katakana de ancho medio",
+      "what": "Algunas lecturas kana están escritas en katakana de ancho medio.",
+      "action": "Escriba las lecturas en kana de ancho completo."
+    },
+    "JPN_042": {
+      "title": "Campo innecesario en Japón",
+      "what": "Un campo que GTFS-JP v4 considera innecesario para datos nacionales está completado.",
+      "action": "Puede dejarse vacío; consérvelo solo si algún usuario lo necesita."
+    },
+    "JPN_043": {
+      "title": "Archivos de transporte a demanda (Flex)",
+      "what": "Los datos incluyen archivos de transporte a demanda (GTFS-Flex), que algunos planificadores aún no leen.",
+      "action": "Compruebe que los servicios donde publica los aceptan."
+    },
+    "JPN_044": {
+      "title": "Versión sin fecha",
+      "what": "La versión de los datos no contiene fecha; GTFS-JP v4 recomienda la fecha de revisión más un número.",
+      "action": "Ponga la fecha de revisión en la versión (por ejemplo 20260401_1)."
+    },
+    "JPN_045": {
+      "title": "Teléfono sin guiones",
+      "what": "Algunos teléfonos están escritos solo con cifras; GTFS-JP pide la forma con guiones usada en Japón.",
+      "action": "Escríbalos con guiones (03-5253-8111)."
+    },
+    "JPN_046": {
+      "title": "Código de andén de ancho completo",
+      "what": "Algunos códigos de andén usan letras o cifras de ancho completo.",
+      "action": "Escríbalos en caracteres de ancho medio."
+    },
+    "JPN_047": {
+      "title": "Número de andén en el nombre",
+      "what": "Algunos nombres de parada contienen un número de andén como 1番のりば.",
+      "action": "Quítelo del nombre e introdúzcalo como código de andén."
+    },
+    "JPN_048": {
+      "title": "Falta el nombre en inglés",
+      "what": "Algunas paradas no tienen nombre en inglés; GTFS-JP v4 lo recomienda.",
+      "action": "Añada los nombres en inglés con el rōmaji de los anuncios."
+    },
     "LIC_001": {
       "title": "Falta la licencia",
       "what": "Los dos campos de licencia de esta fila están vacíos.",
