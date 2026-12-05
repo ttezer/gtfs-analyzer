@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`ARC_012` names a possible cause.** When rows have more columns than the header, the message adds the cause the rows show: a comma in a text column without quotation marks, coordinates written with a decimal comma, or an extra comma at the end of the row. Counts and severity are unchanged.
 - **`AGN_007` and `BKR_022` accept phone numbers as they are written locally.** Separators such as `02/530 16 24`, short numbers (`311`), extensions (`ext. 555`) and lettered numbers repeated in digits (`626-PARK (7275)`) were refused. A value is now refused when it cannot be one number to dial: text around the number, two numbers, or no number.
 
+### Fixed
+
+- **`SHP_005` counted decreasing points as shapes.** The summary said "decreases in 56500 shapes" for a feed with 668 shapes; it now counts distinct `shape_id`s (`observed_value` and `details.affected_shapes` too).
+- **Spec field catalogue:** `licenses.txt` now comes from gtfs.org, which published it; the temporary copy in `spec-audit/extract_fields.py` is removed. The regenerated catalogue also records `min_transfer_time` as Conditionally Required (required when `transfer_type=2`), which `TRF_005` already checks.
+
 ## [0.24.0] - 2026-12-03
 
 Highlights. **Large feeds:** the two largest feeds in the corpus use 2 to 3 GiB less memory and finish faster than MobilityData 9.0.1 on the same machine. **Five new rules (635):** `STP_049`, `STP_050`, `CAL_026`, `AGN_019` and `TRP_036` (duplicate trips). "Today" is now the date in the feed's own timezone, and `VAT_001`, `SHP_016` and `TRF_020` are more accurate.

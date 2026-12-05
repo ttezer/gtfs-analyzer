@@ -817,7 +817,14 @@ fn aggregate_shp005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
         return;
     }
     let mut aggregate = take_representative(&mut matched, resolver);
-    let affected_shapes = matched.len() + 1;
+    // One notice per decreasing point: count distinct shapes, not notices.
+    let affected_shapes = aggregate
+        .entity_id
+        .iter()
+        .chain(matched.iter().filter_map(|notice| notice.entity_id.as_ref()))
+        .collect::<std::collections::HashSet<_>>()
+        .len()
+        .max(1);
     let mut examples: Vec<String> = aggregate.entity_id.clone().into_iter()
         .chain(matched.iter().filter_map(|notice| notice.entity_id.clone()))
         .collect();

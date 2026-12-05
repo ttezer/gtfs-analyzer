@@ -6413,6 +6413,24 @@ fn shp005_detects_decrease_smaller_than_old_epsilon() {
 }
 
 #[test]
+fn shp005_counts_shapes_not_decreasing_points() {
+    // S1 decreases three times, S2 once: the summary says 2 shapes.
+    match run(&shp005_feed(
+        "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n\
+        S1,41.0,29.0,1,9\nS1,41.1,29.1,2,8\nS1,41.2,29.2,3,7\nS1,41.3,29.3,4,6\n\
+        S2,41.0,29.0,1,5\nS2,41.1,29.1,2,4\n",
+    )) {
+        ValidateResult::Ok(vr) => {
+            let n: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "SHP_005").collect();
+            assert_eq!(n.len(), 1);
+            assert_eq!(n[0].observed_value.as_deref(), Some("2"), "{}", n[0].message);
+            assert!(n[0].message.contains(" 2 shapes"), "{}", n[0].message);
+        }
+        other => panic!("Ok beklendi: {other:?}"),
+    }
+}
+
+#[test]
 fn shp005_silent_on_tiny_increase_from_csv() {
     // Same number of decimal places, reverse direction → silent (removing tolerance must not create an FP).
     match run(&shp005_feed(
