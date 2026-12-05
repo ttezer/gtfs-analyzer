@@ -157,10 +157,13 @@ fn multi_agency_fare_id_is_normative_agn_011_not_fin_013() {
 #[test]
 fn jpn_032_is_strict_v3_only_and_does_not_recheck_blank_ids() {
     for (agency_id, fires) in [
-        ("3000123456789", false),
-        ("3000123456789_1", false),
-        ("3000123456789_branch-a", false),
-        ("3000123456789_", true),
+        ("7000123456789", false),
+        ("7000123456789_1", false),
+        ("7000123456789_branch-a", false),
+        ("7000012050002", false), // National Tax Agency's own 法人番号
+        ("3000123456789", true),  // wrong check digit
+        ("7000012050003", true),  // mistyped last digit
+        ("7000123456789_", true),
         ("300012345678", true),
         ("30001234567890", true),
         ("not-a-corporate-number", true),
@@ -177,6 +180,15 @@ fn jpn_032_is_strict_v3_only_and_does_not_recheck_blank_ids() {
         assert!(
             select(&result.notices, "JPN_011").is_empty(),
             "non-empty id: {agency_id}"
+        );
+        let check_digit_variant = select(&result.notices, "JPN_032").iter().any(|n| {
+            n.details.as_ref().and_then(|d| d.get("message_variant")).map(String::as_str)
+                == Some("check_digit")
+        });
+        assert_eq!(
+            check_digit_variant,
+            matches!(agency_id, "3000123456789" | "7000012050003"),
+            "variant: {agency_id}"
         );
     }
 
@@ -599,4 +611,107 @@ fn zone_notices_are_per_stop_and_exclude_non_platforms_and_invalid_locations() {
             "{location}"
         );
     }
+}
+
+fn variant(n: &Notice) -> Option<&str> {
+    n.details
+        .as_ref()
+        .and_then(|d| d.get("message_variant"))
+        .map(String::as_str)
+}
+
+#[test]
+fn jpn_034_weekday_service_on_national_holidays() {
+    let weekday = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC,1,1,1,1,1,0,0,20260101,20261231\n";
+    // No holiday handled at all → one finding, `all` variant.
+    let result = validate(&[("calendar.txt", weekday)], GtfsJpProfile::Auto);
+    let hits = select(&result.notices, "JPN_034");
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(variant(hits[0]), Some("all"));
+    assert!(hits[0].message.contains("20260101"), "{}", hits[0].message);
+
+    // Most holidays handled, 振替休日 2026-05-06 forgotten → `some` (no variant).
+    let mut rows = String::from("service_id,date,exception_type\n");
+    for d in [
+        "20260101", "20260112", "20260211", "20260223", "20260320", "20260429", "20260504",
+        "20260505", "20260720", "20260811", "20260921", "20260922", "20260923", "20261012",
+        "20261103", "20261123",
+    ] {
+        rows.push_str(&format!("SVC,{d},2\n"));
+    }
+    let result = validate(
+        &[("calendar.txt", weekday), ("calendar_dates.txt", &rows)],
+        GtfsJpProfile::Auto,
+    );
+    let hits = select(&result.notices, "JPN_034");
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(variant(hits[0]), None);
+    assert!(hits[0].message.contains("20260506"), "{}", hits[0].message);
+
+    // All handled → silent.
+    rows.push_str("SVC,20260506,2\n");
+    let result = validate(
+        &[("calendar.txt", weekday), ("calendar_dates.txt", &rows)],
+        GtfsJpProfile::Auto,
+    );
+    assert!(select(&result.notices, "JPN_034").is_empty());
+
+    // A service that also runs on Sunday is a daily service, not a weekday one → silent.
+    let result = validate(&[], GtfsJpProfile::Auto);
+    assert!(select(&result.notices, "JPN_034").is_empty());
+}
+
+#[test]
+fn jpn_035_symbol_without_description() {
+    let trips = "route_id,service_id,trip_id,jp_trip_desc,jp_trip_desc_symbol\nR1,SVC,T1,,▲\n";
+    let result = validate(&[("trips.txt", trips)], GtfsJpProfile::Auto);
+    let hits = select(&result.notices, "JPN_035");
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].message.contains("T1 (▲)"), "{}", hits[0].message);
+
+    let trips = "route_id,service_id,trip_id,jp_trip_desc,jp_trip_desc_symbol\nR1,SVC,T1,病院正面まで,▲\n";
+    let result = validate(&[("trips.txt", trips)], GtfsJpProfile::Auto);
+    assert!(select(&result.notices, "JPN_035").is_empty());
+}
+
+#[test]
+fn jpn_036_one_stop_name_with_two_readings() {
+    let stops = "stop_id,stop_name,stop_lat,stop_lon,location_type,zone_id\nS1,市役所前,35,139,0,Z\nS2,市役所前,35.001,139,0,\n";
+    let differ = "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,しやくしょまえ,S1\nstops,stop_name,ja-Hrkt,しやくしょ まえ,S2\n";
+    // Space and hiragana/katakana differences are the same reading.
+    let same = "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,しやくしょまえ,S1\nstops,stop_name,ja-Hrkt,シヤクショ マエ,S2\n";
+    let result = validate(
+        &[("stops.txt", stops), ("translations.txt", same)],
+        GtfsJpProfile::Auto,
+    );
+    assert!(select(&result.notices, "JPN_036").is_empty());
+    let differ = differ.replace("しやくしょ まえ", "いちやくしょまえ");
+    let result = validate(
+        &[("stops.txt", stops), ("translations.txt", &differ)],
+        GtfsJpProfile::Auto,
+    );
+    let hits = select(&result.notices, "JPN_036");
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].message.contains("市役所前"));
+}
+
+#[test]
+fn jpn_037_english_name_translated_instead_of_romanized() {
+    let stops = "stop_id,stop_name,stop_lat,stop_lon,location_type,zone_id\nS1,市役所前,35,139,0,Z\nS2,東西駅,35.001,139,0,\n";
+    let translated = "table_name,field_name,language,translation,record_id\nstops,stop_name,en,City Hall,S1\nstops,stop_name,en,Tozai Station,S2\n";
+    let result = validate(
+        &[("stops.txt", stops), ("translations.txt", translated)],
+        GtfsJpProfile::Auto,
+    );
+    let hits = select(&result.notices, "JPN_037");
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].message.starts_with("1 English"), "{}", hits[0].message);
+
+    // Romaji (also with the English in brackets), and 駅 → "Station", stay silent.
+    let romaji = "table_name,field_name,language,translation,record_id\nstops,stop_name,en,Shiyakusho-mae (City Hall),S1\nstops,stop_name,en,Tozai Station,S2\n";
+    let result = validate(
+        &[("stops.txt", stops), ("translations.txt", romaji)],
+        GtfsJpProfile::Auto,
+    );
+    assert!(select(&result.notices, "JPN_037").is_empty());
 }

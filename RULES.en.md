@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-636 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+640 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -838,3 +838,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | JPN_031 | GTFS-JP: zone_id missing at a stop served by zone-based fares | HIGH | Interop |
 | JPN_032 | GTFS-JP V3: agency_id is not in Corporate Number format | MEDIUM | Interop |
 | JPN_033 | GTFS-JP: reserved jp namespace used by a custom file or field | MEDIUM | Interop |
+| JPN_034 | GTFS-JP: weekday service runs on national holidays | LOW | Quality |
+| JPN_035 | GTFS-JP: jp_trip_desc_symbol without jp_trip_desc | LOW | Quality |
+| JPN_036 | GTFS-JP: one stop name with different kana readings | LOW | Quality |
+| JPN_037 | GTFS-JP: English stop name translated instead of romanized | LOW | Quality |

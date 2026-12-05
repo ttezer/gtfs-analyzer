@@ -1187,6 +1187,18 @@ const tr = {
     'producer.card.JPN_033.action': "Özel dosya veya alanı \"jp\" kullanmayan bir adla yeniden adlandırın.",
     'producer.card.JPN_033.what_file': "Özel „{name}“ dosyası GTFS-JP'ye ayrılmış „_jp“ sonekini kullanıyor.",
     'producer.card.JPN_033.what_field': "{list} içindeki özel „{name}“ sütunu GTFS-JP'ye ayrılmış „jp_“ önekini kullanıyor.",
+    'producer.card.JPN_034.title': "Tatil günlerinde hafta içi seferleri",
+    'producer.card.JPN_034.what': "Bazı hafta içi resmî tatillerde hafta içi tarifesi olduğu gibi çalışıyor; istisna tarihlerinde aksi yazmıyor.",
+    'producer.card.JPN_034.action': "Resmî tatilleri istisna tarihlerine ekleyin ya da hafta içi tarifesinin o günlerde gerçekten çalıştığını doğrulayın.",
+    'producer.card.JPN_035.title': "Tarife işaretinin açıklaması yok",
+    'producer.card.JPN_035.what': "Bazı seferlerde bir tarife işareti (örneğin ▲) var ama işaretin ne anlama geldiğini söyleyen not yok.",
+    'producer.card.JPN_035.action': "İşaretin notunu yazın ya da işareti kaldırın.",
+    'producer.card.JPN_036.title': "Aynı durak adı, iki okunuş",
+    'producer.card.JPN_036.what': "Aynı adlı duraklara farklı kana okunuşları verilmiş; okunuşla arama yapınca yalnız bir kısmı bulunuyor.",
+    'producer.card.JPN_036.action': "Gerçekten farklı okunmuyorlarsa aynı adlı duraklara aynı okunuşu verin.",
+    'producer.card.JPN_037.title': "İngilizce durak adı çevrilmiş",
+    'producer.card.JPN_037.what': "İngilizce durak adı Japonca adı anonstaki gibi romaji ile yazmak yerine bir sözcüğü çeviriyor (örneğin City Hall).",
+    'producer.card.JPN_037.action': "İngilizce adı anonslardaki romaji ile yazın; tabelalar İngilizce sözcük kullanıyorsa bırakın.",
     'producer.card.LOC_001.title': "Hizmet bölgesinin şekli geçersiz",
     'producer.card.LOC_001.what': "Talebe bağlı hizmet bölgelerinden biri alan (çokgen) olarak değil başka bir şekilde çizilmiş.",
     'producer.card.LOC_001.action': "Hizmet bölgesini kapalı bir alan olarak yeniden çizin.",
@@ -4967,6 +4979,10 @@ const tr = {
     'JPN_031': 'GTFS-JP: bölgeye bağlı ücret kullanılan durakta zone_id eksik',
     'JPN_032': 'GTFS-JP V3: agency_id Corporate Number biçiminde değil',
     'JPN_033': 'GTFS-JP: özel dosya veya alan adında ayrılmış jp ad alanı kullanılmış',
+    'JPN_034': "GTFS-JP: hafta içi servisi resmî tatillerde çalışıyor",
+    'JPN_035': "GTFS-JP: jp_trip_desc olmadan jp_trip_desc_symbol",
+    'JPN_036': "GTFS-JP: aynı durak adına farklı kana okunuşları",
+    'JPN_037': "GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş",
   } as Record<string, string>,
 };
 
@@ -4976,6 +4992,18 @@ const tr = {
  * the text names the branch. Exported to `crates/core/locales/tr.json` as `remediation_texts`.
  */
 export const trRemediationTexts: Record<string, Record<string, string>> = {
+  'JPN_034': {
+    "Add the holidays to calendar_dates.txt (remove the weekday service, add the holiday service), or keep them if the weekday timetable really runs on holidays.": "Tatilleri calendar_dates.txt'e ekleyin (hafta içi servisini çıkarıp tatil servisini ekleyin); hafta içi tarifesi tatilde gerçekten çalışıyorsa olduğu gibi bırakın.",
+  },
+  'JPN_035': {
+    "Fill jp_trip_desc with the note the symbol stands for, or clear the symbol.": "jp_trip_desc'e sembolün anlattığı notu yazın ya da sembolü kaldırın.",
+  },
+  'JPN_036': {
+    "Use one reading for the same stop name, unless the places really are read differently.": "Yerler gerçekten farklı okunmuyorsa aynı durak adına tek okunuş verin.",
+  },
+  'JPN_037': {
+    "Write English stop names in the romaji used in announcements (for example Shiyakusho-mae), unless signs and announcements use the English words.": "İngilizce durak adlarını anonslardaki romaji ile yazın (örneğin Shiyakusho-mae); tabela ve anonslar İngilizce sözcükleri kullanıyorsa böyle bırakın.",
+  },
   'TRP_036': {
     "Remove the duplicate trips, or correct their calendar or times if they are distinct services.": "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
   },
@@ -4987,6 +5015,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'CAL_026': {
     "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
+  },
+  'JPN_032': {
+    'Check the 法人番号 against the National Tax Agency register; one digit is mistyped.': '法人番号\'nı Ulusal Vergi İdaresi kaydından kontrol edin; bir hane yanlış yazılmış.',
   },
   'TRN_009': {
     'Leave record_sub_id empty when field_value is used.': 'field_value kullanılıyorsa record_sub_id alanını boş bırakın.',
@@ -5863,6 +5894,19 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
  * message and placed into the Turkish sentence. Same matcher in Rust (`i18n::match_template`).
  */
 export const trMessageTemplates: Record<string, Record<string, string>> = {
+  'JPN_034': {
+    "Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {dates}.": "Hafta içi servisleri, hizmet dönemindeki {count} hafta içi resmî tatilin tamamında olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: {dates}.",
+    "Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no row for them. First dates: {dates}.": "Diğer tatiller işlenmişken hafta içi servisleri {count} hafta içi resmî tatilde olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: {dates}.",
+  },
+  'JPN_035': {
+    "{count} trips set jp_trip_desc_symbol but leave jp_trip_desc empty, so the symbol is not explained. Examples: {examples}.": "{count} seferde jp_trip_desc_symbol dolu ama jp_trip_desc boş; sembol açıklanmıyor. Örnekler: {examples}.",
+  },
+  'JPN_036': {
+    "Stop name '{name}' has {n} different ja-Hrkt readings: {list}.": "'{name}' durak adının {n} farklı ja-Hrkt okunuşu var: {list}.",
+  },
+  'JPN_037': {
+    "{jpn037_count} English stop names translate a word of the Japanese name instead of writing it in romaji. Examples: {examples}.": "{jpn037_count} İngilizce durak adı, Japonca adı romaji ile yazmak yerine içindeki bir sözcüğü çeviriyor. Örnekler: {examples}.",
+  },
   'TRP_036': {
     "{extra} trips repeat another trip with the same stops and times on a shared service day ({group_count} duplicate groups, {affected} trip records in all); example: trip '{first_id}' of route '{route}'.": "{extra} sefer, ortak bir çalışma gününde durakları ve saatleri aynı olan başka bir seferi tekrarlıyor (toplam {group_count} kopya grubu, {affected} sefer kaydı); örnek: '{route}' hattının '{first_id}' seferi.",
   },
@@ -6568,6 +6612,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'JPN_032': {
     'In GTFS-JP V3 agency_id must be in 法人番号 form: \'{agency_id}\' does not meet the 13-digit ASCII body.': 'GTFS-JP V3\'te agency_id法人番号 biçiminde olmalı: \'{agency_id}\' 13 haneli ASCII gövdeyi karşılamıyor.',
+    'In GTFS-JP V3 agency_id must be a 法人番号: the check digit of \'{agency_id}\' is wrong.': 'GTFS-JP V3\'te agency_id 法人番号 olmalı: \'{agency_id}\' değerinin kontrol hanesi yanlış.',
   },
   'LOC_001': {
     '\'{fname}\' feature {feat_num} has an invalid geometry type: \'{t}\'. GTFS Flex supports only Polygon and MultiPolygon.': '\'{fname}\' özellik {feat_num} geçersiz geometri tipi: \'{t}\'. GTFS Flex yalnızca Polygon ve MultiPolygon destekler.',

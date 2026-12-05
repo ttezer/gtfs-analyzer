@@ -1380,6 +1380,26 @@
       "what": "Un nombre de archivo o campo personalizado usa el prefijo o sufijo \"jp\" reservado para GTFS-JP.",
       "action": "Cambie el nombre del archivo o campo personalizado para que no incluya \"jp\"."
     },
+    "JPN_034": {
+      "title": "Servicio de días laborables en festivos",
+      "what": "En algunos festivos entre semana el horario laborable circula como siempre y ninguna fecha de excepción indica lo contrario.",
+      "action": "Añada los festivos a las fechas de excepción, o confirme que el horario laborable circula realmente esos días."
+    },
+    "JPN_035": {
+      "title": "Signo del horario sin su nota",
+      "what": "Algunos viajes llevan un signo de horario (por ejemplo ▲) sin una nota que explique qué significa.",
+      "action": "Escriba la nota del signo o quite el signo."
+    },
+    "JPN_036": {
+      "title": "Un nombre de parada, dos lecturas",
+      "what": "Paradas con el mismo nombre tienen lecturas kana distintas; una búsqueda por lectura solo encuentra algunas.",
+      "action": "Dé la misma lectura a las paradas con el mismo nombre, salvo que de verdad se lean distinto."
+    },
+    "JPN_037": {
+      "title": "Nombre de parada en inglés traducido",
+      "what": "Un nombre de parada en inglés traduce una palabra (por ejemplo City Hall) en vez de escribir el nombre japonés en rōmaji como en los anuncios.",
+      "action": "Escriba el nombre en inglés con el rōmaji de los anuncios, salvo que los letreros usen las palabras inglesas."
+    },
     "LIC_001": {
       "title": "Falta la licencia",
       "what": "Los dos campos de licencia de esta fila están vacíos.",

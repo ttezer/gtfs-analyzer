@@ -1067,6 +1067,27 @@ fn fixtures() -> Vec<Fixture> {
             ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
         ]),
 
+        // JPN_034: the baseline weekday service runs on Japanese national holidays.
+        fx("JPN_034", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,1,1,1,1,1,0,0,20260101,20261231\n"),
+        ]),
+        // JPN_035: jp_trip_desc_symbol is set while jp_trip_desc is empty.
+        fx("JPN_035", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("trips.txt", "route_id,service_id,trip_id,jp_trip_desc,jp_trip_desc_symbol\nR1,SVC1,T1,,▲\n"),
+        ]),
+        // JPN_036: one stop name, two different kana readings.
+        fx("JPN_036", vec![
+            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,市役所前,41.0,29.0\nS2,市役所前,41.1,29.1\n"),
+            ("translations.txt", "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,しやくしょまえ,S1\nstops,stop_name,ja-Hrkt,いちやくしょまえ,S2\n"),
+        ]),
+        // JPN_037: an English stop name translates 市役所 instead of romanizing it.
+        fx("JPN_037", vec![
+            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,市役所前,41.0,29.0\nS2,渋谷駅,41.1,29.1\n"),
+            ("translations.txt", "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,しやくしょまえ,S1\nstops,stop_name,en,City Hall,S1\n"),
+        ]),
+
         // ── LOC group (locations.geojson; k1_parse::validate_locations_geojson) ─
         // LOC_001: feature geometry type is unsupported (Point). ⚠️ The fixture changed on
         // 2026-09-11: it used to be "not valid json", but that path now belongs to LOC_012 —

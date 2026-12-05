@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-636 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+640 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -838,3 +838,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | JPN_031 | GTFS-JP : zone_id absent à un arrêt desservi par une tarification zonale | ÉLEVÉE | Interop |
 | JPN_032 | GTFS-JP V3 : agency_id n’a pas le format du numéro d’entreprise | MOYENNE | Interop |
 | JPN_033 | GTFS-JP : espace de noms jp réservé utilisé par un fichier ou champ personnalisé | MOYENNE | Interop |
+| JPN_034 | GTFS-JP : service de semaine les jours fériés | FAIBLE | Quality |
+| JPN_035 | GTFS-JP : jp_trip_desc_symbol sans jp_trip_desc | FAIBLE | Quality |
+| JPN_036 | GTFS-JP : un nom d’arrêt avec plusieurs lectures kana | FAIBLE | Quality |
+| JPN_037 | GTFS-JP : nom d’arrêt anglais traduit au lieu d’être romanisé | FAIBLE | Quality |

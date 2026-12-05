@@ -11,8 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`AGN_020` text besides the phone number (636 rules).** The GTFS reference permits dialable text in `agency_phone` (`503-238-RIDE`) and forbids any other text (`503-238-7433 INFO`). Letters are reported when the number is whole without them in its country's numbering plan and dialing them gives no valid number. Low severity, Spec; such values were `AGN_007` before. The numbering plans come from Google's libphonenumber (Apache-2.0).
 
+- **Four GTFS-JP quality hints: `JPN_034`, `JPN_035`, `JPN_036`, `JPN_037` (640 rules).** For feeds detected as GTFS-JP: weekday services that run as usual on Japanese national holidays with no `calendar_dates.txt` row (`JPN_034`; the holiday table covers 2000–2099 with 振替休日 and 国民の休日, equinoxes only for announced years), `jp_trip_desc_symbol` without `jp_trip_desc` (`JPN_035`), one stop name with different `ja-Hrkt` readings (`JPN_036`), and English stop names that translate a word instead of romanizing it (`JPN_037`). All low severity, Quality, one finding per feed (`JPN_036`: per stop name).
+
 ### Changed
 
+- **`JPN_032` checks the 法人番号 check digit.** A 13-digit `agency_id` whose check digit is wrong is reported (GTFS-JP V3 profile only).
+- **`STP_044` knows Japanese platform words.** `platform_code` values with 番線, のりば, 乗り場, 乗場 or ホーム are reported like `Gleis 5`.
 - **Four rules now cover their whole provision.** `TRN_009` also reports `record_sub_id` with `field_value`, `STM_039` a pickup/drop-off window with only one end, `STM_041` `location_id` with `location_group_id`, and `TRF_015` is a Spec rule (was Quality). No feed in the corpus has these errors.
 - **`TRF_013` is now a Spec rule and blocks publication; `PTH_014` is medium (was critical).** The GTFS reference requires `from_trip_id` and `to_trip_id` for `transfer_type` 4 and 5; it does not forbid a pathway between two stations.
 - **`STM_024` finds different `shape_dist_traveled` units by the stops' places on the line** and is now a Spec rule of medium severity (was Quality, info): the GTFS reference requires the same units in `stop_times.txt` and `shapes.txt`. It compared the two totals, which accused trips that run only a part of their shape and missed kilometres against miles. Each stop is now placed on its trip's shape and the two distances there are compared; no unit is guessed.

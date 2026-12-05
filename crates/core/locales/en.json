@@ -618,11 +618,19 @@
     "JPN_030": "GTFS-JP v3 requires a language=ja translation for Japanese {file}.{field}.",
     "JPN_027": "GTFS-JP V3 requires route_type=3 for route {entity_id}; found {observed_value}.",
     "JPN_033": "GTFS-JP reserved namespace used by custom file or field '{observed_value}'.",
+    "JPN_034": "Weekday services run as usual on {affected_records} weekday national holidays while other holidays are handled, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
+    "JPN_035": "{affected_records} trips set jp_trip_desc_symbol but leave jp_trip_desc empty, so the symbol is not explained. Examples: {example_record_ids}.",
+    "JPN_036": "Stop name '{observed_value}' has different ja-Hrkt readings: {readings}.",
+    "JPN_037": "{affected_records} English stop names translate a word of the Japanese name instead of writing it in romaji. Examples: {example_record_ids}.",
+    "JPN_034.auto.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
+    "JPN_034.v3.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
+    "JPN_034.v4.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     "JPN_026.v3.aggregate": "The selected GTFS-JP profile requires currency_type='JPY'; {affected_records} fare record(s) use '{observed_value}'. Examples: {example_record_ids}.",
     "JPN_026.v4.aggregate": "The selected GTFS-JP profile requires currency_type='JPY'; {affected_records} fare record(s) use '{observed_value}'. Examples: {example_record_ids}.",
     "JPN_027.v3.aggregate": "GTFS-JP V3 is the bus format; {affected_records} route(s) use route_type={observed_value} instead of 3. Examples: {example_record_ids}.",
     "JPN_031": "Stop {entity_id} is served by zone-based fare routes ({example_route_ids}) but has no zone_id.",
     "JPN_032": "GTFS-JP V3 agency_id '{observed_value}' is not a 13-digit Corporate Number format.",
+    "JPN_032.v3.check_digit": "GTFS-JP V3 agency_id '{observed_value}' is a 法人番号 with a wrong check digit.",
     "JPN_029.v4.aggregate": "GTFS-JP v4: recommended ja-Hrkt reading missing for {table_name}.{field} = {source_value}; affects {affected_records} rows. Examples: {example_record_ids}.",
     "JPN_028.v3.aggregate": "GTFS-JP v3: required ja-Hrkt translation missing for {table_name}.{field} = {source_value}; affects {affected_records} rows. Examples: {example_record_ids}.",
     "JPN_028.v3.aggregate_both": "GTFS-JP v3: required ja-Hrkt and language=ja translations missing for {table_name}.{field} = {source_value}; affects {affected_records} rows. Examples: {example_record_ids}.",
@@ -931,6 +939,10 @@
     "JPN_031",
     "JPN_032",
     "JPN_033",
+    "JPN_034",
+    "JPN_035",
+    "JPN_036",
+    "JPN_037",
     "LOC_001",
     "LOC_002",
     "LOC_003",
@@ -1452,7 +1464,12 @@
     "JPN_027.v3.aggregate": "Use route_type=3 for the V3 bus profile, or select the profile appropriate for multimodal data.",
     "JPN_031": "Set this stop's zone_id consistently with the fare_rules zones for the affected routes.",
     "JPN_032": "Use 13 ASCII digits for agency_id; append an underscore and non-empty branch id only when needed.",
+    "JPN_032.v3.check_digit": "Check the 法人番号 against the National Tax Agency register; one digit is mistyped.",
     "JPN_033": "Rename the custom file or field so it does not use the GTFS-JP reserved jp prefix or suffix.",
+    "JPN_034": "Add the holidays to calendar_dates.txt (remove the weekday service, add the holiday service), or keep them if the weekday timetable really runs on holidays.",
+    "JPN_035": "Fill jp_trip_desc with the note the symbol stands for, or clear the symbol.",
+    "JPN_036": "Use one reading for the same stop name, unless the places really are read differently.",
+    "JPN_037": "Write English stop names in the romaji used in announcements (for example Shiyakusho-mae), unless signs and announcements use the English words.",
     "JPN_006.v4.missing_review": "Manually verify the MLIT complex-fare exception; otherwise provide fare_attributes.txt.",
     "AGN_002": "Fill in the agency_name field.",
     "AGN_003": "Enter a valid http/https URL for agency_url.",
@@ -2555,7 +2572,11 @@
     "JPN_027": "GTFS-JP V3: route_type is not 3",
     "JPN_031": "GTFS-JP: zone_id missing at a stop served by zone-based fares",
     "JPN_032": "GTFS-JP V3: agency_id is not in Corporate Number format",
-    "JPN_033": "GTFS-JP: reserved jp namespace used by a custom file or field"
+    "JPN_033": "GTFS-JP: reserved jp namespace used by a custom file or field",
+    "JPN_034": "GTFS-JP: weekday service runs on national holidays",
+    "JPN_035": "GTFS-JP: jp_trip_desc_symbol without jp_trip_desc",
+    "JPN_036": "GTFS-JP: one stop name with different kana readings",
+    "JPN_037": "GTFS-JP: English stop name translated instead of romanized"
   },
   "fatal_messages": {
     "ZipUnreadable.archive": "The ZIP archive could not be opened: {detail}",
@@ -3962,6 +3983,26 @@
       "title": "Custom name uses the \"jp\" namespace",
       "what": "A custom file or field name uses the \"jp\" prefix or suffix reserved for GTFS-JP.",
       "action": "Rename the custom file or field without \"jp\"."
+    },
+    "JPN_034": {
+      "title": "Weekday buses on public holidays",
+      "what": "On some weekday public holidays the weekday timetable runs as usual and nothing in the exception dates says otherwise.",
+      "action": "Add the public holidays to the exception dates, or confirm that the weekday timetable really runs on them."
+    },
+    "JPN_035": {
+      "title": "Timetable mark without its note",
+      "what": "Some trips carry a timetable mark (for example ▲) but no note saying what the mark means.",
+      "action": "Write the note for the mark, or remove the mark."
+    },
+    "JPN_036": {
+      "title": "One stop name, two readings",
+      "what": "Stops with the same name have different kana readings, so a search by reading finds only some of them.",
+      "action": "Give stops with the same name the same reading, unless they really are read differently."
+    },
+    "JPN_037": {
+      "title": "English stop name translated",
+      "what": "An English stop name translates a word (for example City Hall) instead of writing the Japanese name in romaji as announced.",
+      "action": "Write the English name in the romaji used in announcements, unless signs use the English words."
     },
     "LIC_001": {
       "title": "License value missing",

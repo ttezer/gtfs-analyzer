@@ -2002,6 +2002,14 @@ pub static RULES: &[RuleMeta] = &[
         "GTFS-JP V3: agency_id is not in Corporate Number format"),
     r!("JPN_033", Orta, Interop, 1, &[], None, VI, Field,
         "GTFS-JP: reserved jp namespace used by a custom file or field"),
+    r!("JPN_034", Dusuk, Quality, 1, &[], None, VS, Feed,
+        "GTFS-JP: weekday service runs on national holidays"),
+    r!("JPN_035", Dusuk, Quality, 1, &[], None, VS, Feed,
+        "GTFS-JP: jp_trip_desc_symbol without jp_trip_desc"),
+    r!("JPN_036", Dusuk, Quality, 1, &[], Some("stop_name"), VS, Entity,
+        "GTFS-JP: one stop name with different kana readings"),
+    r!("JPN_037", Dusuk, Quality, 1, &[], None, VS, Feed,
+        "GTFS-JP: English stop name translated instead of romanized"),
 ];
 
 /// One-time O(1) lookup table for id → metadata from `RULES`.
@@ -2300,6 +2308,10 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("JPN_031", RegionalProfile),
     ("JPN_032", RegionalProfile),
     ("JPN_033", RegionalProfile),
+    ("JPN_034", ProjectQuality),
+    ("JPN_035", ProjectQuality),
+    ("JPN_036", ProjectQuality),
+    ("JPN_037", ProjectQuality),
     ("LOC_001", GtfsSpec),
     ("LOC_002", GtfsSpec),
     ("LOC_003", GtfsSpec),

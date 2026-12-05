@@ -4933,6 +4933,21 @@ fn valid_v3_agency_id(raw: &str) -> bool {
         && suffix.is_none_or(|value| !value.is_empty())
 }
 
+/// 法人番号 check digit (National Tax Agency): the first digit equals
+/// 9 - (Σ Pn×Qn mod 9), where Pn is the n-th digit of the 12-digit base counted
+/// from the right and Qn is 1 for odd n, 2 for even n. Callers pass an id that
+/// already satisfies `valid_v3_agency_id`.
+fn corporate_number_check_digit_ok(raw: &str) -> bool {
+    let base = raw.split_once('_').map_or(raw, |(base, _)| base).as_bytes();
+    let sum: u32 = base[1..]
+        .iter()
+        .rev()
+        .enumerate()
+        .map(|(i, b)| u32::from(b - b'0') * if i % 2 == 0 { 1 } else { 2 })
+        .sum();
+    u32::from(base[0] - b'0') == 9 - sum % 9
+}
+
 /// Enforces MLIT's reserved namespace rule for custom GTFS-JP files and fields.
 ///
 /// This check consumes the independent JP detection gate but never contributes a
@@ -5051,6 +5066,7 @@ fn check_gtfs_jp(
     // Namespace findings use only the independent JP detection signal above;
     // JPN_033 itself is never a detection input.
     check_gtfs_jp_namespace(records, notices, ctr);
+    check_jp_quality_hints(records, notices, ctr);
     let kana_requirement = match records.gtfs_jp_profile {
         GtfsJpProfile::V3 => "required",
         GtfsJpProfile::V4 => "recommended",
@@ -5384,7 +5400,11 @@ fn check_gtfs_jp(
                 let Some(agency_id) = agency.agency_id.as_deref() else {
                     continue; // JPN_011 owns missing IDs.
                 };
-                if agency_id.trim().is_empty() || valid_v3_agency_id(agency_id) {
+                if agency_id.trim().is_empty() {
+                    continue;
+                }
+                let format_ok = valid_v3_agency_id(agency_id);
+                if format_ok && corporate_number_check_digit_ok(agency_id) {
                     continue;
                 }
                 let entity_id = Some(
@@ -5393,7 +5413,7 @@ fn check_gtfs_jp(
                         .clone()
                         .unwrap_or_else(|| agency.agency_name.clone()),
                 );
-                notices.push(notice(
+                let mut finding = notice(
                     ctr,
                     "JPN_032",
                     EntityType::Agency,
@@ -5403,10 +5423,32 @@ fn check_gtfs_jp(
                     Some(agency.line),
                     Some("agency_id"),
                     Some(agency_id.to_string()),
-                    Some("13 ASCII digits, optionally followed by '_' and a non-empty branch id".to_string()),
-                    format!("In GTFS-JP V3 agency_id must be in 法人番号 form: '{agency_id}' does not meet the 13-digit ASCII body."),
-                    "Use 13 ASCII digits for agency_id; append an underscore and non-empty branch id only when needed.",
-                ));
+                    Some(if format_ok {
+                        "13-digit 法人番号 with a valid check digit".to_string()
+                    } else {
+                        "13 ASCII digits, optionally followed by '_' and a non-empty branch id".to_string()
+                    }),
+                    if format_ok {
+                        format!("In GTFS-JP V3 agency_id must be a 法人番号: the check digit of '{agency_id}' is wrong.")
+                    } else {
+                        format!("In GTFS-JP V3 agency_id must be in 法人番号 form: '{agency_id}' does not meet the 13-digit ASCII body.")
+                    },
+                    if format_ok {
+                        "Check the 法人番号 against the National Tax Agency register; one digit is mistyped."
+                    } else {
+                        "Use 13 ASCII digits for agency_id; append an underscore and non-empty branch id only when needed."
+                    },
+                );
+                if format_ok {
+                    finding.details = Some(
+                        BTreeMap::from([(
+                            "message_variant".to_string(),
+                            "check_digit".to_string(),
+                        )])
+                        .into(),
+                    );
+                }
+                notices.push(finding);
             }
         }
     }
@@ -12479,4 +12521,343 @@ mod tests {
         assert_eq!(findings[0].observed_value.as_deref(), Some("MISSING"));
         assert_eq!(findings[0].expected_value, None);
     }
+}
+
+// ── JPN_034–JPN_037: GTFS-JP quality hints (2026-12-06) ──
+// Called only behind the JP detection gate (check_gtfs_jp). All four are Quality/Dusuk
+// hints, and each emits at most one finding per feed (JPN_036: one per stop name).
+
+/// Reading comparison key: no spaces, hiragana folded to katakana.
+fn jp_reading_key(raw: &str) -> String {
+    raw.chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| match c {
+            '\u{3041}'..='\u{3096}' => char::from_u32(c as u32 + 0x60).unwrap_or(c),
+            _ => c,
+        })
+        .collect()
+}
+
+/// English words that translate a Japanese stop-name word instead of romanizing it.
+/// 駅 is deliberately absent: "Station" is the usual English form.
+const JPN037_WORDS: &[(&str, &[&str])] = &[
+    ("小学校", &["elementary school", "primary school"]),
+    ("中学校", &["junior high school", "middle school"]),
+    ("高校", &["high school"]),
+    ("大学", &["university"]),
+    ("市役所", &["city hall", "city office"]),
+    ("役場", &["town hall", "town office", "village office"]),
+    ("病院", &["hospital"]),
+    ("郵便局", &["post office"]),
+    ("公園", &["park"]),
+    ("神社", &["shrine"]),
+    ("図書館", &["library"]),
+    ("公民館", &["community center", "community centre", "public hall"]),
+    ("体育館", &["gymnasium", "gym"]),
+    ("交差点", &["intersection", "crossing"]),
+    ("入口", &["entrance"]),
+    ("団地", &["housing complex", "apartments"]),
+];
+
+/// Text outside (…) and （…）: "Shiyakusho-mae (City Hall)" gives the romaji first and
+/// explains it in brackets, which is the recommended form, so the brackets are not checked.
+fn outside_brackets(text: &str) -> String {
+    let mut depth = 0u32;
+    text.chars()
+        .filter(|c| match c {
+            '(' | '（' => {
+                depth += 1;
+                false
+            }
+            ')' | '）' => {
+                depth = depth.saturating_sub(1);
+                false
+            }
+            _ => depth == 0,
+        })
+        .collect()
+}
+
+fn contains_word_phrase(text: &str, phrase: &str) -> bool {
+    let words: Vec<String> = text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .collect();
+    let target: Vec<&str> = phrase.split(' ').collect();
+    words
+        .windows(target.len())
+        .any(|w| w.iter().zip(&target).all(|(a, b)| a == b))
+}
+
+fn check_jp_quality_hints(records: &EntityRecords, notices: &mut Vec<Notice>, ctr: &mut u32) {
+    check_jpn034_holidays(records, notices, ctr);
+
+    // JPN_035: a timetable symbol without the note that explains it.
+    let ti = &records.trip_interns;
+    if let Some((trip_id, symbol, line)) = ti.jp_symbol_without_desc_examples.first() {
+        let count = ti.jp_symbol_without_desc_count;
+        let examples = ti
+            .jp_symbol_without_desc_examples
+            .iter()
+            .map(|(t, s, _)| format!("{t} ({s})"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut finding = notice(
+            ctr,
+            "JPN_035",
+            EntityType::Trip,
+            Some(trip_id.to_string()),
+            None,
+            "trips.txt",
+            Some(*line),
+            Some("jp_trip_desc_symbol"),
+            Some(symbol.to_string()),
+            None,
+            format!("{count} trips set jp_trip_desc_symbol but leave jp_trip_desc empty, so the symbol is not explained. Examples: {examples}."),
+            "Fill jp_trip_desc with the note the symbol stands for, or clear the symbol.",
+        );
+        finding.details = Some(
+            BTreeMap::from([
+                ("affected_records".to_string(), count.to_string()),
+                ("example_record_ids".to_string(), examples),
+            ])
+            .into(),
+        );
+        notices.push(finding);
+    }
+
+    // Stop-name translations, looked up by record_id first, then by field_value.
+    let mut by_record: HashMap<(&str, &str), &str> = HashMap::new();
+    let mut by_value: HashMap<(&str, &str), &str> = HashMap::new();
+    for t in &records.translations {
+        if t.table_name != "stops" || t.field_name != "stop_name" {
+            continue;
+        }
+        let lang = if t.language.eq_ignore_ascii_case("ja-Hrkt") {
+            "ja-Hrkt"
+        } else if t.language.eq_ignore_ascii_case("en") {
+            "en"
+        } else {
+            continue;
+        };
+        let value = t.translation.trim();
+        if value.is_empty() {
+            continue;
+        }
+        if let Some(rid) = t.record_id.as_deref().filter(|v| !v.is_empty()) {
+            by_record.entry((lang, rid)).or_insert(value);
+        } else if let Some(fv) = t.field_value.as_deref().filter(|v| !v.is_empty()) {
+            by_value.entry((lang, fv)).or_insert(value);
+        }
+    }
+    let lookup = |lang: &'static str, stop_id: &str, name: &str| {
+        by_record
+            .get(&(lang, stop_id))
+            .or_else(|| by_value.get(&(lang, name)))
+            .copied()
+    };
+
+    // JPN_036: one stop name, several readings.
+    let mut readings: BTreeMap<&str, BTreeMap<String, (&str, &str, u64)>> = BTreeMap::new();
+    // JPN_037: translated instead of romanized.
+    let mut jpn037: Vec<(String, &str, u64)> = Vec::new();
+    let mut jpn037_count = 0u32;
+    for stop in &records.stops {
+        let Some(name) = stop.stop_name.as_deref().map(str::trim).filter(|n| !n.is_empty())
+        else {
+            continue;
+        };
+        if let Some(reading) = lookup("ja-Hrkt", &stop.stop_id, name) {
+            readings
+                .entry(name)
+                .or_default()
+                .entry(jp_reading_key(reading))
+                .or_insert((reading, stop.stop_id.as_str(), stop.line));
+        }
+        if let Some(en_raw) = lookup("en", &stop.stop_id, name) {
+            let en = outside_brackets(en_raw);
+            let en = en.as_str();
+            let hit = JPN037_WORDS.iter().find(|(ja, words)| {
+                name.contains(ja) && words.iter().any(|w| contains_word_phrase(en, w))
+            });
+            if hit.is_some() {
+                jpn037_count += 1;
+                let example = format!("{name} → '{en_raw}'");
+                if jpn037.len() < 5 && !jpn037.iter().any(|(e, _, _)| *e == example) {
+                    jpn037.push((example, stop.stop_id.as_str(), stop.line));
+                }
+            }
+        }
+    }
+    for (name, variants) in &readings {
+        if variants.len() < 2 {
+            continue;
+        }
+        let n = variants.len();
+        let (_, first_stop, first_line) = variants.values().next().copied().expect("len >= 2");
+        let list = variants
+            .values()
+            .map(|(r, s, _)| format!("'{r}' ({s})"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut finding = notice(
+            ctr,
+            "JPN_036",
+            EntityType::Stop,
+            Some(first_stop.to_string()),
+            Some(name.to_string()),
+            "translations.txt",
+            Some(first_line),
+            Some("stop_name"),
+            Some(name.to_string()),
+            None,
+            format!("Stop name '{name}' has {n} different ja-Hrkt readings: {list}."),
+            "Use one reading for the same stop name, unless the places really are read differently.",
+        );
+        finding.details = Some(
+            BTreeMap::from([("readings".to_string(), list)]).into(),
+        );
+        notices.push(finding);
+    }
+    if let Some((_, first_stop, first_line)) = jpn037.first() {
+        let examples = jpn037
+            .iter()
+            .map(|(e, _, _)| e.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut finding = notice(
+            ctr,
+            "JPN_037",
+            EntityType::Stop,
+            Some(first_stop.to_string()),
+            None,
+            "translations.txt",
+            Some(*first_line),
+            Some("translation"),
+            Some(jpn037_count.to_string()),
+            None,
+            format!("{jpn037_count} English stop names translate a word of the Japanese name instead of writing it in romaji. Examples: {examples}."),
+            "Write English stop names in the romaji used in announcements (for example Shiyakusho-mae), unless signs and announcements use the English words.",
+        );
+        finding.details = Some(
+            BTreeMap::from([
+                ("affected_records".to_string(), jpn037_count.to_string()),
+                ("example_record_ids".to_string(), examples),
+            ])
+            .into(),
+        );
+        notices.push(finding);
+    }
+}
+
+/// JPN_034: weekday national holidays on which weekday services run as usual
+/// and calendar_dates.txt has no row at all for that date.
+fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr: &mut u32) {
+    use chrono::{Datelike, NaiveDate};
+    let to_date = |(y, m, d): (u32, u32, u32)| NaiveDate::from_ymd_opt(y as i32, m, d);
+    let to_num = |d: NaiveDate| d.year() as u32 * 10_000 + d.month() * 100 + d.day();
+    let used: HashSet<&str> = records.trip_interns.service_ids.iter().map(SmolStr::as_str).collect();
+    let cd = &records.calendar_dates;
+    let exception_dates: HashSet<u32> = cd
+        .added
+        .values()
+        .chain(cd.removed.values())
+        .flatten()
+        .copied()
+        .collect();
+    let feed_window = records.feed_info.first().map(|f| {
+        (
+            f.feed_start_date.and_then(to_date),
+            f.feed_end_date.and_then(to_date),
+        )
+    });
+    // "Weekday" services: run on some Monday–Friday, never on Sunday.
+    let weekday_services: Vec<(&str, [bool; 7], NaiveDate, NaiveDate, u64)> = records
+        .calendars
+        .iter()
+        .filter(|c| used.contains(c.service_id.as_str()))
+        .filter_map(|c| {
+            let days = c.days.map(|d| d == Some(1));
+            if !days[..5].iter().any(|d| *d) || days[6] {
+                return None;
+            }
+            Some((
+                c.service_id.as_str(),
+                days,
+                to_date(c.start_date?)?,
+                to_date(c.end_date?)?,
+                c.line,
+            ))
+        })
+        .collect();
+    let (Some(first), Some(last)) = (
+        weekday_services.iter().map(|s| s.2).min(),
+        weekday_services.iter().map(|s| s.3).max(),
+    ) else {
+        return;
+    };
+    let mut missed: Vec<(NaiveDate, &str, u64)> = Vec::new();
+    let mut handled = 0u32;
+    for year in first.year()..=last.year() {
+        for day in crate::jp_holidays::holidays_of_year(year) {
+            let wd = day.weekday().num_days_from_monday() as usize;
+            if wd >= 5 || day < first || day > last {
+                continue;
+            }
+            if let Some((start, end)) = feed_window {
+                if start.is_some_and(|s| day < s) || end.is_some_and(|e| day > e) {
+                    continue;
+                }
+            }
+            let runs = weekday_services
+                .iter()
+                .find(|s| s.1[wd] && s.2 <= day && day <= s.3);
+            match runs {
+                Some(service) if !exception_dates.contains(&to_num(day)) => {
+                    missed.push((day, service.0, service.4));
+                }
+                _ => handled += 1,
+            }
+        }
+    }
+    let Some(&(_, first_service, first_line)) = missed.first() else {
+        return;
+    };
+    let count = missed.len();
+    let dates = missed
+        .iter()
+        .take(5)
+        .map(|(d, _, _)| format!("{:04}{:02}{:02}", d.year(), d.month(), d.day()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let all = handled == 0;
+    let message = if all {
+        format!("Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {dates}.")
+    } else {
+        format!("Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no row for them. First dates: {dates}.")
+    };
+    let mut finding = notice(
+        ctr,
+        "JPN_034",
+        EntityType::Service,
+        Some(first_service.to_string()),
+        None,
+        "calendar.txt",
+        Some(first_line),
+        Some("service_id"),
+        Some(dates.clone()),
+        None,
+        message,
+        "Add the holidays to calendar_dates.txt (remove the weekday service, add the holiday service), or keep them if the weekday timetable really runs on holidays.",
+    );
+    let mut details = BTreeMap::from([
+        ("affected_records".to_string(), count.to_string()),
+        ("example_dates".to_string(), dates),
+    ]);
+    if all {
+        details.insert("message_variant".to_string(), "all".to_string());
+    }
+    finding.details = Some(details.into());
+    notices.push(finding);
 }

@@ -452,7 +452,9 @@ en	ARC_011	File size (info)	'translations.txt' size: 101 bytes.	Informational no
 en	ARC_011	File size (info)	'translations.txt' size: 103 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 106 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 122 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'translations.txt' size: 134 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 139 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'translations.txt' size: 154 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 55 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 63 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 64 bytes.	Informational notice; no action required.
@@ -954,6 +956,7 @@ en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'Stop2' (45,35) are integers — low-precision or placeholder data. (id: S2)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'X' (41,29) are integers — low-precision or placeholder data.	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop 'merkez' (41,29) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
+en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop '市役所前' (41,29) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_019	Stop has integer (zero-precision) coordinates	The coordinates of stop '東京駅' (41,29) are integers — low-precision or placeholder data. (id: S1)	Update stop_lat and stop_lon with at least 5 decimal places of precision.
 en	GEO_020	Shape is degenerate — all points at the same location	All 2 points of shape 'SH1' are at coordinate (40.000000,40.000000) — degenerate geometry.	Correct the shape coordinates in shapes.txt to follow the actual route path.
 en	GEO_021	More than 30% of stops share coordinates (systematic issue)	4/5 stops (80%) share their coordinate with another stop — a systematic coordinate problem.	Fix duplicate stop coordinates in stops.txt; each physical stop should have a unique location.
@@ -1008,6 +1011,11 @@ en	JPN_031	GTFS-JP: zone_id missing at a stop served by zone-based fares	GTFS-JP
 en	JPN_032	GTFS-JP V3: agency_id is not in Corporate Number format	In GTFS-JP V3 agency_id must be in 法人番号 form: '1' does not meet the 13-digit ASCII body.	Use 13 ASCII digits for agency_id; append an underscore and non-empty branch id only when needed.
 en	JPN_032	GTFS-JP V3: agency_id is not in Corporate Number format	In GTFS-JP V3 agency_id must be in 法人番号 form: 'A-1' does not meet the 13-digit ASCII body.	Use 13 ASCII digits for agency_id; append an underscore and non-empty branch id only when needed.
 en	JPN_033	GTFS-JP: reserved jp namespace used by a custom file or field	GTFS-JP reserved namespace: custom file 'custom_jp.txt' uses the reserved suffix.	Rename the custom file or field so it does not use the GTFS-JP reserved jp prefix or suffix.
+en	JPN_034	GTFS-JP: weekday service runs on national holidays	Weekday services run as usual on all 17 weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: 20260101, 20260112, 20260211, 20260223, 20260320. (id: SVC1)	Add the holidays to calendar_dates.txt (remove the weekday service, add the holiday service), or keep them if the weekday timetable really runs on holidays.
+en	JPN_034	GTFS-JP: weekday service runs on national holidays	Weekday services run as usual on all 48 weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: 20250101, 20250113, 20250211, 20250224, 20250320. (id: SVC1)	Add the holidays to calendar_dates.txt (remove the weekday service, add the holiday service), or keep them if the weekday timetable really runs on holidays.
+en	JPN_035	GTFS-JP: jp_trip_desc_symbol without jp_trip_desc	1 trips set jp_trip_desc_symbol but leave jp_trip_desc empty, so the symbol is not explained. Examples: T1 (▲).	Fill jp_trip_desc with the note the symbol stands for, or clear the symbol.
+en	JPN_036	GTFS-JP: one stop name with different kana readings	Stop name '市役所前' has 2 different ja-Hrkt readings: 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Use one reading for the same stop name, unless the places really are read differently.
+en	JPN_037	GTFS-JP: English stop name translated instead of romanized	1 English stop names translate a word of the Japanese name instead of writing it in romaji. Examples: 市役所前 → 'City Hall'. (id: S1)	Write English stop names in the romaji used in announcements (for example Shiyakusho-mae), unless signs and announcements use the English words.
 en	LIC_001	License value missing	Neither license field is filled in this licenses.txt row.	Fill in one license SPDX ID or custom license URL.
 en	LIC_002	Two license values supplied	Both license fields are filled in this licenses.txt row.	Keep only one license field.
 en	LIC_003	Unknown licensed table	The table name does not identify a known GTFS file.	Use a GTFS file name without the .txt extension.
@@ -2151,7 +2159,9 @@ fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 101 b
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 103 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 106 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 122 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 134 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 139 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 154 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 55 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 63 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 64 bytes.	Signalement informatif ; aucune action requise.
@@ -2641,6 +2651,11 @@ fr	JPN_031	GTFS-JP : zone_id absent à un arrêt desservi par une tarification z
 fr	JPN_032	GTFS-JP V3 : agency_id n’a pas le format du numéro d’entreprise	Dans GTFS-JP V3, agency_id « 1 » n’a pas le format de numéro d’entreprise à 13 chiffres.	Utilisez 13 chiffres ASCII pour agency_id ; ajoutez si nécessaire un identifiant de branche non vide après un underscore.
 fr	JPN_032	GTFS-JP V3 : agency_id n’a pas le format du numéro d’entreprise	Dans GTFS-JP V3, agency_id « A-1 » n’a pas le format de numéro d’entreprise à 13 chiffres.	Utilisez 13 chiffres ASCII pour agency_id ; ajoutez si nécessaire un identifiant de branche non vide après un underscore.
 fr	JPN_033	GTFS-JP : espace de noms jp réservé utilisé par un fichier ou champ personnalisé	Un fichier ou champ personnalisé utilise l’espace de noms réservé par GTFS-JP : « custom_jp.txt ».	Renommez le fichier ou le champ personnalisé afin de ne pas utiliser le préfixe ou suffixe jp réservé par GTFS-JP.
+fr	JPN_034	GTFS-JP : service de semaine les jours fériés	Les services de semaine circulent normalement les 17 jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : 20260101, 20260112, 20260211, 20260223, 20260320.	Ajoutez les jours fériés dans calendar_dates.txt (retirez le service de semaine, ajoutez le service férié), ou laissez-les si l’horaire de semaine circule vraiment ces jours-là.
+fr	JPN_034	GTFS-JP : service de semaine les jours fériés	Les services de semaine circulent normalement les 48 jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : 20250101, 20250113, 20250211, 20250224, 20250320.	Ajoutez les jours fériés dans calendar_dates.txt (retirez le service de semaine, ajoutez le service férié), ou laissez-les si l’horaire de semaine circule vraiment ces jours-là.
+fr	JPN_035	GTFS-JP : jp_trip_desc_symbol sans jp_trip_desc	1 voyages renseignent jp_trip_desc_symbol mais laissent jp_trip_desc vide ; le symbole n’est pas expliqué. Exemples : T1 (▲).	Renseignez dans jp_trip_desc la note que le symbole désigne, ou supprimez le symbole.
+fr	JPN_036	GTFS-JP : un nom d’arrêt avec plusieurs lectures kana	Le nom d’arrêt « 市役所前 » a plusieurs lectures ja-Hrkt : 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Donnez une seule lecture au même nom d’arrêt, sauf si les lieux se lisent vraiment différemment.
+fr	JPN_037	GTFS-JP : nom d’arrêt anglais traduit au lieu d’être romanisé	1 noms d’arrêt anglais traduisent un mot du nom japonais au lieu de l’écrire en rōmaji. Exemples : 市役所前 → 'City Hall'.	Écrivez les noms d’arrêt anglais dans le rōmaji des annonces (par exemple Shiyakusho-mae), sauf si les panneaux et annonces utilisent les mots anglais.
 fr	LIC_001	Licence manquante	Les deux champs de licence de cette ligne sont vides.	Renseignez un identifiant SPDX ou une URL de licence personnalisée.
 fr	LIC_002	Deux licences indiquées	Les deux champs de licence de cette ligne sont remplis.	Conservez un seul champ de licence.
 fr	LIC_003	Table sous licence inconnue	Le nom ne correspond à aucun fichier GTFS connu.	Utilisez le nom du fichier GTFS sans extension .txt.
@@ -3703,7 +3718,9 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：10
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：103 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：106 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：122 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：134 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：139 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：154 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：55 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：63 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：64 bytes。	情報通知のため対応不要です。
@@ -4193,6 +4210,11 @@ ja	JPN_031	GTFS-JP：ゾーン運賃の対象停留所に zone_id がない	停�
 ja	JPN_032	GTFS-JP V3：agency_idが法人番号形式ではない	GTFS-JP V3：agency_id「1」は13桁の法人番号形式ではありません。	agency_idには13桁のASCII数字を使用し、必要な場合のみアンダースコアと空でない枝番号を追加してください。
 ja	JPN_032	GTFS-JP V3：agency_idが法人番号形式ではない	GTFS-JP V3：agency_id「A-1」は13桁の法人番号形式ではありません。	agency_idには13桁のASCII数字を使用し、必要な場合のみアンダースコアと空でない枝番号を追加してください。
 ja	JPN_033	GTFS-JP：カスタムファイルまたはフィールドで予約済みjp名前空間を使用	カスタムファイルまたはフィールドでGTFS-JP予約名前空間「custom_jp.txt」が使用されています。	GTFS-JPで予約されているjpの接頭辞または接尾辞を使わない名前に変更してください。
+ja	JPN_034	GTFS-JP：平日ダイヤが祝日に運行	サービス期間中の平日の祝日17日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：20260101, 20260112, 20260211, 20260223, 20260320。	calendar_dates.txtに祝日を追加してください（平日ダイヤを除外し、休日ダイヤを追加）。祝日も実際に平日ダイヤで運行する場合はそのままで構いません。
+ja	JPN_034	GTFS-JP：平日ダイヤが祝日に運行	サービス期間中の平日の祝日48日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：20250101, 20250113, 20250211, 20250224, 20250320。	calendar_dates.txtに祝日を追加してください（平日ダイヤを除外し、休日ダイヤを追加）。祝日も実際に平日ダイヤで運行する場合はそのままで構いません。
+ja	JPN_035	GTFS-JP：jp_trip_descのないjp_trip_desc_symbol	1便でjp_trip_desc_symbolが設定されていますが、jp_trip_descが空のため記号の意味が説明されていません。例：T1 (▲)。	記号が表す注記をjp_trip_descに記入するか、記号を削除してください。
+ja	JPN_036	GTFS-JP：同じ停留所名に異なる読み仮名	停留所名「市役所前」に異なるja-Hrktの読みがあります：'いちやくしょまえ' (S2), 'しやくしょまえ' (S1)。	実際に読み方が異なる場所でない限り、同じ停留所名には同じ読みを設定してください。
+ja	JPN_037	GTFS-JP：英語の停留所名がローマ字でなく翻訳	英語の停留所名1件が、日本語名の語をローマ字で書かずに翻訳しています。例：市役所前 → 'City Hall'。	英語の停留所名は案内放送と同じローマ字で記入してください（例：Shiyakusho-mae）。案内板や放送が英語の語を使う場合はそのままで構いません。
 ja	LIC_001	ライセンス情報がありません	ライセンスの二つの欄がどちらも空です。	SPDX IDまたは独自ライセンスURLの一方を入力してください。
 ja	LIC_002	ライセンス情報が重複	ライセンスの二つの欄が両方入力されています。	一方の欄だけを残してください。
 ja	LIC_003	不明な対象ファイル	指定された名前は既知のGTFSファイルではありません。	.txt拡張子を除いたGTFSファイル名を使用してください。
@@ -5266,7 +5288,9 @@ tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 101 bayt.	Bilgi amaç
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 103 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 106 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 122 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 134 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 139 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 154 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 55 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 63 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 64 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5754,6 +5778,7 @@ tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Stop2' dura
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'Stop2' durağının koordinatları (45,35) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'X' durağının koordinatları (41,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'merkez' durağının koordinatları (41,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
+tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'市役所前' durağının koordinatları (41,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_019	Durak tam sayı koordinatlara sahip (hassasiyet sıfır)	'東京駅' durağının koordinatları (41,29) tam sayı — düşük hassasiyetli veya yer tutucu veri.	stop_lat ve stop_lon değerlerini en az 5 ondalık basamakla güncelleyin.
 tr	GEO_020	Shape dejenere — tüm noktalar aynı koordinatta	'SH1' şeklinin tüm 2 noktası (40.000000,40.000000) koordinatında — dejenere geometri.	shapes.txt'deki koordinatları gerçek güzergaha karşılık gelecek şekilde düzeltin.
 tr	GEO_021	Durakların %30+ koordinatı paylaşıyor (sistematik hata)	4/5 durak (80%) koordinatını başka bir durakla paylaşıyor — sistematik koordinat sorunu.	stops.txt'deki tekrar eden koordinatları düzeltin.
@@ -5807,6 +5832,11 @@ tr	JPN_031	GTFS-JP: bölgeye bağlı ücret kullanılan durakta zone_id eksik	GT
 tr	JPN_032	GTFS-JP V3: agency_id Corporate Number biçiminde değil	GTFS-JP V3'te agency_id法人番号 biçiminde olmalı: '1' 13 haneli ASCII gövdeyi karşılamıyor.	agency_id'yi 13 haneli ASCII Corporate Number olarak yazın; gerekiyorsa '_' ile boş olmayan dal kimliği ekleyin.
 tr	JPN_032	GTFS-JP V3: agency_id Corporate Number biçiminde değil	GTFS-JP V3'te agency_id法人番号 biçiminde olmalı: 'A-1' 13 haneli ASCII gövdeyi karşılamıyor.	agency_id'yi 13 haneli ASCII Corporate Number olarak yazın; gerekiyorsa '_' ile boş olmayan dal kimliği ekleyin.
 tr	JPN_033	GTFS-JP: özel dosya veya alan adında ayrılmış jp ad alanı kullanılmış	GTFS-JP reserved namespace: custom file 'custom_jp.txt' uses the reserved suffix.	Özel dosyayı GTFS-JP'ye ayrılmış soneki kullanmayacak şekilde yeniden adlandırın.
+tr	JPN_034	GTFS-JP: hafta içi servisi resmî tatillerde çalışıyor	Hafta içi servisleri, hizmet dönemindeki 17 hafta içi resmî tatilin tamamında olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: 20260101, 20260112, 20260211, 20260223, 20260320.	Tatilleri calendar_dates.txt'e ekleyin (hafta içi servisini çıkarıp tatil servisini ekleyin); hafta içi tarifesi tatilde gerçekten çalışıyorsa olduğu gibi bırakın.
+tr	JPN_034	GTFS-JP: hafta içi servisi resmî tatillerde çalışıyor	Hafta içi servisleri, hizmet dönemindeki 48 hafta içi resmî tatilin tamamında olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: 20250101, 20250113, 20250211, 20250224, 20250320.	Tatilleri calendar_dates.txt'e ekleyin (hafta içi servisini çıkarıp tatil servisini ekleyin); hafta içi tarifesi tatilde gerçekten çalışıyorsa olduğu gibi bırakın.
+tr	JPN_035	GTFS-JP: jp_trip_desc olmadan jp_trip_desc_symbol	1 seferde jp_trip_desc_symbol dolu ama jp_trip_desc boş; sembol açıklanmıyor. Örnekler: T1 (▲).	jp_trip_desc'e sembolün anlattığı notu yazın ya da sembolü kaldırın.
+tr	JPN_036	GTFS-JP: aynı durak adına farklı kana okunuşları	'市役所前' durak adının 2 farklı ja-Hrkt okunuşu var: 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Yerler gerçekten farklı okunmuyorsa aynı durak adına tek okunuş verin.
+tr	JPN_037	GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş	1 İngilizce durak adı, Japonca adı romaji ile yazmak yerine içindeki bir sözcüğü çeviriyor. Örnekler: 市役所前 → 'City Hall'.	İngilizce durak adlarını anonslardaki romaji ile yazın (örneğin Shiyakusho-mae); tabela ve anonslar İngilizce sözcükleri kullanıyorsa böyle bırakın.
 tr	LIC_001	Lisans değeri eksik	Bu lisans satırında iki lisans alanı da boş.	SPDX kimliği veya özel lisans URL alanlarından birini doldurun.
 tr	LIC_002	İki lisans değeri girilmiş	Bu lisans satırında iki lisans alanı da dolu.	Lisans alanlarından yalnızca birini bırakın.
 tr	LIC_003	Lisanslanan tablo adı bilinmiyor	licensed_table_name alanındaki stops.txt değeri .txt uzantısı içeriyor.	GTFS dosya adını .txt uzantısı olmadan yazın.

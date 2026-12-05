@@ -31,6 +31,10 @@ pub struct TripInternTable {
     pub jp_patterns: Vec<SmolStr>,
     /// GTFS-JP translation coverage only; sparse so ordinary trips pay no per-row cost.
     pub jp_descriptions: FxHashMap<SmolStr, SmolStr>,
+    /// JPN_035 input: rows whose jp_trip_desc_symbol is set while jp_trip_desc is empty.
+    /// Count plus the first five (trip_id, symbol, line); emitted only by the K4 JP gate.
+    pub jp_symbol_without_desc_count: u32,
+    pub jp_symbol_without_desc_examples: Vec<(SmolStr, SmolStr, u64)>,
 }
 
 impl TripInternTable {
@@ -49,6 +53,8 @@ impl TripInternTable {
             jp_offices: empty(),
             jp_patterns: empty(),
             jp_descriptions: FxHashMap::default(),
+            jp_symbol_without_desc_count: 0,
+            jp_symbol_without_desc_examples: Vec::new(),
         }
     }
 
@@ -193,6 +199,7 @@ struct Cols {
     jp_office_id: Option<usize>,
     jp_pattern_id: Option<usize>,
     jp_trip_desc: Option<usize>,
+    jp_trip_desc_symbol: Option<usize>,
 }
 
 impl Cols {
@@ -215,6 +222,7 @@ impl Cols {
             jp_office_id: pos("jp_office_id"),
             jp_pattern_id: pos("jp_pattern_id"),
             jp_trip_desc: pos("jp_trip_desc"),
+            jp_trip_desc_symbol: pos("jp_trip_desc_symbol"),
         }
     }
 }
@@ -578,6 +586,17 @@ pub fn validate_trips_with_limits(
             &mut jp_pattern_map,
         );
         let jp_desc_raw = get_col_raw(row, cols.jp_trip_desc);
+        let jp_symbol = get_col_raw(row, cols.jp_trip_desc_symbol).trim();
+        if !jp_symbol.is_empty() && jp_desc_raw.trim().is_empty() {
+            interns.jp_symbol_without_desc_count += 1;
+            if interns.jp_symbol_without_desc_examples.len() < 5 {
+                interns.jp_symbol_without_desc_examples.push((
+                    trip_id.clone(),
+                    SmolStr::new(jp_symbol),
+                    line,
+                ));
+            }
+        }
         if !jp_desc_raw.is_empty() {
             interns
                 .jp_descriptions

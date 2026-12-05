@@ -545,10 +545,14 @@ pub fn validate_stops(file: &RawFile) -> (Vec<StopRecord>, Vec<gtfs_core::Notice
                 "andén",
                 "plataforma",
             ];
+            // Japanese has no word separators ("1番線" is one alphanumeric token), so these
+            // are matched as substrings. 「番」 alone is NOT listed: "1番" can be the identifier.
+            const PLATFORM_WORDS_JA: &[&str] = &["番線", "のりば", "乗り場", "乗場", "ホーム"];
             let lower = pc.to_lowercase();
             if lower
                 .split(|c: char| !c.is_alphanumeric())
                 .any(|w| PLATFORM_WORDS.contains(&w))
+                || PLATFORM_WORDS_JA.iter().any(|w| pc.contains(w))
             {
                 notices.push(make_k2_notice(
                     &mut counter, "STP_044", EntityType::Stop, entity_id.clone(),
@@ -1200,11 +1204,14 @@ mod tests {
                 vec!["S1", "Ana", "41.0", "29.0", "Gleis 5"],
                 vec!["S2", "Yan", "41.1", "29.1", "Track 2"],
                 vec!["S3", "Üç", "41.2", "29.2", "peron 3"],
+                vec!["S4", "東西駅", "35.0", "139.0", "1番線"],
+                vec!["S5", "東西駅", "35.0", "139.0", "のりばA"],
+                vec!["S6", "東西駅", "35.0", "139.0", "2番乗り場"],
             ],
         );
         let (_, notices) = validate_stops(&file);
         let hits: Vec<_> = notices.iter().filter(|n| n.rule_id == "STP_044").collect();
-        assert_eq!(hits.len(), 3, "must be caught in all three languages: {hits:?}");
+        assert_eq!(hits.len(), 6, "must be caught in all four languages: {hits:?}");
         assert_eq!(hits[0].field.as_deref(), Some("platform_code"));
     }
 
@@ -1228,6 +1235,9 @@ mod tests {
                 vec!["S5", "E", "41.4", "29.4", "Via 4"],
                 // A value containing the word as a PART must not match (word boundary).
                 vec!["S6", "F", "41.5", "29.5", "trackside"],
+                // 「1番」 alone can be the identifier; full-width digits are not this rule's concern.
+                vec!["S7", "G", "35.0", "139.0", "1番"],
+                vec!["S8", "H", "35.0", "139.0", "Ａ"],
             ],
         );
         let (_, notices) = validate_stops(&file);
