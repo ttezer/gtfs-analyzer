@@ -542,6 +542,53 @@ fn add_utf8_error_context(notice: &mut Notice, bytes: &[u8], err: std::str::Utf8
     details.insert("text_before", before);
 }
 
+/// ARC_002/ARC_003 cause: does a non-UTF-8 file read as Shift_JIS (CP932), the encoding
+/// Japanese Excel and older Windows tools save CSV in?
+///
+/// Strict on purpose, so Latin-1 / Windows-1252 text is not taken for Japanese:
+/// every non-ASCII byte must decode as Shift_JIS (a lead byte 0x81–0x9F / 0xE0–0xFC with a
+/// trail byte 0x40–0x7E / 0x80–0xFC, or a half-width katakana byte 0xA1–0xDF), there must be
+/// at least 3 two-byte characters, and at least 80 % of them must start with a kana or kanji
+/// lead byte (0x82–0x9F, 0xE0–0xEA). Latin-1 letters (0xC0–0xFF) followed by ASCII fail the
+/// trail-byte rule, and Windows-1252 quotes (0x91–0x94) are rarely followed by a trail byte.
+/// Reads at most the first 64 KiB.
+fn looks_like_shift_jis(bytes: &[u8]) -> bool {
+    let bytes = &bytes[..bytes.len().min(64 * 1024)];
+    let (mut pairs, mut japanese) = (0u32, 0u32);
+    let mut i = 0;
+    while i < bytes.len() {
+        let b = bytes[i];
+        match b {
+            0x00..=0x7F | 0xA1..=0xDF => i += 1,
+            0x81..=0x9F | 0xE0..=0xFC => {
+                let Some(&t) = bytes.get(i + 1) else {
+                    // A pair cut by the 64 KiB window is not evidence either way.
+                    break;
+                };
+                if !matches!(t, 0x40..=0x7E | 0x80..=0xFC) {
+                    return false;
+                }
+                pairs += 1;
+                if matches!(b, 0x82..=0x9F | 0xE0..=0xEA) {
+                    japanese += 1;
+                }
+                i += 2;
+            }
+            _ => return false,
+        }
+    }
+    pairs >= 3 && japanese * 5 >= pairs * 4
+}
+
+/// Adds the Shift_JIS cause to an ARC_002/ARC_003 notice (message variant + details).
+fn add_shift_jis_cause(notice: &mut Notice, message: String, remediation: &str) {
+    notice.message = message;
+    notice.remediation = remediation.into();
+    let details = notice.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "shift_jis".to_string());
+    details.insert("likely_encoding", "Shift_JIS".to_string());
+}
+
 fn has_malformed_eol(bytes: &[u8]) -> bool {
     bytes
         .iter()
@@ -3003,6 +3050,14 @@ pub fn parse_with_limits(
                     "Re-save the file with UTF-8 encoding.",
                 );
                 add_utf8_error_context(&mut arc002, bytes, utf8_err, bom_len);
+                let shift_jis = looks_like_shift_jis(bytes);
+                if shift_jis {
+                    add_shift_jis_cause(
+                        &mut arc002,
+                        format!("'{raw_name}' cannot be read as UTF-8; it looks like Shift_JIS, the encoding Japanese Excel saves CSV in."),
+                        "Re-save the file as UTF-8 (in Excel: CSV UTF-8).",
+                    );
+                }
                 notices.push(arc002);
                 partial.mark_unavailable(raw_name.clone());
                 if !is_required {
@@ -3019,6 +3074,13 @@ pub fn parse_with_limits(
                         "Save all GTFS files with UTF-8 encoding.",
                     );
                     add_utf8_error_context(&mut arc003, bytes, utf8_err, bom_len);
+                    if shift_jis {
+                        add_shift_jis_cause(
+                            &mut arc003,
+                            format!("'{raw_name}' was skipped because it is not UTF-8; it looks like Shift_JIS, the encoding Japanese Excel saves CSV in."),
+                            "Re-save the file as UTF-8 (in Excel: CSV UTF-8).",
+                        );
+                    }
                     notices.push(arc003);
                 }
                 continue;
@@ -5536,6 +5598,42 @@ mod tests {
             assert_eq!(fares.get("text_before").map(String::as_str), Some("F1,2.5,EUR,0,"));
             assert_eq!(fares.get("invalid_bytes").map(String::as_str), Some("E7"));
         }
+    }
+
+    #[test]
+    fn shift_jis_is_recognized_and_latin_text_is_not() {
+        // cp932 for "東京駅前,しやくしょ,ｶﾀｶﾅ".
+        let sjis: &[u8] = b"stop_id,stop_name\nS1,\x93\x8c\x8b\x9e\x89w\x91O,\x82\xb5\x82\xe2\x82\xad\x82\xb5\x82\xe5,\xb6\xc0\xb6\xc5\n";
+        assert!(looks_like_shift_jis(sjis));
+        // Latin-1 "Kütahya Çarşı", Windows-1252 quotes, a lone bad byte: not Shift_JIS.
+        assert!(!looks_like_shift_jis(b"K\xfctahya \xc7ar\xfe\xfd \xd6demi\xfe"));
+        assert!(!looks_like_shift_jis(b"\x93Main\x94 Street \x96 caf\xe9"));
+        assert!(!looks_like_shift_jis(b"S1,\xFF\xFE invalid\n"));
+        // Too little evidence: one pair.
+        assert!(!looks_like_shift_jis(b"S1,\x93\x8c\n"));
+    }
+
+    #[test]
+    fn arc_002_names_shift_jis_as_the_cause() {
+        let sjis: &[u8] = b"stop_id,stop_name,stop_lat,stop_lon\nS1,\x93\x8c\x8b\x9e\x89w\x91O,35.0,139.0\nS2,\x82\xb5\x82\xe2\x82\xad\x82\xb5\x82\xe5,35.1,139.1\n";
+        let zip = zip_with_files(&[
+            ("agency.txt",     b"agency_id,agency_name,agency_url,agency_timezone\n1,Test,http://x.com,Asia/Tokyo\n"),
+            ("stops.txt",      sjis),
+            ("routes.txt",     b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\n"),
+            ("trips.txt",      b"route_id,service_id,trip_id\nR1,SVC1,T1\n"),
+            ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\n"),
+            ("calendar.txt",   b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,1,1,1,1,1,0,0,20240101,20241231\n"),
+        ]);
+        let result = parse(&zip).expect("partial");
+        let n = result
+            .notices
+            .iter()
+            .find(|n| n.rule_id == "ARC_002")
+            .expect("ARC_002");
+        assert!(n.message.contains("Shift_JIS"), "{}", n.message);
+        let d = n.details.as_ref().expect("details");
+        assert_eq!(d.get("message_variant").map(String::as_str), Some("shift_jis"));
+        assert_eq!(d.get("likely_encoding").map(String::as_str), Some("Shift_JIS"));
     }
 
     #[test]

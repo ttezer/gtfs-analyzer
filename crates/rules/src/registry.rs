@@ -2010,6 +2010,8 @@ pub static RULES: &[RuleMeta] = &[
         "GTFS-JP: one stop name with different kana readings"),
     r!("JPN_037", Dusuk, Quality, 1, &[], None, VS, Feed,
         "GTFS-JP: English stop name translated instead of romanized"),
+    r!("JPN_038", Dusuk, Quality, 1, &[], Some("agency_id"), VS, Entity,
+        "GTFS-JP: 法人番号 check digit is wrong"),
 ];
 
 /// One-time O(1) lookup table for id → metadata from `RULES`.
@@ -2312,6 +2314,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("JPN_035", ProjectQuality),
     ("JPN_036", ProjectQuality),
     ("JPN_037", ProjectQuality),
+    ("JPN_038", ProjectQuality),
     ("LOC_001", GtfsSpec),
     ("LOC_002", GtfsSpec),
     ("LOC_003", GtfsSpec),

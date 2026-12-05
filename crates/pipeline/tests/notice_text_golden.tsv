@@ -15,6 +15,7 @@ en	AGN_013	Feed language and agency language mismatch	agency_lang 'fr' does not 
 en	AGN_013	Feed language and agency language mismatch	agency_lang 'ja' does not match feed_lang 'en' in feed_info.txt. (id: 1)	Align the feed_lang value in feed_info.txt with the agency_lang value in agency.txt.
 en	AGN_014	Multiple agencies but agency.txt agency_id missing	agency_id is required when multiple agencies are defined in agency.txt.	Assign a unique agency_id to every agency row when multiple agencies are present.
 en	AGN_015	agency_url uses insecure http	agency_url uses insecure 'http://' — 'https://' is recommended. (id: 1)	Update agency_url to use https://.
+en	AGN_015	agency_url uses insecure http	agency_url uses insecure 'http://' — 'https://' is recommended. (id: 3000123456789)	Update agency_url to use https://.
 en	AGN_015	agency_url uses insecure http	agency_url uses insecure 'http://' — 'https://' is recommended. (id: A-1)	Update agency_url to use https://.
 en	AGN_015	agency_url uses insecure http	agency_url uses insecure 'http://' — 'https://' is recommended. (id: Test)	Update agency_url to use https://.
 en	AGN_016	agency_phone suspect/placeholder	agency_phone '888-281-2681' is a known placeholder/out-of-service number — it may not be a real contact number. (id: 1)	Update agency_phone to the operating agency's real, working number.
@@ -82,6 +83,7 @@ en	ARC_011	File size (info)	'agency.txt' size: 101 bytes.	Informational notice; 
 en	ARC_011	File size (info)	'agency.txt' size: 102 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 104 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 113 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'agency.txt' size: 116 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 119 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 122 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 205 bytes.	Informational notice; no action required.
@@ -289,6 +291,7 @@ en	ARC_011	File size (info)	'routes.txt' size: 62 bytes.	Informational notice; n
 en	ARC_011	File size (info)	'routes.txt' size: 66 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 68 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 69 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'routes.txt' size: 70 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 72 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 73 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 74 bytes.	Informational notice; no action required.
@@ -1016,6 +1019,7 @@ en	JPN_034	GTFS-JP: weekday service runs on national holidays	Weekday services r
 en	JPN_035	GTFS-JP: jp_trip_desc_symbol without jp_trip_desc	1 trips set jp_trip_desc_symbol but leave jp_trip_desc empty, so the symbol is not explained. Examples: T1 (▲).	Fill jp_trip_desc with the note the symbol stands for, or clear the symbol.
 en	JPN_036	GTFS-JP: one stop name with different kana readings	Stop name '市役所前' has 2 different ja-Hrkt readings: 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Use one reading for the same stop name, unless the places really are read differently.
 en	JPN_037	GTFS-JP: English stop name translated instead of romanized	1 English stop names translate a word of the Japanese name instead of writing it in romaji. Examples: 市役所前 → 'City Hall'. (id: S1)	Write English stop names in the romaji used in announcements (for example Shiyakusho-mae), unless signs and announcements use the English words.
+en	JPN_038	GTFS-JP: 法人番号 check digit is wrong	agency_id '3000123456789' looks like a 法人番号 but its check digit is wrong.	Check the 法人番号 against the National Tax Agency register; one digit is mistyped.
 en	LIC_001	License value missing	Neither license field is filled in this licenses.txt row.	Fill in one license SPDX ID or custom license URL.
 en	LIC_002	Two license values supplied	Both license fields are filled in this licenses.txt row.	Keep only one license field.
 en	LIC_003	Unknown licensed table	The table name does not identify a known GTFS file.	Use a GTFS file name without the .txt extension.
@@ -1722,6 +1726,7 @@ fr	AGN_012	cemv_support invalide (agence)	Agence « 1 » : cemv_support «
 fr	AGN_013	Discordance entre la langue du jeu de données et celle de l’agence	Discordance entre la langue du jeu de données et celle de l’agence.	Alignez la valeur feed_lang de feed_info.txt sur la valeur agency_lang de agency.txt.
 fr	AGN_014	Plusieurs agences mais agency_id manquant dans agency.txt	agency_id est obligatoire lorsque plusieurs agences sont définies dans agency.txt.	Attribuez un agency_id unique à chaque enregistrement d’agence lorsque plusieurs agences sont présentes.
 fr	AGN_015	agency_url utilise http non sécurisé	Agence « 1 » : agency_url utilise « http:// » non sécurisé ; « https:// » est recommandé.	Mettez à jour agency_url pour utiliser https://.
+fr	AGN_015	agency_url utilise http non sécurisé	Agence « 3000123456789 » : agency_url utilise « http:// » non sécurisé ; « https:// » est recommandé.	Mettez à jour agency_url pour utiliser https://.
 fr	AGN_015	agency_url utilise http non sécurisé	Agence « A-1 » : agency_url utilise « http:// » non sécurisé ; « https:// » est recommandé.	Mettez à jour agency_url pour utiliser https://.
 fr	AGN_015	agency_url utilise http non sécurisé	Agence « Test » : agency_url utilise « http:// » non sécurisé ; « https:// » est recommandé.	Mettez à jour agency_url pour utiliser https://.
 fr	AGN_016	agency_phone suspect ou factice	Agence « 1 » : agency_phone « 888-281-2681 » est un numéro factice connu ou hors service ; il peut ne pas être un contact réel.	Mettez à jour agency_phone avec le numéro réel et actif de l’agence exploitante.
@@ -1789,6 +1794,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 101 bytes.	
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 102 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 104 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 113 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 116 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 119 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 122 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 205 bytes.	Signalement informatif ; aucune action requise.
@@ -1996,6 +2002,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 62 bytes.	S
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 66 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 68 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 69 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 70 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 72 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 73 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 74 bytes.	Signalement informatif ; aucune action requise.
@@ -2656,6 +2663,7 @@ fr	JPN_034	GTFS-JP : service de semaine les jours fériés	Les services de semai
 fr	JPN_035	GTFS-JP : jp_trip_desc_symbol sans jp_trip_desc	1 voyages renseignent jp_trip_desc_symbol mais laissent jp_trip_desc vide ; le symbole n’est pas expliqué. Exemples : T1 (▲).	Renseignez dans jp_trip_desc la note que le symbole désigne, ou supprimez le symbole.
 fr	JPN_036	GTFS-JP : un nom d’arrêt avec plusieurs lectures kana	Le nom d’arrêt « 市役所前 » a plusieurs lectures ja-Hrkt : 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Donnez une seule lecture au même nom d’arrêt, sauf si les lieux se lisent vraiment différemment.
 fr	JPN_037	GTFS-JP : nom d’arrêt anglais traduit au lieu d’être romanisé	1 noms d’arrêt anglais traduisent un mot du nom japonais au lieu de l’écrire en rōmaji. Exemples : 市役所前 → 'City Hall'.	Écrivez les noms d’arrêt anglais dans le rōmaji des annonces (par exemple Shiyakusho-mae), sauf si les panneaux et annonces utilisent les mots anglais.
+fr	JPN_038	GTFS-JP : chiffre de contrôle du 法人番号 erroné	agency_id « 3000123456789 » ressemble à un 法人番号 mais son chiffre de contrôle est erroné.	Vérifiez le 法人番号 dans le registre de l’Agence nationale des impôts ; un chiffre est mal saisi.
 fr	LIC_001	Licence manquante	Les deux champs de licence de cette ligne sont vides.	Renseignez un identifiant SPDX ou une URL de licence personnalisée.
 fr	LIC_002	Deux licences indiquées	Les deux champs de licence de cette ligne sont remplis.	Conservez un seul champ de licence.
 fr	LIC_003	Table sous licence inconnue	Le nom ne correspond à aucun fichier GTFS connu.	Utilisez le nom du fichier GTFS sans extension .txt.
@@ -3281,6 +3289,7 @@ ja	AGN_012	cemv_supportが無効（事業者）	事業者'1'：cemv_support'5'�
 ja	AGN_013	フィード言語と事業者言語が不一致	フィード言語と事業者言語が一致しません。	feed_info.txtのfeed_langとagency.txtのagency_langの値を一致させてください。
 ja	AGN_014	複数事業者だがagency.txtにagency_idなし	agency.txtに複数の事業者が定義されている場合、agency_idは必須です。	複数の事業者が存在する場合は、各agency行に一意のagency_idを割り当ててください。
 ja	AGN_015	agency_urlが安全でないhttp	事業者「1」：agency_urlが安全でない「http://」を使用しています。「https://」が推奨されます。	agency_urlをhttps://に更新してください。
+ja	AGN_015	agency_urlが安全でないhttp	事業者「3000123456789」：agency_urlが安全でない「http://」を使用しています。「https://」が推奨されます。	agency_urlをhttps://に更新してください。
 ja	AGN_015	agency_urlが安全でないhttp	事業者「A-1」：agency_urlが安全でない「http://」を使用しています。「https://」が推奨されます。	agency_urlをhttps://に更新してください。
 ja	AGN_015	agency_urlが安全でないhttp	事業者「Test」：agency_urlが安全でない「http://」を使用しています。「https://」が推奨されます。	agency_urlをhttps://に更新してください。
 ja	AGN_016	agency_phoneが疑わしい/プレースホルダー	事業者「1」：agency_phone「888-281-2681」は既知のプレースホルダーまたは利用不可の番号です。実際の連絡先でない可能性があります。	agency_phoneを運行事業者の実際の有効な番号に更新してください。
@@ -3348,6 +3357,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：101 byte
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：102 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：104 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：113 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：116 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：119 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：122 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：205 bytes。	情報通知のため対応不要です。
@@ -3555,6 +3565,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：62 bytes
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：66 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：68 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：69 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：70 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：72 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：73 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：74 bytes。	情報通知のため対応不要です。
@@ -4215,6 +4226,7 @@ ja	JPN_034	GTFS-JP：平日ダイヤが祝日に運行	サービス期間中の�
 ja	JPN_035	GTFS-JP：jp_trip_descのないjp_trip_desc_symbol	1便でjp_trip_desc_symbolが設定されていますが、jp_trip_descが空のため記号の意味が説明されていません。例：T1 (▲)。	記号が表す注記をjp_trip_descに記入するか、記号を削除してください。
 ja	JPN_036	GTFS-JP：同じ停留所名に異なる読み仮名	停留所名「市役所前」に異なるja-Hrktの読みがあります：'いちやくしょまえ' (S2), 'しやくしょまえ' (S1)。	実際に読み方が異なる場所でない限り、同じ停留所名には同じ読みを設定してください。
 ja	JPN_037	GTFS-JP：英語の停留所名がローマ字でなく翻訳	英語の停留所名1件が、日本語名の語をローマ字で書かずに翻訳しています。例：市役所前 → 'City Hall'。	英語の停留所名は案内放送と同じローマ字で記入してください（例：Shiyakusho-mae）。案内板や放送が英語の語を使う場合はそのままで構いません。
+ja	JPN_038	GTFS-JP：法人番号の検査用数字が誤り	agency_id「3000123456789」は法人番号の形式ですが、検査用数字が正しくありません。	国税庁の法人番号公表サイトで番号を確認してください。いずれかの桁が誤っています。
 ja	LIC_001	ライセンス情報がありません	ライセンスの二つの欄がどちらも空です。	SPDX IDまたは独自ライセンスURLの一方を入力してください。
 ja	LIC_002	ライセンス情報が重複	ライセンスの二つの欄が両方入力されています。	一方の欄だけを残してください。
 ja	LIC_003	不明な対象ファイル	指定された名前は既知のGTFSファイルではありません。	.txt拡張子を除いたGTFSファイル名を使用してください。
@@ -4918,6 +4930,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 101 bayt.	Bilgi amaçlı; d
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 102 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 104 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 113 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 116 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 119 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 122 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 205 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5125,6 +5138,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 62 bayt.	Bilgi amaçlı; d�
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 66 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 68 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 69 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 70 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 72 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 73 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 74 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5837,6 +5851,7 @@ tr	JPN_034	GTFS-JP: hafta içi servisi resmî tatillerde çalışıyor	Hafta iç
 tr	JPN_035	GTFS-JP: jp_trip_desc olmadan jp_trip_desc_symbol	1 seferde jp_trip_desc_symbol dolu ama jp_trip_desc boş; sembol açıklanmıyor. Örnekler: T1 (▲).	jp_trip_desc'e sembolün anlattığı notu yazın ya da sembolü kaldırın.
 tr	JPN_036	GTFS-JP: aynı durak adına farklı kana okunuşları	'市役所前' durak adının 2 farklı ja-Hrkt okunuşu var: 'いちやくしょまえ' (S2), 'しやくしょまえ' (S1).	Yerler gerçekten farklı okunmuyorsa aynı durak adına tek okunuş verin.
 tr	JPN_037	GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş	1 İngilizce durak adı, Japonca adı romaji ile yazmak yerine içindeki bir sözcüğü çeviriyor. Örnekler: 市役所前 → 'City Hall'.	İngilizce durak adlarını anonslardaki romaji ile yazın (örneğin Shiyakusho-mae); tabela ve anonslar İngilizce sözcükleri kullanıyorsa böyle bırakın.
+tr	JPN_038	GTFS-JP: 法人番号 kontrol hanesi yanlış	agency_id '3000123456789' 法人番号'na benziyor ama kontrol hanesi yanlış.	法人番号'nı Ulusal Vergi İdaresi kaydından kontrol edin; bir hane yanlış yazılmış.
 tr	LIC_001	Lisans değeri eksik	Bu lisans satırında iki lisans alanı da boş.	SPDX kimliği veya özel lisans URL alanlarından birini doldurun.
 tr	LIC_002	İki lisans değeri girilmiş	Bu lisans satırında iki lisans alanı da dolu.	Lisans alanlarından yalnızca birini bırakın.
 tr	LIC_003	Lisanslanan tablo adı bilinmiyor	licensed_table_name alanındaki stops.txt değeri .txt uzantısı içeriyor.	GTFS dosya adını .txt uzantısı olmadan yazın.

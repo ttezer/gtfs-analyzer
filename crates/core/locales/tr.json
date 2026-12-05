@@ -539,6 +539,15 @@
     "XFL_034": "Satırı bir stop_id'ye bağlayın."
   },
   "remediation_texts": {
+    "ARC_002": {
+      "Re-save the file as UTF-8 (in Excel: CSV UTF-8).": "Dosyayı UTF-8 olarak yeniden kaydedin (Excel'de: CSV UTF-8)."
+    },
+    "ARC_003": {
+      "Re-save the file as UTF-8 (in Excel: CSV UTF-8).": "Dosyayı UTF-8 olarak yeniden kaydedin (Excel'de: CSV UTF-8)."
+    },
+    "JPN_038": {
+      "Check the 法人番号 against the National Tax Agency register; one digit is mistyped.": "法人番号'nı Ulusal Vergi İdaresi kaydından kontrol edin; bir hane yanlış yazılmış."
+    },
     "JPN_034": {
       "Add the holidays to calendar_dates.txt (remove the weekday service, add the holiday service), or keep them if the weekday timetable really runs on holidays.": "Tatilleri calendar_dates.txt'e ekleyin (hafta içi servisini çıkarıp tatil servisini ekleyin); hafta içi tarifesi tatilde gerçekten çalışıyorsa olduğu gibi bırakın."
     },
@@ -1436,6 +1445,9 @@
     }
   },
   "message_templates": {
+    "JPN_038": {
+      "agency_id '{agency_id}' looks like a 法人番号 but its check digit is wrong.": "agency_id '{agency_id}' 法人番号'na benziyor ama kontrol hanesi yanlış."
+    },
     "JPN_034": {
       "Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {dates}.": "Hafta içi servisleri, hizmet dönemindeki {count} hafta içi resmî tatilin tamamında olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: {dates}.",
       "Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no row for them. First dates: {dates}.": "Diğer tatiller işlenmişken hafta içi servisleri {count} hafta içi resmî tatilde olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: {dates}."
@@ -1541,11 +1553,13 @@
     "ARC_002": {
       "'{file}' cannot be read as UTF-8.": "'{file}' UTF-8 kodlamasıyla okunamıyor.",
       "'{fname}' cannot be read as UTF-8.": "'{fname}' UTF-8 kodlamasıyla okunamıyor.",
-      "'{raw_name}' cannot be read as UTF-8.": "'{raw_name}' UTF-8 kodlamasıyla okunamıyor."
+      "'{raw_name}' cannot be read as UTF-8.": "'{raw_name}' UTF-8 kodlamasıyla okunamıyor.",
+      "'{raw_name}' cannot be read as UTF-8; it looks like Shift_JIS, the encoding Japanese Excel saves CSV in.": "'{raw_name}' UTF-8 kodlamasıyla okunamıyor; Japonca Excel'in CSV kaydettiği Shift_JIS kodlamasıyla kaydedilmiş görünüyor."
     },
     "ARC_003": {
       "'{file}' was skipped because it is not UTF-8.": "'{file}' UTF-8 dışı olduğu için dosya atlandı.",
-      "'{raw_name}' was skipped because it is not UTF-8.": "'{raw_name}' UTF-8 dışı olduğu için dosya atlandı."
+      "'{raw_name}' was skipped because it is not UTF-8.": "'{raw_name}' UTF-8 dışı olduğu için dosya atlandı.",
+      "'{raw_name}' was skipped because it is not UTF-8; it looks like Shift_JIS, the encoding Japanese Excel saves CSV in.": "'{raw_name}' UTF-8 dışı olduğu için atlandı; Japonca Excel'in CSV kaydettiği Shift_JIS kodlamasıyla kaydedilmiş görünüyor."
     },
     "ARC_004": {
       "Required GTFS file is missing: '{f}'.": "Zorunlu GTFS dosyası eksik: '{f}'."
@@ -3785,7 +3799,8 @@
     "JPN_034": "GTFS-JP: hafta içi servisi resmî tatillerde çalışıyor",
     "JPN_035": "GTFS-JP: jp_trip_desc olmadan jp_trip_desc_symbol",
     "JPN_036": "GTFS-JP: aynı durak adına farklı kana okunuşları",
-    "JPN_037": "GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş"
+    "JPN_037": "GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş",
+    "JPN_038": "GTFS-JP: 法人番号 kontrol hanesi yanlış"
   },
   "cards": {
     "AGN_002": {
@@ -5187,6 +5202,11 @@
       "title": "İngilizce durak adı çevrilmiş",
       "what": "İngilizce durak adı Japonca adı anonstaki gibi romaji ile yazmak yerine bir sözcüğü çeviriyor (örneğin City Hall).",
       "action": "İngilizce adı anonslardaki romaji ile yazın; tabelalar İngilizce sözcük kullanıyorsa bırakın."
+    },
+    "JPN_038": {
+      "title": "İşletmeci numarasında yazım hatası",
+      "what": "İşletmeci kodu 13 haneli kurum numarasına (法人番号) benziyor ama kontrol hanesi tutmuyor; büyük olasılıkla bir hane yanlış yazılmış.",
+      "action": "Numarayı Ulusal Vergi İdaresi kaydından kontrol edip düzeltin."
     },
     "LIC_001": {
       "title": "Lisans değeri eksik",

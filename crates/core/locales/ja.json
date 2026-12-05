@@ -12,6 +12,8 @@
     "ARC_001": "ZIPアーカイブを開けませんでした。",
     "ARC_002": "ファイル'{entity_id}'をUTF-8として読み取れません。",
     "ARC_003": "ファイル'{entity_id}'にUTF-8エンコードエラーがあります。",
+    "ARC_002.shift_jis": "ファイル'{entity_id}'をUTF-8として読み取れません。Shift_JIS（日本語版Excelが CSV を保存する文字コード）で保存されているようです。",
+    "ARC_003.shift_jis": "ファイル'{entity_id}'はUTF-8ではないためスキップされました。Shift_JIS（日本語版Excelが CSV を保存する文字コード）で保存されているようです。",
     "ARC_004": "必須ファイル'{entity_id}'がありません。",
     "ARC_006": "オプションのGTFSファイルが存在します：'{entity_id}'。",
     "ARC_007": "GTFSに属さないファイルが含まれています：'{entity_id}'。",
@@ -631,6 +633,7 @@
     "JPN_035": "{affected_records}便でjp_trip_desc_symbolが設定されていますが、jp_trip_descが空のため記号の意味が説明されていません。例：{example_record_ids}。",
     "JPN_036": "停留所名「{observed_value}」に異なるja-Hrktの読みがあります：{readings}。",
     "JPN_037": "英語の停留所名{affected_records}件が、日本語名の語をローマ字で書かずに翻訳しています。例：{example_record_ids}。",
+    "JPN_038": "agency_id「{observed_value}」は法人番号の形式ですが、検査用数字が正しくありません。",
     "JPN_034.auto.all": "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
     "JPN_034.v3.all": "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
     "JPN_034.v4.all": "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
@@ -662,6 +665,8 @@
     "ARC_001": "フィードのZIPファイルが破損していないか確認してください。",
     "ARC_002": "ファイルをUTF-8エンコードで再保存してください。",
     "ARC_003": "すべてのGTFSファイルをUTF-8エンコードで保存してください。",
+    "ARC_002.shift_jis": "UTF-8で保存し直してください（Excelでは「CSV UTF-8」）。",
+    "ARC_003.shift_jis": "UTF-8で保存し直してください（Excelでは「CSV UTF-8」）。",
     "ARC_004": "不足しているファイルをフィードのZIPアーカイブに追加してください。",
     "ARC_006": "情報通知のため対応不要です。",
     "ARC_007": "GTFS仕様外のファイルをZIPから削除してください。",
@@ -1266,6 +1271,7 @@
     "JPN_035": "記号が表す注記をjp_trip_descに記入するか、記号を削除してください。",
     "JPN_036": "実際に読み方が異なる場所でない限り、同じ停留所名には同じ読みを設定してください。",
     "JPN_037": "英語の停留所名は案内放送と同じローマ字で記入してください（例：Shiyakusho-mae）。案内板や放送が英語の語を使う場合はそのままで構いません。",
+    "JPN_038": "国税庁の法人番号公表サイトで番号を確認してください。いずれかの桁が誤っています。",
     "JPN_006.v4.missing_review": "MLIT の複雑な運賃の例外に該当するか手動で確認し、該当しない場合は fare_attributes.txt を追加してください。",
     "XFL_002": "この便のstop_timesレコードを追加してください。",
     "XFL_006": "calendar_dates.txtにexception_type=1のレコードを追加するか、calendar.txtでサービスを定義してください。",
@@ -1919,7 +1925,8 @@
     "JPN_034": "GTFS-JP：平日ダイヤが祝日に運行",
     "JPN_035": "GTFS-JP：jp_trip_descのないjp_trip_desc_symbol",
     "JPN_036": "GTFS-JP：同じ停留所名に異なる読み仮名",
-    "JPN_037": "GTFS-JP：英語の停留所名がローマ字でなく翻訳"
+    "JPN_037": "GTFS-JP：英語の停留所名がローマ字でなく翻訳",
+    "JPN_038": "GTFS-JP：法人番号の検査用数字が誤り"
   },
   "fatal_messages": {
     "ZipUnreadable.archive": "ZIPアーカイブを開けませんでした：{detail}",
@@ -3346,6 +3353,11 @@
       "title": "英語の停留所名が翻訳されている",
       "what": "英語の停留所名が、案内放送のローマ字ではなく語の翻訳（例：City Hall）になっています。",
       "action": "案内放送と同じローマ字で記入してください。案内板が英語の語を使う場合はそのままで構いません。"
+    },
+    "JPN_038": {
+      "title": "事業者の法人番号に誤り",
+      "what": "事業者コードは13桁の法人番号の形式ですが、検査用数字が一致しないため、いずれかの桁が誤っている可能性があります。",
+      "action": "国税庁の法人番号公表サイトで番号を確認し、修正してください。"
     },
     "LIC_001": {
       "title": "ライセンス情報がありません",

@@ -5453,6 +5453,35 @@ fn check_gtfs_jp(
         }
     }
 
+    // ── JPN_038: 法人番号 check digit outside V3 ──────────────────────────────
+    // V4 only recommends the 法人番号 and allows any agency_id, so JPN_032 is silent there.
+    // A 13-digit id is still almost certainly meant as one; a wrong check digit means a
+    // mistyped digit. Quality hint, never a conformance finding.
+    if !matches!(records.gtfs_jp_profile, GtfsJpProfile::V3) {
+        for agency in &records.agencies {
+            let Some(agency_id) = agency.agency_id.as_deref() else {
+                continue;
+            };
+            if !valid_v3_agency_id(agency_id) || corporate_number_check_digit_ok(agency_id) {
+                continue;
+            }
+            notices.push(notice(
+                ctr,
+                "JPN_038",
+                EntityType::Agency,
+                Some(agency_id.to_string()),
+                Some(agency_id.to_string()),
+                "agency.txt",
+                Some(agency.line),
+                Some("agency_id"),
+                Some(agency_id.to_string()),
+                Some("13-digit 法人番号 with a valid check digit".to_string()),
+                format!("agency_id '{agency_id}' looks like a 法人番号 but its check digit is wrong."),
+                "Check the 法人番号 against the National Tax Agency register; one digit is mistyped.",
+            ));
+        }
+    }
+
     // ── JPN_022: GTFS-JP v4 core-field requirement ───────────────────────────
     // V4 explicitly requires some fields that were fixed/optional in v3. Format and semantic
     // checks for populated values remain with the general GTFS rules; this rule exposes only
@@ -12539,24 +12568,33 @@ fn jp_reading_key(raw: &str) -> String {
 }
 
 /// English words that translate a Japanese stop-name word instead of romanizing it.
-/// 駅 is deliberately absent: "Station" is the usual English form.
+/// Institution and facility words only, ordered by how often they were translated in 623
+/// GTFS-JP sample feeds (2026-12-06; each kept word appeared in 10+ feeds). Left out on
+/// purpose: 駅 and 空港 ("Station", "Airport" are the usual English forms) and place words
+/// (橋, 港, 浜, 川, 山), which official English signs commonly translate.
 const JPN037_WORDS: &[(&str, &[&str])] = &[
-    ("小学校", &["elementary school", "primary school"]),
-    ("中学校", &["junior high school", "middle school"]),
-    ("高校", &["high school"]),
-    ("大学", &["university"]),
-    ("市役所", &["city hall", "city office"]),
-    ("役場", &["town hall", "town office", "village office"]),
     ("病院", &["hospital"]),
-    ("郵便局", &["post office"]),
     ("公園", &["park"]),
+    ("高校", &["high school"]),
+    ("小学校", &["elementary school", "primary school"]),
+    ("市役所", &["city hall", "city office"]),
+    ("郵便局", &["post office"]),
     ("神社", &["shrine"]),
-    ("図書館", &["library"]),
-    ("公民館", &["community center", "community centre", "public hall"]),
-    ("体育館", &["gymnasium", "gym"]),
-    ("交差点", &["intersection", "crossing"]),
+    ("寺", &["temple"]),
+    ("警察", &["police", "police station"]),
+    ("中学校", &["junior high school", "middle school"]),
     ("入口", &["entrance"]),
+    ("公民館", &["community center", "community centre", "public hall"]),
+    ("役場", &["town hall", "town office", "village office"]),
+    ("体育館", &["gymnasium", "gym"]),
+    ("温泉", &["hot spring", "hot springs"]),
+    ("保育園", &["nursery", "nursery school"]),
+    ("大学", &["university"]),
+    ("城", &["castle"]),
     ("団地", &["housing complex", "apartments"]),
+    ("医院", &["clinic"]),
+    ("図書館", &["library"]),
+    ("支所", &["branch office"]),
 ];
 
 /// Text outside (…) and （…）: "Shiyakusho-mae (City Hall)" gives the romaji first and

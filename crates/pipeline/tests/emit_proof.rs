@@ -1088,6 +1088,13 @@ fn fixtures() -> Vec<Fixture> {
             ("translations.txt", "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,しやくしょまえ,S1\nstops,stop_name,en,City Hall,S1\n"),
         ]),
 
+        // JPN_038: a 13-digit agency_id whose 法人番号 check digit is wrong (V4).
+        fx_v4("JPN_038", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
+            ("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_lang\n3000123456789,Agency,http://test.example,Asia/Tokyo,ja\n"),
+            ("routes.txt", "route_id,agency_id,route_short_name,route_type\nR1,3000123456789,101,3\n"),
+        ]),
+
         // ── LOC group (locations.geojson; k1_parse::validate_locations_geojson) ─
         // LOC_001: feature geometry type is unsupported (Point). ⚠️ The fixture changed on
         // 2026-09-11: it used to be "not valid json", but that path now belongs to LOC_012 —

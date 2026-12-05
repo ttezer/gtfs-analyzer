@@ -12,6 +12,8 @@
     "ARC_001": "ZIP archive could not be opened.",
     "ARC_002": "File '{entity_id}' cannot be read as UTF-8.",
     "ARC_003": "File '{entity_id}' has a UTF-8 encoding error.",
+    "ARC_002.shift_jis": "'{entity_id}' cannot be read as UTF-8; it looks like Shift_JIS, the encoding Japanese Excel saves CSV in.",
+    "ARC_003.shift_jis": "'{entity_id}' was skipped because it is not UTF-8; it looks like Shift_JIS, the encoding Japanese Excel saves CSV in.",
     "ARC_004": "Required file '{entity_id}' is missing.",
     "ARC_006": "Optional GTFS file present: '{entity_id}'.",
     "ARC_007": "Unrecognized non-GTFS file: '{entity_id}'.",
@@ -622,6 +624,7 @@
     "JPN_035": "{affected_records} trips set jp_trip_desc_symbol but leave jp_trip_desc empty, so the symbol is not explained. Examples: {example_record_ids}.",
     "JPN_036": "Stop name '{observed_value}' has different ja-Hrkt readings: {readings}.",
     "JPN_037": "{affected_records} English stop names translate a word of the Japanese name instead of writing it in romaji. Examples: {example_record_ids}.",
+    "JPN_038": "agency_id '{observed_value}' looks like a 法人番号 but its check digit is wrong.",
     "JPN_034.auto.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     "JPN_034.v3.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     "JPN_034.v4.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
@@ -943,6 +946,7 @@
     "JPN_035",
     "JPN_036",
     "JPN_037",
+    "JPN_038",
     "LOC_001",
     "LOC_002",
     "LOC_003",
@@ -1470,6 +1474,7 @@
     "JPN_035": "Fill jp_trip_desc with the note the symbol stands for, or clear the symbol.",
     "JPN_036": "Use one reading for the same stop name, unless the places really are read differently.",
     "JPN_037": "Write English stop names in the romaji used in announcements (for example Shiyakusho-mae), unless signs and announcements use the English words.",
+    "JPN_038": "Check the 法人番号 against the National Tax Agency register; one digit is mistyped.",
     "JPN_006.v4.missing_review": "Manually verify the MLIT complex-fare exception; otherwise provide fare_attributes.txt.",
     "AGN_002": "Fill in the agency_name field.",
     "AGN_003": "Enter a valid http/https URL for agency_url.",
@@ -1790,6 +1795,8 @@
     "ARC_001": "Verify the feed ZIP file is not corrupted and can be opened.",
     "ARC_002": "Re-save the file with UTF-8 encoding.",
     "ARC_003": "Save all GTFS files with UTF-8 encoding.",
+    "ARC_002.shift_jis": "Re-save the file as UTF-8 (in Excel: CSV UTF-8).",
+    "ARC_003.shift_jis": "Re-save the file as UTF-8 (in Excel: CSV UTF-8).",
     "ARC_004": "Add the missing file to the feed ZIP archive.",
     "ARC_006": "Informational notice; no action required.",
     "ARC_007": "Remove non-GTFS files from the ZIP.",
@@ -2576,7 +2583,8 @@
     "JPN_034": "GTFS-JP: weekday service runs on national holidays",
     "JPN_035": "GTFS-JP: jp_trip_desc_symbol without jp_trip_desc",
     "JPN_036": "GTFS-JP: one stop name with different kana readings",
-    "JPN_037": "GTFS-JP: English stop name translated instead of romanized"
+    "JPN_037": "GTFS-JP: English stop name translated instead of romanized",
+    "JPN_038": "GTFS-JP: 法人番号 check digit is wrong"
   },
   "fatal_messages": {
     "ZipUnreadable.archive": "The ZIP archive could not be opened: {detail}",
@@ -4003,6 +4011,11 @@
       "title": "English stop name translated",
       "what": "An English stop name translates a word (for example City Hall) instead of writing the Japanese name in romaji as announced.",
       "action": "Write the English name in the romaji used in announcements, unless signs use the English words."
+    },
+    "JPN_038": {
+      "title": "Operator number has a typo",
+      "what": "The operator code looks like a 13-digit corporate number (法人番号), but its check digit does not match, so one digit is probably mistyped.",
+      "action": "Check the number in the National Tax Agency register and correct it."
     },
     "LIC_001": {
       "title": "License value missing",

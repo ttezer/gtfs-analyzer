@@ -715,3 +715,25 @@ fn jpn_037_english_name_translated_instead_of_romanized() {
     );
     assert!(select(&result.notices, "JPN_037").is_empty());
 }
+
+#[test]
+fn jpn_038_check_digit_hint_outside_v3() {
+    for (agency_id, profile, fires) in [
+        ("3000123456789", GtfsJpProfile::V4, true),
+        ("3000123456789", GtfsJpProfile::Auto, true),
+        ("3000123456789", GtfsJpProfile::V3, false), // JPN_032 owns V3
+        ("7000012050002", GtfsJpProfile::V4, false),
+        ("A", GtfsJpProfile::V4, false), // any id is allowed in V4
+        ("300012345678", GtfsJpProfile::V4, false),
+    ] {
+        let agency = format!(
+            "agency_id,agency_name,agency_url,agency_timezone,agency_lang\n{agency_id},Test,https://example.jp,Asia/Tokyo,ja\n"
+        );
+        let result = validate(&[("agency.txt", &agency)], profile);
+        assert_eq!(
+            !select(&result.notices, "JPN_038").is_empty(),
+            fires,
+            "{agency_id} {profile:?}"
+        );
+    }
+}

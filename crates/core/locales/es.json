@@ -1400,6 +1400,11 @@
       "what": "Un nombre de parada en inglés traduce una palabra (por ejemplo City Hall) en vez de escribir el nombre japonés en rōmaji como en los anuncios.",
       "action": "Escriba el nombre en inglés con el rōmaji de los anuncios, salvo que los letreros usen las palabras inglesas."
     },
+    "JPN_038": {
+      "title": "Número del operador mal escrito",
+      "what": "El código del operador parece un número corporativo de 13 dígitos (法人番号), pero su dígito de control no coincide; probablemente hay un dígito mal escrito.",
+      "action": "Compruebe el número en el registro de la Agencia Nacional de Impuestos y corríjalo."
+    },
     "LIC_001": {
       "title": "Falta la licencia",
       "what": "Los dos campos de licencia de esta fila están vacíos.",

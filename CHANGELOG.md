@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`JPN_032` checks the 法人番号 check digit.** A 13-digit `agency_id` whose check digit is wrong is reported (GTFS-JP V3 profile only).
+- **`JPN_032` checks the 法人番号 check digit** in the GTFS-JP V3 profile; the new low-severity hint **`JPN_038` (641 rules)** reports the same mistyped digit in the V4 and automatic profiles, where any `agency_id` is allowed.
+- **`ARC_002` and `ARC_003` name Shift_JIS as the likely cause** when a file that is not UTF-8 reads as Shift_JIS, the encoding Japanese Excel saves CSV in. Counts and severity are unchanged.
 - **`STP_044` knows Japanese platform words.** `platform_code` values with 番線, のりば, 乗り場, 乗場 or ホーム are reported like `Gleis 5`.
 - **Four rules now cover their whole provision.** `TRN_009` also reports `record_sub_id` with `field_value`, `STM_039` a pickup/drop-off window with only one end, `STM_041` `location_id` with `location_group_id`, and `TRF_015` is a Spec rule (was Quality). No feed in the corpus has these errors.
 - **`TRF_013` is now a Spec rule and blocks publication; `PTH_014` is medium (was critical).** The GTFS reference requires `from_trip_id` and `to_trip_id` for `transfer_type` 4 and 5; it does not forbid a pathway between two stations.

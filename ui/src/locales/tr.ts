@@ -1199,6 +1199,9 @@ const tr = {
     'producer.card.JPN_037.title': "İngilizce durak adı çevrilmiş",
     'producer.card.JPN_037.what': "İngilizce durak adı Japonca adı anonstaki gibi romaji ile yazmak yerine bir sözcüğü çeviriyor (örneğin City Hall).",
     'producer.card.JPN_037.action': "İngilizce adı anonslardaki romaji ile yazın; tabelalar İngilizce sözcük kullanıyorsa bırakın.",
+    'producer.card.JPN_038.title': "İşletmeci numarasında yazım hatası",
+    'producer.card.JPN_038.what': "İşletmeci kodu 13 haneli kurum numarasına (法人番号) benziyor ama kontrol hanesi tutmuyor; büyük olasılıkla bir hane yanlış yazılmış.",
+    'producer.card.JPN_038.action': "Numarayı Ulusal Vergi İdaresi kaydından kontrol edip düzeltin.",
     'producer.card.LOC_001.title': "Hizmet bölgesinin şekli geçersiz",
     'producer.card.LOC_001.what': "Talebe bağlı hizmet bölgelerinden biri alan (çokgen) olarak değil başka bir şekilde çizilmiş.",
     'producer.card.LOC_001.action': "Hizmet bölgesini kapalı bir alan olarak yeniden çizin.",
@@ -4983,6 +4986,7 @@ const tr = {
     'JPN_035': "GTFS-JP: jp_trip_desc olmadan jp_trip_desc_symbol",
     'JPN_036': "GTFS-JP: aynı durak adına farklı kana okunuşları",
     'JPN_037': "GTFS-JP: İngilizce durak adı romaji yerine çevrilmiş",
+    'JPN_038': "GTFS-JP: 法人番号 kontrol hanesi yanlış",
   } as Record<string, string>,
 };
 
@@ -4992,6 +4996,15 @@ const tr = {
  * the text names the branch. Exported to `crates/core/locales/tr.json` as `remediation_texts`.
  */
 export const trRemediationTexts: Record<string, Record<string, string>> = {
+  'ARC_002': {
+    "Re-save the file as UTF-8 (in Excel: CSV UTF-8).": "Dosyayı UTF-8 olarak yeniden kaydedin (Excel'de: CSV UTF-8).",
+  },
+  'ARC_003': {
+    "Re-save the file as UTF-8 (in Excel: CSV UTF-8).": "Dosyayı UTF-8 olarak yeniden kaydedin (Excel'de: CSV UTF-8).",
+  },
+  'JPN_038': {
+    "Check the 法人番号 against the National Tax Agency register; one digit is mistyped.": "法人番号'nı Ulusal Vergi İdaresi kaydından kontrol edin; bir hane yanlış yazılmış.",
+  },
   'JPN_034': {
     "Add the holidays to calendar_dates.txt (remove the weekday service, add the holiday service), or keep them if the weekday timetable really runs on holidays.": "Tatilleri calendar_dates.txt'e ekleyin (hafta içi servisini çıkarıp tatil servisini ekleyin); hafta içi tarifesi tatilde gerçekten çalışıyorsa olduğu gibi bırakın.",
   },
@@ -5894,6 +5907,9 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
  * message and placed into the Turkish sentence. Same matcher in Rust (`i18n::match_template`).
  */
 export const trMessageTemplates: Record<string, Record<string, string>> = {
+  'JPN_038': {
+    "agency_id '{agency_id}' looks like a 法人番号 but its check digit is wrong.": "agency_id '{agency_id}' 法人番号'na benziyor ama kontrol hanesi yanlış.",
+  },
   'JPN_034': {
     "Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {dates}.": "Hafta içi servisleri, hizmet dönemindeki {count} hafta içi resmî tatilin tamamında olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: {dates}.",
     "Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no row for them. First dates: {dates}.": "Diğer tatiller işlenmişken hafta içi servisleri {count} hafta içi resmî tatilde olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: {dates}.",
@@ -5995,10 +6011,12 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     '\'{file}\' cannot be read as UTF-8.': '\'{file}\' UTF-8 kodlamasıyla okunamıyor.',
     '\'{fname}\' cannot be read as UTF-8.': '\'{fname}\' UTF-8 kodlamasıyla okunamıyor.',
     '\'{raw_name}\' cannot be read as UTF-8.': '\'{raw_name}\' UTF-8 kodlamasıyla okunamıyor.',
+    "'{raw_name}' cannot be read as UTF-8; it looks like Shift_JIS, the encoding Japanese Excel saves CSV in.": "'{raw_name}' UTF-8 kodlamasıyla okunamıyor; Japonca Excel'in CSV kaydettiği Shift_JIS kodlamasıyla kaydedilmiş görünüyor.",
   },
   'ARC_003': {
     '\'{file}\' was skipped because it is not UTF-8.': '\'{file}\' UTF-8 dışı olduğu için dosya atlandı.',
     '\'{raw_name}\' was skipped because it is not UTF-8.': '\'{raw_name}\' UTF-8 dışı olduğu için dosya atlandı.',
+    "'{raw_name}' was skipped because it is not UTF-8; it looks like Shift_JIS, the encoding Japanese Excel saves CSV in.": "'{raw_name}' UTF-8 dışı olduğu için atlandı; Japonca Excel'in CSV kaydettiği Shift_JIS kodlamasıyla kaydedilmiş görünüyor.",
   },
   'ARC_004': {
     'Required GTFS file is missing: \'{f}\'.': 'Zorunlu GTFS dosyası eksik: \'{f}\'.',
