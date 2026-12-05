@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-652 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+656 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -852,5 +852,9 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | JPN_045 | GTFS-JP : numéro de téléphone sans tirets | INFO | Quality |
 | JPN_046 | GTFS-JP : caractères pleine chasse dans platform_code | INFO | Quality |
 | JPN_047 | GTFS-JP : numéro de quai dans le nom d’arrêt | FAIBLE | Quality |
-| JPN_048 | GTFS-JP v4 : nom d’arrêt anglais manquant | INFO | Quality |
+| JPN_048 | GTFS-JP v4 : traduction anglaise manquante | INFO | Quality |
 | JPN_049 | GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana | FAIBLE | Quality |
+| JPN_050 | GTFS-JP : numéro de téléphone avec texte ou caractères pleine chasse | FAIBLE | Quality |
+| JPN_051 | GTFS-JP : URL avec caractères non ASCII non encodés | FAIBLE | Quality |
+| JPN_052 | GTFS-JP : route_color et route_text_color non renseignés ensemble | FAIBLE | Quality |
+| JPN_053 | GTFS-JP : tiret au lieu du signe de voyelle longue dans une lecture kana | INFO | Quality |

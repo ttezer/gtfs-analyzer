@@ -634,8 +634,12 @@
     "JPN_045": "{affected_records} numéros de téléphone sont écrits en chiffres seuls ; GTFS-JP demande la forme nationale avec tirets (03-5253-8111). Exemples : {example_record_ids}.",
     "JPN_046": "{affected_records} valeurs de platform_code utilisent des lettres ou chiffres pleine chasse. Exemples : {example_record_ids}.",
     "JPN_047": "{affected_records} noms d’arrêt contiennent un numéro de quai. Exemples : {example_record_ids}.",
-    "JPN_048": "{affected_records} noms d’arrêt japonais n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : {example_record_ids}.",
+    "JPN_048": "{affected_records} valeurs japonaises de {field} n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : {example_record_ids}.",
     "JPN_049": "{affected_records} lectures ja-Hrkt contiennent des kanji, des chiffres ou des lettres latines. Exemples : {example_record_ids}.",
+    "JPN_050": "{affected_records} numéros de téléphone contiennent d’autres caractères que des chiffres demi-chasse et des tirets. Exemples : {example_record_ids}.",
+    "JPN_051": "{affected_records} URL contiennent des caractères non ASCII non encodés (lettres pleine chasse ou japonais). Exemples : {example_record_ids}.",
+    "JPN_052": "{affected_records} lignes ne renseignent qu’un seul de route_color et route_text_color ; GTFS-JP demande les deux ou aucun. Exemples : {example_record_ids}.",
+    "JPN_053": "{affected_records} lectures ja-Hrkt utilisent un tiret à la place du signe de voyelle longue ー. Exemples : {example_record_ids}.",
     "JPN_034.auto.all": "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
     "JPN_034.v3.all": "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
     "JPN_034.v4.all": "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
@@ -901,8 +905,12 @@
     "JPN_045": "Écrivez les numéros avec tirets, comme on les compose au Japon (03-5253-8111).",
     "JPN_046": "Écrivez platform_code en lettres et chiffres demi-chasse (1, A).",
     "JPN_047": "Gardez le nom d’arrêt sans le quai et mettez le numéro de quai dans platform_code.",
-    "JPN_048": "Ajoutez les noms d’arrêt anglais dans translations.txt, dans le rōmaji des annonces.",
+    "JPN_048": "Ajoutez les traductions anglaises dans translations.txt ; pour les noms d’arrêt, utilisez le rōmaji des annonces.",
     "JPN_049": "Écrivez toute la lecture en kana, en épelant chiffres et lettres comme ils se lisent (４ → よん, A → えー).",
+    "JPN_050": "Ne gardez que le numéro en chiffres demi-chasse et tirets (0574-25-2111) ; indiquez les postes ou horaires ailleurs.",
+    "JPN_051": "Écrivez l’hôte en caractères demi-chasse et encodez en pourcentage le japonais du chemin.",
+    "JPN_052": "Renseignez route_text_color dès que route_color l’est, et laissez les deux vides si la ligne n’a pas de couleur.",
+    "JPN_053": "Écrivez la voyelle longue avec ー (ぶるーこまち), pas avec un tiret ou un signe moins.",
     "JPN_006.v4.missing_review": "Vérifiez manuellement l'exception MLIT des tarifs complexes ; sinon, fournissez fare_attributes.txt.",
     "AGN_002": "Renseignez le champ agency_name.",
     "AGN_003": "Saisissez une URL http/https valide pour agency_url.",
@@ -2022,8 +2030,12 @@
     "JPN_045": "GTFS-JP : numéro de téléphone sans tirets",
     "JPN_046": "GTFS-JP : caractères pleine chasse dans platform_code",
     "JPN_047": "GTFS-JP : numéro de quai dans le nom d’arrêt",
-    "JPN_048": "GTFS-JP v4 : nom d’arrêt anglais manquant",
-    "JPN_049": "GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana"
+    "JPN_048": "GTFS-JP v4 : traduction anglaise manquante",
+    "JPN_049": "GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana",
+    "JPN_050": "GTFS-JP : numéro de téléphone avec texte ou caractères pleine chasse",
+    "JPN_051": "GTFS-JP : URL avec caractères non ASCII non encodés",
+    "JPN_052": "GTFS-JP : route_color et route_text_color non renseignés ensemble",
+    "JPN_053": "GTFS-JP : tiret au lieu du signe de voyelle longue dans une lecture kana"
   },
   "fatal_messages": {
     "ZipUnreadable.archive": "L’archive ZIP n’a pas pu être ouverte : {detail}",
@@ -3502,14 +3514,34 @@
       "action": "Retirez-le du nom et saisissez-le comme code de quai."
     },
     "JPN_048": {
-      "title": "Nom anglais manquant",
-      "what": "Des arrêts n’ont pas de nom anglais ; GTFS-JP v4 le recommande.",
-      "action": "Ajoutez les noms anglais dans le rōmaji des annonces."
+      "title": "Traduction anglaise manquante",
+      "what": "Certains noms (arrêts, lignes, destinations, exploitants) n’ont pas de traduction anglaise ; GTFS-JP v4 la recommande.",
+      "action": "Ajoutez les traductions anglaises ; pour les arrêts, utilisez le rōmaji des annonces."
     },
     "JPN_049": {
       "title": "Lecture avec caractères non kana",
       "what": "Certaines lectures kana contiennent encore des kanji, des chiffres ou des lettres latines ; la recherche et le tri par lecture ne fonctionnent pas comme prévu.",
       "action": "Écrivez toute la lecture en kana."
+    },
+    "JPN_050": {
+      "title": "Numéro de téléphone avec texte",
+      "what": "Certains numéros contiennent un poste, une note ou des chiffres pleine chasse ; GTFS-JP n’accepte que chiffres demi-chasse et tirets.",
+      "action": "Ne gardez que le numéro."
+    },
+    "JPN_051": {
+      "title": "URL avec caractères non encodés",
+      "what": "Certaines adresses web contiennent des lettres pleine chasse ou du japonais non encodés.",
+      "action": "Écrivez les adresses en demi-chasse et encodez le japonais."
+    },
+    "JPN_052": {
+      "title": "Couleur de ligne sans couleur de texte",
+      "what": "Certaines lignes ne renseignent qu’une des deux couleurs ; GTFS-JP demande les deux ou aucune.",
+      "action": "Renseignez les deux couleurs, ou aucune."
+    },
+    "JPN_053": {
+      "title": "Tiret au lieu du signe de voyelle longue",
+      "what": "Certaines lectures utilisent un tiret à la place du signe ー.",
+      "action": "Écrivez la voyelle longue avec ー."
     },
     "LIC_001": {
       "title": "Licence manquante",

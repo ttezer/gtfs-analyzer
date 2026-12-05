@@ -8837,8 +8837,16 @@ fn inside_japan(lat: f64, lon: f64) -> bool {
     (20.0..=46.0).contains(&lat) && (122.0..=154.5).contains(&lon)
 }
 
+/// Full-width letters/digits and enclosed alphanumerics (①, Ⓐ, ㉑), which route
+/// planners show differently from the half-width "1" the spec examples use.
 fn has_full_width_alnum(s: &str) -> bool {
-    s.chars().any(|c| matches!(c, '\u{FF10}'..='\u{FF19}' | '\u{FF21}'..='\u{FF3A}' | '\u{FF41}'..='\u{FF5A}'))
+    s.chars().any(|c| {
+        matches!(c,
+            '\u{FF10}'..='\u{FF19}' | '\u{FF21}'..='\u{FF3A}' | '\u{FF41}'..='\u{FF5A}'
+            | '\u{2460}'..='\u{24FF}' // ①–⓿, Ⓐ–ⓩ
+            | '\u{3251}'..='\u{325F}' | '\u{32B1}'..='\u{32BF}' // ㉑–㊿
+        )
+    })
 }
 
 /// First kanji, digit or Latin letter in a reading (kana, the long vowel mark,
@@ -8852,6 +8860,21 @@ fn reading_non_kana_letter(s: &str) -> Option<char> {
                 | '\u{31F0}'..='\u{31FF}'
                 | '\u{FF66}'..='\u{FF9F}'
             )
+    })
+}
+
+/// GTFS-JP 4.13 form: half-width digits and hyphens, optionally a leading "+".
+fn phone_is_half_width_form(phone: &str) -> bool {
+    let body = phone.strip_prefix('+').unwrap_or(phone);
+    !body.is_empty() && body.bytes().all(|b| b.is_ascii_digit() || b == b'-')
+}
+
+/// A dash-like character right after a kana letter: the long vowel mark typed as a minus.
+fn reading_has_dash_for_long_vowel(s: &str) -> bool {
+    let chars: Vec<char> = s.chars().collect();
+    chars.windows(2).any(|w| {
+        matches!(w[0], '\u{3041}'..='\u{3096}' | '\u{30A1}'..='\u{30FA}')
+            && matches!(w[1], '-' | '\u{FF0D}' | '\u{2010}' | '\u{2011}' | '\u{2012}' | '\u{2013}' | '\u{2014}' | '\u{2015}' | '\u{2212}')
     })
 }
 
@@ -8883,8 +8906,10 @@ fn stop_name_has_platform(name: &str) -> bool {
     for word in ["のりば", "乗り場", "乗場"] {
         let mut from = 0;
         while let Some(pos) = text[from..].find(word) {
+            let at = text[..from + pos].chars().count();
             let after = text[..from + pos + word.len()].chars().count();
-            if chars.get(after).is_some_and(|c| is_id(*c)) {
+            // 「のりばA」 and 「1のりば」 both name a platform.
+            if chars.get(after).is_some_and(|c| is_id(*c)) || (at > 0 && is_id(chars[at - 1])) {
                 return true;
             }
             from += pos + word.len();
@@ -9076,6 +9101,19 @@ fn check_jp_profile_hints(
         format!("{count} ja-Hrkt readings contain kanji, digits or Latin letters. Examples: {examples}."),
         "Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).");
 
+    // JPN_053: a dash written instead of the long vowel mark ー in a reading (ぶる－こまち).
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    for t in &records.translations {
+        if t.language.eq_ignore_ascii_case("ja-Hrkt") && reading_has_dash_for_long_vowel(&t.translation) {
+            count += 1;
+            push_example(&mut hits, t.translation.trim().to_string(), t.line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_053", EntityType::Feed, "translations.txt", "translation", &hits, count,
+        format!("{count} ja-Hrkt readings use a dash where the long vowel mark ー belongs. Examples: {examples}."),
+        "Write the long vowel with ー (ぶるーこまち), not with a dash or minus sign.");
+
     // JPN_042: V4 不要 fields that are filled.
     if v4 {
         let mut unneeded: Vec<JpFieldFill> = Vec::new();
@@ -9200,6 +9238,76 @@ fn check_jp_profile_hints(
         format!("{count} phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: {examples}."),
         "Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).");
 
+    // JPN_050: v4 4.13 — phone numbers are half-width digits with hyphens; notes,
+    // extensions (内線) or full-width digits do not belong in the field. A leading
+    // "+" for the international form is accepted; digits-only is JPN_045.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    let mut phones: Vec<(&str, u64)> = records.agencies.iter()
+        .filter_map(|a| a.agency_phone.as_deref().map(|p| (p, a.line))).collect();
+    phones.extend(records.attributions.iter()
+        .filter_map(|a| get_trimmed_field(&a.row, "attribution_phone").map(|p| (p, a.line))));
+    for (phone, line) in phones {
+        let phone = phone.trim();
+        if !phone.is_empty() && !phone_is_half_width_form(phone) {
+            count += 1;
+            push_example(&mut hits, phone.to_string(), line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_050", EntityType::Agency, "agency.txt", "agency_phone", &hits, count,
+        format!("{count} phone numbers contain characters other than half-width digits and hyphens. Examples: {examples}."),
+        "Keep only the number in half-width digits and hyphens (0574-25-2111); put extensions or opening hours elsewhere.");
+
+    // JPN_051: v4 4.10 — Japanese and other special characters in a URL must be
+    // encoded. GTFS itself accepts an IRI with a canonical ASCII form (#144), so
+    // this is a GTFS-JP hint, not a URL-type error.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    let mut urls: Vec<(&str, &str, u64)> = Vec::new();
+    for a in &records.agencies {
+        urls.push(("agency_url", a.agency_url.as_str(), a.line));
+        if let Some(u) = a.agency_fare_url.as_deref() { urls.push(("agency_fare_url", u, a.line)); }
+    }
+    for f in &records.feed_info {
+        urls.push(("feed_publisher_url", f.feed_publisher_url.as_str(), f.line));
+        if let Some(u) = f.feed_contact_url.as_deref() { urls.push(("feed_contact_url", u, f.line)); }
+    }
+    for r in &records.routes {
+        if let Some(u) = r.route_url.as_deref() { urls.push(("route_url", u, r.line)); }
+    }
+    for st in &records.stops {
+        if let Some(u) = st.stop_url.as_deref() { urls.push(("stop_url", u, st.line)); }
+    }
+    for a in &records.attributions {
+        if let Some(u) = a.attribution_url.as_deref() { urls.push(("attribution_url", u, a.line)); }
+    }
+    for (field, url, line) in urls {
+        let url = url.trim();
+        if !url.is_empty() && !url.is_ascii() {
+            count += 1;
+            push_example(&mut hits, format!("{field}={url}"), line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_051", EntityType::Feed, "agency.txt", "agency_url", &hits, count,
+        format!("{count} URLs contain unencoded non-ASCII characters (full-width letters or Japanese). Examples: {examples}."),
+        "Write the host in half-width characters and percent-encode Japanese in the path.");
+
+    // JPN_052: v4 routes.txt [JP] — route_text_color is set exactly when route_color is.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    for r in &records.routes {
+        let color = r.route_color.as_deref().is_some_and(|v| !v.trim().is_empty());
+        let text = r.route_text_color.as_deref().is_some_and(|v| !v.trim().is_empty());
+        if color != text {
+            count += 1;
+            let which = if color { "route_text_color missing" } else { "route_color missing" };
+            push_example(&mut hits, format!("{} ({which})", r.route_id), r.line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_052", EntityType::Route, "routes.txt", "route_text_color", &hits, count,
+        format!("{count} routes set only one of route_color and route_text_color; GTFS-JP asks for both or neither. Examples: {examples}."),
+        "Set route_text_color whenever route_color is set, and leave both empty when the route has no colour.");
+
     // JPN_046: full-width letters or digits in platform_code.
     let (mut hits, mut count) = (Vec::new(), 0usize);
     for s in &records.stops {
@@ -9219,7 +9327,7 @@ fn check_jp_profile_hints(
         if !matches!(s.location_type, None | Some(0)) {
             continue;
         }
-        if let Some(name) = s.stop_name.as_deref().filter(|n| stop_name_has_platform(&outside_brackets(n))) {
+        if let Some(name) = s.stop_name.as_deref().filter(|n| stop_name_has_platform(n)) {
             count += 1;
             push_example(&mut hits, format!("{} ({name})", s.stop_id), s.line);
         }
@@ -9229,38 +9337,84 @@ fn check_jp_profile_hints(
         format!("{count} stop names contain a platform number. Examples: {examples}."),
         "Keep the stop name without the platform and put the platform number in platform_code.");
 
-    // JPN_048: V4 recommends an English (en) stop name.
+    // JPN_048: V4 recommends English (en) translations for the ★ fields of the
+    // translations table (v4 補足2): agency_name, stop_name, route_short_name,
+    // route_long_name, trip_headsign, stop_headsign, organization_name.
+    // One finding per field; only Japanese source text is checked.
     if v4 {
-        let mut by_record: HashSet<&str> = HashSet::new();
-        let mut by_value: HashSet<&str> = HashSet::new();
+        let mut by_record: HashSet<(&str, &str, &str)> = HashSet::new();
+        let mut by_value: HashSet<(&str, &str, &str)> = HashSet::new();
         for t in &records.translations {
-            if t.table_name == "stops" && t.field_name == "stop_name" && t.language.eq_ignore_ascii_case("en") && !t.translation.trim().is_empty() {
-                if let Some(r) = t.record_id.as_deref().filter(|v| !v.is_empty()) {
-                    by_record.insert(r);
-                } else if let Some(v) = t.field_value.as_deref() {
-                    by_value.insert(v);
+            if !t.language.eq_ignore_ascii_case("en") || t.translation.trim().is_empty() {
+                continue;
+            }
+            let key = (t.table_name.as_str(), t.field_name.as_str());
+            if let Some(r) = t.record_id.as_deref().filter(|v| !v.is_empty()) {
+                by_record.insert((key.0, key.1, r));
+            } else if let Some(v) = t.field_value.as_deref() {
+                by_value.insert((key.0, key.1, v));
+            }
+        }
+        let ti = &records.trip_interns;
+        let mut fields: Vec<JpTranslatedField> = vec![
+            ("agency", "agency_name", records.agencies.iter()
+                .map(|a| (a.agency_id.clone().unwrap_or_default(), a.agency_name.clone(), a.line)).collect()),
+            ("stops", "stop_name", records.stops.iter()
+                .filter_map(|s| s.stop_name.clone().map(|n| (s.stop_id.clone(), n, s.line))).collect()),
+            ("routes", "route_short_name", records.routes.iter()
+                .filter_map(|r| r.route_short_name.clone().map(|n| (r.route_id.clone(), n, r.line))).collect()),
+            ("routes", "route_long_name", records.routes.iter()
+                .filter_map(|r| r.route_long_name.clone().map(|n| (r.route_id.clone(), n, r.line))).collect()),
+            ("trips", "trip_headsign", records.trips.iter()
+                .filter_map(|t| ti.headsign(t).map(|h| (t.trip_id.to_string(), h.to_string(), 0))).collect()),
+            ("attributions", "organization_name", records.attributions.iter()
+                .map(|a| (a.attribution_id.clone().unwrap_or_default(), a.organization_name.clone(), a.line)).collect()),
+        ];
+        // stop_headsign: stop_times keeps no raw rows, so distinct values are checked;
+        // a record-based en translation (trip_id + stop_sequence) cannot be mapped to a
+        // value, so its presence silences the field rather than risk a false finding.
+        if !by_record.iter().any(|(t, f, _)| *t == "stop_times" && *f == "stop_headsign") {
+            let mut values: Vec<&str> = records
+                .stop_times_index
+                .stop_headsigns
+                .texts()
+                .iter()
+                .map(smol_str::SmolStr::as_str)
+                .chain(records.stop_times.iter().filter_map(|st| st.stop_headsign.as_deref()))
+                .collect();
+            values.sort_unstable();
+            values.dedup();
+            fields.push(("stop_times", "stop_headsign",
+                values.into_iter().map(|v| (v.to_string(), v.to_string(), 0)).collect()));
+        }
+        for (table, field, rows) in fields {
+            let (mut hits, mut count) = (Vec::new(), 0usize);
+            for (id, value, line) in rows {
+                let value = value.trim();
+                if !has_japanese(value) {
+                    continue;
+                }
+                let translated = (!id.is_empty() && by_record.contains(&(table, field, id.as_str())))
+                    || by_value.contains(&(table, field, value));
+                if !translated {
+                    count += 1;
+                    let example = if id == value { value.to_string() } else { format!("{id} ({value})") };
+                    push_example(&mut hits, example, line);
                 }
             }
+            let name = format!("{table}.{field}");
+            let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+            jp_aggregate(notices, ctr, "JPN_048", EntityType::Feed, "translations.txt", &name, &hits, count,
+                format!("{count} Japanese {name} values have no English (en) translation, which GTFS-JP v4 recommends. Examples: {examples}."),
+                "Add English translations in translations.txt; for stop names use the romaji used in announcements.");
         }
-        let (mut hits, mut count) = (Vec::new(), 0usize);
-        for s in &records.stops {
-            let Some(name) = s.stop_name.as_deref().map(str::trim).filter(|n| has_japanese(n)) else {
-                continue;
-            };
-            if !by_record.contains(s.stop_id.as_str()) && !by_value.contains(name) {
-                count += 1;
-                push_example(&mut hits, format!("{} ({name})", s.stop_id), s.line);
-            }
-        }
-        let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
-        jp_aggregate(notices, ctr, "JPN_048", EntityType::Stop, "translations.txt", "stop_name", &hits, count,
-            format!("{count} Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: {examples}."),
-            "Add English stop names in translations.txt, in the romaji used in announcements.");
     }
 }
 
 /// JPN_040 row: (file, field, examples, missing rows, total rows).
 type JpFieldGap = (&'static str, &'static str, Vec<(String, u64)>, usize, usize);
+/// JPN_048 field: (table, field, rows of (record id, value, line)).
+type JpTranslatedField = (&'static str, &'static str, Vec<(String, String, u64)>);
 /// JPN_042 row: (file, field, examples, filled rows).
 type JpFieldFill = (&'static str, &'static str, Vec<(String, u64)>, usize);
 

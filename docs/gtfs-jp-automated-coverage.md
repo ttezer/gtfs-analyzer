@@ -33,7 +33,7 @@ hükümlerin tamamıdır.
 | Ücret bölgesi kapsamı | `JPN_031` | `JPN_031` | geçerli zone kapsamı ve bozuk referans regresyonları |
 | V4'ün genel GTFS hükümleri | koşula bağlı ortak GTFS kuralları | `AGN_011`, `STP`, `STM`, `TRP`, `FAR` ve ilgili kural aileleri | `PROVISION_TRIAGE.md`, provision evidence ve spec-conformance testleri |
 
-JPN kural kaydı 49 karttan oluşur. `JPN_034`–`JPN_049` proje kalite ipuçlarıdır
+JPN kural kaydı 53 karttan oluşur. `JPN_034`–`JPN_053` proje kalite ipuçlarıdır
 (Quality); MLIT önerisine veya yaygın uygulamaya dayanır, ihlal edilen bir hükme
 dayanmaz, bu yüzden paydaya girmez. `JPN_015` ürün içinde V3/Auto legacy
 uyumluluğu için korunur, ancak V3 standardından kaldırılmış `routes_jp.txt`

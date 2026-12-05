@@ -1451,14 +1451,34 @@
       "action": "Quítelo del nombre e introdúzcalo como código de andén."
     },
     "JPN_048": {
-      "title": "Falta el nombre en inglés",
-      "what": "Algunas paradas no tienen nombre en inglés; GTFS-JP v4 lo recomienda.",
-      "action": "Añada los nombres en inglés con el rōmaji de los anuncios."
+      "title": "Falta la traducción al inglés",
+      "what": "Algunos nombres (paradas, rutas, destinos, operadores) no tienen traducción al inglés; GTFS-JP v4 la recomienda.",
+      "action": "Añada las traducciones al inglés; para paradas use el rōmaji de los anuncios."
     },
     "JPN_049": {
       "title": "Lectura con caracteres no kana",
       "what": "Algunas lecturas kana aún contienen kanji, dígitos o letras latinas, por lo que la búsqueda y el orden por lectura no funcionan como se espera.",
       "action": "Escriba toda la lectura en kana."
+    },
+    "JPN_050": {
+      "title": "Teléfono con texto adicional",
+      "what": "Algunos teléfonos contienen una extensión, notas o dígitos de ancho completo; GTFS-JP solo admite dígitos de medio ancho y guiones.",
+      "action": "Deje solo el número."
+    },
+    "JPN_051": {
+      "title": "URL con caracteres sin codificar",
+      "what": "Algunas direcciones web contienen letras de ancho completo o japonés sin codificar.",
+      "action": "Escriba las direcciones en medio ancho y codifique el japonés."
+    },
+    "JPN_052": {
+      "title": "Color de ruta sin color de texto",
+      "what": "Algunas rutas indican solo uno de los dos colores; GTFS-JP pide ambos o ninguno.",
+      "action": "Indique ambos colores o ninguno."
+    },
+    "JPN_053": {
+      "title": "Guion en lugar del signo de vocal larga",
+      "what": "Algunas lecturas usan un guion donde corresponde el signo ー.",
+      "action": "Escriba la vocal larga con ー."
     },
     "LIC_001": {
       "title": "Falta la licencia",

@@ -643,8 +643,12 @@
     "JPN_045": "電話番号{affected_records}件が数字のみで記載されています。GTFS-JPでは国内形式のハイフン区切り（03-5253-8111）が求められます。例：{example_record_ids}。",
     "JPN_046": "platform_code{affected_records}件に全角の英数字が使われています。例：{example_record_ids}。",
     "JPN_047": "停留所名{affected_records}件にのりば番号が含まれています。例：{example_record_ids}。",
-    "JPN_048": "日本語の停留所名{affected_records}件に英語（en）の翻訳がありません（GTFS-JP第4版で推奨）。例：{example_record_ids}。",
+    "JPN_048": "日本語の{field}{affected_records}件に英語（en）の翻訳がありません（GTFS-JP第4版で推奨）。例：{example_record_ids}。",
     "JPN_049": "ja-Hrktの読み{affected_records}件に漢字・数字・英字が含まれています。例：{example_record_ids}。",
+    "JPN_050": "電話番号{affected_records}件に半角数字とハイフン以外の文字が含まれています。例：{example_record_ids}。",
+    "JPN_051": "URL{affected_records}件にエンコードされていない非ASCII文字（全角英字や日本語）が含まれています。例：{example_record_ids}。",
+    "JPN_052": "ルート{affected_records}件でroute_colorとroute_text_colorの片方だけが設定されています。GTFS-JPでは両方設定するか、両方設定しないことが求められます。例：{example_record_ids}。",
+    "JPN_053": "ja-Hrktの読み{affected_records}件で長音符「ー」の代わりにハイフンが使われています。例：{example_record_ids}。",
     "JPN_034.auto.all": "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
     "JPN_034.v3.all": "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
     "JPN_034.v4.all": "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
@@ -1292,8 +1296,12 @@
     "JPN_045": "電話番号は国内でかける形式のハイフン区切りで記入してください（03-5253-8111）。",
     "JPN_046": "platform_codeは半角英数字で記入してください（1、A）。",
     "JPN_047": "停留所名からのりば番号を外し、番号はplatform_codeに記入してください。",
-    "JPN_048": "translations.txtに、案内放送と同じローマ字で英語の停留所名を追加してください。",
+    "JPN_048": "translations.txtに英語の翻訳を追加してください。停留所名は案内放送と同じローマ字にしてください。",
     "JPN_049": "読みはすべてかなで記入し、数字や英字は読み方どおりに書いてください（４ → よん、A → えー）。",
+    "JPN_050": "半角数字とハイフンで番号のみを記入してください（0574-25-2111）。内線や受付時間は別の場所に記載してください。",
+    "JPN_051": "ホスト名は半角で記入し、パス中の日本語はパーセントエンコードしてください。",
+    "JPN_052": "route_colorを設定したときはroute_text_colorも設定し、ルート色がない場合は両方とも空欄にしてください。",
+    "JPN_053": "長音はハイフンやマイナス記号ではなく「ー」で記入してください（ぶるーこまち）。",
     "JPN_006.v4.missing_review": "MLIT の複雑な運賃の例外に該当するか手動で確認し、該当しない場合は fare_attributes.txt を追加してください。",
     "XFL_002": "この便のstop_timesレコードを追加してください。",
     "XFL_006": "calendar_dates.txtにexception_type=1のレコードを追加するか、calendar.txtでサービスを定義してください。",
@@ -1958,8 +1966,12 @@
     "JPN_045": "GTFS-JP：電話番号にハイフンがない",
     "JPN_046": "GTFS-JP：platform_codeに全角文字",
     "JPN_047": "GTFS-JP：停留所名にのりば番号",
-    "JPN_048": "GTFS-JP v4：英語の停留所名がない",
-    "JPN_049": "GTFS-JP：読み仮名に漢字・数字・英字"
+    "JPN_048": "GTFS-JP v4：英語の翻訳がない",
+    "JPN_049": "GTFS-JP：読み仮名に漢字・数字・英字",
+    "JPN_050": "GTFS-JP：電話番号に文字や全角文字",
+    "JPN_051": "GTFS-JP：URLにエンコードされていない文字",
+    "JPN_052": "GTFS-JP：route_colorとroute_text_colorの片方のみ設定",
+    "JPN_053": "GTFS-JP：読み仮名で長音符の代わりにハイフン"
   },
   "fatal_messages": {
     "ZipUnreadable.archive": "ZIPアーカイブを開けませんでした：{detail}",
@@ -3438,14 +3450,34 @@
       "action": "名前から外し、のりば番号として入力してください。"
     },
     "JPN_048": {
-      "title": "英語の停留所名がない",
-      "what": "一部の停留所に英語名がありません。GTFS-JP第4版で推奨されています。",
-      "action": "案内放送と同じローマ字で英語名を追加してください。"
+      "title": "英語の翻訳がない",
+      "what": "一部の名称（停留所・ルート・行先・事業者）に英語の翻訳がありません。GTFS-JP第4版で推奨されています。",
+      "action": "英語の翻訳を追加してください。停留所名は案内放送と同じローマ字にしてください。"
     },
     "JPN_049": {
       "title": "読み仮名にかな以外の文字",
       "what": "一部の読み仮名に漢字・数字・英字が残っており、読みによる検索や並べ替えが正しく働きません。",
       "action": "読みはすべてかなで記入してください。"
+    },
+    "JPN_050": {
+      "title": "電話番号に余分な文字",
+      "what": "一部の電話番号に内線・注記・全角数字が含まれています。GTFS-JPでは半角数字とハイフンのみです。",
+      "action": "電話番号欄には番号のみを記入してください。"
+    },
+    "JPN_051": {
+      "title": "URLに未エンコードの文字",
+      "what": "一部のURLに全角英字や日本語がエンコードされずに含まれています。",
+      "action": "URLは半角で記入し、日本語はエンコードしてください。"
+    },
+    "JPN_052": {
+      "title": "ルート色と文字色の片方のみ",
+      "what": "一部のルートでルート色と文字色の片方だけが設定されています。GTFS-JPでは両方または両方なしです。",
+      "action": "両方を設定するか、両方とも空欄にしてください。"
+    },
+    "JPN_053": {
+      "title": "長音符の代わりにハイフン",
+      "what": "一部の読み仮名で長音符「ー」の代わりにハイフンが使われています。",
+      "action": "長音は「ー」で記入してください。"
     },
     "LIC_001": {
       "title": "ライセンス情報がありません",

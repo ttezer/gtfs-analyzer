@@ -871,3 +871,56 @@ fn jpn_049_non_kana_letters_in_reading() {
         assert_eq!(fires(&[("translations.txt", &tr)], GtfsJpProfile::Auto, "JPN_049"), expected, "{reading}");
     }
 }
+
+#[test]
+fn jpn_046_047_enclosed_digits_and_brackets() {
+    let stops = "stop_id,stop_name,stop_lat,stop_lon,location_type,zone_id,platform_code\nS1,那覇空港(1番のりば),35,139,0,Z,①\nS2,バスターミナル（1のりば）,35.001,139,0,,2\n";
+    assert_eq!(fires(&[("stops.txt", stops)], GtfsJpProfile::Auto, "JPN_046"), 1);
+    let r = validate(&[("stops.txt", stops)], GtfsJpProfile::Auto);
+    let hits = select(&r.notices, "JPN_047");
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].message.starts_with("2 stop names"), "{}", hits[0].message);
+}
+
+#[test]
+fn jpn_048_all_recommended_fields_v4() {
+    let routes = "route_id,agency_id,route_short_name,route_long_name,route_type\nR1,A,1,東西線,3\n";
+    let trips = "route_id,service_id,trip_id,trip_headsign\nR1,SVC,T1,渋谷\n";
+    let tr = "table_name,field_name,language,translation,record_id,field_value\nstops,stop_name,en,One,S1,\ntrips,trip_headsign,en,Shibuya,,渋谷\n";
+    let stops = "stop_id,stop_name,stop_lat,stop_lon,location_type,zone_id\nS1,一,35,139,0,Z\nS2,Two,35.001,139,0,\n";
+    let r = validate(&[("routes.txt", routes), ("trips.txt", trips), ("translations.txt", tr), ("stops.txt", stops)], GtfsJpProfile::V4);
+    let fields: Vec<_> = select(&r.notices, "JPN_048").iter().filter_map(|n| n.field.clone()).collect();
+    // route_short_name "1" is not Japanese; stop and headsign are translated.
+    assert_eq!(fields, vec!["routes.route_long_name".to_string()], "{fields:?}");
+}
+
+#[test]
+fn jpn_050_phone_with_text() {
+    for (phone, expected) in [("0574-25-2111(内線249)", 1), ("０３-5253-8111", 1), ("03-5253-8111", 0), ("+81-3-5253-8111", 0), ("0352538111", 0)] {
+        let agency = format!("agency_id,agency_name,agency_url,agency_timezone,agency_lang,agency_phone\nA,Test,https://example.jp,Asia/Tokyo,ja,{phone}\n");
+        assert_eq!(fires(&[("agency.txt", &agency)], GtfsJpProfile::Auto, "JPN_050"), expected, "{phone}");
+    }
+}
+
+#[test]
+fn jpn_051_url_with_non_ascii() {
+    let fi = "feed_publisher_name,feed_publisher_url,feed_lang\nTest,https://ｗｗｗ.example.jp,ja\n";
+    assert_eq!(fires(&[("feed_info.txt", fi)], GtfsJpProfile::Auto, "JPN_051"), 1);
+    assert_eq!(fires(&[], GtfsJpProfile::Auto, "JPN_051"), 0);
+}
+
+#[test]
+fn jpn_052_route_colors_together() {
+    for (colors, expected) in [("FF0000,", 1), (",FFFFFF", 1), ("FF0000,FFFFFF", 0), (",", 0)] {
+        let routes = format!("route_id,agency_id,route_short_name,route_type,route_color,route_text_color\nR1,A,1,3,{colors}\n");
+        assert_eq!(fires(&[("routes.txt", &routes)], GtfsJpProfile::Auto, "JPN_052"), expected, "{colors}");
+    }
+}
+
+#[test]
+fn jpn_053_dash_for_long_vowel() {
+    for (reading, expected) in [("ぶる－こまち", 1), ("せんた-", 1), ("ぶるーこまち", 0), ("あおばだい1-17-5", 0)] {
+        let tr = format!("table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,{reading},S1\n");
+        assert_eq!(fires(&[("translations.txt", &tr)], GtfsJpProfile::Auto, "JPN_053"), expected, "{reading}");
+    }
+}

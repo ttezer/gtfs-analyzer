@@ -87,6 +87,7 @@ en	ARC_011	File size (info)	'agency.txt' size: 113 bytes.	Informational notice; 
 en	ARC_011	File size (info)	'agency.txt' size: 116 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 119 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 122 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'agency.txt' size: 141 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 205 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 68 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 74 bytes.	Informational notice; no action required.
@@ -206,6 +207,7 @@ en	ARC_011	File size (info)	'feed_info.txt' size: 73 bytes.	Informational notice
 en	ARC_011	File size (info)	'feed_info.txt' size: 74 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 77 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 80 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'feed_info.txt' size: 84 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 90 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 91 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'feed_info.txt' size: 93 bytes.	Informational notice; no action required.
@@ -298,6 +300,7 @@ en	ARC_011	File size (info)	'routes.txt' size: 70 bytes.	Informational notice; n
 en	ARC_011	File size (info)	'routes.txt' size: 72 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 73 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 74 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'routes.txt' size: 75 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 76 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 78 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'routes.txt' size: 79 bytes.	Informational notice; no action required.
@@ -1057,9 +1060,14 @@ en	JPN_044	GTFS-JP v4: feed_version has no date	feed_version 'v3' contains no da
 en	JPN_045	GTFS-JP: phone number without hyphens	1 phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: 0352538111.	Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).
 en	JPN_046	GTFS-JP: full-width characters in platform_code	1 platform_code values use full-width letters or digits. Examples: S1 (１).	Write platform_code in half-width letters and digits (1, A).
 en	JPN_047	GTFS-JP: platform number in stop name	1 stop names contain a platform number. Examples: S1 (東西駅 1番のりば).	Keep the stop name without the platform and put the platform number in platform_code.
-en	JPN_048	GTFS-JP v4: English stop name missing	2 Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: S1 (東西駅), S2 (南北).	Add English stop names in translations.txt, in the romaji used in announcements.
+en	JPN_048	GTFS-JP v4: English translation missing	1 Japanese stop_times.stop_headsign values have no English (en) translation, which GTFS-JP v4 recommends. Examples: 渋谷.	Add English translations in translations.txt; for stop names use the romaji used in announcements.
+en	JPN_048	GTFS-JP v4: English translation missing	2 Japanese stops.stop_name values have no English (en) translation, which GTFS-JP v4 recommends. Examples: S1 (東西駅), S2 (南北).	Add English translations in translations.txt; for stop names use the romaji used in announcements.
 en	JPN_049	GTFS-JP: kanji, digits or Latin letters in kana reading	1 ja-Hrkt readings contain kanji, digits or Latin letters. Examples: すとっぷ４.	Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).
 en	JPN_049	GTFS-JP: kanji, digits or Latin letters in kana reading	1 ja-Hrkt readings contain kanji, digits or Latin letters. Examples: シブヤ線.	Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).
+en	JPN_050	GTFS-JP: phone number with text or full-width characters	1 phone numbers contain characters other than half-width digits and hyphens. Examples: 0574-25-2111(内線249).	Keep only the number in half-width digits and hyphens (0574-25-2111); put extensions or opening hours elsewhere.
+en	JPN_051	GTFS-JP: URL with unencoded non-ASCII characters	1 URLs contain unencoded non-ASCII characters (full-width letters or Japanese). Examples: feed_publisher_url=https://ｗｗｗ.x.example.	Write the host in half-width characters and percent-encode Japanese in the path.
+en	JPN_052	GTFS-JP: route_color and route_text_color not set together	1 routes set only one of route_color and route_text_color; GTFS-JP asks for both or neither. Examples: R1 (route_text_color missing).	Set route_text_color whenever route_color is set, and leave both empty when the route has no colour.
+en	JPN_053	GTFS-JP: dash instead of long vowel mark in kana reading	1 ja-Hrkt readings use a dash where the long vowel mark ー belongs. Examples: すと－ぷ.	Write the long vowel with ー (ぶるーこまち), not with a dash or minus sign.
 en	LIC_001	License value missing	Neither license field is filled in this licenses.txt row.	Fill in one license SPDX ID or custom license URL.
 en	LIC_002	Two license values supplied	Both license fields are filled in this licenses.txt row.	Keep only one license field.
 en	LIC_003	Unknown licensed table	The table name does not identify a known GTFS file.	Use a GTFS file name without the .txt extension.
@@ -1841,6 +1849,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 113 bytes.	
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 116 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 119 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 122 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 141 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 205 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 68 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 74 bytes.	Signalement informatif ; aucune action requise.
@@ -1960,6 +1969,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 73 bytes
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 74 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 77 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 80 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 84 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 90 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 91 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « feed_info.txt » : 93 bytes.	Signalement informatif ; aucune action requise.
@@ -2052,6 +2062,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 70 bytes.	S
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 72 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 73 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 74 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 75 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 76 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 78 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « routes.txt » : 79 bytes.	Signalement informatif ; aucune action requise.
@@ -2735,9 +2746,14 @@ fr	JPN_044	GTFS-JP v4 : feed_version sans date	feed_version « v3 » ne contient
 fr	JPN_045	GTFS-JP : numéro de téléphone sans tirets	1 numéros de téléphone sont écrits en chiffres seuls ; GTFS-JP demande la forme nationale avec tirets (03-5253-8111). Exemples : 0352538111.	Écrivez les numéros avec tirets, comme on les compose au Japon (03-5253-8111).
 fr	JPN_046	GTFS-JP : caractères pleine chasse dans platform_code	1 valeurs de platform_code utilisent des lettres ou chiffres pleine chasse. Exemples : S1 (１).	Écrivez platform_code en lettres et chiffres demi-chasse (1, A).
 fr	JPN_047	GTFS-JP : numéro de quai dans le nom d’arrêt	1 noms d’arrêt contiennent un numéro de quai. Exemples : S1 (東西駅 1番のりば).	Gardez le nom d’arrêt sans le quai et mettez le numéro de quai dans platform_code.
-fr	JPN_048	GTFS-JP v4 : nom d’arrêt anglais manquant	2 noms d’arrêt japonais n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : S1 (東西駅), S2 (南北).	Ajoutez les noms d’arrêt anglais dans translations.txt, dans le rōmaji des annonces.
+fr	JPN_048	GTFS-JP v4 : traduction anglaise manquante	1 valeurs japonaises de stop_times.stop_headsign n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : 渋谷.	Ajoutez les traductions anglaises dans translations.txt ; pour les noms d’arrêt, utilisez le rōmaji des annonces.
+fr	JPN_048	GTFS-JP v4 : traduction anglaise manquante	2 valeurs japonaises de stops.stop_name n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : S1 (東西駅), S2 (南北).	Ajoutez les traductions anglaises dans translations.txt ; pour les noms d’arrêt, utilisez le rōmaji des annonces.
 fr	JPN_049	GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana	1 lectures ja-Hrkt contiennent des kanji, des chiffres ou des lettres latines. Exemples : すとっぷ４.	Écrivez toute la lecture en kana, en épelant chiffres et lettres comme ils se lisent (４ → よん, A → えー).
 fr	JPN_049	GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana	1 lectures ja-Hrkt contiennent des kanji, des chiffres ou des lettres latines. Exemples : シブヤ線.	Écrivez toute la lecture en kana, en épelant chiffres et lettres comme ils se lisent (４ → よん, A → えー).
+fr	JPN_050	GTFS-JP : numéro de téléphone avec texte ou caractères pleine chasse	1 numéros de téléphone contiennent d’autres caractères que des chiffres demi-chasse et des tirets. Exemples : 0574-25-2111(内線249).	Ne gardez que le numéro en chiffres demi-chasse et tirets (0574-25-2111) ; indiquez les postes ou horaires ailleurs.
+fr	JPN_051	GTFS-JP : URL avec caractères non ASCII non encodés	1 URL contiennent des caractères non ASCII non encodés (lettres pleine chasse ou japonais). Exemples : feed_publisher_url=https://ｗｗｗ.x.example.	Écrivez l’hôte en caractères demi-chasse et encodez en pourcentage le japonais du chemin.
+fr	JPN_052	GTFS-JP : route_color et route_text_color non renseignés ensemble	1 lignes ne renseignent qu’un seul de route_color et route_text_color ; GTFS-JP demande les deux ou aucun. Exemples : R1 (route_text_color missing).	Renseignez route_text_color dès que route_color l’est, et laissez les deux vides si la ligne n’a pas de couleur.
+fr	JPN_053	GTFS-JP : tiret au lieu du signe de voyelle longue dans une lecture kana	1 lectures ja-Hrkt utilisent un tiret à la place du signe de voyelle longue ー. Exemples : すと－ぷ.	Écrivez la voyelle longue avec ー (ぶるーこまち), pas avec un tiret ou un signe moins.
 fr	LIC_001	Licence manquante	Les deux champs de licence de cette ligne sont vides.	Renseignez un identifiant SPDX ou une URL de licence personnalisée.
 fr	LIC_002	Deux licences indiquées	Les deux champs de licence de cette ligne sont remplis.	Conservez un seul champ de licence.
 fr	LIC_003	Table sous licence inconnue	Le nom ne correspond à aucun fichier GTFS connu.	Utilisez le nom du fichier GTFS sans extension .txt.
@@ -3437,6 +3453,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：113 byte
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：116 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：119 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：122 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：141 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：205 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：68 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：74 bytes。	情報通知のため対応不要です。
@@ -3556,6 +3573,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：73 by
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：74 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：77 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：80 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：84 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：90 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：91 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'feed_info.txt'：93 bytes。	情報通知のため対応不要です。
@@ -3648,6 +3666,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：70 bytes
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：72 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：73 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：74 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：75 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：76 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：78 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'routes.txt'：79 bytes。	情報通知のため対応不要です。
@@ -4331,9 +4350,14 @@ ja	JPN_044	GTFS-JP v4：feed_versionに日付がない	feed_version「v3」に�
 ja	JPN_045	GTFS-JP：電話番号にハイフンがない	電話番号1件が数字のみで記載されています。GTFS-JPでは国内形式のハイフン区切り（03-5253-8111）が求められます。例：0352538111。	電話番号は国内でかける形式のハイフン区切りで記入してください（03-5253-8111）。
 ja	JPN_046	GTFS-JP：platform_codeに全角文字	platform_code1件に全角の英数字が使われています。例：S1 (１)。	platform_codeは半角英数字で記入してください（1、A）。
 ja	JPN_047	GTFS-JP：停留所名にのりば番号	停留所名1件にのりば番号が含まれています。例：S1 (東西駅 1番のりば)。	停留所名からのりば番号を外し、番号はplatform_codeに記入してください。
-ja	JPN_048	GTFS-JP v4：英語の停留所名がない	日本語の停留所名2件に英語（en）の翻訳がありません（GTFS-JP第4版で推奨）。例：S1 (東西駅), S2 (南北)。	translations.txtに、案内放送と同じローマ字で英語の停留所名を追加してください。
+ja	JPN_048	GTFS-JP v4：英語の翻訳がない	日本語のstop_times.stop_headsign1件に英語（en）の翻訳がありません（GTFS-JP第4版で推奨）。例：渋谷。	translations.txtに英語の翻訳を追加してください。停留所名は案内放送と同じローマ字にしてください。
+ja	JPN_048	GTFS-JP v4：英語の翻訳がない	日本語のstops.stop_name2件に英語（en）の翻訳がありません（GTFS-JP第4版で推奨）。例：S1 (東西駅), S2 (南北)。	translations.txtに英語の翻訳を追加してください。停留所名は案内放送と同じローマ字にしてください。
 ja	JPN_049	GTFS-JP：読み仮名に漢字・数字・英字	ja-Hrktの読み1件に漢字・数字・英字が含まれています。例：すとっぷ４。	読みはすべてかなで記入し、数字や英字は読み方どおりに書いてください（４ → よん、A → えー）。
 ja	JPN_049	GTFS-JP：読み仮名に漢字・数字・英字	ja-Hrktの読み1件に漢字・数字・英字が含まれています。例：シブヤ線。	読みはすべてかなで記入し、数字や英字は読み方どおりに書いてください（４ → よん、A → えー）。
+ja	JPN_050	GTFS-JP：電話番号に文字や全角文字	電話番号1件に半角数字とハイフン以外の文字が含まれています。例：0574-25-2111(内線249)。	半角数字とハイフンで番号のみを記入してください（0574-25-2111）。内線や受付時間は別の場所に記載してください。
+ja	JPN_051	GTFS-JP：URLにエンコードされていない文字	URL1件にエンコードされていない非ASCII文字（全角英字や日本語）が含まれています。例：feed_publisher_url=https://ｗｗｗ.x.example。	ホスト名は半角で記入し、パス中の日本語はパーセントエンコードしてください。
+ja	JPN_052	GTFS-JP：route_colorとroute_text_colorの片方のみ設定	ルート1件でroute_colorとroute_text_colorの片方だけが設定されています。GTFS-JPでは両方設定するか、両方設定しないことが求められます。例：R1 (route_text_color missing)。	route_colorを設定したときはroute_text_colorも設定し、ルート色がない場合は両方とも空欄にしてください。
+ja	JPN_053	GTFS-JP：読み仮名で長音符の代わりにハイフン	ja-Hrktの読み1件で長音符「ー」の代わりにハイフンが使われています。例：すと－ぷ。	長音はハイフンやマイナス記号ではなく「ー」で記入してください（ぶるーこまち）。
 ja	LIC_001	ライセンス情報がありません	ライセンスの二つの欄がどちらも空です。	SPDX IDまたは独自ライセンスURLの一方を入力してください。
 ja	LIC_002	ライセンス情報が重複	ライセンスの二つの欄が両方入力されています。	一方の欄だけを残してください。
 ja	LIC_003	不明な対象ファイル	指定された名前は既知のGTFSファイルではありません。	.txt拡張子を除いたGTFSファイル名を使用してください。
@@ -5044,6 +5068,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 113 bayt.	Bilgi amaçlı; d
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 116 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 119 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 122 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 141 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 205 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 68 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 74 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5163,6 +5188,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 73 bayt.	Bilgi amaçlı;
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 74 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 77 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 80 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 84 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 90 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 91 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'feed_info.txt' boyutu: 93 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5255,6 +5281,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 70 bayt.	Bilgi amaçlı; d�
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 72 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 73 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 74 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 75 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 76 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 78 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'routes.txt' boyutu: 79 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5999,9 +6026,14 @@ tr	JPN_044	GTFS-JP v4: feed_version'da tarih yok	feed_version 'v3' tarih içermi
 tr	JPN_045	GTFS-JP: telefon numarası tiresiz	1 telefon numarası yalnız rakamla yazılmış; GTFS-JP tireli yurt içi biçimini istiyor (03-5253-8111). Örnekler: 0352538111.	Telefon numaralarını Japonya'da arandığı gibi tireli yazın (03-5253-8111).
 tr	JPN_046	GTFS-JP: platform_code'da tam genişlik karakter	1 platform_code değeri tam genişlik harf veya rakam kullanıyor. Örnekler: S1 (１).	platform_code'u yarım genişlik harf ve rakamla yazın (1, A).
 tr	JPN_047	GTFS-JP: durak adında peron numarası	1 durak adı peron numarası içeriyor. Örnekler: S1 (東西駅 1番のりば).	Durak adını peron olmadan bırakın, peron numarasını platform_code'a yazın.
-tr	JPN_048	GTFS-JP v4: İngilizce durak adı eksik	2 Japonca durak adının İngilizce (en) çevirisi yok; GTFS-JP v4 bunu öneriyor. Örnekler: S1 (東西駅), S2 (南北).	translations.txt'e anonslardaki romaji ile İngilizce durak adları ekleyin.
+tr	JPN_048	GTFS-JP v4: İngilizce çeviri eksik	1 Japonca stop_times.stop_headsign değerinin İngilizce (en) çevirisi yok; GTFS-JP v4 bunu öneriyor. Örnekler: 渋谷.	translations.txt'e İngilizce çevirileri ekleyin; durak adlarında anonslardaki romajiyi kullanın.
+tr	JPN_048	GTFS-JP v4: İngilizce çeviri eksik	2 Japonca stops.stop_name değerinin İngilizce (en) çevirisi yok; GTFS-JP v4 bunu öneriyor. Örnekler: S1 (東西駅), S2 (南北).	translations.txt'e İngilizce çevirileri ekleyin; durak adlarında anonslardaki romajiyi kullanın.
 tr	JPN_049	GTFS-JP: kana okunuşunda kanji, rakam veya Latin harf	1 ja-Hrkt okunuşunda kanji, rakam veya Latin harf var. Örnekler: すとっぷ４.	Okunuşun tamamını kana ile yazın; rakam ve harfleri okunduğu gibi yazın (４ → よん, A → えー).
 tr	JPN_049	GTFS-JP: kana okunuşunda kanji, rakam veya Latin harf	1 ja-Hrkt okunuşunda kanji, rakam veya Latin harf var. Örnekler: シブヤ線.	Okunuşun tamamını kana ile yazın; rakam ve harfleri okunduğu gibi yazın (４ → よん, A → えー).
+tr	JPN_050	GTFS-JP: telefon numarasında metin veya tam genişlik karakter	1 telefon numarasında yarım genişlik rakam ve tire dışında karakter var. Örnekler: 0574-25-2111(内線249).	Alanda yalnız numarayı yarım genişlik rakam ve tireyle bırakın (0574-25-2111); dahili numara ya da çalışma saatini başka yere yazın.
+tr	JPN_051	GTFS-JP: URL'de kodlanmamış ASCII dışı karakter	1 URL'de kodlanmamış ASCII dışı karakter (tam genişlik harf ya da Japonca) var. Örnekler: feed_publisher_url=https://ｗｗｗ.x.example.	Alan adını yarım genişlik karakterle yazın, yoldaki Japonca karakterleri yüzde kodlamasıyla yazın.
+tr	JPN_052	GTFS-JP: route_color ve route_text_color birlikte verilmemiş	1 hatta route_color ile route_text_color'dan yalnız biri verilmiş; GTFS-JP ikisini birden ya da hiçbirini istiyor. Örnekler: R1 (route_text_color missing).	route_color verildiğinde route_text_color'ı da verin; hattın rengi yoksa ikisini de boş bırakın.
+tr	JPN_053	GTFS-JP: kana okunuşunda uzatma işareti yerine tire	1 ja-Hrkt okunuşunda uzatma işareti ー yerine tire kullanılmış. Örnekler: すと－ぷ.	Uzun ünlüyü tire ya da eksi işaretiyle değil ー ile yazın (ぶるーこまち).
 tr	LIC_001	Lisans değeri eksik	Bu lisans satırında iki lisans alanı da boş.	SPDX kimliği veya özel lisans URL alanlarından birini doldurun.
 tr	LIC_002	İki lisans değeri girilmiş	Bu lisans satırında iki lisans alanı da dolu.	Lisans alanlarından yalnızca birini bırakın.
 tr	LIC_003	Lisanslanan tablo adı bilinmiyor	licensed_table_name alanındaki stops.txt değeri .txt uzantısı içeriyor.	GTFS dosya adını .txt uzantısı olmadan yazın.

@@ -1229,12 +1229,24 @@ const tr = {
     'producer.card.JPN_047.title': "Durak adında peron numarası",
     'producer.card.JPN_047.what': "Bazı durak adlarında 1番のりば gibi peron numarası var.",
     'producer.card.JPN_047.action': "Numarayı addan çıkarıp peron kodu olarak girin.",
-    'producer.card.JPN_048.title': "İngilizce durak adı eksik",
-    'producer.card.JPN_048.what': "Bazı durakların İngilizce adı yok; GTFS-JP v4 öneriyor.",
-    'producer.card.JPN_048.action': "İngilizce adları anonslardaki romaji ile ekleyin.",
+    'producer.card.JPN_048.title': "İngilizce çeviri eksik",
+    'producer.card.JPN_048.what': "Bazı adların (durak, hat, varış yeri, işletmeci) İngilizce çevirisi yok; GTFS-JP v4 öneriyor.",
+    'producer.card.JPN_048.action': "İngilizce çevirileri ekleyin; durak adlarında anonslardaki romajiyi kullanın.",
     'producer.card.JPN_049.title': "Okunuşta kana dışı karakter",
     'producer.card.JPN_049.what': "Bazı kana okunuşlarında hâlâ kanji, rakam ya da Latin harf var; okunuşa göre arama ve sıralama beklendiği gibi çalışmaz.",
     'producer.card.JPN_049.action': "Okunuşun tamamını kana ile yazın.",
+    'producer.card.JPN_050.title': "Telefon numarasında fazladan metin",
+    'producer.card.JPN_050.what': "Bazı telefon numaralarında dahili numara, not ya da tam genişlik rakam var; GTFS-JP yalnız yarım genişlik rakam ve tire istiyor.",
+    'producer.card.JPN_050.action': "Telefon alanında yalnız numarayı bırakın.",
+    'producer.card.JPN_051.title': "URL'de kodlanmamış karakter",
+    'producer.card.JPN_051.what': "Bazı web adreslerinde kodlanmamış tam genişlik harf ya da Japonca var.",
+    'producer.card.JPN_051.action': "Adresleri yarım genişlik karakterle yazın, Japoncayı kodlayın.",
+    'producer.card.JPN_052.title': "Hat rengi var, metin rengi yok",
+    'producer.card.JPN_052.what': "Bazı hatlarda hat rengi ile metin renginden yalnız biri verilmiş; GTFS-JP ikisini birden ya da hiçbirini istiyor.",
+    'producer.card.JPN_052.action': "İki rengi birlikte verin ya da ikisini de boş bırakın.",
+    'producer.card.JPN_053.title': "Uzatma işareti yerine tire",
+    'producer.card.JPN_053.what': "Bazı okunuşlarda uzatma işareti ー yerine tire kullanılmış.",
+    'producer.card.JPN_053.action': "Uzun ünlüyü ー ile yazın.",
     'producer.card.LOC_001.title': "Hizmet bölgesinin şekli geçersiz",
     'producer.card.LOC_001.what': "Talebe bağlı hizmet bölgelerinden biri alan (çokgen) olarak değil başka bir şekilde çizilmiş.",
     'producer.card.LOC_001.action': "Hizmet bölgesini kapalı bir alan olarak yeniden çizin.",
@@ -5029,8 +5041,12 @@ const tr = {
     'JPN_045': "GTFS-JP: telefon numarası tiresiz",
     'JPN_046': "GTFS-JP: platform_code'da tam genişlik karakter",
     'JPN_047': "GTFS-JP: durak adında peron numarası",
-    'JPN_048': "GTFS-JP v4: İngilizce durak adı eksik",
+    'JPN_048': "GTFS-JP v4: İngilizce çeviri eksik",
     'JPN_049': "GTFS-JP: kana okunuşunda kanji, rakam veya Latin harf",
+    'JPN_050': "GTFS-JP: telefon numarasında metin veya tam genişlik karakter",
+    'JPN_051': "GTFS-JP: URL'de kodlanmamış ASCII dışı karakter",
+    'JPN_052': "GTFS-JP: route_color ve route_text_color birlikte verilmemiş",
+    'JPN_053': "GTFS-JP: kana okunuşunda uzatma işareti yerine tire",
   } as Record<string, string>,
 };
 
@@ -5040,6 +5056,18 @@ const tr = {
  * the text names the branch. Exported to `crates/core/locales/tr.json` as `remediation_texts`.
  */
 export const trRemediationTexts: Record<string, Record<string, string>> = {
+  'JPN_050': {
+    "Keep only the number in half-width digits and hyphens (0574-25-2111); put extensions or opening hours elsewhere.": "Alanda yalnız numarayı yarım genişlik rakam ve tireyle bırakın (0574-25-2111); dahili numara ya da çalışma saatini başka yere yazın.",
+  },
+  'JPN_051': {
+    "Write the host in half-width characters and percent-encode Japanese in the path.": "Alan adını yarım genişlik karakterle yazın, yoldaki Japonca karakterleri yüzde kodlamasıyla yazın.",
+  },
+  'JPN_052': {
+    "Set route_text_color whenever route_color is set, and leave both empty when the route has no colour.": "route_color verildiğinde route_text_color'ı da verin; hattın rengi yoksa ikisini de boş bırakın.",
+  },
+  'JPN_053': {
+    "Write the long vowel with ー (ぶるーこまち), not with a dash or minus sign.": "Uzun ünlüyü tire ya da eksi işaretiyle değil ー ile yazın (ぶるーこまち).",
+  },
   'JPN_049': {
     "Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).": "Okunuşun tamamını kana ile yazın; rakam ve harfleri okunduğu gibi yazın (４ → よん, A → えー).",
   },
@@ -5071,7 +5099,7 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
     "Keep the stop name without the platform and put the platform number in platform_code.": "Durak adını peron olmadan bırakın, peron numarasını platform_code'a yazın.",
   },
   'JPN_048': {
-    "Add English stop names in translations.txt, in the romaji used in announcements.": "translations.txt'e anonslardaki romaji ile İngilizce durak adları ekleyin.",
+    "Add English translations in translations.txt; for stop names use the romaji used in announcements.": "translations.txt'e İngilizce çevirileri ekleyin; durak adlarında anonslardaki romajiyi kullanın.",
   },
   'ARC_002': {
     "Re-save the file as UTF-8 (in Excel: CSV UTF-8).": "Dosyayı UTF-8 olarak yeniden kaydedin (Excel'de: CSV UTF-8).",
@@ -5984,6 +6012,18 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
  * message and placed into the Turkish sentence. Same matcher in Rust (`i18n::match_template`).
  */
 export const trMessageTemplates: Record<string, Record<string, string>> = {
+  'JPN_050': {
+    "{count} phone numbers contain characters other than half-width digits and hyphens. Examples: {examples}.": "{count} telefon numarasında yarım genişlik rakam ve tire dışında karakter var. Örnekler: {examples}.",
+  },
+  'JPN_051': {
+    "{count} URLs contain unencoded non-ASCII characters (full-width letters or Japanese). Examples: {examples}.": "{count} URL'de kodlanmamış ASCII dışı karakter (tam genişlik harf ya da Japonca) var. Örnekler: {examples}.",
+  },
+  'JPN_052': {
+    "{count} routes set only one of route_color and route_text_color; GTFS-JP asks for both or neither. Examples: {examples}.": "{count} hatta route_color ile route_text_color'dan yalnız biri verilmiş; GTFS-JP ikisini birden ya da hiçbirini istiyor. Örnekler: {examples}.",
+  },
+  'JPN_053': {
+    "{count} ja-Hrkt readings use a dash where the long vowel mark ー belongs. Examples: {examples}.": "{count} ja-Hrkt okunuşunda uzatma işareti ー yerine tire kullanılmış. Örnekler: {examples}.",
+  },
   'JPN_049': {
     "{count} ja-Hrkt readings contain kanji, digits or Latin letters. Examples: {examples}.": "{count} ja-Hrkt okunuşunda kanji, rakam veya Latin harf var. Örnekler: {examples}.",
   },
@@ -6016,7 +6056,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     "{count} stop names contain a platform number. Examples: {examples}.": "{count} durak adı peron numarası içeriyor. Örnekler: {examples}.",
   },
   'JPN_048': {
-    "{count} Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: {examples}.": "{count} Japonca durak adının İngilizce (en) çevirisi yok; GTFS-JP v4 bunu öneriyor. Örnekler: {examples}.",
+    "{count} Japanese {name} values have no English (en) translation, which GTFS-JP v4 recommends. Examples: {examples}.": "{count} Japonca {name} değerinin İngilizce (en) çevirisi yok; GTFS-JP v4 bunu öneriyor. Örnekler: {examples}.",
   },
   'JPN_038': {
     "agency_id '{agency_id}' looks like a 法人番号 but its check digit is wrong.": "agency_id '{agency_id}' 法人番号'na benziyor ama kontrol hanesi yanlış.",

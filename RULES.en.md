@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-652 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+656 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -852,5 +852,9 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | JPN_045 | GTFS-JP: phone number without hyphens | INFO | Quality |
 | JPN_046 | GTFS-JP: full-width characters in platform_code | INFO | Quality |
 | JPN_047 | GTFS-JP: platform number in stop name | LOW | Quality |
-| JPN_048 | GTFS-JP v4: English stop name missing | INFO | Quality |
+| JPN_048 | GTFS-JP v4: English translation missing | INFO | Quality |
 | JPN_049 | GTFS-JP: kanji, digits or Latin letters in kana reading | LOW | Quality |
+| JPN_050 | GTFS-JP: phone number with text or full-width characters | LOW | Quality |
+| JPN_051 | GTFS-JP: URL with unencoded non-ASCII characters | LOW | Quality |
+| JPN_052 | GTFS-JP: route_color and route_text_color not set together | LOW | Quality |
+| JPN_053 | GTFS-JP: dash instead of long vowel mark in kana reading | INFO | Quality |

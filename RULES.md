@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-652 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+656 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -852,5 +852,9 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | JPN_045 | GTFS-JP: telefon numarası tiresiz | BİLGİ | Quality |
 | JPN_046 | GTFS-JP: platform_code'da tam genişlik karakter | BİLGİ | Quality |
 | JPN_047 | GTFS-JP: durak adında peron numarası | DÜŞÜK | Quality |
-| JPN_048 | GTFS-JP v4: İngilizce durak adı eksik | BİLGİ | Quality |
+| JPN_048 | GTFS-JP v4: İngilizce çeviri eksik | BİLGİ | Quality |
 | JPN_049 | GTFS-JP: kana okunuşunda kanji, rakam veya Latin harf | DÜŞÜK | Quality |
+| JPN_050 | GTFS-JP: telefon numarasında metin veya tam genişlik karakter | DÜŞÜK | Quality |
+| JPN_051 | GTFS-JP: URL'de kodlanmamış ASCII dışı karakter | DÜŞÜK | Quality |
+| JPN_052 | GTFS-JP: route_color ve route_text_color birlikte verilmemiş | DÜŞÜK | Quality |
+| JPN_053 | GTFS-JP: kana okunuşunda uzatma işareti yerine tire | BİLGİ | Quality |

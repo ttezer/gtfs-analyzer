@@ -1113,6 +1113,23 @@ fn fixtures() -> Vec<Fixture> {
         fx("JPN_049", vec![
             ("translations.txt", "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,すとっぷ４,S1\n"),
         ]),
+        // JPN_050: extension in a phone number.
+        fx("JPN_050", vec![
+            ("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_lang,agency_phone\n1,Agency,http://test.example,Asia/Tokyo,ja,0574-25-2111(内線249)\n"),
+        ]),
+        // JPN_051: full-width host in a URL.
+        fx("JPN_051", vec![
+            ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://ｗｗｗ.x.example,ja\n"),
+        ]),
+        // JPN_052: route_color without route_text_color.
+        fx("JPN_052", vec![
+            ("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_lang\n1,Agency,http://test.example,Asia/Tokyo,ja\n"),
+            ("routes.txt", "route_id,agency_id,route_short_name,route_type,route_color\nR1,1,1,3,FF0000\n"),
+        ]),
+        // JPN_053: dash instead of the long vowel mark.
+        fx("JPN_053", vec![
+            ("translations.txt", "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,すと－ぷ,S1\n"),
+        ]),
         // JPN_042: V4 marks tts_stop_name as not needed.
         fx_v4("JPN_042", vec![
             ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),
