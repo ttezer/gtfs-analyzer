@@ -1455,6 +1455,11 @@
       "what": "Algunas paradas no tienen nombre en inglés; GTFS-JP v4 lo recomienda.",
       "action": "Añada los nombres en inglés con el rōmaji de los anuncios."
     },
+    "JPN_049": {
+      "title": "Lectura con caracteres no kana",
+      "what": "Algunas lecturas kana aún contienen kanji, dígitos o letras latinas, por lo que la búsqueda y el orden por lectura no funcionan como se espera.",
+      "action": "Escriba toda la lectura en kana."
+    },
     "LIC_001": {
       "title": "Falta la licencia",
       "what": "Los dos campos de licencia de esta fila están vacíos.",

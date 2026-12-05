@@ -40,10 +40,10 @@ ALLOWED_AUTOMATION = {"rule", "manual", "excluded_recommendation"}
 ALLOWED_PROFILES = {"v3", "v4"}
 # JPN_015 remains in the product for V3/Auto legacy compatibility, but its
 # pre-V3 routes_jp.txt behavior is not an MLIT V3/V4 normative provision.
-# JPN_034–JPN_048 are project quality hints (Quality, ProjectQuality authority):
+# JPN_034–JPN_049 are project quality hints (Quality, ProjectQuality authority):
 # they rest on MLIT recommendations or common practice, not on a provision that
 # a feed violates, so they stay outside the normative denominator as well.
-QUALITY_HINT_JPN_RULES = {f"JPN_{n:03d}" for n in range(34, 49)}
+QUALITY_HINT_JPN_RULES = {f"JPN_{n:03d}" for n in range(34, 50)}
 NON_NORMATIVE_JPN_RULES = {"JPN_015"} | QUALITY_HINT_JPN_RULES
 
 

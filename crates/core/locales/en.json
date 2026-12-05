@@ -635,6 +635,7 @@
     "JPN_046": "{affected_records} platform_code values use full-width letters or digits. Examples: {example_record_ids}.",
     "JPN_047": "{affected_records} stop names contain a platform number. Examples: {example_record_ids}.",
     "JPN_048": "{affected_records} Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: {example_record_ids}.",
+    "JPN_049": "{affected_records} ja-Hrkt readings contain kanji, digits or Latin letters. Examples: {example_record_ids}.",
     "JPN_034.auto.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     "JPN_034.v3.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     "JPN_034.v4.all": "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
@@ -967,6 +968,7 @@
     "JPN_046",
     "JPN_047",
     "JPN_048",
+    "JPN_049",
     "LOC_001",
     "LOC_002",
     "LOC_003",
@@ -1505,6 +1507,7 @@
     "JPN_046": "Write platform_code in half-width letters and digits (1, A).",
     "JPN_047": "Keep the stop name without the platform and put the platform number in platform_code.",
     "JPN_048": "Add English stop names in translations.txt, in the romaji used in announcements.",
+    "JPN_049": "Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).",
     "JPN_006.v4.missing_review": "Manually verify the MLIT complex-fare exception; otherwise provide fare_attributes.txt.",
     "AGN_002": "Fill in the agency_name field.",
     "AGN_003": "Enter a valid http/https URL for agency_url.",
@@ -2624,7 +2627,8 @@
     "JPN_045": "GTFS-JP: phone number without hyphens",
     "JPN_046": "GTFS-JP: full-width characters in platform_code",
     "JPN_047": "GTFS-JP: platform number in stop name",
-    "JPN_048": "GTFS-JP v4: English stop name missing"
+    "JPN_048": "GTFS-JP v4: English stop name missing",
+    "JPN_049": "GTFS-JP: kanji, digits or Latin letters in kana reading"
   },
   "fatal_messages": {
     "ZipUnreadable.archive": "The ZIP archive could not be opened: {detail}",
@@ -4106,6 +4110,11 @@
       "title": "English stop name missing",
       "what": "Some stops have no English name; GTFS-JP v4 recommends one.",
       "action": "Add English names in the romaji used in announcements."
+    },
+    "JPN_049": {
+      "title": "Reading contains non-kana characters",
+      "what": "Some kana readings still contain kanji, digits or Latin letters, so search and sorting by reading do not work as expected.",
+      "action": "Write the whole reading in kana."
     },
     "LIC_001": {
       "title": "License value missing",

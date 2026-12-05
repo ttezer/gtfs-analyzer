@@ -1233,6 +1233,9 @@ const ja: LocaleShape = {
     'producer.card.JPN_048.title': "英語の停留所名がない",
     'producer.card.JPN_048.what': "一部の停留所に英語名がありません。GTFS-JP第4版で推奨されています。",
     'producer.card.JPN_048.action': "案内放送と同じローマ字で英語名を追加してください。",
+    'producer.card.JPN_049.title': "読み仮名にかな以外の文字",
+    'producer.card.JPN_049.what': "一部の読み仮名に漢字・数字・英字が残っており、読みによる検索や並べ替えが正しく働きません。",
+    'producer.card.JPN_049.action': "読みはすべてかなで記入してください。",
     'producer.card.LOC_001.title': "サービスエリアの形状が無効",
     'producer.card.LOC_001.what': "デマンド型サービスエリアの1つが面（ポリゴン）として描かれていません。",
     'producer.card.LOC_001.action': "サービスエリアを閉じた面として描き直してください。",
@@ -4476,6 +4479,7 @@ const ja: LocaleShape = {
     'JPN_046': "platform_code{affected_records}件に全角の英数字が使われています。例：{example_record_ids}。",
     'JPN_047': "停留所名{affected_records}件にのりば番号が含まれています。例：{example_record_ids}。",
     'JPN_048': "日本語の停留所名{affected_records}件に英語（en）の翻訳がありません（GTFS-JP第4版で推奨）。例：{example_record_ids}。",
+    'JPN_049': "ja-Hrktの読み{affected_records}件に漢字・数字・英字が含まれています。例：{example_record_ids}。",
     'JPN_034.auto.all': "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
     'JPN_034.v3.all': "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
     'JPN_034.v4.all': "サービス期間中の平日の祝日{affected_records}日すべてで平日ダイヤがそのまま運行され、calendar_dates.txtにその日の行がありません。最初の日付：{example_dates}。",
@@ -5159,6 +5163,7 @@ const ja: LocaleShape = {
     'JPN_046': "platform_codeは半角英数字で記入してください（1、A）。",
     'JPN_047': "停留所名からのりば番号を外し、番号はplatform_codeに記入してください。",
     'JPN_048': "translations.txtに、案内放送と同じローマ字で英語の停留所名を追加してください。",
+    'JPN_049': "読みはすべてかなで記入し、数字や英字は読み方どおりに書いてください（４ → よん、A → えー）。",
     'JPN_006.v4.missing_review': 'MLIT の複雑な運賃の例外に該当するか手動で確認し、該当しない場合は fare_attributes.txt を追加してください。',
     // XFL
     'XFL_002': 'この便のstop_timesレコードを追加してください。',
@@ -5863,6 +5868,7 @@ const ja: LocaleShape = {
     'JPN_046': "GTFS-JP：platform_codeに全角文字",
     'JPN_047': "GTFS-JP：停留所名にのりば番号",
     'JPN_048': "GTFS-JP v4：英語の停留所名がない",
+    'JPN_049': "GTFS-JP：読み仮名に漢字・数字・英字",
   } as Record<string, string>,
 };
 

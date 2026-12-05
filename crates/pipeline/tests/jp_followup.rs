@@ -853,3 +853,21 @@ fn jpn_021_marks_alone_are_not_a_reading() {
         assert_eq!(hits, expected, "{reading}");
     }
 }
+
+#[test]
+fn jpn_049_non_kana_letters_in_reading() {
+    for (reading, expected) in [
+        ("しもうはら４", 1),
+        ("Aけいとう", 1),
+        ("せんたー前", 1),
+        ("いち①", 1),
+        ("はがてらす（はがしみん）", 0),
+        ("きたの しやくしょまえ", 0),
+        ("さんゆ～かんまえ", 0),
+        ("ゆー・わん", 0),
+        ("東西", 0), // no kana at all: JPN_021, not JPN_049
+    ] {
+        let tr = format!("table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,{reading},S1\n");
+        assert_eq!(fires(&[("translations.txt", &tr)], GtfsJpProfile::Auto, "JPN_049"), expected, "{reading}");
+    }
+}

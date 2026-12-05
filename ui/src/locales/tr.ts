@@ -1232,6 +1232,9 @@ const tr = {
     'producer.card.JPN_048.title': "İngilizce durak adı eksik",
     'producer.card.JPN_048.what': "Bazı durakların İngilizce adı yok; GTFS-JP v4 öneriyor.",
     'producer.card.JPN_048.action': "İngilizce adları anonslardaki romaji ile ekleyin.",
+    'producer.card.JPN_049.title': "Okunuşta kana dışı karakter",
+    'producer.card.JPN_049.what': "Bazı kana okunuşlarında hâlâ kanji, rakam ya da Latin harf var; okunuşa göre arama ve sıralama beklendiği gibi çalışmaz.",
+    'producer.card.JPN_049.action': "Okunuşun tamamını kana ile yazın.",
     'producer.card.LOC_001.title': "Hizmet bölgesinin şekli geçersiz",
     'producer.card.LOC_001.what': "Talebe bağlı hizmet bölgelerinden biri alan (çokgen) olarak değil başka bir şekilde çizilmiş.",
     'producer.card.LOC_001.action': "Hizmet bölgesini kapalı bir alan olarak yeniden çizin.",
@@ -5027,6 +5030,7 @@ const tr = {
     'JPN_046': "GTFS-JP: platform_code'da tam genişlik karakter",
     'JPN_047': "GTFS-JP: durak adında peron numarası",
     'JPN_048': "GTFS-JP v4: İngilizce durak adı eksik",
+    'JPN_049': "GTFS-JP: kana okunuşunda kanji, rakam veya Latin harf",
   } as Record<string, string>,
 };
 
@@ -5036,6 +5040,9 @@ const tr = {
  * the text names the branch. Exported to `crates/core/locales/tr.json` as `remediation_texts`.
  */
 export const trRemediationTexts: Record<string, Record<string, string>> = {
+  'JPN_049': {
+    "Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).": "Okunuşun tamamını kana ile yazın; rakam ve harfleri okunduğu gibi yazın (４ → よん, A → えー).",
+  },
   'JPN_039': {
     "Check the coordinates; latitude and longitude may be swapped or mistyped.": "Koordinatları kontrol edin; enlem ile boylam yer değiştirmiş ya da yanlış yazılmış olabilir.",
   },
@@ -5977,6 +5984,9 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
  * message and placed into the Turkish sentence. Same matcher in Rust (`i18n::match_template`).
  */
 export const trMessageTemplates: Record<string, Record<string, string>> = {
+  'JPN_049': {
+    "{count} ja-Hrkt readings contain kanji, digits or Latin letters. Examples: {examples}.": "{count} ja-Hrkt okunuşunda kanji, rakam veya Latin harf var. Örnekler: {examples}.",
+  },
   'JPN_039': {
     "{count} stops lie outside Japan. Examples: {examples}.": "{count} durak Japonya dışında. Örnekler: {examples}.",
   },

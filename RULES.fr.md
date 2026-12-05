@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-651 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+652 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -853,3 +853,4 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | JPN_046 | GTFS-JP : caractères pleine chasse dans platform_code | INFO | Quality |
 | JPN_047 | GTFS-JP : numéro de quai dans le nom d’arrêt | FAIBLE | Quality |
 | JPN_048 | GTFS-JP v4 : nom d’arrêt anglais manquant | INFO | Quality |
+| JPN_049 | GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana | FAIBLE | Quality |

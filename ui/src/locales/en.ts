@@ -1234,6 +1234,9 @@ const en: LocaleShape = {
     'producer.card.JPN_048.title': "English stop name missing",
     'producer.card.JPN_048.what': "Some stops have no English name; GTFS-JP v4 recommends one.",
     'producer.card.JPN_048.action': "Add English names in the romaji used in announcements.",
+    'producer.card.JPN_049.title': "Reading contains non-kana characters",
+    'producer.card.JPN_049.what': "Some kana readings still contain kanji, digits or Latin letters, so search and sorting by reading do not work as expected.",
+    'producer.card.JPN_049.action': "Write the whole reading in kana.",
     'producer.card.LOC_001.title': "Service area shape invalid",
     'producer.card.LOC_001.what': "One of the demand-responsive service areas is not drawn as an area (polygon).",
     'producer.card.LOC_001.action': "Redraw the service area as a closed area.",
@@ -4486,6 +4489,7 @@ const en: LocaleShape = {
     'JPN_046': "{affected_records} platform_code values use full-width letters or digits. Examples: {example_record_ids}.",
     'JPN_047': "{affected_records} stop names contain a platform number. Examples: {example_record_ids}.",
     'JPN_048': "{affected_records} Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: {example_record_ids}.",
+    'JPN_049': "{affected_records} ja-Hrkt readings contain kanji, digits or Latin letters. Examples: {example_record_ids}.",
     'JPN_034.auto.all': "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     'JPN_034.v3.all': "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
     'JPN_034.v4.all': "Weekday services run as usual on all {affected_records} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {example_dates}.",
@@ -4771,6 +4775,7 @@ const en: LocaleShape = {
     'JPN_046': "Write platform_code in half-width letters and digits (1, A).",
     'JPN_047': "Keep the stop name without the platform and put the platform number in platform_code.",
     'JPN_048': "Add English stop names in translations.txt, in the romaji used in announcements.",
+    'JPN_049': "Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).",
     'JPN_006.v4.missing_review': 'Manually verify the MLIT complex-fare exception; otherwise provide fare_attributes.txt.',
     // AGN
     'AGN_002': 'Fill in the agency_name field.',
@@ -5975,6 +5980,7 @@ const en: LocaleShape = {
     'JPN_046': "GTFS-JP: full-width characters in platform_code",
     'JPN_047': "GTFS-JP: platform number in stop name",
     'JPN_048': "GTFS-JP v4: English stop name missing",
+    'JPN_049': "GTFS-JP: kanji, digits or Latin letters in kana reading",
   },
 };
 
@@ -6013,7 +6019,7 @@ export const enEngineMessageRules: string[] = [
   'GEO_018', 'GEO_019', 'GEO_020', 'GEO_021', 'GEO_022', 'GGL_001', 'GGL_002', 'JPN_001', 'JPN_002', 'JPN_003',
   'JPN_005', 'JPN_006', 'JPN_008', 'JPN_009', 'JPN_010', 'JPN_011', 'JPN_013', 'JPN_014', 'JPN_015', 'JPN_016',
   'JPN_017', 'JPN_018', 'JPN_020', 'JPN_021', 'JPN_022', 'JPN_023', 'JPN_024', 'JPN_025', 'JPN_026', 'JPN_027',
-  'JPN_028', 'JPN_029', 'JPN_030', 'JPN_031', 'JPN_032', 'JPN_033', 'JPN_034', 'JPN_035', 'JPN_036', 'JPN_037', 'JPN_038', 'JPN_039', 'JPN_040', 'JPN_041', 'JPN_042', 'JPN_043', 'JPN_044', 'JPN_045', 'JPN_046', 'JPN_047', 'JPN_048', 'LOC_001', 'LOC_002', 'LOC_003', 'LOC_004',
+  'JPN_028', 'JPN_029', 'JPN_030', 'JPN_031', 'JPN_032', 'JPN_033', 'JPN_034', 'JPN_035', 'JPN_036', 'JPN_037', 'JPN_038', 'JPN_039', 'JPN_040', 'JPN_041', 'JPN_042', 'JPN_043', 'JPN_044', 'JPN_045', 'JPN_046', 'JPN_047', 'JPN_048', 'JPN_049', 'LOC_001', 'LOC_002', 'LOC_003', 'LOC_004',
   'LOC_005', 'LOC_006', 'LOC_007', 'LOC_008', 'LOC_009', 'LOC_010', 'LOC_011', 'LOC_012', 'LVL_001', 'LVL_002',
   'LVL_003', 'LVL_004', 'LVL_005', 'LVL_006', 'LVL_007', 'LVL_008', 'NET_001', 'NET_002', 'NET_003', 'OPR_001',
   'OPR_003', 'OPR_004', 'OPR_005', 'OPR_006', 'OPR_007', 'OPR_008', 'OPR_009', 'OPR_010', 'OPR_011', 'OPR_012',

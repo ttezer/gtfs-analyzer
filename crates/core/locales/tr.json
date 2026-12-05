@@ -539,6 +539,9 @@
     "XFL_034": "Satırı bir stop_id'ye bağlayın."
   },
   "remediation_texts": {
+    "JPN_049": {
+      "Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).": "Okunuşun tamamını kana ile yazın; rakam ve harfleri okunduğu gibi yazın (４ → よん, A → えー)."
+    },
     "JPN_039": {
       "Check the coordinates; latitude and longitude may be swapped or mistyped.": "Koordinatları kontrol edin; enlem ile boylam yer değiştirmiş ya da yanlış yazılmış olabilir."
     },
@@ -1475,6 +1478,9 @@
     }
   },
   "message_templates": {
+    "JPN_049": {
+      "{count} ja-Hrkt readings contain kanji, digits or Latin letters. Examples: {examples}.": "{count} ja-Hrkt okunuşunda kanji, rakam veya Latin harf var. Örnekler: {examples}."
+    },
     "JPN_039": {
       "{count} stops lie outside Japan. Examples: {examples}.": "{count} durak Japonya dışında. Örnekler: {examples}."
     },
@@ -3871,7 +3877,8 @@
     "JPN_045": "GTFS-JP: telefon numarası tiresiz",
     "JPN_046": "GTFS-JP: platform_code'da tam genişlik karakter",
     "JPN_047": "GTFS-JP: durak adında peron numarası",
-    "JPN_048": "GTFS-JP v4: İngilizce durak adı eksik"
+    "JPN_048": "GTFS-JP v4: İngilizce durak adı eksik",
+    "JPN_049": "GTFS-JP: kana okunuşunda kanji, rakam veya Latin harf"
   },
   "cards": {
     "AGN_002": {
@@ -5328,6 +5335,11 @@
       "title": "İngilizce durak adı eksik",
       "what": "Bazı durakların İngilizce adı yok; GTFS-JP v4 öneriyor.",
       "action": "İngilizce adları anonslardaki romaji ile ekleyin."
+    },
+    "JPN_049": {
+      "title": "Okunuşta kana dışı karakter",
+      "what": "Bazı kana okunuşlarında hâlâ kanji, rakam ya da Latin harf var; okunuşa göre arama ve sıralama beklendiği gibi çalışmaz.",
+      "action": "Okunuşun tamamını kana ile yazın."
     },
     "LIC_001": {
       "title": "Lisans değeri eksik",

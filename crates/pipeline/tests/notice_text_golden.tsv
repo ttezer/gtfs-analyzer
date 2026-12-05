@@ -1058,6 +1058,8 @@ en	JPN_045	GTFS-JP: phone number without hyphens	1 phone numbers are written as 
 en	JPN_046	GTFS-JP: full-width characters in platform_code	1 platform_code values use full-width letters or digits. Examples: S1 (１).	Write platform_code in half-width letters and digits (1, A).
 en	JPN_047	GTFS-JP: platform number in stop name	1 stop names contain a platform number. Examples: S1 (東西駅 1番のりば).	Keep the stop name without the platform and put the platform number in platform_code.
 en	JPN_048	GTFS-JP v4: English stop name missing	2 Japanese stop names have no English (en) translation, which GTFS-JP v4 recommends. Examples: S1 (東西駅), S2 (南北).	Add English stop names in translations.txt, in the romaji used in announcements.
+en	JPN_049	GTFS-JP: kanji, digits or Latin letters in kana reading	1 ja-Hrkt readings contain kanji, digits or Latin letters. Examples: すとっぷ４.	Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).
+en	JPN_049	GTFS-JP: kanji, digits or Latin letters in kana reading	1 ja-Hrkt readings contain kanji, digits or Latin letters. Examples: シブヤ線.	Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).
 en	LIC_001	License value missing	Neither license field is filled in this licenses.txt row.	Fill in one license SPDX ID or custom license URL.
 en	LIC_002	Two license values supplied	Both license fields are filled in this licenses.txt row.	Keep only one license field.
 en	LIC_003	Unknown licensed table	The table name does not identify a known GTFS file.	Use a GTFS file name without the .txt extension.
@@ -2734,6 +2736,8 @@ fr	JPN_045	GTFS-JP : numéro de téléphone sans tirets	1 numéros de téléphon
 fr	JPN_046	GTFS-JP : caractères pleine chasse dans platform_code	1 valeurs de platform_code utilisent des lettres ou chiffres pleine chasse. Exemples : S1 (１).	Écrivez platform_code en lettres et chiffres demi-chasse (1, A).
 fr	JPN_047	GTFS-JP : numéro de quai dans le nom d’arrêt	1 noms d’arrêt contiennent un numéro de quai. Exemples : S1 (東西駅 1番のりば).	Gardez le nom d’arrêt sans le quai et mettez le numéro de quai dans platform_code.
 fr	JPN_048	GTFS-JP v4 : nom d’arrêt anglais manquant	2 noms d’arrêt japonais n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : S1 (東西駅), S2 (南北).	Ajoutez les noms d’arrêt anglais dans translations.txt, dans le rōmaji des annonces.
+fr	JPN_049	GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana	1 lectures ja-Hrkt contiennent des kanji, des chiffres ou des lettres latines. Exemples : すとっぷ４.	Écrivez toute la lecture en kana, en épelant chiffres et lettres comme ils se lisent (４ → よん, A → えー).
+fr	JPN_049	GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana	1 lectures ja-Hrkt contiennent des kanji, des chiffres ou des lettres latines. Exemples : シブヤ線.	Écrivez toute la lecture en kana, en épelant chiffres et lettres comme ils se lisent (４ → よん, A → えー).
 fr	LIC_001	Licence manquante	Les deux champs de licence de cette ligne sont vides.	Renseignez un identifiant SPDX ou une URL de licence personnalisée.
 fr	LIC_002	Deux licences indiquées	Les deux champs de licence de cette ligne sont remplis.	Conservez un seul champ de licence.
 fr	LIC_003	Table sous licence inconnue	Le nom ne correspond à aucun fichier GTFS connu.	Utilisez le nom du fichier GTFS sans extension .txt.
@@ -4328,6 +4332,8 @@ ja	JPN_045	GTFS-JP：電話番号にハイフンがない	電話番号1件が数
 ja	JPN_046	GTFS-JP：platform_codeに全角文字	platform_code1件に全角の英数字が使われています。例：S1 (１)。	platform_codeは半角英数字で記入してください（1、A）。
 ja	JPN_047	GTFS-JP：停留所名にのりば番号	停留所名1件にのりば番号が含まれています。例：S1 (東西駅 1番のりば)。	停留所名からのりば番号を外し、番号はplatform_codeに記入してください。
 ja	JPN_048	GTFS-JP v4：英語の停留所名がない	日本語の停留所名2件に英語（en）の翻訳がありません（GTFS-JP第4版で推奨）。例：S1 (東西駅), S2 (南北)。	translations.txtに、案内放送と同じローマ字で英語の停留所名を追加してください。
+ja	JPN_049	GTFS-JP：読み仮名に漢字・数字・英字	ja-Hrktの読み1件に漢字・数字・英字が含まれています。例：すとっぷ４。	読みはすべてかなで記入し、数字や英字は読み方どおりに書いてください（４ → よん、A → えー）。
+ja	JPN_049	GTFS-JP：読み仮名に漢字・数字・英字	ja-Hrktの読み1件に漢字・数字・英字が含まれています。例：シブヤ線。	読みはすべてかなで記入し、数字や英字は読み方どおりに書いてください（４ → よん、A → えー）。
 ja	LIC_001	ライセンス情報がありません	ライセンスの二つの欄がどちらも空です。	SPDX IDまたは独自ライセンスURLの一方を入力してください。
 ja	LIC_002	ライセンス情報が重複	ライセンスの二つの欄が両方入力されています。	一方の欄だけを残してください。
 ja	LIC_003	不明な対象ファイル	指定された名前は既知のGTFSファイルではありません。	.txt拡張子を除いたGTFSファイル名を使用してください。
@@ -5994,6 +6000,8 @@ tr	JPN_045	GTFS-JP: telefon numarası tiresiz	1 telefon numarası yalnız rakaml
 tr	JPN_046	GTFS-JP: platform_code'da tam genişlik karakter	1 platform_code değeri tam genişlik harf veya rakam kullanıyor. Örnekler: S1 (１).	platform_code'u yarım genişlik harf ve rakamla yazın (1, A).
 tr	JPN_047	GTFS-JP: durak adında peron numarası	1 durak adı peron numarası içeriyor. Örnekler: S1 (東西駅 1番のりば).	Durak adını peron olmadan bırakın, peron numarasını platform_code'a yazın.
 tr	JPN_048	GTFS-JP v4: İngilizce durak adı eksik	2 Japonca durak adının İngilizce (en) çevirisi yok; GTFS-JP v4 bunu öneriyor. Örnekler: S1 (東西駅), S2 (南北).	translations.txt'e anonslardaki romaji ile İngilizce durak adları ekleyin.
+tr	JPN_049	GTFS-JP: kana okunuşunda kanji, rakam veya Latin harf	1 ja-Hrkt okunuşunda kanji, rakam veya Latin harf var. Örnekler: すとっぷ４.	Okunuşun tamamını kana ile yazın; rakam ve harfleri okunduğu gibi yazın (４ → よん, A → えー).
+tr	JPN_049	GTFS-JP: kana okunuşunda kanji, rakam veya Latin harf	1 ja-Hrkt okunuşunda kanji, rakam veya Latin harf var. Örnekler: シブヤ線.	Okunuşun tamamını kana ile yazın; rakam ve harfleri okunduğu gibi yazın (４ → よん, A → えー).
 tr	LIC_001	Lisans değeri eksik	Bu lisans satırında iki lisans alanı da boş.	SPDX kimliği veya özel lisans URL alanlarından birini doldurun.
 tr	LIC_002	İki lisans değeri girilmiş	Bu lisans satırında iki lisans alanı da dolu.	Lisans alanlarından yalnızca birini bırakın.
 tr	LIC_003	Lisanslanan tablo adı bilinmiyor	licensed_table_name alanındaki stops.txt değeri .txt uzantısı içeriyor.	GTFS dosya adını .txt uzantısı olmadan yazın.

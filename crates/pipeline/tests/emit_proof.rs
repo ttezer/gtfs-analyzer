@@ -1109,6 +1109,10 @@ fn fixtures() -> Vec<Fixture> {
         fx("JPN_041", vec![
             ("translations.txt", "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,ｽﾄｯﾌﾟ,S1\n"),
         ]),
+        // JPN_049: digit in a kana reading.
+        fx("JPN_049", vec![
+            ("translations.txt", "table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,すとっぷ４,S1\n"),
+        ]),
         // JPN_042: V4 marks tts_stop_name as not needed.
         fx_v4("JPN_042", vec![
             ("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang\nPub,https://x.example,ja\n"),

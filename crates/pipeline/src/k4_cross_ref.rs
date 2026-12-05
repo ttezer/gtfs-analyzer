@@ -8841,6 +8841,20 @@ fn has_full_width_alnum(s: &str) -> bool {
     s.chars().any(|c| matches!(c, '\u{FF10}'..='\u{FF19}' | '\u{FF21}'..='\u{FF3A}' | '\u{FF41}'..='\u{FF5A}'))
 }
 
+/// First kanji, digit or Latin letter in a reading (kana, the long vowel mark,
+/// iteration marks, punctuation and spaces are fine).
+fn reading_non_kana_letter(s: &str) -> Option<char> {
+    s.chars().find(|c| {
+        (c.is_alphabetic() || c.is_numeric())
+            && !matches!(c,
+                '\u{3040}'..='\u{309F}'
+                | '\u{30A0}'..='\u{30FF}'
+                | '\u{31F0}'..='\u{31FF}'
+                | '\u{FF66}'..='\u{FF9F}'
+            )
+    })
+}
+
 fn has_half_width_katakana(s: &str) -> bool {
     s.chars().any(|c| matches!(c, '\u{FF65}'..='\u{FF9F}'))
 }
@@ -9043,6 +9057,24 @@ fn check_jp_profile_hints(
     jp_aggregate(notices, ctr, "JPN_041", EntityType::Feed, "translations.txt", "translation", &hits, count,
         format!("{count} ja-Hrkt readings use half-width katakana. Examples: {examples}."),
         "Write readings in full-width kana (シヤクショ instead of ｼﾔｸｼｮ).");
+
+    // JPN_049: ja-Hrkt readings that still contain kanji, digits or Latin letters.
+    // Readings with no kana letter at all are JPN_021's; punctuation and spaces
+    // that mirror the written name are allowed.
+    let (mut hits, mut count) = (Vec::new(), 0usize);
+    for t in &records.translations {
+        if t.language.eq_ignore_ascii_case("ja-Hrkt")
+            && has_kana_reading(&t.translation)
+            && reading_non_kana_letter(&t.translation).is_some()
+        {
+            count += 1;
+            push_example(&mut hits, t.translation.trim().to_string(), t.line);
+        }
+    }
+    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+    jp_aggregate(notices, ctr, "JPN_049", EntityType::Feed, "translations.txt", "translation", &hits, count,
+        format!("{count} ja-Hrkt readings contain kanji, digits or Latin letters. Examples: {examples}."),
+        "Write the whole reading in kana, spelling out digits and letters as they are read (４ → よん, A → えー).");
 
     // JPN_042: V4 不要 fields that are filled.
     if v4 {

@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-651 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+652 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -853,3 +853,4 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | JPN_046 | GTFS-JP: full-width characters in platform_code | INFO | Quality |
 | JPN_047 | GTFS-JP: platform number in stop name | LOW | Quality |
 | JPN_048 | GTFS-JP v4: English stop name missing | INFO | Quality |
+| JPN_049 | GTFS-JP: kanji, digits or Latin letters in kana reading | LOW | Quality |

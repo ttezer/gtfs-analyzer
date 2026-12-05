@@ -1234,6 +1234,9 @@ const fr: LocaleShape = {
     'producer.card.JPN_048.title': "Nom anglais manquant",
     'producer.card.JPN_048.what': "Des arrêts n’ont pas de nom anglais ; GTFS-JP v4 le recommande.",
     'producer.card.JPN_048.action': "Ajoutez les noms anglais dans le rōmaji des annonces.",
+    'producer.card.JPN_049.title': "Lecture avec caractères non kana",
+    'producer.card.JPN_049.what': "Certaines lectures kana contiennent encore des kanji, des chiffres ou des lettres latines ; la recherche et le tri par lecture ne fonctionnent pas comme prévu.",
+    'producer.card.JPN_049.action': "Écrivez toute la lecture en kana.",
     'producer.card.LOC_001.title': "Forme de zone de service invalide",
     'producer.card.LOC_001.what': "Une zone de service à la demande n’est pas dessinée comme une surface (polygone).",
     'producer.card.LOC_001.action': "Redessinez la zone comme une surface fermée.",
@@ -4488,6 +4491,7 @@ const fr: LocaleShape = {
     'JPN_046': "{affected_records} valeurs de platform_code utilisent des lettres ou chiffres pleine chasse. Exemples : {example_record_ids}.",
     'JPN_047': "{affected_records} noms d’arrêt contiennent un numéro de quai. Exemples : {example_record_ids}.",
     'JPN_048': "{affected_records} noms d’arrêt japonais n’ont pas de traduction anglaise (en), que GTFS-JP v4 recommande. Exemples : {example_record_ids}.",
+    'JPN_049': "{affected_records} lectures ja-Hrkt contiennent des kanji, des chiffres ou des lettres latines. Exemples : {example_record_ids}.",
     'JPN_034.auto.all': "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
     'JPN_034.v3.all': "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
     'JPN_034.v4.all': "Les services de semaine circulent normalement les {affected_records} jours fériés de semaine de la période, et calendar_dates.txt n’a aucune ligne pour ces dates. Premières dates : {example_dates}.",
@@ -4773,6 +4777,7 @@ const fr: LocaleShape = {
     'JPN_046': "Écrivez platform_code en lettres et chiffres demi-chasse (1, A).",
     'JPN_047': "Gardez le nom d’arrêt sans le quai et mettez le numéro de quai dans platform_code.",
     'JPN_048': "Ajoutez les noms d’arrêt anglais dans translations.txt, dans le rōmaji des annonces.",
+    'JPN_049': "Écrivez toute la lecture en kana, en épelant chiffres et lettres comme ils se lisent (４ → よん, A → えー).",
     'JPN_006.v4.missing_review': 'Vérifiez manuellement l\'exception MLIT des tarifs complexes ; sinon, fournissez fare_attributes.txt.',
     // AGN
     'AGN_002': 'Renseignez le champ agency_name.',
@@ -5976,6 +5981,7 @@ const fr: LocaleShape = {
     'JPN_046': "GTFS-JP : caractères pleine chasse dans platform_code",
     'JPN_047': "GTFS-JP : numéro de quai dans le nom d’arrêt",
     'JPN_048': "GTFS-JP v4 : nom d’arrêt anglais manquant",
+    'JPN_049': "GTFS-JP : kanji, chiffres ou lettres latines dans une lecture kana",
   } as Record<string, string>,
 };
 
