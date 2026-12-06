@@ -34,7 +34,7 @@ export type EngineMode = 'wasm64-serial' | 'wasm32-threaded' | 'wasm32-serial';
 // Large feeds must reach the WASM64 path; 512 MiB rejected valid feeds before
 // the analyzer could inspect their ZIP directory. Keep a finite safety bound
 // while allowing the 1.28 GiB mdb-2014 feed and similar inputs.
-export const MAX_INPUT_BYTES = 2 * 1024 * 1024 * 1024;
+export const MAX_INPUT_BYTES = 4 * 1024 * 1024 * 1024;
 
 function assertInputLimit(zip: Uint8Array): void {
   if (zip.byteLength > MAX_INPUT_BYTES) {

@@ -3315,6 +3315,7 @@ const ja: LocaleShape = {
     'upload.url_blocked'      : 'ブラウザはこのアドレスのファイルを読み取れませんでした。ソースにアクセスできないか、サーバーがブラウザ（CORS）アクセスを許可していない可能性があります。',
     'upload.url_open_link'    : 'リンクを開く',
     'upload.url_then_drop'    : '— ダウンロードしたZIPをここにドロップしてください。',
+    'upload.url_too_large'   : "このファイルは大きすぎ（2 GB以上）、ブラウザがウェブアドレスから読み込めません。",
     'upload.url_confirm_title': "このリンクのフィードを分析しますか？",
     'upload.url_confirm_body': "このリンクは下記のアドレスから GTFS フィードを開こうとしています。確認すると、ファイルはブラウザーにダウンロードされ、この端末内でのみ分析されます。大きなフィードは時間とメモリを要する場合があります。",
     'upload.url_confirm_ok': "分析する",

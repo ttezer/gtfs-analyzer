@@ -90,6 +90,9 @@ const MAX_ZIP_METADATA_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SHAPE_COORDS: usize = 100_000;
 // Keep a finite input guard, but do not reject valid large feeds before the
 // Memory64 large-feed path can inspect them. The UI mirrors this value.
+#[cfg(target_pointer_width = "64")]
+const MAX_INPUT_BYTES: usize = 4 * 1024 * 1024 * 1024;
+#[cfg(not(target_pointer_width = "64"))]
 const MAX_INPUT_BYTES: usize = 2 * 1024 * 1024 * 1024;
 const HIGH_CAP: usize = 2_000;
 const HIGH_CAP_RULES: &[&str] = &["TRP_020", "OPR_007", "STP_016", "STP_017"];

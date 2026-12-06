@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`JPN_049` kanji, digits or Latin letters in kana readings (652 rules).** A `ja-Hrkt` reading such as `しもうはら４`, `Aけいとう` or `せんたー前` breaks search and 50音 sorting by reading; punctuation and brackets that mirror the name are allowed, and readings with no kana at all stay with `JPN_021`.
 - **Ten more GTFS-JP checks, `JPN_039` to `JPN_048` (651 rules).** Stops outside Japan (`JPN_039`) and platform numbers in stop names (`JPN_047`), low severity; and information-level hints: v4 recommended fields missing (`JPN_040`), half-width katakana readings (`JPN_041`), fields v4 marks as not needed (`JPN_042`), GTFS-Flex files (`JPN_043`), `feed_version` without a date (`JPN_044`), phone numbers without hyphens (`JPN_045`), full-width `platform_code` (`JPN_046`) and missing English stop names (`JPN_048`). `JPN_040`, `JPN_042`, `JPN_044` and `JPN_048` run only with the explicit v4 profile.
 
+- **ZIP files over 2 GiB open in the browser.** With Memory64 (wasm64) a dropped file can be up to 4 GiB; it is read into the engine in 256 MB pieces, because Chrome cannot read or transfer 2 GiB or more at once. A URL load stays limited to 2 GiB and above that shows a download link to drop the file instead. Great Britain-wide BODS (2.16 GB) opens in about 6.5 minutes.
+- **Less browser memory on large feeds.** The shape point index is one flat array (−763 MB on BODS), and the browser keeps only shape segments longer than 1 km, the lowest accepted jump threshold, instead of all of them (−2 GB on BODS). BODS peak WASM memory: 15.8 → 13.0 GB.
+
 ### Changed
 
 - **`JPN_032` checks the 法人番号 check digit** in the GTFS-JP V3 profile; the new low-severity hint **`JPN_038` (641 rules)** reports the same mistyped digit in the V4 and automatic profiles, where any `agency_id` is allowed.

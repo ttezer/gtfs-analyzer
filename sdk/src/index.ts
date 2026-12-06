@@ -78,7 +78,7 @@ const ENGINE_VERSION = '0.24.0';
 // measured large feeds already fail above ~320 MB there; wasm64 completed a
 // 1.28 GiB feed. The limit is checked after the engine is chosen.
 const MAX_INPUT_BYTES_WASM32 = 512 * 1024 * 1024;
-const MAX_INPUT_BYTES_WASM64 = 2 * 1024 * 1024 * 1024;
+const MAX_INPUT_BYTES_WASM64 = 4 * 1024 * 1024 * 1024;
 const MAX_CONFIG_BYTES = 4 * 1024 * 1024;
 
 let initialization: Promise<void> | undefined;

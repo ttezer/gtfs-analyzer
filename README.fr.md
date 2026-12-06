@@ -108,6 +108,7 @@ Les plus gros jeux de données se terminent aussi en quelques minutes :
 | Bade-Wurtemberg (NVBW, `mdb-2393`) | 700 Mo | 4,6 Go | 1 min 8 s | 4,7 Go |
 | Allemagne entière (DELFI, `mdb-3215`) | 621 Mo | 5,1 Go | 3 min 10 s | 9,3 Go |
 | Entur (`mdb-1078`) | 567 Mo | 3,5 Go | 1 min 6 s | 3,7 Go |
+| Grande-Bretagne entière (BODS, `mdb-2014`) | 2,16 Go | 13,2 Go | 4 min 7 s | 12,9 Go |
 | Tchéquie (`mdb-2904`) | 86 Mo | 0,85 Go | 47 s | 5,0 Go |
 
 Les tables de ces jeux de données sont elles aussi énormes ; chaque ligne est lue et contrôlée :
@@ -119,13 +120,16 @@ Les tables de ces jeux de données sont elles aussi énormes ; chaque ligne est 
 | Bade-Wurtemberg (NVBW, `mdb-2393`) | 6,5 millions | 373 k | **57,5 millions** | 340 k | 106 k | 1 min 8 s |
 | Buenos Aires (Colectivos, `mdb-1220`) | **29,3 millions** | 436 k | 756 k | 95 | — | 30 s |
 | Bogotá (SIMUR, `mdb-3358`) | 9,6 millions | 182 k | 942 k | 126 | — | 12 s |
+| Grande-Bretagne entière (BODS, `mdb-2014`) | **75,6 millions** | 2,39 millions | **105,3 millions** | 290 k | — | 4 min 7 s |
 | Tchéquie (`mdb-2904`) | 9,6 millions | 494 k | — | **4,4 millions** | — | 47 s |
 
 Les 29,3 millions de lignes `stop_times` de Buenos Aires ont été validées en 30 secondes : environ **960 000 lignes par seconde**.
 
 Le `gtfs-validator` 9.0.1 de MobilityData a été exécuté sur les mêmes jeux et les mêmes machines. Sur les 4 463 jeux avec un rapport complet, GTFS Analyzer a pris **67 minutes** au total, `gtfs-validator` **334 minutes**.
 
-**Taille.** Il n’y a pas de limite fixe de taille. Le seul plafond est une protection de 16 Go sur les données décompressées contre les bombes zip ; dans le navigateur, ceux qui prennent en charge Memory64 utilisent le moteur WASM64 et c’est la mémoire de l’appareil qui fixe la limite. Dans le navigateur, le ZIP ne peut pas dépasser 2 Gio.
+**Taille.** Il n’y a pas de limite fixe de taille. Le seul plafond est une protection de 16 Go sur les données décompressées contre les bombes zip ; dans le navigateur, ceux qui prennent en charge Memory64 utilisent le moteur WASM64 et c’est la mémoire de l’appareil qui fixe la limite. Dans le navigateur, le ZIP ne peut pas dépasser 4 Gio s’il est déposé comme fichier, ni 2 Gio s’il est chargé depuis une URL.
+
+Le plus gros jeu de données du catalogue, **BODS pour toute la Grande-Bretagne** (`mdb-2014`) : 13,2 Go de données et 75,6 millions de lignes `stop_times` sont validés de bout en bout en **4 minutes environ** sur une machine CI de 16 Go ; déposé comme fichier, le jeu s’ouvre aussi **dans le navigateur** (Memory64, mesure de décembre 2026 : ~6,5 minutes, ~13 Go de mémoire WASM).
 
 Le jeu de données **tchèque** (`mdb-2904`) est réellement défectueux, avec 494 000 courses et 1,07 million de constats : il est validé en **moins d’une minute** et s’ouvre aussi **dans le navigateur**.
 

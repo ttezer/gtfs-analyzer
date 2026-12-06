@@ -108,6 +108,7 @@ The largest feeds finish in minutes too:
 | Baden-Württemberg (NVBW, `mdb-2393`) | 700 MB | 4.6 GB | 1 min 8 s | 4.7 GB |
 | Germany-wide (DELFI, `mdb-3215`) | 621 MB | 5.1 GB | 3 min 10 s | 9.3 GB |
 | Entur (`mdb-1078`) | 567 MB | 3.5 GB | 1 min 6 s | 3.7 GB |
+| Great Britain-wide (BODS, `mdb-2014`) | 2.16 GB | 13.2 GB | 4 min 7 s | 12.9 GB |
 | Czechia (`mdb-2904`) | 86 MB | 0.85 GB | 47 s | 5.0 GB |
 
 The tables inside these feeds are huge as well; every row is read and checked:
@@ -119,13 +120,16 @@ The tables inside these feeds are huge as well; every row is read and checked:
 | Baden-Württemberg (NVBW, `mdb-2393`) | 6.5 million | 373 k | **57.5 million** | 340 k | 106 k | 1 min 8 s |
 | Buenos Aires (Colectivos, `mdb-1220`) | **29.3 million** | 436 k | 756 k | 95 | — | 30 s |
 | Bogotá (SIMUR, `mdb-3358`) | 9.6 million | 182 k | 942 k | 126 | — | 12 s |
+| Great Britain-wide (BODS, `mdb-2014`) | **75.6 million** | 2.39 million | **105.3 million** | 290 k | — | 4 min 7 s |
 | Czechia (`mdb-2904`) | 9.6 million | 494 k | — | **4.4 million** | — | 47 s |
 
 Buenos Aires' 29.3 million `stop_times` rows were validated in 30 seconds: about **960,000 rows per second**.
 
 MobilityData's `gtfs-validator` 9.0.1 ran on the same feeds and machines. On the 4,463 feeds with a full report GTFS Analyzer took **67 minutes** in total, `gtfs-validator` **334 minutes**.
 
-**Size.** There is no fixed feed size limit. The only ceiling is a 16 GB safety guard on extracted data against zip bombs; in the browser, browsers with Memory64 use the WASM64 engine and the device's memory sets the limit. In the browser the ZIP can be at most 2 GiB.
+**Size.** There is no fixed feed size limit. The only ceiling is a 16 GB safety guard on extracted data against zip bombs; in the browser, browsers with Memory64 use the WASM64 engine and the device's memory sets the limit. In the browser the ZIP can be at most 4 GiB when dropped as a file and 2 GiB when loaded from a URL.
+
+The largest feed in the catalogue, **Great Britain-wide BODS** (`mdb-2014`): 13.2 GB of data and 75.6 million `stop_times` rows are validated end to end in **about 4 minutes** on a 16 GB CI machine; dropped as a file it also opens **in the browser** (Memory64, December 2026: ~6.5 minutes, ~13 GB of WASM memory).
 
 The **Czechia** feed (`mdb-2904`) is a genuinely broken feed with 494,000 trips and 1.07 million findings: it is validated in **under a minute** and also opens **in the browser**.
 

@@ -11,11 +11,12 @@ import {
   engineMode,
   type EngineMode,
 } from './wasm';
+import { readBlob } from './read-blob';
 import type { FatalError, ValidationResult } from './types';
 
 // ── Request types ─────────────────────────────────────────────────────────────
 
-type ValidateRequest   = { id: number; type: 'validate'; buffer: ArrayBuffer; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean };
+type ValidateRequest   = { id: number; type: 'validate'; buffer: ArrayBuffer | Blob; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean };
 type RerunRequest      = { id: number; type: 'rerun';    configDelta: string };
 type ShapeCoordsRequest = { id: number; type: 'shape-coords'; shapeId: string };
 type WorkerRequest     = ValidateRequest | RerunRequest | ShapeCoordsRequest;
@@ -62,7 +63,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
     if (req.type === 'validate') {
       send<EngineMsg>({ id: req.id, type: 'engine', mode: session.engineMode });
-      const bytes = new Uint8Array(req.buffer);
+      if (req.buffer instanceof Blob && session.engineMode !== 'wasm64-serial') {
+        // Only the Memory64 engine accepts 2 GiB or more; reject before reading the file.
+        throw { code: 'ResourceLimit', message: 'Input ZIP exceeds the limit of this browser engine.' } satisfies FatalError;
+      }
+      const bytes = req.buffer instanceof Blob ? await readBlob(req.buffer) : new Uint8Array(req.buffer);
       const tStart = performance.now();
       const stageHandler = (stage: string, elapsed_ms: number) => {
         send<StageDoneMsg>({ id: req.id, type: 'stage', stage, elapsed_ms });

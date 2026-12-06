@@ -108,6 +108,7 @@ En büyük feed'ler de birkaç dakikada tamamlanıyor:
 | Baden-Württemberg (NVBW, `mdb-2393`) | 700 MB | 4,6 GB | 1 dk 8 sn | 4,7 GB |
 | Almanya geneli (DELFI, `mdb-3215`) | 621 MB | 5,1 GB | 3 dk 10 sn | 9,3 GB |
 | Entur (`mdb-1078`) | 567 MB | 3,5 GB | 1 dk 6 sn | 3,7 GB |
+| İngiltere geneli (BODS, `mdb-2014`) | 2,16 GB | 13,2 GB | 4 dk 7 sn | 12,9 GB |
 | Çekya (`mdb-2904`) | 86 MB | 0,85 GB | 47 sn | 5,0 GB |
 
 Bu feed'lerin içindeki tablolar da çok büyük; satırların tamamı okunup denetleniyor:
@@ -119,13 +120,16 @@ Bu feed'lerin içindeki tablolar da çok büyük; satırların tamamı okunup de
 | Baden-Württemberg (NVBW, `mdb-2393`) | 6,5 milyon | 373 bin | **57,5 milyon** | 340 bin | 106 bin | 1 dk 8 sn |
 | Buenos Aires (Colectivos, `mdb-1220`) | **29,3 milyon** | 436 bin | 756 bin | 95 | — | 30 sn |
 | Bogotá (SIMUR, `mdb-3358`) | 9,6 milyon | 182 bin | 942 bin | 126 | — | 12 sn |
+| İngiltere geneli (BODS, `mdb-2014`) | **75,6 milyon** | 2,39 milyon | **105,3 milyon** | 290 bin | — | 4 dk 7 sn |
 | Çekya (`mdb-2904`) | 9,6 milyon | 494 bin | — | **4,4 milyon** | — | 47 sn |
 
 Buenos Aires'in 29,3 milyon `stop_times` satırı 30 saniyede doğrulandı: saniyede yaklaşık **960 bin satır**.
 
 MobilityData'nın `gtfs-validator` 9.0.1 sürümü aynı feed'lerde, aynı makinelerde koştu. Tam rapor veren 4.463 feed'de GTFS Analyzer toplam **67 dakika**, `gtfs-validator` **334 dakika** sürdü.
 
-**Boyut.** Sabit bir feed boyutu sınırı yok. Tek üst sınır, zip bombalarına karşı açılmış veri için konan 16 GB'lık güvenlik korumasıdır; tarayıcıda Memory64 destekleyen tarayıcılarda WASM64 motoru kullanılır ve sınırı cihazın belleği belirler. Tarayıcıda ZIP en fazla 2 GiB olabilir.
+**Boyut.** Sabit bir feed boyutu sınırı yok. Tek üst sınır, zip bombalarına karşı açılmış veri için konan 16 GB'lık güvenlik korumasıdır; tarayıcıda Memory64 destekleyen tarayıcılarda WASM64 motoru kullanılır ve sınırı cihazın belleği belirler. Tarayıcıda ZIP, dosya olarak bırakılırsa en fazla 4 GiB, URL'den yüklenirse en fazla 2 GiB olabilir.
+
+Kataloğun en büyük feed'i **İngiltere geneli BODS** (`mdb-2014`): 13,2 GB'lık veri ve 75,6 milyon `stop_times` satırı 16 GB'lık bir CI makinesinde **yaklaşık 4 dakikada** baştan sona doğrulanır; dosya olarak bırakılırsa **tarayıcıda da** (Memory64, Aralık 2026 ölçümü: ~6,5 dakika, ~13 GB WASM belleği) açılır.
 
 **Çekya** feed'i (`mdb-2904`), 494 bin seferli ve 1,07 milyon bulgu üreten gerçekten bozuk bir feed: **1 dakikanın altında** doğrulanır, **tarayıcıda da** açılır.
 

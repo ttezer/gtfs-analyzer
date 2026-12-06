@@ -443,6 +443,9 @@ function resetSettings(root: HTMLElement): void {
 // the number in the error message is derived from here (not hard-coded).
 const MAX_FILE_BYTES = MAX_INPUT_BYTES;
 const MAX_FILE_MB = MAX_FILE_BYTES / 1_048_576;
+// A URL download is collected into one ArrayBuffer, which Chrome cannot build or transfer at
+// 2 GiB or more; a dropped file is handed to the worker as a Blob and read in chunks instead.
+const MAX_URL_BYTES = Math.min(MAX_FILE_BYTES, 2 ** 31 - 1);
 
 async function handleFile(file: File, root: HTMLElement, errorEl: HTMLElement): Promise<void> {
   if (!file.name.endsWith('.zip')) {
@@ -456,8 +459,8 @@ async function handleFile(file: File, root: HTMLElement, errorEl: HTMLElement): 
     });
     return;
   }
-  let buffer: ArrayBuffer;
-  try { buffer = await file.arrayBuffer(); }
+  let buffer: ArrayBuffer | Blob;
+  try { buffer = file.size < 2 ** 31 ? await file.arrayBuffer() : file; }
   catch (err) { showError(errorEl, err as FatalError); return; }
   await handleBuffer(buffer, file.name, file.size, root, errorEl);
 }
@@ -522,15 +525,19 @@ async function handleUrl(rawUrl: string, root: HTMLElement, errorEl: HTMLElement
     showError(errorEl, { code: 'InvalidInput', message: t('upload.error_size', { mb: (declared / 1_048_576).toFixed(1), max: MAX_FILE_MB }) });
     return;
   }
+  if (declared && declared > MAX_URL_BYTES) {
+    clearLoading(root);
+    void resp.body?.cancel();
+    showUrlTooLarge(errorEl, url);
+    return;
+  }
   // 5) Capped stream download (actual byte count against Content-Length lies) + body-error stage.
   let buffer: ArrayBuffer;
-  try { buffer = await readCapped(resp, MAX_FILE_BYTES); }
+  try { buffer = await readCapped(resp, MAX_URL_BYTES); }
   catch (err) {
     clearLoading(root);
-    const msg = err instanceof RangeError
-      ? t('upload.error_size', { mb: MAX_FILE_MB, max: MAX_FILE_MB })
-      : t('upload.url_body');
-    showError(errorEl, { code: 'InvalidInput', message: msg });
+    if (err instanceof RangeError) { showUrlTooLarge(errorEl, url); return; }
+    showError(errorEl, { code: 'InvalidInput', message: t('upload.url_body') });
     return;
   }
   // 6) ZIP signature (PK\x03\x04) — authoritative content check instead of the extension.
@@ -575,7 +582,15 @@ function showUrlBlocked(el: HTMLElement, url: URL): void {
     + escHtml(t('upload.url_then_drop'));
 }
 
-async function handleBuffer(buffer: ArrayBuffer, fileName: string, fileSize: number, root: HTMLElement, errorEl: HTMLElement): Promise<void> {
+// URL too large to load in the browser: offer the download link; the dropped file takes the Blob path.
+function showUrlTooLarge(el: HTMLElement, url: URL): void {
+  el.className = 'upload-status error';
+  el.innerHTML = `${escHtml(t('upload.url_too_large'))} `
+    + `<a href="${escHtml(url.href)}" target="_blank" rel="noopener noreferrer">${escHtml(t('upload.url_open_link'))}</a> `
+    + escHtml(t('upload.url_then_drop'));
+}
+
+async function handleBuffer(buffer: ArrayBuffer | Blob, fileName: string, fileSize: number, root: HTMLElement, errorEl: HTMLElement): Promise<void> {
   errorEl.className = 'upload-status hidden';
   // Settings are edited in the form before the explicit Apply button is pressed.
   // Commit the current controls at upload time so selecting a profile and then

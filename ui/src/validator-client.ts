@@ -18,7 +18,7 @@ export interface ValidateCallbacks {
 
 // ── Internal types ─────────────────────────────────────────────────────────────
 
-type ValidateRequest = { id: number; type: 'validate'; buffer: ArrayBuffer; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean };
+type ValidateRequest = { id: number; type: 'validate'; buffer: ArrayBuffer | Blob; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean };
 type RerunRequest    = { id: number; type: 'rerun';    configDelta: string };
 
 // Disable WASM threads when the page has ?serial=1 (A/B measurement / debugging).
@@ -133,7 +133,7 @@ function withTimeout(id: number, reject: (e: FatalError) => void): ReturnType<ty
 }
 
 export function validateFile(
-  buffer: ArrayBuffer,
+  buffer: ArrayBuffer | Blob,
   configDelta: string,
   callbacks?: ValidateCallbacks,
 ): Promise<ValidationResult> {
@@ -150,7 +150,7 @@ export function validateFile(
       forceSerial: FORCE_SERIAL || FORCE_MEMORY64,
       forceMemory64: FORCE_MEMORY64,
       forceWasm32: FORCE_WASM32,
-    } satisfies ValidateRequest, [buffer]);
+    } satisfies ValidateRequest, buffer instanceof Blob ? [] : [buffer]);
   });
 }
 
