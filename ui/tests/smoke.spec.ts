@@ -71,14 +71,14 @@ test('bozuk ZIP dosyası hata kartı gösteriyor', async ({ page }) => {
   await expect(status).toBeVisible({ timeout: 15_000 });
 });
 
-test('2 GB üzeri dosya reddediliyor', async ({ page }) => {
+test('4 GB üzeri dosya reddediliyor', async ({ page }) => {
   await page.goto('/');
 
   // Playwright setInputFiles buffer limiti 50 MB — JS tarafında sahte File inject et
   await page.evaluate(() => {
     const input = document.querySelector('#file-input') as HTMLInputElement;
     const fakeFile = new File([new ArrayBuffer(1)], 'huge.zip', { type: 'application/zip' });
-    Object.defineProperty(fakeFile, 'size', { value: 2 * 1024 * 1024 * 1024 + 1 });
+    Object.defineProperty(fakeFile, 'size', { value: 4 * 1024 * 1024 * 1024 + 1 });
     const dt = new DataTransfer();
     dt.items.add(fakeFile);
     input.files = dt.files;
@@ -87,5 +87,5 @@ test('2 GB üzeri dosya reddediliyor', async ({ page }) => {
 
   const status = page.locator('.upload-status.error');
   await expect(status).toBeVisible({ timeout: 5_000 });
-  await expect(status).toContainText('2048 MB');
+  await expect(status).toContainText('4096 MB');
 });
