@@ -47,6 +47,95 @@ fn make_notice(
 ///
 /// Each map is canonical entity ID → index in the K2 records Vec (first occurrence).
 /// A duplicate PK emits a notice; only the first record is added to EntityMap.
+/// shape_id → shape point indexes in ascending shape_pt_sequence order.
+///
+/// All indexes live in one flat `u32` array sized exactly once (count, then fill); each
+/// shape keeps only its `[start, end)` range. A `Vec<usize>` per shape cost 8 bytes per
+/// point plus growth slack and a header per shape (BODS: ~1 GB at K3).
+#[derive(Debug, Default)]
+pub struct ShapePointIndex {
+    order: Vec<u32>,
+    ranges: HashMap<String, (u32, u32)>,
+}
+
+impl ShapePointIndex {
+    fn build(records: &EntityRecords) -> Self {
+        // Count points per interned shape (index 0 = no shape_id, skipped).
+        let mut counts: Vec<u32> = Vec::new();
+        for rec in &records.shapes {
+            let s = rec.shape_idx() as usize;
+            if s == 0 {
+                continue;
+            }
+            if counts.len() <= s {
+                counts.resize(s + 1, 0);
+            }
+            counts[s] += 1;
+        }
+        let mut starts: Vec<u32> = Vec::with_capacity(counts.len() + 1);
+        let mut total: u32 = 0;
+        for &c in &counts {
+            starts.push(total);
+            total += c;
+        }
+        starts.push(total);
+        let mut order: Vec<u32> = vec![0; total as usize];
+        let mut cursor: Vec<u32> = starts[..counts.len()].to_vec();
+        for (idx, rec) in records.shapes.iter().enumerate() {
+            let s = rec.shape_idx() as usize;
+            if s == 0 {
+                continue;
+            }
+            order[cursor[s] as usize] = idx as u32;
+            cursor[s] += 1;
+        }
+        drop(cursor);
+        let mut ranges: HashMap<String, (u32, u32)> = HashMap::with_capacity(counts.len());
+        for s in 1..counts.len() {
+            if counts[s] == 0 {
+                continue;
+            }
+            let (start, end) = (starts[s], starts[s + 1]);
+            order[start as usize..end as usize]
+                .sort_by_key(|&i| records.shapes[i as usize].shape_pt_sequence().unwrap_or(u32::MAX));
+            let id = records.shape_interns.id_at(s as u32);
+            ranges.insert(id.to_string(), (start, end));
+        }
+        Self { order, ranges }
+    }
+
+    pub fn get(&self, shape_id: &str) -> Option<&[u32]> {
+        self.ranges.get(shape_id).map(|&(a, b)| &self.order[a as usize..b as usize])
+    }
+
+    pub fn contains_key(&self, shape_id: &str) -> bool {
+        self.ranges.contains_key(shape_id)
+    }
+
+    pub fn len(&self) -> usize {
+        self.ranges.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.ranges.is_empty()
+    }
+
+    pub fn keys(&self) -> impl Iterator<Item = &String> {
+        self.ranges.keys()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&String, &[u32])> {
+        self.ranges.iter().map(|(k, &(a, b))| (k, &self.order[a as usize..b as usize]))
+    }
+
+    /// Test/helper insertion of an already ordered index list.
+    pub fn insert(&mut self, shape_id: String, indices: Vec<usize>) {
+        let start = self.order.len() as u32;
+        self.order.extend(indices.into_iter().map(|i| i as u32));
+        self.ranges.insert(shape_id, (start, self.order.len() as u32));
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct EntityMap {
     /// agency_id → agencies indeksi
@@ -60,7 +149,7 @@ pub struct EntityMap {
     /// Valid service_id set (the union of calendar and calendar_dates).
     pub services: HashSet<String>,
     /// shape_id → ordered index list for shape points (ascending shape_pt_sequence).
-    pub shape_points: HashMap<String, Vec<usize>>,
+    pub shape_points: ShapePointIndex,
     /// pathway_id → pathways indeksi
     pub pathways: HashMap<String, usize>,
     /// level_id → levels indeksi
@@ -382,22 +471,7 @@ fn build_services(
 // ── Shape point index (ordered by sequence) ───────────────────────────────────
 
 fn build_shapes(records: &EntityRecords, map: &mut EntityMap) {
-    // First collect raw indexes for each shape_id.
-    let mut raw: HashMap<&str, Vec<usize>> = HashMap::new();
-    for (idx, rec) in records.shapes.iter().enumerate() {
-        if rec.shape_idx() == 0 {
-            continue;
-        }
-        raw.entry(records.shape_interns.id(rec))
-            .or_default()
-            .push(idx);
-    }
-
-    // Sort each shape by shape_pt_sequence.
-    for (shape_id, mut indices) in raw {
-        indices.sort_by_key(|&i| records.shapes[i].shape_pt_sequence().unwrap_or(u32::MAX));
-        map.shape_points.insert(shape_id.to_string(), indices);
-    }
+    map.shape_points = ShapePointIndex::build(records);
 }
 
 // ── PTH_001: pathway_id uniqueness ────────────────────────────────────────────

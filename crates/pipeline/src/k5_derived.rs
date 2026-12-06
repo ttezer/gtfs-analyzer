@@ -313,12 +313,12 @@ fn build_shape_geometry(
     // after the outer loop.
     let mut shp010_pending: Vec<Notice> = Vec::new();
 
-    for (shape_id, point_indices) in &entity_map.shape_points {
+    for (shape_id, point_indices) in entity_map.shape_points.iter() {
         let n_pts = point_indices.len();
         if n_pts == 0 {
             continue;
         }
-        let first_line = point_indices.first().map(|&i| records.shapes[i].line_u64());
+        let first_line = point_indices.first().map(|&i| records.shapes[i as usize].line_u64());
         if n_pts == 1 {
             // SHP_006 is a consumer-compatibility signal only for used shapes.
             // An unused one-point record is covered by the SHP_018 orphan-shape finding;
@@ -348,7 +348,7 @@ fn build_shape_geometry(
                 .into_iter()
                 .collect();
                 // Planner context: where the one point is.
-                let pt = &records.shapes[point_indices[0]];
+                let pt = &records.shapes[point_indices[0] as usize];
                 if let (Some(la), Some(lo)) = (pt.shape_pt_lat(), pt.shape_pt_lon()) {
                     d.insert("lat".to_string(), la.to_string());
                     d.insert("lon".to_string(), lo.to_string());
@@ -382,6 +382,7 @@ fn build_shape_geometry(
         let mut last_coord: Option<(f64, f64)> = None;
 
         for &idx in point_indices {
+            let idx = idx as usize;
             let pt = &records.shapes[idx];
 
             // SHP_005: shape_dist_traveled must increase with shape_pt_sequence. point_indices
@@ -543,9 +544,9 @@ fn build_shape_geometry(
     for shape_id in entity_map.shape_points.keys() {
         if !referenced_shapes.contains(shape_id.as_str()) {
             // Find the first point's line number.
-            let line = entity_map.shape_points[shape_id]
+            let line = entity_map.shape_points.get(shape_id).unwrap_or(&[])
                 .first()
-                .map(|&i| records.shapes[i].line_u64());
+                .map(|&i| records.shapes[i as usize].line_u64());
             notices.push(k5_notice(
                 ctr,
                 "SHP_018",
