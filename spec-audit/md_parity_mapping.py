@@ -700,6 +700,35 @@ def classify_unmapped(code: str) -> tuple[str, str]:
 #
 # Key is the MD code; value is (decision, reasoning).
 MAPPED_DIVERGENCE_DECISIONS = {
+    # ── Run26 review decisions, keyed by MD code (run38 showed them as unexplained OVER) ──
+    # The rule-keyed ledger (fp_adjudication.tsv) already held these; the parity audit reads only this table.
+    "big_gap_in_service": (
+        "md-implementation-limit",
+        "MobilityData's ServiceSpreadValidator reads only calendar.txt services, so services defined only in "
+        "calendar_dates.txt are never checked; CAL_007 checks both. Run26: jbda-chiryucity (a monthly service). "
+        "run38: 15 feeds where we report three times or more.",
+    ),
+    "expired_calendar": (
+        "md-implementation-limit",
+        "ExpiredCalendarValidator has the same calendar.txt-only limit; CAL_013 also sees calendar_dates.txt "
+        "services. Run26: mdb-1032, MobilityData sees 3 of 11 ended services. run38: 7 feeds.",
+    ),
+    "leading_or_trailing_whitespaces": (
+        "md-implementation-limit",
+        "MobilityData treats a cell holding only whitespace as empty and skips it; DQ_016 reports it. Its "
+        "documentation states this limit. run38: 7 feeds where we report three times or more.",
+    ),
+    "equal_shape_distance_same_coordinates": (
+        "tolerance-by-design",
+        "MobilityData compares shape_dist_traveled for exact equality, so two values differing in the 13th "
+        "digit count as different (mdb-2689: 5326.61263991709529 vs ...788564); SHP_023 uses a tolerance. "
+        "run38: 3 feeds.",
+    ),
+    "equal_shape_distance_diff_coordinates": (
+        "tolerance-by-design",
+        "Same exact-equality versus tolerance difference as equal_shape_distance_same_coordinates; SHP_028 "
+        "is the above-threshold side. run38: 1 feed.",
+    ),
     # ── MobilityData 9.0.1, run38 (47693901364), 2026-12-06 ─────────────────────
     "csv_parsing_failed": (
         "md-implementation-limit",
