@@ -34,6 +34,7 @@
     "ARC_034": "« {entity_id} » ligne {line} : la ligne d’en-tête est répétée comme donnée.",
     "ARC_035": "Le fichier GTFS obligatoire « {entity_id} » ne contient aucun enregistrement de données.",
     "ARC_036": "{observed_value} entrées ZIP ont un en-tête de flux en contradiction avec le répertoire central ; les outils qui lisent l’archive en flux ne peuvent pas l’ouvrir.",
+    "ARC_038": "L’archive ZIP contient plusieurs fois le même nom de fichier ; une seule copie de chacun est lue, et d’autres outils peuvent en lire une autre.",
     "ARC_037": "Des champs d’identifiant de « {entity_id} » contiennent des caractères non ASCII (par exemple « {observed_value} ») ; colonnes concernées : {field}.",
     "ARC_014": "Le champ d’en-tête « {observed_value} » comporte des espaces en début ou en fin.",
     "ARC_015": "Colonne d’en-tête en double : « {observed_value} ».",
@@ -620,7 +621,7 @@
     "JPN_030": "GTFS-JP v3 exige une traduction language=ja pour le champ japonais {field} de {file}.",
     "JPN_027": "GTFS-JP V3 exige route_type=3 pour la ligne {entity_id} ; valeur reçue : {observed_value}.",
     "JPN_033": "Un fichier ou champ personnalisé utilise l’espace de noms réservé par GTFS-JP : « {observed_value} ».",
-    "JPN_034": "Les services de semaine circulent normalement {affected_records} jours fériés de semaine alors que d’autres jours fériés sont traités, et calendar_dates.txt n’a aucune exception pour ce service à ces dates. Premières dates : {example_dates}.",
+    "JPN_034": "Les services de semaine circulent normalement {affected_records} jours fériés de semaine alors que d’autres jours fériés ou services sont traités, et calendar_dates.txt n’a aucune exception pour ce service à ces dates. Premières dates : {example_dates}.",
     "JPN_035": "{affected_records} voyages renseignent jp_trip_desc_symbol mais laissent jp_trip_desc vide ; le symbole n’est pas expliqué. Exemples : {example_record_ids}.",
     "JPN_036": "Le nom d’arrêt « {observed_value} » a plusieurs lectures ja-Hrkt : {readings}.",
     "JPN_037": "{affected_records} noms d’arrêt anglais traduisent un mot du nom japonais au lieu de l’écrire en rōmaji. Exemples : {example_record_ids}.",
@@ -1253,6 +1254,7 @@
     "ARC_034": "Retirez la ligne d’en-tête répétée au milieu du fichier ; elle provient généralement de la concaténation de deux fichiers.",
     "ARC_035": "Ajoutez les enregistrements réels au fichier ; le laisser vide équivaut à l’omettre.",
     "ARC_036": "Recompressez l’archive avec un outil ZIP standard ; l’indicateur de descripteur de données et les tailles de l’en-tête local doivent être cohérents.",
+    "ARC_038": "Recréez l’archive pour que chaque fichier n’y figure qu’une fois.",
     "ARC_037": "N’utilisez que des caractères ASCII imprimables dans les identifiants ; ils ne sont pas montrés aux voyageurs, les champs de nom et de description portent le texte affiché.",
     "ARC_014": "Retirez les espaces en début et en fin des noms de champ de l’en-tête CSV.",
     "ARC_015": "Retirez la colonne en double de la ligne d’en-tête.",
@@ -1423,6 +1425,7 @@
     "ARC_034": "Ligne d’en-tête répétée comme enregistrement de données",
     "ARC_035": "Fichier obligatoire vide",
     "ARC_036": "En-tête de flux ZIP en contradiction avec le répertoire central",
+    "ARC_038": "Même nom de fichier plusieurs fois dans le ZIP",
     "ARC_037": "Caractère non ASCII dans un champ d’identifiant",
     "ARS_002": "areas.txt contient un area_id vide",
     "CAL_025": "Champ de jour du calendrier vide",
@@ -2332,6 +2335,11 @@
       "title": "Caractères accentués ou spéciaux dans un code",
       "what": "Un code (identifiant d’arrêt, de ligne ou de course) contient des lettres accentuées ou des caractères spéciaux ; certaines applis ne peuvent pas l’apparier.",
       "action": "Utilisez uniquement des lettres non accentuées, des chiffres et des signes simples dans les codes."
+    },
+    "ARC_038": {
+      "title": "Fichier présent deux fois dans le ZIP",
+      "what": "Le fichier ZIP contient deux fichiers du même nom ; les outils peuvent lire des copies différentes et donner des résultats différents.",
+      "action": "Recréez le jeu de données pour que chaque fichier n’y figure qu’une fois."
     },
     "ARS_001": {
       "title": "Même code de zone tarifaire utilisé deux fois",

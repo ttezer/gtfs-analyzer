@@ -2527,6 +2527,9 @@ pub fn parse_with_limits(
     // independent of entry order. If calendar.txt is ABSENT, empty calendar_dates means "no
     // service is defined" → ARC_009 remains. A feed wrapped in one top-level folder uses that
     // folder as its root (see detect_wrapped_root).
+    // ARC_038: the central directory lists a name twice. The archive keeps one
+    // entry per name (the last copy's data), so the other copy is silently ignored.
+    let has_duplicate_names = archive.has_duplicate_names();
     let mut entry_names = Vec::with_capacity(archive.len());
     let mut metadata_bytes = 0usize;
     for (i, name) in archive.file_names().enumerate() {
@@ -3714,6 +3717,19 @@ pub fn parse_with_limits(
                 "{inconsistent_stream_entries} entries of the ZIP archive have a stream header that contradicts the central directory; tools that read the archive as a stream cannot open the file."
             ),
             "Repack the archive with a standard ZIP tool; the data-descriptor flag and the sizes in the local header must be consistent.",
+        ));
+    }
+
+    // ARC_038: duplicate entry names. Which copy a tool reads is undefined, so the
+    // published data may differ between tools. One feed-level finding.
+    if has_duplicate_names {
+        notices.push(make_notice(
+            &mut counter, "ARC_038",
+            EntityType::Feed, None,
+            None, None, None,
+            None,
+            "The ZIP archive lists the same file name more than once; only one copy of each is read, and other tools may read a different copy.".to_string(),
+            "Repack the archive so that every file appears once.",
         ));
     }
 

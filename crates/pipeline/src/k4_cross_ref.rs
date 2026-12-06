@@ -8803,6 +8803,9 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
     };
     let mut missed: Vec<(NaiveDate, &str, u64)> = Vec::new();
     let mut handled = 0u32;
+    // Some running weekday service has its own exception on some holiday: the
+    // producer handles holidays, so the `all` wording ("nothing handled") is wrong.
+    let mut any_service_handled = false;
     for year in first.year()..=last.year() {
         for day in crate::jp_holidays::holidays_of_year(year) {
             let wd = day.weekday().num_days_from_monday() as usize;
@@ -8817,6 +8820,9 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
             // The first weekday service that runs on the holiday with no exception
             // of its own for that date.
             let date = to_num(day);
+            any_service_handled |= weekday_services
+                .iter()
+                .any(|s| s.1[wd] && s.2 <= day && day <= s.3 && has_exception(s.0, date));
             let runs = weekday_services
                 .iter()
                 .find(|s| s.1[wd] && s.2 <= day && day <= s.3 && !has_exception(s.0, date));
@@ -8836,11 +8842,11 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
         .map(|(d, _, _)| format!("{:04}{:02}{:02}", d.year(), d.month(), d.day()))
         .collect::<Vec<_>>()
         .join(", ");
-    let all = handled == 0;
+    let all = handled == 0 && !any_service_handled;
     let message = if all {
         format!("Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.")
     } else {
-        format!("Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.")
+        format!("Weekday services run as usual on {count} weekday national holidays while other holidays or services are handled, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.")
     };
     let mut finding = notice(
         ctr,

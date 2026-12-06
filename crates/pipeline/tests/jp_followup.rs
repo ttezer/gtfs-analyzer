@@ -943,6 +943,8 @@ fn jpn_034_exception_on_one_service_does_not_excuse_another() {
     let hits = select(&r.notices, "JPN_034");
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert_eq!(hits[0].entity_id.as_deref(), Some("SVC2"));
+    // SVC handles every holiday, so the finding must not say nothing is handled.
+    assert_eq!(variant(hits[0]), None, "{}", hits[0].message);
     // Both handled → silent.
     let both = format!("{rows}{}", rows.lines().skip(1).map(|l| l.replacen("SVC,", "SVC2,", 1) + "\n").collect::<String>());
     let files = [("calendar.txt", calendar), ("trips.txt", trips), ("calendar_dates.txt", both.as_str())];

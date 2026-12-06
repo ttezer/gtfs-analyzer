@@ -87,7 +87,26 @@ fn make_zip_with_modes(files: &[(String, Vec<u8>)], no_read: &[&str]) -> Vec<u8>
         zw.start_file(name, opts).unwrap();
         zw.write_all(data).unwrap();
     }
-    zw.finish().unwrap().into_inner()
+    patch_duplicate_marker(zw.finish().unwrap().into_inner())
+}
+
+/// ARC_038 fixture: the ZIP writer refuses duplicate names, so the fixture adds an
+/// entry named `DUP_MARKER` and its name bytes (local header and central directory)
+/// are rewritten to `routes.txt` after the archive is built.
+const DUP_MARKER: &str = "routes.tx_";
+
+fn patch_duplicate_marker(mut zip_bytes: Vec<u8>) -> Vec<u8> {
+    let (from, to) = (DUP_MARKER.as_bytes(), b"routes.txt");
+    let mut i = 0;
+    while i + from.len() <= zip_bytes.len() {
+        if &zip_bytes[i..i + from.len()] == from {
+            zip_bytes[i..i + from.len()].copy_from_slice(to);
+            i += from.len();
+        } else {
+            i += 1;
+        }
+    }
+    zip_bytes
 }
 
 /// ARC_027 fixture: writes the given files without read permission.
@@ -799,6 +818,8 @@ fn fixtures() -> Vec<Fixture> {
         // The central directory remains sound — the archive opens, and only the stream view is
         // inconsistent. Real counterpart: `tdg-81618` (active feed, MD therefore crashes).
         fx_stream_flag("ARC_036"),
+        // ARC_038: routes.txt twice in the central directory (see DUP_MARKER).
+        fx_raw("ARC_038", vec![(DUP_MARKER, b"route_id,agency_id,route_short_name,route_type\nRX,A1,X,3\n")]),
         // STM_061: a distant NON-CONSECUTIVE pair. A→C is ~60 km as the crow flies, covered
         // in 6 minutes (600 km/h, bus threshold 120). The intermediate stop B has a late time.
         fx("STM_061", vec![

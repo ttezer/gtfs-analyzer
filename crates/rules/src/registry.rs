@@ -224,6 +224,8 @@ pub static RULES: &[RuleMeta] = &[
     // do not fire without COMPARING the descriptor to the central directory.
     r!("ARC_036", Dusuk, Quality, 1, &[], None, VS, Feed,
         "ZIP stream header contradicts the central directory"),
+    r!("ARC_038", Orta, Quality, 1, &[], None, VS, Feed,
+        "Same file name more than once in the ZIP"),
     // Spec ID recommendation ("printable ASCII recommended"); GTFS-JP IDs intentionally use Japanese → excluded from score.
     r_noscore!("ARC_037", Dusuk, Quality, 1, &[], None, VS, File,
         "Non-ASCII character in an ID field"),
@@ -2088,6 +2090,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("ARC_004", GtfsSpec),
     ("ARC_035", GtfsSpec),
     ("ARC_036", ProjectQuality),
+    ("ARC_038", ProjectQuality),
     ("ARC_037", ProjectQuality),
     ("ARC_006", ProjectAnalytics),
     ("ARC_007", ProjectQuality),

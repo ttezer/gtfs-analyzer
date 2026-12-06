@@ -270,6 +270,11 @@
       "what": "Un código (identificador de parada, línea o viaje) contiene letras acentuadas o caracteres especiales; algunas aplicaciones no pueden relacionar estos códigos.",
       "action": "Use solo letras sin acentos, números y símbolos simples en los códigos."
     },
+    "ARC_038": {
+      "title": "Archivo repetido en el ZIP",
+      "what": "El archivo ZIP contiene dos archivos con el mismo nombre; las herramientas pueden leer copias distintas y dar resultados distintos.",
+      "action": "Vuelva a empaquetar el conjunto de datos para que cada archivo aparezca una sola vez."
+    },
     "ARS_001": {
       "title": "El mismo código de área tarifaria se usa dos veces",
       "what": "Dos áreas tarifarias tienen el mismo código.",

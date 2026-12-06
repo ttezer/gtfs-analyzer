@@ -230,6 +230,9 @@ const tr = {
     'producer.card.ARC_036.title': "ZIP iç yapısı tutarsız",
     'producer.card.ARC_036.what': "ZIP dosyası bazı araçlarda açılıyor, bazılarında açılmayabilir.",
     'producer.card.ARC_036.action': "Veri setini standart bir ZIP aracıyla yeniden paketleyin. Bu bir dosya biçimi sorunudur; dışa aktarımı yapan yazılımı ya da bilgi işlem ekibini bilgilendirin.",
+    'producer.card.ARC_038.title': "ZIP'te dosya iki kez var",
+    'producer.card.ARC_038.what': "ZIP dosyasında aynı adlı iki dosya var; araçlar farklı kopyaları okuyabilir, sonuçlar değişebilir.",
+    'producer.card.ARC_038.action': "Veri setini her dosya bir kez yer alacak şekilde yeniden paketleyin.",
     'producer.card.ARC_037.title': "Kodda Türkçe veya özel karakter",
     'producer.card.ARC_037.what': "Bir kodda (durak, hat, sefer kimliği gibi) Türkçe harf ya da özel karakter kullanılmış; bazı uygulamalar bu kodları eşleştiremez.",
     'producer.card.ARC_037.action': "Kodlarda yalnızca İngilizce harf, rakam ve basit işaretler kullanın.",
@@ -3867,6 +3870,7 @@ const tr = {
     'ARC_034': 'Dosyanın ortasındaki tekrar eden başlık satırını kaldırın; genellikle iki dosyanın uç uca eklenmesinden doğar.',
     'ARC_035': 'Dosyaya gerçek verileri ekleyin; boş bırakmak dosyayı eklememekle aynıdır.',
     'ARC_036': 'Arşivi standart bir ZIP aracıyla yeniden paketleyin; data-descriptor bayrağı ile yerel başlıktaki boyutlar tutarlı olmalıdır.',
+    'ARC_038': "Arşivi her dosya bir kez yer alacak şekilde yeniden paketleyin.",
     'ARC_037': 'ID değerlerinde yalnız yazdırılabilir ASCII karakterler kullanın; ID\'ler yolculara gösterilmez, görünen ad için name/desc alanları vardır.',
     'ARS_001': 'Her alana benzersiz bir area_id atayın.',
     'ARS_002': 'Her alana benzersiz bir area_id verin.',
@@ -4399,6 +4403,7 @@ const tr = {
     'ARC_034': 'Başlık satırı veri satırı olarak tekrarlanmış',
     'ARC_035': 'Zorunlu dosya boş',
     'ARC_036': 'ZIP akış başlığı merkez diziniyle çelişiyor',
+    'ARC_038': "ZIP'te aynı dosya adı birden fazla",
     'ARC_037': 'ID alanında ASCII dışı karakter',
     'ARS_002': "areas.txt'te area_id boş",
     'CAL_025': 'Takvim gün alanı boş (değer verilmemiş)',
@@ -5548,6 +5553,7 @@ export type LocaleShape = typeof tr;
  * to English (issue #201); messages built with values keep the engine's Turkish text for now.
  */
 export const trMessageTexts: Record<string, Record<string, string>> = {
+  "ARC_038": { "The ZIP archive lists the same file name more than once; only one copy of each is read, and other tools may read a different copy.": "ZIP arşivinde aynı dosya adı birden fazla kez geçiyor; her birinin yalnız bir kopyası okunuyor, başka araçlar farklı kopyayı okuyabilir." },
   "LIC_007": { "License identifier is not in SPDX License List 3.29.0.": "Lisans kimliği SPDX 3.29.0 listesinde bulunmuyor." },
   "LIC_001": { "Neither license_spdx_id nor custom_license_url is set.": "Bu lisans satırında iki lisans alanı da boş." },
   "LIC_002": { "Both license_spdx_id and custom_license_url are set.": "Bu lisans satırında iki lisans alanı da dolu." },
@@ -6063,7 +6069,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'JPN_034': {
     "Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.": "Hafta içi servisleri, hizmet dönemindeki {count} hafta içi resmî tatilin tamamında olağan şekilde çalışıyor ve calendar_dates.txt'te o servis için bu günlerde istisna yok. İlk tarihler: {dates}.",
-    "Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.": "Diğer tatiller işlenmişken hafta içi servisleri {count} hafta içi resmî tatilde olağan şekilde çalışıyor ve calendar_dates.txt'te o servis için bu günlerde istisna yok. İlk tarihler: {dates}.",
+    "Weekday services run as usual on {count} weekday national holidays while other holidays or services are handled, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.": "Diğer tatiller ya da servisler işlenmişken hafta içi servisleri {count} hafta içi resmî tatilde olağan şekilde çalışıyor ve calendar_dates.txt'te o servis için bu günlerde istisna yok. İlk tarihler: {dates}.",
   },
   'JPN_035': {
     "{count} trips set jp_trip_desc_symbol but leave jp_trip_desc empty, so the symbol is not explained. Examples: {examples}.": "{count} seferde jp_trip_desc_symbol dolu ama jp_trip_desc boş; sembol açıklanmıyor. Örnekler: {examples}.",
