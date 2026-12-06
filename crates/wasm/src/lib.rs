@@ -10,7 +10,7 @@ use gtfs_pipeline::agency_attribution::{
 };
 use gtfs_pipeline::{
     aggregate_feed_level_notices, analyze_k6_with_files, apply_report_scope,
-    build_derived_with_files, build_entity_map, build_feed_summary, build_name_index,
+    build_derived_with_files_jump_floor, build_entity_map, build_feed_summary, build_name_index,
     check_cross_ref_with_whitespace_roots, check_rule_scope, collect_file_stats,
     parse_prepared_with_limits, prepare_zip,
     prepare_k7_notices, reconcile_flex_stop_requirement, report_k7_prepared,
@@ -749,7 +749,14 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
     k2.records.stop_times_index.trip_stop_set = Default::default();
 
     t_start!("K5-derived");
-    let k5 = build_derived_with_files(&k2.records, &k3.entity_map, &availability);
+    // K6 may re-run on cached K5 data with another config; keep every segment any
+    // accepted threshold could report (all thresholds are at least MIN_SHAPE_JUMP_KM).
+    let k5 = build_derived_with_files_jump_floor(
+        &k2.records,
+        &k3.entity_map,
+        &availability,
+        gtfs_config::MIN_SHAPE_JUMP_KM,
+    );
     t_end!("K5-derived");
     // Only K4 and K5 read the entity map (it lists every shape point); release it before K6.
     let k3_notices = k3.notices;
@@ -942,7 +949,14 @@ fn run_k1_k5(
 
     t = js_sys::Date::now();
     t_start!("K5-derived");
-    let k5 = build_derived_with_files(&k2.records, &k3.entity_map, &availability);
+    // K6 may re-run on cached K5 data with another config; keep every segment any
+    // accepted threshold could report (all thresholds are at least MIN_SHAPE_JUMP_KM).
+    let k5 = build_derived_with_files_jump_floor(
+        &k2.records,
+        &k3.entity_map,
+        &availability,
+        gtfs_config::MIN_SHAPE_JUMP_KM,
+    );
     t_end!("K5-derived");
     call_stage(on_stage, "K5", (js_sys::Date::now() - t) as u32);
     log_mem("after-K5-derived");

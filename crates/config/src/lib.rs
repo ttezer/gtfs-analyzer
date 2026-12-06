@@ -139,6 +139,10 @@ impl GtfsJpProfile {
     }
 }
 
+/// Lowest accepted `max_shape_jump_km` / `max_shape_jump_km_rail`. Any configuration can only
+/// report shape segments longer than this, so cached K5 geometry may drop shorter ones.
+pub const MIN_SHAPE_JUMP_KM: f64 = 1.0;
+
 /// Validator parameters. All thresholds come from architecture v0.8, Section 6.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValidatorConfig {
@@ -374,11 +378,11 @@ fn validate_ranges(cfg: &ValidatorConfig) -> Result<(), String> {
         50.0,
         2000.0
     );
-    chk_f64!(cfg.max_shape_jump_km, "max_shape_jump_km", 1.0, 50.0);
+    chk_f64!(cfg.max_shape_jump_km, "max_shape_jump_km", MIN_SHAPE_JUMP_KM, 50.0);
     chk_f64!(
         cfg.max_shape_jump_km_rail,
         "max_shape_jump_km_rail",
-        1.0,
+        MIN_SHAPE_JUMP_KM,
         100.0
     );
     chk_f64!(cfg.stop_too_close_m, "stop_too_close_m", 1.0, 20.0);
