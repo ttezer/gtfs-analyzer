@@ -13,7 +13,7 @@ gtfs-analyzer validate feed.zip
 - **Notices carry remediation**: every finding says what is wrong, where, and what to change.
 - **Scores**: a weighted overall score plus a publication score built only from blocker-eligible findings.
 - **JSON or human-readable output**, selectable severity and rule filters.
-- **Handles large feeds**: the archive is read into memory once — the ZIP central directory is at the end, so it has to be — but the row-heavy files are streamed out of it rather than materialised whole. Across the 4,300-feed corpus, peak memory is 14 MiB at the median and 425 MiB at the 95th percentile.
+- **Handles large feeds**: the archive is read into memory once — the ZIP central directory is at the end, so it has to be — but the row-heavy files are streamed out of it rather than materialised whole. Across the 4,541 feeds of the MobilityDatabase corpus, peak memory is 16 MiB at the median and 297 MiB at the 95th percentile.
 
 ```sh
 gtfs-analyzer validate feed.zip --json --lang en
@@ -28,7 +28,7 @@ Exit code is `0` when the feed is clean, `1` when notices were produced, and `2`
 
 ## Accuracy
 
-Every release is measured against the **entire MobilityDatabase GTFS Schedule catalogue** — over 4,300 real feeds — and compared feed by feed with the reference implementation, `MobilityData/gtfs-validator`. Divergences are adjudicated and recorded rather than silently accepted.
+Every release is measured against the **entire MobilityDatabase GTFS Schedule catalogue** — over 4,500 real feeds — and compared feed by feed with the reference implementation, `MobilityData/gtfs-validator`. Divergences are adjudicated and recorded rather than silently accepted.
 
 ## Library crates
 
