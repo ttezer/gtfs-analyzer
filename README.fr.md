@@ -68,7 +68,7 @@ La page **Pour les planificateurs** de l’application web présente le même r�
 
 ## Nos résultats sur corpus
 
-Chaque version est exécutée sur **l’intégralité du catalogue GTFS Schedule de MobilityDatabase**. Dernière exécution (`47310836219`, 2026-12-04) :
+Chaque version est exécutée sur **l’intégralité du catalogue GTFS Schedule de MobilityDatabase**. Dernière exécution (`47693901364`, 2026-12-06) :
 
 | | |
 |---|---:|
@@ -77,59 +77,61 @@ Chaque version est exécutée sur **l’intégralité du catalogue GTFS Schedule
 | Analyse terminée | **4 541** (sans échec) |
 | Rapport partiel (fichier cassé/manquant ignoré sans risque) | 78 |
 | Pays | 98 |
-| Règles déclenchées | 427 / 635 |
+| Règles déclenchées | 444 / 658 |
 | Durée médiane par jeu | **0,04 s** (p90 0,9 s) |
-| Mémoire maximale médiane par jeu | **16 MB** (p90 119 Mo) |
-| Durée totale | 67,4 min |
+| Mémoire maximale médiane par jeu | **16 MB** (p90 117 Mo) |
+| Durée totale | 67,3 min |
 
-**Vitesse.** L’ensemble du catalogue, 27,9 Go de GTFS compressé, a été validé en **67,4 minutes** sur une machine CI à 4 cœurs :
+**Vitesse.** L’ensemble du catalogue, 27,9 Go de GTFS compressé, a été validé en **67,3 minutes** sur une machine CI à 4 cœurs :
 
 | Durée de validation | Jeux de données | Part |
 |---|---:|---:|
 | Moins de 0,1 seconde | 2 910 | **64,1 %** |
-| Moins de 1 seconde | 4 102 | **90,3 %** |
-| Moins de 10 secondes | 4 471 | **98,5 %** |
-| Moins de 1 minute | 4 530 | **99,8 %** |
+| Moins de 1 seconde | 4 101 | **90,3 %** |
+| Moins de 10 secondes | 4 473 | **98,5 %** |
+| Moins de 1 minute | 4 532 | **99,8 %** |
 
-**Mémoire.** Mémoire maximale par jeu de données : **moyenne 84 Mo, médiane 16 Mo**.
+**99,8 %** des jeux de données sont validés avec les 658 règles en **moins d’une minute**.
+
+**Mémoire.** Mémoire maximale par jeu de données : **moyenne 83 Mo, médiane 16 Mo**.
 
 | Mémoire maximale | Jeux de données | Part |
 |---|---:|---:|
-| Moins de 100 Mo | 4 027 | **88,7 %** |
-| Moins de 500 Mo | 4 398 | **96,9 %** |
-| Moins de 1 Go | 4 472 | **98,5 %** |
+| Moins de 100 Mo | 4 030 | **88,7 %** |
+| Moins de 500 Mo | 4 400 | **96,9 %** |
+| Moins de 1 Go | 4 476 | **98,6 %** |
 | Moins de 4 Go | 4 532 | **99,8 %** |
 
 Les plus gros jeux de données se terminent aussi en quelques minutes :
 
 | Jeu de données | ZIP | Décompressé | Durée | Mémoire maximale |
 |---|---:|---:|---:|---:|
-| Suède entière (Trafiklab, `mdb-2939`) | 969 Mo | 4,7 Go | 1 min 23 s | 6,5 Go |
-| Bade-Wurtemberg (NVBW, `mdb-2393`) | 700 Mo | 4,6 Go | 1 min 8 s | 4,7 Go |
-| Allemagne entière (DELFI, `mdb-3215`) | 621 Mo | 5,1 Go | 3 min 10 s | 9,3 Go |
-| Entur (`mdb-1078`) | 567 Mo | 3,5 Go | 1 min 6 s | 3,7 Go |
-| Grande-Bretagne entière (BODS, `mdb-2014`) | 2,16 Go | 13,2 Go | 4 min 7 s | 12,9 Go |
-| Tchéquie (`mdb-2904`) | 86 Mo | 0,85 Go | 47 s | 5,0 Go |
+| Suède entière (Trafiklab, `mdb-2939`) | 969 Mo | 4,7 Go | 1 min 10 s | 6,5 Go |
+| Bade-Wurtemberg (NVBW, `mdb-2393`) | 700 Mo | 4,6 Go | 1 min 22 s | 4,4 Go |
+| Allemagne entière (DELFI, `mdb-3215`) | 621 Mo | 5,1 Go | 3 min 36 s | 9,2 Go |
+| Entur (`mdb-1078`) | 567 Mo | 3,5 Go | 53 s | 3,5 Go |
+| Grande-Bretagne entière (BODS, `mdb-2014`) | 2,16 Go | 13,2 Go | 5 min 38 s | 12,9 Go |
+| Tchéquie (`mdb-2904`) | 86 Mo | 0,85 Go | 43 s | 5,1 Go |
 
 Les tables de ces jeux de données sont elles aussi énormes ; chaque ligne est lue et contrôlée :
 
 | Jeu de données | `stop_times` | Courses | Points de tracé | Exceptions de calendrier | Correspondances | Durée |
 |---|---:|---:|---:|---:|---:|---:|
-| Allemagne entière (DELFI, `mdb-3215`) | **69,2 millions** | 3,33 millions | 10,5 millions | 392 k | 1,09 million | 3 min 10 s |
-| Suisse entière (SKI+, `mdb-2898`) | **42,6 millions** | 2,61 millions | — | **9,5 millions** | 1,17 million | 1 min 32 s |
-| Bade-Wurtemberg (NVBW, `mdb-2393`) | 6,5 millions | 373 k | **57,5 millions** | 340 k | 106 k | 1 min 8 s |
-| Buenos Aires (Colectivos, `mdb-1220`) | **29,3 millions** | 436 k | 756 k | 95 | — | 30 s |
-| Bogotá (SIMUR, `mdb-3358`) | 9,6 millions | 182 k | 942 k | 126 | — | 12 s |
-| Grande-Bretagne entière (BODS, `mdb-2014`) | **75,6 millions** | 2,39 millions | **105,3 millions** | 290 k | — | 4 min 7 s |
-| Tchéquie (`mdb-2904`) | 9,6 millions | 494 k | — | **4,4 millions** | — | 47 s |
+| Allemagne entière (DELFI, `mdb-3215`) | **69,2 millions** | 3,33 millions | 10,5 millions | 392 k | 1,09 million | 3 min 36 s |
+| Suisse entière (SKI+, `mdb-2898`) | **42,6 millions** | 2,61 millions | — | **9,5 millions** | 1,17 million | 1 min 36 s |
+| Bade-Wurtemberg (NVBW, `mdb-2393`) | 6,5 millions | 373 k | **57,5 millions** | 340 k | 106 k | 1 min 22 s |
+| Buenos Aires (Colectivos, `mdb-1220`) | **29,3 millions** | 436 k | 756 k | 95 | — | 23 s |
+| Bogotá (SIMUR, `mdb-3358`) | 9,6 millions | 182 k | 942 k | 126 | — | 14 s |
+| Grande-Bretagne entière (BODS, `mdb-2014`) | **75,6 millions** | 2,39 millions | **105,3 millions** | 290 k | — | 5 min 38 s |
+| Tchéquie (`mdb-2904`) | 9,6 millions | 494 k | — | **4,4 millions** | — | 43 s |
 
-Les 29,3 millions de lignes `stop_times` de Buenos Aires ont été validées en 30 secondes : environ **960 000 lignes par seconde**.
+Les 29,3 millions de lignes `stop_times` de Buenos Aires ont été validées en 23 secondes : environ **1,3 million de lignes par seconde**.
 
-Le `gtfs-validator` 9.0.1 de MobilityData a été exécuté sur les mêmes jeux et les mêmes machines. Sur les 4 463 jeux avec un rapport complet, GTFS Analyzer a pris **67 minutes** au total, `gtfs-validator` **334 minutes**.
+Le `gtfs-validator` 9.0.1 de MobilityData a été exécuté sur les mêmes jeux et les mêmes machines. Sur les 4 463 jeux avec un rapport complet, GTFS Analyzer a pris **67 minutes** au total, `gtfs-validator` **326 minutes**.
 
 **Taille.** Il n’y a pas de limite fixe de taille. Le seul plafond est une protection de 16 Go sur les données décompressées contre les bombes zip ; dans le navigateur, ceux qui prennent en charge Memory64 utilisent le moteur WASM64 et c’est la mémoire de l’appareil qui fixe la limite. Dans le navigateur, le ZIP ne peut pas dépasser 4 Gio s’il est déposé comme fichier, ni 2 Gio s’il est chargé depuis une URL.
 
-Le plus gros jeu de données du catalogue, **BODS pour toute la Grande-Bretagne** (`mdb-2014`) : 13,2 Go de données et 75,6 millions de lignes `stop_times` sont validés de bout en bout en **4 minutes environ** sur une machine CI de 16 Go ; déposé comme fichier, le jeu s’ouvre aussi **dans le navigateur** (Memory64, mesure de décembre 2026 : ~6,5 minutes, ~13 Go de mémoire WASM).
+Le plus gros jeu de données du catalogue, **BODS pour toute la Grande-Bretagne** (`mdb-2014`) : 13,2 Go de données et 75,6 millions de lignes `stop_times` sont validés de bout en bout en **5,5 minutes environ** sur une machine CI de 16 Go ; déposé comme fichier, le jeu s’ouvre aussi **dans le navigateur** (Memory64, mesure de décembre 2026 : ~6,5 minutes, ~13 Go de mémoire WASM).
 
 Le jeu de données **tchèque** (`mdb-2904`) est réellement défectueux, avec 494 000 courses et 1,07 million de constats : il est validé en **moins d’une minute** et s’ouvre aussi **dans le navigateur**.
 
