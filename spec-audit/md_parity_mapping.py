@@ -376,6 +376,8 @@ CONTEXT_MAPPINGS: tuple[ContextMapping, ...] = (
     _ctx("invalid_url", "BKR_020", filename=("booking_rules.txt",), fields=("booking_url",), label="booking_rules.txt::booking_url"),
     _ctx("invalid_url", "FIN_009", filename=("feed_info.txt",), fields=("feed_contact_url",), label="feed_info.txt::feed_contact_url"),
     _ctx("invalid_url", "FIN_002", filename=("feed_info.txt",), fields=("feed_publisher_url",), label="feed_info.txt::feed_publisher_url"),
+    # run38: tdg-83304 and tdg-83429 (attributions.txt) both get ATR_007.
+    _ctx("invalid_url", "ATR_007", filename=("attributions.txt",), fields=("attribution_url",), label="attributions.txt::attribution_url"),
     # missing_required_field
     #
     # Same shape as missing_required_file: MobilityData emits one code for every required
@@ -428,6 +430,16 @@ CONTEXT_MAPPINGS: tuple[ContextMapping, ...] = (
     _ctx("missing_recommended_field", "FIN_013", filename=("fare_attributes.txt",), fields=("agency_id",), label="fare_attributes.txt::agency_id"),
     _ctx("missing_recommended_field", "FIN_007", filename=("feed_info.txt",), fields=("feed_version",), label="feed_info.txt::feed_version"),
     _ctx("missing_recommended_field", "FIN_014", filename=("feed_info.txt",), fields=("feed_start_date", "feed_end_date"), label="feed_info.txt::feed validity dates"),
+    # MobilityData 9.0.1, run38 (2026-12-06): these fields were MD-ONLY only because no context existed.
+    # DQ_020 fired on 1,213 of the 1,216 MD feeds (the other 3 carry ARC_035, trips.txt holds no usable trip);
+    # PTH_025/008/029 fired on every MD feed (17/10/6).
+    _ctx("missing_recommended_field", "DQ_020", filename=("trips.txt",), fields=("trip_headsign",), label="trips.txt::trip_headsign"),
+    _ctx("missing_recommended_field", "PTH_025", filename=("pathways.txt",), fields=("length",), label="pathways.txt::length"),
+    _ctx("missing_recommended_field", "PTH_008", filename=("pathways.txt",), fields=("stair_count",), label="pathways.txt::stair_count"),
+    _ctx("missing_recommended_field", "PTH_029", filename=("pathways.txt",), fields=("traversal_time",), label="pathways.txt::traversal_time"),
+    # run38: TRP_019 equals MobilityData's count exactly on all 8 feeds with trips.txt::shape_id.
+    _ctx("missing_required_field", "TRP_019", filename=("trips.txt",), fields=("shape_id",), label="trips.txt::shape_id (continuous service)"),
+    _ctx("missing_required_field", "SHP_001", filename=("shapes.txt",), fields=("shape_id",), label="shapes.txt::shape_id"),
 )
 
 
@@ -441,13 +453,6 @@ CONTEXT_BY_CODE = {code: tuple(entries) for code, entries in CONTEXT_BY_CODE.ite
 # known and reviewed as a real coverage gap without being assigned an Analyzer
 # rule (and therefore without being silently dropped from parity_md_only.csv).
 UNMAPPED_DECISIONS = {
-    "csv_parsing_failed": (
-        "md-implementation-limit",
-        "Not a GTFS violation and not our gap. MobilityData's own message on mdb-982 reads 'Length of parsed "
-        "input (4097) exceeds' - its CSV reader has a 4096-character field limit. We parse the same feed "
-        "without difficulty (completed, 3,406 findings). Nothing in the specification caps field length, so "
-        "there is no rule to write; the divergence measures their parser, not the data.",
-    ),
     "stop_has_too_many_matches_for_shape": (
         "structural-fault-owns-it",
         "Re-adjudicated 2026-11-13; the earlier 'disjoint' reason was wrong. MobilityData's geometric "
@@ -695,6 +700,15 @@ def classify_unmapped(code: str) -> tuple[str, str]:
 #
 # Key is the MD code; value is (decision, reasoning).
 MAPPED_DIVERGENCE_DECISIONS = {
+    # ── MobilityData 9.0.1, run38 (47693901364), 2026-12-06 ─────────────────────
+    "csv_parsing_failed": (
+        "md-implementation-limit",
+        "MobilityData's CSV reader stops at the first RFC 4180 quote error and reports this code; the file is "
+        "not validated further. In run38 all 13 MD feeds carry 'Unescaped quote character' or 'Unexpected "
+        "character following quoted value' in the message, and all 13 also get ARC_033 on the same defect. A "
+        "second, older cause is the reader's 4,096-character field limit (mdb-982, 'Length of parsed input "
+        "(4097) exceeds'): no quote error there, so ARC_033 stays 0 and the pair is explained, not a gap.",
+    ),
     # ── Corpus run 17, 2026-09-12 ────────────────────────────────────────────
     # ⚠️ This table is keyed by MD CODE; `fp_adjudication.tsv` is keyed by RULE IDENTITY.
     # Decisions for `md_mapped_under`/`over` rows come from HERE through `classify_divergence`
@@ -1107,6 +1121,27 @@ MAPPED_DIVERGENCE_DECISIONS = {
         "STP_016/017; the 8 MD-only feeds available locally are all sibling pairs (MobilityData's own "
         "reimplementation on 826 local feeds: 20,563 sibling pairs, 25,551 non-sibling).",
     ),
+    "stations_too_close": (
+        "scope-difference",
+        "Same decision as stops_too_close for stations (location_type 1). run32: 192 of 192 MD feeds also "
+        "get STP_016/017; the count differs because MobilityData reports each pair and our thresholds differ.",
+    ),
+    "stop_too_close_to_non_parent_station": (
+        "scope-difference",
+        "MobilityData reports a stop near a station that is not its parent. We split this across STP_046/047 "
+        "(parent links) and STP_016/017/029 (distance). run32: every one of the 238 MD feeds gets at least "
+        "one of these rules; the counts are not comparable one to one.",
+    ),
+    "child_stop_far_from_parent_station": (
+        "tolerance-by-design",
+        "STP_029 reports a child stop more than 150 m from its parent station; MobilityData warns at 1 km. "
+        "run32: all 93 MD feeds also get STP_029, so we report more by design (STP_051 duplicate removed).",
+    ),
+    "child_stop_too_far_from_parent_station": (
+        "tolerance-by-design",
+        "Same STP_029 threshold decision as child_stop_far_from_parent_station (150 m against MobilityData's "
+        "larger bound).",
+    ),
     "stop_too_far_from_shape": (
         "tolerance-by-design",
         "SHP_012 reports one notice per shape with its far stops; MobilityData one per "
@@ -1153,12 +1188,10 @@ ARC034_DERIVATIVE_MD_CODES: frozenset[str] = frozenset({
 # (translations::translation) report the same phenomenon — they are now mapped through `_ctx`.
 NO_MD_EQUIVALENT: dict[str, str] = {
     "ARC_032": "Alan değerinde HTML etiketi/kaçış dizisi. Katalogda 'html' geçen tek bir kod yok.",
-    "ARC_013": "CSV ayrıştırma hatası. MD'nin `csv_parsing_failed`'i onların ayrıştırıcısının 4096 karakterlik alan sınırıdır (mdb-982'de mesajı bunu yazar) ve aynı feed'i biz sorunsuz okuyoruz — UNMAPPED_DECISIONS'ta kayıtlı. Bizim ARC_013'ümüz gerçek bir ayrıştırma hatasıdır; ikisini eşlemek onların ayrıştırıcı sınırını bizim körlüğümüz gibi gösterirdi.",
+    "ARC_013": "CSV ayrıştırma hatası. MD'nin `csv_parsing_failed`'i onların ayrıştırıcısının durmasıdır (tırnak hatası → ARC_033'e eşli; ya da 4096 karakter alan sınırı, mdb-982) ve aynı feed'i biz okuyoruz — MAPPED_DIVERGENCE_DECISIONS'ta kayıtlı. Bizim ARC_013'ümüz gerçek bir ayrıştırma hatasıdır; ikisini eşlemek onların ayrıştırıcı sınırını bizim körlüğümüz gibi gösterirdi.",
     "ARC_034": "Başlık satırı veri satırı olarak tekrarlanmış. MD katalogunda karşılığı yok; onların tarafında bu kusur `unexpected_enum_value` ve `invalid_timezone` gibi TÜREV bulgulara dağılır ve asıl sebep hiç söylenmez (#168).",
-    "ARC_033": "RFC 4180 kaçırılmamış tırnak. MD'nin `new_line_in_value`'su bunun SEMPTOMUNU (tırnak kapanmayınca sonraki satırın devam sayılması) anlatır, ihlalin kendisini değil.",
     "ATR_009": "attributions.txt'te route_id/trip_id/agency_id birlikte kullanılmış. MD'nin `attribution_without_role`'ü ROL yokluğunu ölçer, hedef alanların çakışmasını değil.",
     "STM_049": "Gece yarısı sonrası kalkışın 00:xx yazılması. MD'nin `timeframe_start_or_end_time_greater_than_twenty_four_hours`'ı timeframes.txt içindir ve TERS yönü ölçer.",
-    "TRP_019": "Continuous servis aktifken shape_id eksik. MD'nin `forbidden_continuous_pickup_drop_off`'u continuous alanların YASAK olduğu bağlamı ölçer; shape gerekliliğini değil.",
     "FRQ_012": "exact_times=1 iken end_time headway sınırına denk geliyor. `overlapping_frequency` ve `start_and_end_range_equal` farklı olgulardır.",
     "TRF_022": "1-to-n devamlılıkta devam seferlerinin service_id'leri çelişiyor. MD'nin in-seat kodları rota MODUNU ve durak konumunu ölçer, takvim tutarlılığını değil.",
     "TRF_023": "n-to-1 devamlılıkta gelen seferlerin service_id'leri çelişiyor. TRF_022 ile aynı gerekçe.",

@@ -25,7 +25,7 @@ import os
 import sys
 from collections import Counter, defaultdict
 
-from md_parity_mapping import BY_DESIGN, classify_unmapped, resolve_mapping
+from md_parity_mapping import BY_DESIGN, MAPPED_DIVERGENCE_DECISIONS, classify_divergence, resolve_mapping
 
 # ── CANONICAL MAP: MD code → our rule(s) ──────────────────────────────────
 # Mappings verified in this session (2026-07-02/03). An MD code NOT IN MAP
@@ -228,6 +228,7 @@ MAP = {
     "invalid_date":                     ["FIN_005", "FIN_006", "CAL_003", "CAL_004", "CLD_002"],
     "invalid_integer":                  ["TRP_005"],
     "invalid_url":                      ["AGN_003", "RTS_005", "FIN_002"],
+    "csv_parsing_failed":               ["ARC_033"],   # run38: 13/13 MD feeds are RFC 4180 quote errors, all get ARC_033
     "missing_required_field":           ["AGN_003", "FIN_002"],
     "start_and_end_range_out_of_order": ["CAL_005", "FIN_012", "STM_007"],
     "unknown_file":                   ["ARC_007"],   # 2026-07-05 FIX: ARC_007 now also flags non-.txt root files (.pdf/.out)
@@ -280,6 +281,8 @@ AGG_RULES = {
     "STM_050", "STM_017", "TRN_007", "STP_022", "RTS_017",  # feed summary (changelog 0.1.3)
     "TRP_020",                                              # per-trip
     "STP_045",                                              # feed summary; MD per stop
+    "DQ_020", "PTH_025", "PTH_008", "PTH_029",              # feed summary; MD per row (run38)
+    "SHP_001", "ATR_007",                                   # entity dedup; MD per row (tdg-82547: 1 vs 3,808; tdg-83304: 1 vs 187)
     "ARC_037",                                              # file summary; MD per value
     "SHP_023", "SHP_028", "SHP_029",                        # per-shape (per type)
     "CAL_007", "CAL_009", "CAL_012", "CAL_013",             # per-service/feed calendar aggregates; CAL_012 MD-only detail
@@ -472,7 +475,9 @@ def main():
             resolution = resolve_mapping(code, notice, ours or ())
             ours = list(resolution.analyzer_rules)
             if not ours:
-                classification, rationale = classify_unmapped(code)
+                # classify_divergence reads all three ledgers; classify_unmapped missed BY_DESIGN
+                # (transfer_with_suspicious_mid_trip_in_seat showed as unreviewed).
+                classification, rationale = classify_divergence(code)
                 md_only_rows.append([feed, code, mc, notice.get("severity", ""),
                                      classification, rationale, samples_str(notice)])
                 agg_diverge[code] += 1
@@ -499,7 +504,9 @@ def main():
                 status = "MATCH"
             # Do not COUNT an adjudicated divergence as a divergence. Do not overwrite MATCH:
             # if it already matches, calling it "explained" would lose information.
-            if code in BY_DESIGN and status not in ("MATCH", "CONTEXT"):
+            # MAPPED_DIVERGENCE_DECISIONS holds the same kind of recorded decision for mapped codes
+            # (MobilityData 9.0 codes among them); leaving it out showed adjudicated pairs as OVER/UNDER.
+            if (code in BY_DESIGN or code in MAPPED_DIVERGENCE_DECISIONS) and status not in ("MATCH", "CONTEXT"):
                 status = "EXPLAINED"
             if status in ("OVER", "UNDER", "MISS"):
                 agg_diverge[code] += 1

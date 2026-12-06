@@ -323,8 +323,9 @@ class LedgerDriftGate(unittest.TestCase):
     # closed by adding `STM_061` in #168. If a new gap is recorded, add the label back here —
     # because the vocabulary is frozen from usage, that will be deliberate.
     UNMAPPED_LABELS = {
-        "deprecated-md-only", "md-implementation-limit",
+        "deprecated-md-only",
         "config-dependent", "context-dependent", "exact-parity",
+        # 2026-12-06: `md-implementation-limit` left with csv_parsing_failed, now mapped to ARC_033.
         # 2026-11-13: an unmapped MD code whose cause other rules already report. `disjoint` left
         # with it: its only user, stop_has_too_many_matches_for_shape, was misjudged.
         "structural-fault-owns-it",
