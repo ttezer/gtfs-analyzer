@@ -924,3 +924,90 @@ fn jpn_053_dash_for_long_vowel() {
         assert_eq!(fires(&[("translations.txt", &tr)], GtfsJpProfile::Auto, "JPN_053"), expected, "{reading}");
     }
 }
+
+#[test]
+fn jpn_034_exception_on_one_service_does_not_excuse_another() {
+    let calendar = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC,1,1,1,1,1,0,0,20260101,20261231\nSVC2,1,1,1,1,1,0,0,20260101,20261231\n";
+    let trips = "route_id,service_id,trip_id\nR1,SVC,T1\nR1,SVC2,T2\n";
+    let mut rows = String::from("service_id,date,exception_type\n");
+    for d in [
+        "20260101", "20260112", "20260211", "20260223", "20260320", "20260429", "20260504",
+        "20260505", "20260506", "20260720", "20260811", "20260921", "20260922", "20260923",
+        "20261012", "20261103", "20261123",
+    ] {
+        rows.push_str(&format!("SVC,{d},2\n"));
+    }
+    // SVC is handled on every holiday, SVC2 runs as usual → finding.
+    let files = [("calendar.txt", calendar), ("trips.txt", trips), ("calendar_dates.txt", rows.as_str())];
+    let r = validate(&files, GtfsJpProfile::Auto);
+    let hits = select(&r.notices, "JPN_034");
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].entity_id.as_deref(), Some("SVC2"));
+    // Both handled → silent.
+    let both = format!("{rows}{}", rows.lines().skip(1).map(|l| l.replacen("SVC,", "SVC2,", 1) + "\n").collect::<String>());
+    let files = [("calendar.txt", calendar), ("trips.txt", trips), ("calendar_dates.txt", both.as_str())];
+    assert_eq!(fires(&files, GtfsJpProfile::Auto, "JPN_034"), 0);
+}
+
+#[test]
+fn jpn_044_separated_date_must_be_real() {
+    let fi = |v: &str| format!("feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version\nTest,https://example.jp,ja,20260101,20271231,{v}\n");
+    for (version, expected) in [("2026-04-01", 0), ("2026/4/1_2", 0), ("2026-99-99", 1), ("2026-02-30", 1), ("20261301_1", 1)] {
+        assert_eq!(fires(&[("feed_info.txt", &fi(version))], GtfsJpProfile::V4, "JPN_044"), expected, "{version}");
+    }
+}
+
+#[test]
+fn jpn_045_050_attribution_phone_points_at_attributions() {
+    let attr = |p: &str| format!("attribution_id,organization_name,is_producer,attribution_phone\nAT1,Org,1,{p}\n");
+    for (rule, phone) in [("JPN_045", "0352538111"), ("JPN_050", "0574-25-2111(内線249)")] {
+        let a = attr(phone);
+        let r = validate(&[("attributions.txt", &a)], GtfsJpProfile::Auto);
+        let hits = select(&r.notices, rule);
+        assert_eq!(hits.len(), 1, "{rule} {hits:?}");
+        assert_eq!(hits[0].file.as_deref(), Some("attributions.txt"), "{rule}");
+        assert_eq!(hits[0].field.as_deref(), Some("attribution_phone"), "{rule}");
+    }
+}
+
+#[test]
+fn jpn_048_stop_headsign_record_translation_covers_only_its_row() {
+    let trips = "route_id,service_id,trip_id\nR1,SVC,T1\n";
+    let stops = "stop_id,stop_name,stop_lat,stop_lon,location_type,zone_id\nS1,One,35,139,0,Z\nS2,Two,35.001,139,0,\n";
+    let st = "trip_id,arrival_time,departure_time,stop_id,stop_sequence,stop_headsign\nT1,08:00:00,08:00:00,S1,1,渋谷\nT1,08:10:00,08:10:00,S2,2,新宿\n";
+    let field_hits = |tr: &str| {
+        let r = validate(&[("trips.txt", trips), ("stops.txt", stops), ("stop_times.txt", st), ("translations.txt", tr)], GtfsJpProfile::V4);
+        select(&r.notices, "JPN_048").iter().filter(|n| n.field.as_deref() == Some("stop_times.stop_headsign")).map(|n| n.message.clone()).collect::<Vec<_>>()
+    };
+    let one = "table_name,field_name,language,translation,record_id,record_sub_id\nstop_times,stop_headsign,en,Shibuya,T1,1\n";
+    let hits = field_hits(one);
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains("新宿") && !hits[0].contains("渋谷"), "{}", hits[0]);
+    let both = format!("{one}stop_times,stop_headsign,en,Shinjuku,T1,2\n");
+    assert!(field_hits(&both).is_empty());
+}
+
+#[test]
+fn jpn_034_exceptions_that_are_not_holiday_evidence() {
+    let holidays = [
+        "20260101", "20260112", "20260211", "20260223", "20260320", "20260429", "20260504",
+        "20260505", "20260506", "20260720", "20260811", "20260921", "20260922", "20260923",
+        "20261012", "20261103", "20261123",
+    ];
+    // A removal on a service that does not run that day (Saturday only) is no evidence
+    // for the weekday service.
+    let calendar = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nWD,1,1,1,1,1,0,0,20260101,20261231\nSAT,0,0,0,0,0,1,0,20260101,20261231\n";
+    let trips = "route_id,service_id,trip_id\nR1,WD,T1\nR1,SAT,T2\n";
+    let rows = format!("service_id,date,exception_type\n{}", holidays.iter().map(|d| format!("SAT,{d},2\n")).collect::<String>());
+    let files = [("calendar.txt", calendar), ("trips.txt", trips), ("calendar_dates.txt", rows.as_str())];
+    let r = validate(&files, GtfsJpProfile::Auto);
+    let hits = select(&r.notices, "JPN_034");
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].entity_id.as_deref(), Some("WD"));
+    // exception_type=3 is invalid and does not count as a removal.
+    let calendar = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nWD,1,1,1,1,1,0,0,20260101,20261231\n";
+    let trips = "route_id,service_id,trip_id\nR1,WD,T1\n";
+    let rows = format!("service_id,date,exception_type\n{}", holidays.iter().map(|d| format!("WD,{d},3\n")).collect::<String>());
+    let files = [("calendar.txt", calendar), ("trips.txt", trips), ("calendar_dates.txt", rows.as_str())];
+    assert_eq!(fires(&files, GtfsJpProfile::Auto, "JPN_034"), 1);
+}

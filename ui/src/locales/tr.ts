@@ -6062,8 +6062,8 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     "agency_id '{agency_id}' looks like a 法人番号 but its check digit is wrong.": "agency_id '{agency_id}' 法人番号'na benziyor ama kontrol hanesi yanlış.",
   },
   'JPN_034': {
-    "Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {dates}.": "Hafta içi servisleri, hizmet dönemindeki {count} hafta içi resmî tatilin tamamında olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: {dates}.",
-    "Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no row for them. First dates: {dates}.": "Diğer tatiller işlenmişken hafta içi servisleri {count} hafta içi resmî tatilde olağan şekilde çalışıyor ve calendar_dates.txt'te bu günler için satır yok. İlk tarihler: {dates}.",
+    "Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.": "Hafta içi servisleri, hizmet dönemindeki {count} hafta içi resmî tatilin tamamında olağan şekilde çalışıyor ve calendar_dates.txt'te o servis için bu günlerde istisna yok. İlk tarihler: {dates}.",
+    "Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.": "Diğer tatiller işlenmişken hafta içi servisleri {count} hafta içi resmî tatilde olağan şekilde çalışıyor ve calendar_dates.txt'te o servis için bu günlerde istisna yok. İlk tarihler: {dates}.",
   },
   'JPN_035': {
     "{count} trips set jp_trip_desc_symbol but leave jp_trip_desc empty, so the symbol is not explained. Examples: {examples}.": "{count} seferde jp_trip_desc_symbol dolu ama jp_trip_desc boş; sembol açıklanmıyor. Örnekler: {examples}.",

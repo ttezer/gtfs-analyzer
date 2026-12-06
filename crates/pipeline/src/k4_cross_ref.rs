@@ -8763,13 +8763,13 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
     let to_num = |d: NaiveDate| d.year() as u32 * 10_000 + d.month() * 100 + d.day();
     let used: HashSet<&str> = records.trip_interns.service_ids.iter().map(SmolStr::as_str).collect();
     let cd = &records.calendar_dates;
-    let exception_dates: HashSet<u32> = cd
-        .added
-        .values()
-        .chain(cd.removed.values())
-        .flatten()
-        .copied()
-        .collect();
+    // Exceptions per (service_id, date): an exception on one service does not
+    // excuse another weekday service that runs as usual on the holiday (2026-12-06).
+    let has_exception = |service: &str, date: u32| {
+        [&cd.added, &cd.removed]
+            .iter()
+            .any(|m| m.get(service).is_some_and(|dates| dates.binary_search(&date).is_ok()))
+    };
     let feed_window = records.feed_info.first().map(|f| {
         (
             f.feed_start_date.and_then(to_date),
@@ -8814,14 +8814,15 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
                     continue;
                 }
             }
+            // The first weekday service that runs on the holiday with no exception
+            // of its own for that date.
+            let date = to_num(day);
             let runs = weekday_services
                 .iter()
-                .find(|s| s.1[wd] && s.2 <= day && day <= s.3);
+                .find(|s| s.1[wd] && s.2 <= day && day <= s.3 && !has_exception(s.0, date));
             match runs {
-                Some(service) if !exception_dates.contains(&to_num(day)) => {
-                    missed.push((day, service.0, service.4));
-                }
-                _ => handled += 1,
+                Some(service) => missed.push((day, service.0, service.4)),
+                None => handled += 1,
             }
         }
     }
@@ -8837,9 +8838,9 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
         .join(", ");
     let all = handled == 0;
     let message = if all {
-        format!("Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no row for them. First dates: {dates}.")
+        format!("Weekday services run as usual on all {count} weekday national holidays in the service period, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.")
     } else {
-        format!("Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no row for them. First dates: {dates}.")
+        format!("Weekday services run as usual on {count} weekday national holidays while other holidays are handled, and calendar_dates.txt has no exception for that service on those dates. First dates: {dates}.")
     };
     let mut finding = notice(
         ctr,
@@ -9237,7 +9238,10 @@ fn check_jp_profile_hints(
                 .collect();
             let has_date = digits.iter().any(|d| valid_gtfs_jp_date(&format!("{d:08}")) && *d >= 1990_0101)
                 || version.split(|c: char| !c.is_ascii_digit()).collect::<Vec<_>>().windows(3).any(|w| {
+                    // 2026-04-01: the parts must form a real calendar date (2026-99-99 is not one).
                     w[0].len() == 4 && (1..=2).contains(&w[1].len()) && (1..=2).contains(&w[2].len())
+                        && valid_gtfs_jp_date(&format!("{}{:0>2}{:0>2}", w[0], w[1], w[2]))
+                        && w[0] >= "1990"
                 });
             if !has_date {
                 notices.push(notice(
@@ -9258,8 +9262,10 @@ fn check_jp_profile_hints(
         }
     }
 
-    // JPN_045: phone numbers written as digits only.
+    // JPN_045: phone numbers written as digits only. File/field follow the first
+    // example (its line belongs to that file); attribution examples are labelled.
     let (mut hits, mut count) = (Vec::new(), 0usize);
+    let mut phone_src = ("agency.txt", "agency_phone");
     for a in &records.agencies {
         if let Some(phone) = a.agency_phone.as_deref().filter(|p| phone_without_hyphen(p)) {
             count += 1;
@@ -9269,11 +9275,14 @@ fn check_jp_profile_hints(
     for a in &records.attributions {
         if let Some(phone) = get_trimmed_field(&a.row, "attribution_phone").filter(|p| phone_without_hyphen(p)) {
             count += 1;
-            push_example(&mut hits, phone.to_string(), a.line);
+            if hits.is_empty() {
+                phone_src = ("attributions.txt", "attribution_phone");
+            }
+            push_example(&mut hits, format!("{phone} (attributions.txt)"), a.line);
         }
     }
     let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
-    jp_aggregate(notices, ctr, "JPN_045", EntityType::Agency, "agency.txt", "agency_phone", &hits, count,
+    jp_aggregate(notices, ctr, "JPN_045", EntityType::Agency, phone_src.0, phone_src.1, &hits, count,
         format!("{count} phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: {examples}."),
         "Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).");
 
@@ -9281,19 +9290,23 @@ fn check_jp_profile_hints(
     // extensions (内線) or full-width digits do not belong in the field. A leading
     // "+" for the international form is accepted; digits-only is JPN_045.
     let (mut hits, mut count) = (Vec::new(), 0usize);
-    let mut phones: Vec<(&str, u64)> = records.agencies.iter()
-        .filter_map(|a| a.agency_phone.as_deref().map(|p| (p, a.line))).collect();
+    let mut phone_src = None;
+    let mut phones: Vec<(&str, u64, bool)> = records.agencies.iter()
+        .filter_map(|a| a.agency_phone.as_deref().map(|p| (p, a.line, false))).collect();
     phones.extend(records.attributions.iter()
-        .filter_map(|a| get_trimmed_field(&a.row, "attribution_phone").map(|p| (p, a.line))));
-    for (phone, line) in phones {
+        .filter_map(|a| get_trimmed_field(&a.row, "attribution_phone").map(|p| (p, a.line, true))));
+    for (phone, line, attribution) in phones {
         let phone = phone.trim();
         if !phone.is_empty() && !phone_is_half_width_form(phone) {
             count += 1;
-            push_example(&mut hits, phone.to_string(), line);
+            phone_src.get_or_insert(if attribution { ("attributions.txt", "attribution_phone") } else { ("agency.txt", "agency_phone") });
+            let example = if attribution { format!("{phone} (attributions.txt)") } else { phone.to_string() };
+            push_example(&mut hits, example, line);
         }
     }
     let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
-    jp_aggregate(notices, ctr, "JPN_050", EntityType::Agency, "agency.txt", "agency_phone", &hits, count,
+    let phone_src = phone_src.unwrap_or(("agency.txt", "agency_phone"));
+    jp_aggregate(notices, ctr, "JPN_050", EntityType::Agency, phone_src.0, phone_src.1, &hits, count,
         format!("{count} phone numbers contain characters other than half-width digits and hyphens. Examples: {examples}."),
         "Keep only the number in half-width digits and hyphens (0574-25-2111); put extensions or opening hours elsewhere.");
 
@@ -9409,23 +9422,43 @@ fn check_jp_profile_hints(
             ("attributions", "organization_name", records.attributions.iter()
                 .map(|a| (a.attribution_id.clone().unwrap_or_default(), a.organization_name.clone(), a.line)).collect()),
         ];
-        // stop_headsign: stop_times keeps no raw rows, so distinct values are checked;
-        // a record-based en translation (trip_id + stop_sequence) cannot be mapped to a
-        // value, so its presence silences the field rather than risk a false finding.
-        if !by_record.iter().any(|(t, f, _)| *t == "stop_times" && *f == "stop_headsign") {
-            let mut values: Vec<&str> = records
-                .stop_times_index
-                .stop_headsigns
-                .texts()
-                .iter()
-                .map(smol_str::SmolStr::as_str)
-                .chain(records.stop_times.iter().filter_map(|st| st.stop_headsign.as_deref()))
-                .collect();
-            values.sort_unstable();
-            values.dedup();
-            fields.push(("stop_times", "stop_headsign",
-                values.into_iter().map(|v| (v.to_string(), v.to_string(), 0)).collect()));
+        // stop_headsign: stop_times keeps no raw rows. A row is covered by a value-based
+        // en translation or by a record-based one keyed on (trip_id, stop_sequence);
+        // distinct values of the uncovered rows are reported (2026-12-06: previously one
+        // record-based translation silenced the whole field).
+        let st_records: HashSet<(&str, &str)> = records
+            .translations
+            .iter()
+            .filter(|t| {
+                t.language.eq_ignore_ascii_case("en")
+                    && !t.translation.trim().is_empty()
+                    && t.table_name == "stop_times"
+                    && t.field_name == "stop_headsign"
+            })
+            .filter_map(|t| {
+                let r = t.record_id.as_deref().filter(|v| !v.is_empty())?;
+                Some((r, t.record_sub_id.as_deref().unwrap_or("").trim()))
+            })
+            .collect();
+        let mut uncovered: BTreeMap<&str, u64> = BTreeMap::new();
+        for (trip_id, rows) in records.stop_times_index.iter_trips() {
+            for st in rows {
+                let Some(v) = records.stop_times_index.stop_headsign_of(st).map(SmolStr::as_str) else {
+                    continue;
+                };
+                if st_records.is_empty() || !st_records.contains(&(trip_id.as_str(), st.sequence.to_string().as_str())) {
+                    let line = u64::from(st.line);
+                    uncovered.entry(v).and_modify(|l| *l = (*l).min(line)).or_insert(line);
+                }
+            }
         }
+        for st in &records.stop_times {
+            if let Some(v) = st.stop_headsign.as_deref() {
+                uncovered.entry(v).or_insert(0);
+            }
+        }
+        fields.push(("stop_times", "stop_headsign",
+            uncovered.into_iter().map(|(v, line)| (v.to_string(), v.to_string(), line)).collect()));
         for (table, field, rows) in fields {
             let (mut hits, mut count) = (Vec::new(), 0usize);
             for (id, value, line) in rows {
