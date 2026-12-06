@@ -231,7 +231,7 @@ const tr = {
     'producer.card.ARC_036.what': "ZIP dosyası bazı araçlarda açılıyor, bazılarında açılmayabilir.",
     'producer.card.ARC_036.action': "Veri setini standart bir ZIP aracıyla yeniden paketleyin. Bu bir dosya biçimi sorunudur; dışa aktarımı yapan yazılımı ya da bilgi işlem ekibini bilgilendirin.",
     'producer.card.ARC_038.title': "ZIP'te dosya iki kez var",
-    'producer.card.ARC_038.what': "ZIP dosyasında aynı adlı iki dosya var; araçlar farklı kopyaları okuyabilir, sonuçlar değişebilir.",
+    'producer.card.ARC_038.what': "ZIP merkez dizinindeki ilk kopya kullanılır. Yinelenen kopyalar bayt bayt karşılaştırılır ve aynı ya da farklı olarak raporlanır.",
     'producer.card.ARC_038.action': "Veri setini her dosya bir kez yer alacak şekilde yeniden paketleyin.",
     'producer.card.ARC_037.title': "Kodda Türkçe veya özel karakter",
     'producer.card.ARC_037.what': "Bir kodda (durak, hat, sefer kimliği gibi) Türkçe harf ya da özel karakter kullanılmış; bazı uygulamalar bu kodları eşleştiremez.",
@@ -5553,7 +5553,6 @@ export type LocaleShape = typeof tr;
  * to English (issue #201); messages built with values keep the engine's Turkish text for now.
  */
 export const trMessageTexts: Record<string, Record<string, string>> = {
-  "ARC_038": { "The ZIP archive lists the same file name more than once; only one copy of each is read, and other tools may read a different copy.": "ZIP arşivinde aynı dosya adı birden fazla kez geçiyor; her birinin yalnız bir kopyası okunuyor, başka araçlar farklı kopyayı okuyabilir." },
   "LIC_007": { "License identifier is not in SPDX License List 3.29.0.": "Lisans kimliği SPDX 3.29.0 listesinde bulunmuyor." },
   "LIC_001": { "Neither license_spdx_id nor custom_license_url is set.": "Bu lisans satırında iki lisans alanı da boş." },
   "LIC_002": { "Both license_spdx_id and custom_license_url are set.": "Bu lisans satırında iki lisans alanı da dolu." },
@@ -6018,6 +6017,9 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
  * message and placed into the Turkish sentence. Same matcher in Rust (`i18n::match_template`).
  */
 export const trMessageTemplates: Record<string, Record<string, string>> = {
+  'ARC_038': {
+    "Groups with identical data: {observed_value}; groups with different data: {field}. The first central-directory copy of each name was used.": "Aynı adlı dosya grupları: içeriği aynı olan {observed_value}, farklı olan {field}. Her ad için merkez dizindeki ilk kopya kullanıldı.",
+  },
   'JPN_050': {
     "{count} phone numbers contain characters other than half-width digits and hyphens. Examples: {examples}.": "{count} telefon numarasında yarım genişlik rakam ve tire dışında karakter var. Örnekler: {examples}.",
   },

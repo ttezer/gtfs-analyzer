@@ -2419,32 +2419,88 @@ pub fn parse_with_limits(
     limits: DecompressionLimits,
     buffered_entry_limit: Option<u64>,
 ) -> Result<K1Result, FatalError> {
+    let mut prepared = prepare_zip(zip_bytes)?;
+    parse_prepared_with_limits(&mut prepared, cfg, limits, buffered_entry_limit)
+}
+
+/// Prepares a ZIP for the full pipeline, preserving the original input for diagnostics.
+pub fn prepare_zip(zip_bytes: &[u8]) -> Result<crate::gtfszip::PreparedZip<'_>, FatalError> {
+    crate::gtfszip::PreparedZip::open(zip_bytes).map_err(|error| match error {
+        crate::gtfszip::PrepareError::Zip(error) => zip_open_error(zip_bytes, &error),
+        crate::gtfszip::PrepareError::EntryLimit => FatalError::new(
+            FatalCode::ResourceLimit,
+            format!(
+                "The ZIP central directory exceeds the {}-entry safety limit.",
+                MAX_ZIP_ENTRIES
+            ),
+        )
+        .variant("zip_entries")
+        .param("limit", MAX_ZIP_ENTRIES),
+        crate::gtfszip::PrepareError::MetadataLimit => FatalError::new(
+            FatalCode::ResourceLimit,
+            format!(
+                "The ZIP central directory exceeds the {MAX_ZIP_METADATA_BYTES}-byte metadata limit."
+            ),
+        )
+        .variant("zip_metadata")
+        .param("limit", MAX_ZIP_METADATA_BYTES),
+    })
+}
+
+/// K1 entry point for an archive prepared once by the surrounding validation pipeline.
+pub fn parse_prepared_with_limits(
+    prepared: &mut crate::gtfszip::PreparedZip<'_>,
+    cfg: &ValidatorConfig,
+    limits: DecompressionLimits,
+    buffered_entry_limit: Option<u64>,
+) -> Result<K1Result, FatalError> {
+    let mut archive = if let Some(archive) = prepared.take_original_archive() {
+        archive
+    } else {
+        crate::gtfszip::open(prepared.reader_bytes())
+            .map_err(|error| zip_open_error(prepared.original_bytes(), &error))?
+    };
+    parse_archive(
+        prepared,
+        &mut archive,
+        cfg,
+        limits,
+        buffered_entry_limit,
+    )
+}
+
+fn zip_open_error(zip_bytes: &[u8], error: &zip::result::ZipError) -> FatalError {
+    match diagnose_unreadable_zip(zip_bytes) {
+        Some(diagnosis) => diagnosis.params.into_iter().fold(
+            FatalError::new(
+                FatalCode::ZipUnreadable,
+                format!(
+                    "The ZIP archive could not be opened: {}. Library error: {error}",
+                    diagnosis.text
+                ),
+            )
+            .variant(&format!("archive.{}", diagnosis.kind)),
+            |err, (key, value)| err.param(key, value),
+        ),
+        None => FatalError::new(
+            FatalCode::ZipUnreadable,
+            format!("The ZIP archive could not be opened (no diagnosis): {error}"),
+        )
+        .variant("archive"),
+    }
+    .param("detail", error)
+}
+
+fn parse_archive(
+    prepared: &crate::gtfszip::PreparedZip<'_>,
+    archive: &mut crate::gtfszip::Archive<'_>,
+    cfg: &ValidatorConfig,
+    limits: DecompressionLimits,
+    buffered_entry_limit: Option<u64>,
+) -> Result<K1Result, FatalError> {
+    let zip_bytes = prepared.reader_bytes();
     k1dbg!("[K1] parse başladı, {} bayt", zip_bytes.len());
     k1dbg!("[K1] ZipArchive::new çağrılıyor...");
-    // The library message can identify the WRONG layer of corruption (see
-    // `diagnose_unreadable_zip`), so raw-byte diagnosis takes PRIORITY and the library text is
-    // appended afterward.
-    let mut archive = crate::gtfszip::open(zip_bytes).map_err(|e| {
-        match diagnose_unreadable_zip(zip_bytes) {
-            Some(diagnosis) => diagnosis.params.into_iter().fold(
-                FatalError::new(
-                    FatalCode::ZipUnreadable,
-                    format!(
-                        "The ZIP archive could not be opened: {}. Library error: {e}",
-                        diagnosis.text
-                    ),
-                )
-                .variant(&format!("archive.{}", diagnosis.kind)),
-                |err, (key, value)| err.param(key, value),
-            ),
-            None => FatalError::new(
-                FatalCode::ZipUnreadable,
-                format!("The ZIP archive could not be opened (no diagnosis): {e}"),
-            )
-            .variant("archive"),
-        }
-        .param("detail", &e)
-    })?;
     k1dbg!("[K1] archive açıldı: {} entry", archive.len());
     if archive.len() > MAX_ZIP_ENTRIES {
         return Err(FatalError::new(
@@ -2464,9 +2520,10 @@ pub fn parse_with_limits(
     // independent of entry order. If calendar.txt is ABSENT, empty calendar_dates means "no
     // service is defined" → ARC_009 remains. A feed wrapped in one top-level folder uses that
     // folder as its root (see detect_wrapped_root).
-    // ARC_038: the central directory lists a name twice. The archive keeps one
-    // entry per name (the last copy's data), so the other copy is silently ignored.
-    let has_duplicate_names = archive.has_duplicate_names();
+    // ARC_038: duplicate records were compared against the first central-directory copy
+    // while preparing the archive; K1 now sees only those first copies.
+    let duplicate_groups = prepared.duplicates();
+    let has_duplicate_names = !duplicate_groups.is_empty();
     let mut entry_names = Vec::with_capacity(archive.len());
     let mut metadata_bytes = 0usize;
     for (i, name) in archive.file_names().enumerate() {
@@ -2607,6 +2664,15 @@ pub fn parse_with_limits(
         };
         if raw_name.is_empty() {
             continue; // the wrapper folder entry itself
+        }
+        // ARC_038 is the only finding for a duplicated unknown root-level GTFS table name.
+        // Do not report ordinary unknown-file/size notices for that same duplicate group.
+        if raw_name.ends_with(".txt")
+            && !raw_name.contains('/')
+            && !KNOWN_FILES.contains(&raw_name.as_str())
+            && duplicate_groups.iter().any(|group| group.name == entry_name)
+        {
+            continue;
         }
         // macOS resource fork: not GTFS content; no rule measures it (#144).
         // Drop it BEFORE ARC_024, otherwise `._agency.txt` would count as a "subdirectory .txt".
@@ -3657,15 +3723,18 @@ pub fn parse_with_limits(
         ));
     }
 
-    // ARC_038: duplicate entry names. Which copy a tool reads is undefined, so the
-    // published data may differ between tools. One feed-level finding.
+    // ARC_038: compare every duplicate group and state that the first central-directory
+    // copy supplied the data K1/K2/WASM used. Severity stays fixed by the rule registry.
     if has_duplicate_names {
+        let identical_groups = duplicate_groups.iter().filter(|group| group.identical).count();
+        let different_groups = duplicate_groups.len() - identical_groups;
+        let different_groups_text = different_groups.to_string();
         notices.push(make_notice(
             &mut counter, "ARC_038",
             EntityType::Feed, None,
-            None, None, None,
-            None,
-            "The ZIP archive lists the same file name more than once; only one copy of each is read, and other tools may read a different copy.".to_string(),
+            None, None, Some(&different_groups_text),
+            Some(identical_groups.to_string()),
+            format!("Groups with identical data: {identical_groups}; groups with different data: {different_groups}. The first central-directory copy of each name was used."),
             "Repack the archive so that every file appears once.",
         ));
     }

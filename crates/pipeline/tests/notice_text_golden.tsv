@@ -542,7 +542,7 @@ en	ARC_035	Required file is empty	Required GTFS file 'stop_times.txt' contains n
 en	ARC_035	Required file is empty	Required GTFS file 'stops.txt' contains no data rows.	Add the real records to the file; leaving it empty is equivalent to omitting it.
 en	ARC_036	ZIP stream header contradicts the central directory	6 entries of the ZIP archive have a stream header that contradicts the central directory; tools that read the archive as a stream cannot open the file.	Repack the archive with a standard ZIP tool; the data-descriptor flag and the sizes in the local header must be consistent.
 en	ARC_037	Non-ASCII character in an ID field	'stops.txt' has non-ASCII characters in an ID field on 1 rows (e.g. stop_id='Süd'); affected columns: stop_id.	Use only printable ASCII characters in ID values; IDs are not shown to riders, the name and description fields carry the display text.
-en	ARC_038	Same file name more than once in the ZIP	The ZIP archive lists the same file name more than once; only one copy of each is read, and other tools may read a different copy.	Repack the archive so that every file appears once.
+en	ARC_038	Same file name more than once in the ZIP	Groups with identical data: 0; groups with different data: 1. The first central-directory copy of each name was used.	Repack the archive so that every file appears once.
 en	ARS_001	Duplicate area_id	Area code 'A1' repeats (first seen: line 2).	Assign a unique area_id to each area record.
 en	ARS_002	areas.txt has an empty area_id	area_id is required in areas.txt.	Give every area a unique area_id.
 en	ATR_001	attribution_id missing	attributions.txt has 1 records without attribution_id (e.g. line 2); these records cannot be told apart.	Assign a unique attribution_id to each attribution record.
@@ -706,7 +706,6 @@ en	DQ_003	Route description missing	route_desc is empty on route 'R3' (3); rider
 en	DQ_003	Route description missing	route_desc is empty on route 'R4' (4); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
 en	DQ_003	Route description missing	route_desc is empty on route 'R5' (5); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
 en	DQ_003	Route description missing	route_desc is empty on route 'R6' (6); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
-en	DQ_003	Route description missing	route_desc is empty on route 'RX' (X); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R1' (1); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R1' (10); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R1' (100); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
@@ -726,7 +725,6 @@ en	DQ_004	Route URL missing	route_url is empty on route 'R3' (3); riders cannot 
 en	DQ_004	Route URL missing	route_url is empty on route 'R4' (4); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R5' (5); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R6' (6); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
-en	DQ_004	Route URL missing	route_url is empty on route 'RX' (X); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_005	No valid service period	No service in the feed has active trips as of today.	Update calendar.txt or calendar_dates.txt data.
 en	DQ_005b	No trip has stop times	No stop_times records were found for any trip in the feed.	Create stop_times.txt with arrival/departure_time and stop_sequence entries.
 en	DQ_005c	High proportion of stops without coordinates	Coordinates are missing on 100% of stops — geographic analysis is limited.	Add stop_lat and stop_lon coordinates to all stops in stops.txt.
@@ -1228,7 +1226,6 @@ en	RCT_007	eligibility_url is invalid	eligibility_url is not a valid URL. (id: R
 en	RCT_008	rider_category_id is empty	rider_category_id is required.	Give every rider category a unique rider_category_id.
 en	RTS_001	Duplicate route_id	Route 'R1' repeats (first seen: line 2).	Assign a unique route_id to each route record.
 en	RTS_002	agency_id not found	Agency code '1' is not defined in agency.txt. (id: R1)	Use a valid agency_id.
-en	RTS_002	agency_id not found	Agency code 'A1' is not defined in agency.txt. (id: RX)	Use a valid agency_id.
 en	RTS_002	agency_id not found	Agency code 'NOPE' is not defined in agency.txt. (id: R1)	Use a valid agency_id.
 en	RTS_003	Both route_short_name and route_long_name missing	Both route_short_name and route_long_name are empty; at least one is required. (id: R1)	Fill in route_short_name or route_long_name.
 en	RTS_004	route_type missing or invalid	route_type 9999 is not a valid GTFS route type. (id: R1)	Enter a valid route_type (0–7, 11, 12).
@@ -1244,7 +1241,6 @@ en	RTS_012	Route with no trips	Route with code '101' has no trips. (id: R2)	Remo
 en	RTS_012	Route with no trips	Route with code '102' has no trips. (id: R2)	Remove the unused route or assign it a trip.
 en	RTS_012	Route with no trips	Route with code '103' has no trips. (id: R3)	Remove the unused route or assign it a trip.
 en	RTS_012	Route with no trips	Route with code '20' has no trips. (id: R2)	Remove the unused route or assign it a trip.
-en	RTS_012	Route with no trips	Route with code 'X' has no trips. (id: RX)	Remove the unused route or assign it a trip.
 en	RTS_013	continuous_pickup invalid	continuous_pickup must be 0, 1, 2 or 3. (id: R1)	Set the field to a valid GTFS continuous service value (0–3).
 en	RTS_016	Route with no active service days	No trip of route '101' has an active calendar day. (id: R1)	Fix service definitions in calendar.txt or calendar_dates.txt.
 en	RTS_016	Route with no active service days	No trip of route 'R' has an active calendar day. (id: R1)	Fix service definitions in calendar.txt or calendar_dates.txt.
@@ -2309,7 +2305,7 @@ fr	ARC_035	Fichier obligatoire vide	Le fichier GTFS obligatoire « stop_times.
 fr	ARC_035	Fichier obligatoire vide	Le fichier GTFS obligatoire « stops.txt » ne contient aucun enregistrement de données.	Ajoutez les enregistrements réels au fichier ; le laisser vide équivaut à l’omettre.
 fr	ARC_036	En-tête de flux ZIP en contradiction avec le répertoire central	6 entrées ZIP ont un en-tête de flux en contradiction avec le répertoire central ; les outils qui lisent l’archive en flux ne peuvent pas l’ouvrir.	Recompressez l’archive avec un outil ZIP standard ; l’indicateur de descripteur de données et les tailles de l’en-tête local doivent être cohérents.
 fr	ARC_037	Caractère non ASCII dans un champ d’identifiant	Des champs d’identifiant de « stops.txt » contiennent des caractères non ASCII (par exemple « Süd ») ; colonnes concernées : stop_id.	N’utilisez que des caractères ASCII imprimables dans les identifiants ; ils ne sont pas montrés aux voyageurs, les champs de nom et de description portent le texte affiché.
-fr	ARC_038	Même nom de fichier plusieurs fois dans le ZIP	L’archive ZIP contient plusieurs fois le même nom de fichier ; une seule copie de chacun est lue, et d’autres outils peuvent en lire une autre.	Recréez l’archive pour que chaque fichier n’y figure qu’une fois.
+fr	ARC_038	Même nom de fichier plusieurs fois dans le ZIP	Groupes dont les données sont identiques : 0 ; groupes dont les données diffèrent : 1. La première copie du répertoire central a été utilisée pour chaque nom.	Recréez l’archive pour que chaque fichier n’y figure qu’une fois.
 fr	ARS_001	area_id en double	area_id en double : « A1 ».	Attribuez un area_id unique à chaque enregistrement de zone.
 fr	ARS_002	areas.txt contient un area_id vide	area_id est obligatoire dans areas.txt.	Donnez à chaque zone un area_id unique.
 fr	ATR_001	attribution_id manquant	1 rows dans attributions.txt n’ont pas d’attribution_id ; ces enregistrements ne peuvent pas être distingués en cas de répétition.	Attribuez un attribution_id unique à chaque enregistrement d’attribution.
@@ -2460,14 +2456,12 @@ fr	DQ_003	Description de ligne manquante	Ligne « R3 » : la description d
 fr	DQ_003	Description de ligne manquante	Ligne « R4 » : la description de la ligne est absente.	Ajoutez des descriptions route_desc dans routes.txt.
 fr	DQ_003	Description de ligne manquante	Ligne « R5 » : la description de la ligne est absente.	Ajoutez des descriptions route_desc dans routes.txt.
 fr	DQ_003	Description de ligne manquante	Ligne « R6 » : la description de la ligne est absente.	Ajoutez des descriptions route_desc dans routes.txt.
-fr	DQ_003	Description de ligne manquante	Ligne « RX » : la description de la ligne est absente.	Ajoutez des descriptions route_desc dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R1 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R2 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R3 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R4 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R5 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R6 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
-fr	DQ_004	URL de ligne manquante	Ligne « RX » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_005	Aucune période de service valide	Aucune période de service valide.	Mettez à jour les données de calendar.txt ou calendar_dates.txt.
 fr	DQ_005b	Aucune course n’a d’horaires d’arrêt	Aucune course n’a d’horaires d’arrêt.	Créez stop_times.txt avec des entrées arrival_time/departure_time et stop_sequence.
 fr	DQ_005c	Forte proportion d’arrêts sans coordonnées	Une forte proportion d’arrêts n’a pas de coordonnées.	Ajoutez les coordonnées stop_lat et stop_lon à tous les arrêts de stops.txt.
@@ -2914,7 +2908,6 @@ fr	RCT_008	rider_category_id vide	rider_category_id est obligatoire.	Donnez à c
 fr	RTS_001	route_id en double	route_id en double : « R1 ».	Attribuez un route_id unique à chaque enregistrement de ligne.
 fr	RTS_002	agency_id introuvable	Ligne « R1 » : agency_id « 1 » est introuvable dans agency.txt.	Utilisez un agency_id valide.
 fr	RTS_002	agency_id introuvable	Ligne « R1 » : agency_id « NOPE » est introuvable dans agency.txt.	Utilisez un agency_id valide.
-fr	RTS_002	agency_id introuvable	Ligne « RX » : agency_id « A1 » est introuvable dans agency.txt.	Utilisez un agency_id valide.
 fr	RTS_003	route_short_name et route_long_name tous deux manquants	Ligne « R1 » : route_short_name et route_long_name sont tous deux absents.	Renseignez route_short_name ou route_long_name.
 fr	RTS_004	route_type manquant ou invalide	Ligne « R1 » : route_type « 9999 » est absent ou invalide.	Saisissez un route_type valide (0–7, 11, 12).
 fr	RTS_005	route_url invalide	Ligne « R1 » : route_url est invalide.	Utilisez une URL http/https valide pour route_url.
@@ -2926,7 +2919,6 @@ fr	RTS_011	route_long_name trop long	Ligne « R1 » : route_long_name est 
 fr	RTS_012	Ligne sans aucune course	La ligne « R1 » n’a aucune course.	Supprimez la ligne inutilisée, ou affectez-lui une course.
 fr	RTS_012	Ligne sans aucune course	La ligne « R2 » n’a aucune course.	Supprimez la ligne inutilisée, ou affectez-lui une course.
 fr	RTS_012	Ligne sans aucune course	La ligne « R3 » n’a aucune course.	Supprimez la ligne inutilisée, ou affectez-lui une course.
-fr	RTS_012	Ligne sans aucune course	La ligne « RX » n’a aucune course.	Supprimez la ligne inutilisée, ou affectez-lui une course.
 fr	RTS_013	continuous_pickup invalide	Ligne « R1 » : continuous_pickup « 9 » est invalide.	Mettez le champ à une valeur de service continu GTFS valide (0–3).
 fr	RTS_016	Ligne sans aucun jour de service actif	La ligne « R1 » n’a aucun jour de service actif.	Corrigez les définitions de service dans calendar.txt ou calendar_dates.txt.
 fr	RTS_017	Ligne sans tracé défini	La ligne « R1 » n’a aucun tracé défini.	Définissez shapes.txt pour toutes les lignes et renseignez shape_id dans trips.txt.
@@ -3918,7 +3910,7 @@ ja	ARC_035	必須ファイルが空	必須GTFSファイル'stop_times.txt'にデ
 ja	ARC_035	必須ファイルが空	必須GTFSファイル'stops.txt'にデータ行がありません。	ファイルに実データを追加してください。空のままにすることはファイルを省略するのと同じです。
 ja	ARC_036	ZIPストリームヘッダーが中央ディレクトリと矛盾	6件のZIPエントリのストリームヘッダーが中央ディレクトリと矛盾しています。アーカイブをストリームとして読み取るツールはこのファイルを開けません。	標準的なZIPツールでアーカイブを再作成してください。データディスクリプタフラグとローカルヘッダーのサイズは一致している必要があります。
 ja	ARC_037	ID列にASCII以外の文字	'stops.txt'のID列にASCII以外の文字が含まれています（例: 'Süd'）。対象列: stop_id。	IDには印字可能なASCII文字のみを使用してください。IDは利用者に表示されず、表示用の文字列は名称・説明の列に記載します。
-ja	ARC_038	ZIP内に同名ファイルが複数	ZIPアーカイブに同じファイル名が複数回含まれています。各ファイルは1つだけ読み込まれ、他のツールは別のコピーを読み込む可能性があります。	各ファイルが1回だけ含まれるようにアーカイブを作り直してください。
+ja	ARC_038	ZIP内に同名ファイルが複数	重複名グループ：データ一致0件、相違1件。各名前について中央ディレクトリで最初のコピーを使用しました。	各ファイルが1回だけ含まれるようにアーカイブを作り直してください。
 ja	ARS_001	area_idが重複	area_idが重複しています：'A1'。	各エリアレコードに一意のarea_idを割り当ててください。
 ja	ARS_002	areas.txtのarea_idが空	area_id is required in areas.txt.	Give every area a unique area_id.
 ja	ATR_001	attribution_idが不足	attributions.txt内の1 rowsにattribution_idがありません。これらのレコードは重複時に区別できません。	各帰属レコードに一意のattribution_idを割り当ててください。
@@ -4069,14 +4061,12 @@ ja	DQ_003	路線の説明が不足	路線'R3'にroute_desc（路線の説明）�
 ja	DQ_003	路線の説明が不足	路線'R4'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
 ja	DQ_003	路線の説明が不足	路線'R5'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
 ja	DQ_003	路線の説明が不足	路線'R6'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
-ja	DQ_003	路線の説明が不足	路線'RX'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R1'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R2'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R3'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R4'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R5'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R6'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
-ja	DQ_004	路線URLが不足	路線'RX'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_005	有効なサービス期間なし	有効なサービス期間がありません。	calendar.txtまたはcalendar_dates.txtのデータを更新してください。
 ja	DQ_005b	stop_timesのある便なし	stop_timesのある便がありません。	arrival/departure_timeとstop_sequenceのエントリーを含むstop_times.txtを作成してください。
 ja	DQ_005c	座標なしの停留所の割合が高い	座標のない停留所の割合が高いです。	stops.txtのすべての停留所にstop_latとstop_lonの座標を追加してください。
@@ -4523,7 +4513,6 @@ ja	RCT_008	rider_category_idが空	rider_category_id is required.	Give every rid
 ja	RTS_001	route_idが重複	route_idが重複しています：'R1'。	各路線レコードに一意のroute_idを割り当ててください。
 ja	RTS_002	agency_idがagency.txtに存在しない	路線'R1'：agency_id'1'がagency.txtに見つかりません。	有効なagency_idを使用してください。
 ja	RTS_002	agency_idがagency.txtに存在しない	路線'R1'：agency_id'NOPE'がagency.txtに見つかりません。	有効なagency_idを使用してください。
-ja	RTS_002	agency_idがagency.txtに存在しない	路線'RX'：agency_id'A1'がagency.txtに見つかりません。	有効なagency_idを使用してください。
 ja	RTS_003	route_short_nameとroute_long_nameの両方が不足	路線'R1'：route_short_nameとroute_long_nameの両方がありません。	route_short_nameまたはroute_long_nameを入力してください。
 ja	RTS_004	route_typeが不足または無効	路線'R1'：route_type'9999'がないか無効です。	有効なroute_type（0〜7、11、12）を入力してください。
 ja	RTS_005	route_urlが無効	路線'R1'：route_urlが無効です。	route_urlに有効なhttp/https URLを使用してください。
@@ -4535,7 +4524,6 @@ ja	RTS_011	route_long_nameが長すぎる	路線'R1'：route_long_nameが長す�
 ja	RTS_012	便のない路線	路線'R1'に便がありません。	未使用の路線を削除するか、便を割り当ててください。
 ja	RTS_012	便のない路線	路線'R2'に便がありません。	未使用の路線を削除するか、便を割り当ててください。
 ja	RTS_012	便のない路線	路線'R3'に便がありません。	未使用の路線を削除するか、便を割り当ててください。
-ja	RTS_012	便のない路線	路線'RX'に便がありません。	未使用の路線を削除するか、便を割り当ててください。
 ja	RTS_013	continuous_pickupが無効	路線'R1'：continuous_pickup'9'が無効です。	フィールドを有効なGTFS連続サービス値（0〜3）に設定してください。
 ja	RTS_016	アクティブなサービス日がない路線	路線'R1'に有効な運行日がありません。	calendar.txtまたはcalendar_dates.txtのサービス定義を修正してください。
 ja	RTS_017	形状が定義されていない路線	路線'R1'に経路の形状（shapes.txt）がありません。	任意項目です。地図に経路を表示したい場合はshapes.txtを作成し、trips.txtのshape_idに設定してください。
@@ -5538,7 +5526,7 @@ tr	ARC_035	Zorunlu dosya boş	Zorunlu GTFS dosyası 'stop_times.txt' hiç veri s
 tr	ARC_035	Zorunlu dosya boş	Zorunlu GTFS dosyası 'stops.txt' hiç veri satırı içermiyor.	Dosyaya gerçek verileri ekleyin; boş bırakmak dosyayı eklememekle aynıdır.
 tr	ARC_036	ZIP akış başlığı merkez diziniyle çelişiyor	ZIP arşivinde 6 girdinin akış başlığı merkez diziniyle çelişiyor; arşivi akıştan okuyan araçlar dosyayı açamaz.	Arşivi standart bir ZIP aracıyla yeniden paketleyin; data-descriptor bayrağı ile yerel başlıktaki boyutlar tutarlı olmalıdır.
 tr	ARC_037	ID alanında ASCII dışı karakter	'stops.txt' dosyasında 1 satırda ID alanı ASCII dışı karakter içeriyor (ör. stop_id='Süd'); etkilenen sütunlar: stop_id.	ID değerlerinde yalnız yazdırılabilir ASCII karakterler kullanın; ID'ler yolculara gösterilmez, görünen ad için name/desc alanları vardır.
-tr	ARC_038	ZIP'te aynı dosya adı birden fazla	ZIP arşivinde aynı dosya adı birden fazla kez geçiyor; her birinin yalnız bir kopyası okunuyor, başka araçlar farklı kopyayı okuyabilir.	Arşivi her dosya bir kez yer alacak şekilde yeniden paketleyin.
+tr	ARC_038	ZIP'te aynı dosya adı birden fazla	Aynı adlı dosya grupları: içeriği aynı olan 0, farklı olan 1. Her ad için merkez dizindeki ilk kopya kullanıldı.	Arşivi her dosya bir kez yer alacak şekilde yeniden paketleyin.
 tr	ARS_001	area_id yineleniyor	'A1' alan kodu tekrarlanıyor (ilk görünüm: satır 2).	Her alana benzersiz bir area_id atayın.
 tr	ARS_002	areas.txt'te area_id boş	areas.txt'te area_id zorunludur.	Her alana benzersiz bir area_id verin.
 tr	ATR_001	attribution_id eksik	attributions.txt dosyasındaki 1 kayıtta attribution_id yok                  (ör. satır 2); bu kayıtlar tekrarda ayrılamaz.	Her attribution kaydına benzersiz bir attribution_id atayın.
@@ -5693,7 +5681,6 @@ tr	DQ_003	Hat açıklaması eksik	'R3' (3) hattında route_desc alanı boş; kul
 tr	DQ_003	Hat açıklaması eksik	'R4' (4) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
 tr	DQ_003	Hat açıklaması eksik	'R5' (5) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
 tr	DQ_003	Hat açıklaması eksik	'R6' (6) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
-tr	DQ_003	Hat açıklaması eksik	'RX' (X) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R1' (1) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R1' (10) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R1' (100) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
@@ -5713,7 +5700,6 @@ tr	DQ_004	Hat URL'si eksik	'R3' (3) hattında route_url alanı boş; yolcular ha
 tr	DQ_004	Hat URL'si eksik	'R4' (4) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R5' (5) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R6' (6) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
-tr	DQ_004	Hat URL'si eksik	'RX' (X) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_005	Geçerli servis dönemi yok	Feed'de bugün itibarıyla aktif seferi olan servis bulunamadı.	calendar.txt veya calendar_dates.txt verilerini güncelleyin.
 tr	DQ_005b	Hiçbir seferin durak zamanı yok	Feed'deki hiçbir sefer için stop_times kaydı bulunamadı.	stop_times.txt dosyasını oluşturun.
 tr	DQ_005c	Koordinatsız durak oranı çok yüksek	Duraksaların %100'ında koordinat eksik — coğrafi analiz kısıtlı.	stop_lat ve stop_lon alanlarını tüm duraklara ekleyin.
@@ -6201,7 +6187,6 @@ tr	RCT_007	eligibility_url geçersiz	eligibility_url geçerli bir URL değil.	el
 tr	RCT_008	rider_category_id boş	rider_category_id zorunludur.	Her yolcu kategorisine benzersiz bir rider_category_id verin.
 tr	RTS_001	route_id yineleniyor	'R1' hattı tekrarlanıyor (ilk görünüm: satır 2).	Her rotaya benzersiz bir route_id atayın.
 tr	RTS_002	agency_id bulunamadı	'1' işletici kodu agency.txt'te tanımlı değil.	Geçerli bir agency_id kullanın.
-tr	RTS_002	agency_id bulunamadı	'A1' işletici kodu agency.txt'te tanımlı değil.	Geçerli bir agency_id kullanın.
 tr	RTS_002	agency_id bulunamadı	'NOPE' işletici kodu agency.txt'te tanımlı değil.	Geçerli bir agency_id kullanın.
 tr	RTS_003	route_short_name ve route_long_name ikisi de eksik	route_short_name ve route_long_name alanlarının her ikisi de boş; en az biri zorunludur.	route_short_name veya route_long_name alanını doldurun.
 tr	RTS_004	route_type eksik veya geçersiz	route_type 9999 geçerli bir GTFS hat tipi değil.	Geçerli bir route_type kullanın (0-7, 11, 12).
@@ -6216,7 +6201,6 @@ tr	RTS_012	Seferi olmayan hat	'101' kodlu hattın hiçbir seferi bulunmamaktadı
 tr	RTS_012	Seferi olmayan hat	'102' kodlu hattın hiçbir seferi bulunmamaktadır.	Kullanılmayan rotayı silin veya bu rotaya bir sefer ekleyin.
 tr	RTS_012	Seferi olmayan hat	'103' kodlu hattın hiçbir seferi bulunmamaktadır.	Kullanılmayan rotayı silin veya bu rotaya bir sefer ekleyin.
 tr	RTS_012	Seferi olmayan hat	'20' kodlu hattın hiçbir seferi bulunmamaktadır.	Kullanılmayan rotayı silin veya bu rotaya bir sefer ekleyin.
-tr	RTS_012	Seferi olmayan hat	'X' kodlu hattın hiçbir seferi bulunmamaktadır.	Kullanılmayan rotayı silin veya bu rotaya bir sefer ekleyin.
 tr	RTS_013	continuous_pickup geçersiz	continuous_pickup alanı 0, 1, 2 veya 3 olmalıdır.	Alanı geçerli bir GTFS sürekli servis değerine ayarlayın (0-3).
 tr	RTS_016	Hiçbir aktif servis günü olmayan hat	'101' hattının hiçbir seferinde aktif takvim günü yok.	calendar.txt veya calendar_dates.txt'deki servis tanımlarını düzeltin.
 tr	RTS_016	Hiçbir aktif servis günü olmayan hat	'R' hattının hiçbir seferinde aktif takvim günü yok.	calendar.txt veya calendar_dates.txt'deki servis tanımlarını düzeltin.

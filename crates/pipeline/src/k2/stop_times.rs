@@ -4,7 +4,9 @@ use smol_str::SmolStr;
 use std::borrow::Cow;
 #[cfg(feature = "parallel")]
 use std::io;
-use std::io::{Cursor, Read};
+use std::io::Read;
+#[cfg(any(feature = "parallel", test))]
+use std::io::Cursor;
 
 use super::stop_headsigns::StopHeadsigns;
 use super::common::{get_col, get_col_raw, make_k2_notice, ParseError};

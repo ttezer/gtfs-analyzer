@@ -1024,9 +1024,6 @@
     }
   },
   "message_texts": {
-    "ARC_038": {
-      "The ZIP archive lists the same file name more than once; only one copy of each is read, and other tools may read a different copy.": "ZIP arşivinde aynı dosya adı birden fazla kez geçiyor; her birinin yalnız bir kopyası okunuyor, başka araçlar farklı kopyayı okuyabilir."
-    },
     "LIC_007": {
       "License identifier is not in SPDX License List 3.29.0.": "Lisans kimliği SPDX 3.29.0 listesinde bulunmuyor."
     },
@@ -1494,6 +1491,9 @@
     }
   },
   "message_templates": {
+    "ARC_038": {
+      "Groups with identical data: {observed_value}; groups with different data: {field}. The first central-directory copy of each name was used.": "Aynı adlı dosya grupları: içeriği aynı olan {observed_value}, farklı olan {field}. Her ad için merkez dizindeki ilk kopya kullanıldı."
+    },
     "JPN_050": {
       "{count} phone numbers contain characters other than half-width digits and hyphens. Examples: {examples}.": "{count} telefon numarasında yarım genişlik rakam ve tire dışında karakter var. Örnekler: {examples}."
     },
@@ -4186,7 +4186,7 @@
     },
     "ARC_038": {
       "title": "ZIP'te dosya iki kez var",
-      "what": "ZIP dosyasında aynı adlı iki dosya var; araçlar farklı kopyaları okuyabilir, sonuçlar değişebilir.",
+      "what": "ZIP merkez dizinindeki ilk kopya kullanılır. Yinelenen kopyalar bayt bayt karşılaştırılır ve aynı ya da farklı olarak raporlanır.",
       "action": "Veri setini her dosya bir kez yer alacak şekilde yeniden paketleyin."
     },
     "ARS_001": {

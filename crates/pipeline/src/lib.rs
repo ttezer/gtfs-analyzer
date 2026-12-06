@@ -24,7 +24,9 @@ pub(crate) mod spdx_ids;
 pub(crate) mod timing;
 pub mod whitespace_suppression;
 
-pub use k1_parse::{parse, parse_with_limits, K1Result, RawFile, RawFiles};
+pub use k1_parse::{
+    parse, parse_prepared_with_limits, parse_with_limits, prepare_zip, K1Result, RawFile, RawFiles,
+};
 pub use k2::{
     validate as validate_k2, validate_with_stream_limit as validate_k2_with_stream_limit,
     validate_with_stream_limit_and_jp_signal as validate_k2_with_jp_signal,
@@ -2276,9 +2278,19 @@ fn validate_bytes_inspected_with_name_index(
         return ValidateResult::Fatal(e);
     }
 
+    let mut prepared_zip = match k1_parse::prepare_zip(zip) {
+        Ok(prepared) => prepared,
+        Err(error) => return ValidateResult::Fatal(error),
+    };
+
     let mut k1 = {
         let _t = Timer::start("K1-parse");
-        match parse(zip, config) {
+        match k1_parse::parse_prepared_with_limits(
+            &mut prepared_zip,
+            config,
+            decompress_guard::DEFAULT_DECOMPRESSION_LIMITS,
+            None,
+        ) {
             Ok(r) => r,
             Err(e) => return ValidateResult::Fatal(e),
         }
@@ -2306,7 +2318,7 @@ fn validate_bytes_inspected_with_name_index(
         let _t = Timer::start("K2-validate");
         validate_k2_with_whitespace_roots(
             k1.files,
-            Some(zip),
+            Some(prepared_zip.reader_bytes()),
             config,
             None,
             Some(has_gtfs_jp_file),

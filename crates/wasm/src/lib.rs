@@ -11,7 +11,8 @@ use gtfs_pipeline::agency_attribution::{
 use gtfs_pipeline::{
     aggregate_feed_level_notices, analyze_k6_with_files, apply_report_scope,
     build_derived_with_files, build_entity_map, build_feed_summary, build_name_index,
-    check_cross_ref_with_whitespace_roots, check_rule_scope, collect_file_stats, parse_with_limits,
+    check_cross_ref_with_whitespace_roots, check_rule_scope, collect_file_stats,
+    parse_prepared_with_limits, prepare_zip,
     prepare_k7_notices, reconcile_flex_stop_requirement, report_k7_prepared,
     resolve_validation_date, validate_k2_with_whitespace_roots, DerivedData, EntityRecords,
     FileAvailability, FileInfo, ValidationClock, WhitespaceSuppressions, GTFS_JP_FILES,
@@ -20,42 +21,48 @@ use gtfs_pipeline::{
 #[cfg(feature = "sdk-en")]
 mod i18n;
 
-// `web-sys` writes the console timings and logs below, which `quiet` compiles out. With `quiet`
-// on (the public SDK build, and clippy's `--all-features`) Cargo would report the dependency as
-// unused; this reference keeps it named there. No code is added: the crate is linked either way.
-#[cfg(feature = "quiet")]
+// `web-sys` writes console timings and logs in the browser. Keep this reference when the host
+// unit-test build compiles out browser calls so the dependency remains named in all builds.
 use web_sys as _;
 
 macro_rules! t_start {
     ($label:expr) => {{
-        #[cfg(not(feature = "quiet"))]
+        #[cfg(all(not(feature = "quiet"), target_arch = "wasm32"))]
         web_sys::console::time_with_label($label);
+        #[cfg(not(all(not(feature = "quiet"), target_arch = "wasm32")))]
+        let _ = $label;
     }};
 }
 macro_rules! t_end {
     ($label:expr) => {{
-        #[cfg(not(feature = "quiet"))]
+        #[cfg(all(not(feature = "quiet"), target_arch = "wasm32"))]
         web_sys::console::time_end_with_label($label);
+        #[cfg(not(all(not(feature = "quiet"), target_arch = "wasm32")))]
+        let _ = $label;
     }};
 }
 
 macro_rules! wasm_log {
     ($value:expr) => {{
-        #[cfg(not(feature = "quiet"))]
+        #[cfg(all(not(feature = "quiet"), target_arch = "wasm32"))]
         {
             let value: JsValue = ($value).into();
             web_sys::console::log_1(&value);
         }
+        #[cfg(not(all(not(feature = "quiet"), target_arch = "wasm32")))]
+        let _ = $value;
     }};
 }
 
 macro_rules! wasm_warn {
     ($value:expr) => {{
-        #[cfg(not(feature = "quiet"))]
+        #[cfg(all(not(feature = "quiet"), target_arch = "wasm32"))]
         {
             let value: JsValue = ($value).into();
             web_sys::console::warn_1(&value);
         }
+        #[cfg(not(all(not(feature = "quiet"), target_arch = "wasm32")))]
+        let _ = $value;
     }};
 }
 
@@ -135,8 +142,16 @@ pub fn list_zip_files(zip_bytes: Vec<u8>) -> JsValue {
     if zip_bytes.len() > MAX_INPUT_BYTES {
         return JsValue::from_str("[]");
     }
-    let mut archive = match gtfs_pipeline::gtfszip::open(&zip_bytes) {
-        Ok(a) => a,
+    let mut prepared = match gtfs_pipeline::prepare_zip(&zip_bytes) {
+        Ok(prepared) => prepared,
+        Err(_) => return JsValue::from_str("[]"),
+    };
+    let archive = prepared.take_original_archive().map_or_else(
+        || gtfs_pipeline::gtfszip::open(prepared.reader_bytes()),
+        Ok,
+    );
+    let mut archive = match archive {
+        Ok(archive) => archive,
         Err(_) => return JsValue::from_str("[]"),
     };
     if archive.len() > MAX_ZIP_ENTRIES {
@@ -628,9 +643,13 @@ fn rerun_k6_k7_inner(
 // ── Internal pipeline helpers ────────────────────────────────────────────────
 
 fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: ValidationClock) -> ValidateResult {
+    let mut prepared_zip = match prepare_zip(zip_bytes) {
+        Ok(prepared) => prepared,
+        Err(error) => return ValidateResult::Fatal(error),
+    };
     t_start!("K1-parse");
-    let mut k1 = match parse_with_limits(
-        zip_bytes,
+    let mut k1 = match parse_prepared_with_limits(
+        &mut prepared_zip,
         config,
         gtfs_pipeline::decompress_guard::SDK_DECOMPRESSION_LIMITS,
         Some(gtfs_pipeline::decompress_guard::SDK_MAX_BUFFERED_FILE_BYTES),
@@ -665,7 +684,7 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
     // ARC_022 threshold.
     let mut k2 = validate_k2_with_whitespace_roots(
         k1.files,
-        Some(zip_bytes),
+        Some(prepared_zip.reader_bytes()),
         config,
         None,
         Some(has_gtfs_jp_file),
@@ -816,10 +835,11 @@ fn run_k1_k5(
         mem_mb()
     ));
 
+    let mut prepared_zip = prepare_zip(zip_bytes)?;
     let mut t = js_sys::Date::now();
     t_start!("K1-parse");
-    let mut k1 = parse_with_limits(
-        zip_bytes,
+    let mut k1 = parse_prepared_with_limits(
+        &mut prepared_zip,
         config,
         gtfs_pipeline::decompress_guard::SDK_DECOMPRESSION_LIMITS,
         Some(gtfs_pipeline::decompress_guard::SDK_MAX_BUFFERED_FILE_BYTES),
@@ -854,7 +874,7 @@ fn run_k1_k5(
     // ARC_022 threshold.
     let mut k2 = validate_k2_with_whitespace_roots(
         k1.files,
-        Some(zip_bytes),
+        Some(prepared_zip.reader_bytes()),
         config,
         None,
         Some(has_gtfs_jp_file),
@@ -1091,9 +1111,12 @@ fn mem_mb() -> f64 {
     bytes / 1_048_576.0
 }
 
-#[cfg_attr(feature = "quiet", allow(unused_variables))]
+#[cfg_attr(any(feature = "quiet", not(target_arch = "wasm32")), allow(unused_variables))]
 fn log_mem(stage: &str) {
+    #[cfg(target_arch = "wasm32")]
     wasm_log!(format!("[mem] {stage}: {:.1} MB", mem_mb()));
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = stage;
 }
 
 fn today_yyyymmdd() -> u32 {
@@ -1212,5 +1235,96 @@ mod tests {
         let totals = cap_per_rule(&mut notices);
         assert_eq!(notices.len(), 1);
         assert_eq!(totals.get("TRP_022"), Some(&1));
+    }
+}
+
+#[cfg(test)]
+mod gtfszip_parity_tests {
+    use super::*;
+    use std::io::{Cursor, Write};
+    use zip::write::SimpleFileOptions;
+
+    fn duplicate_stops_zip(bad_first: bool, central_order_differs: bool) -> Vec<u8> {
+        let good: &[u8] = b"stop_id,stop_name,stop_lat,stop_lon\nS1,Stop,41.0,29.0\n";
+        let bad: &[u8] = b"stop_id,stop_name,stop_lat,stop_lon\nS1,Bad\n";
+        let copies = if bad_first { [bad, good] } else { [good, bad] };
+        let files: [(&str, &[u8]); 7] = [
+            ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n1,Test,http://x.com,UTC\n"),
+            ("stop1.txt", copies[0]),
+            ("stop2.txt", copies[1]),
+            ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\n"),
+            ("trips.txt", b"route_id,service_id,trip_id\nR1,SVC1,T1\n"),
+            ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\n"),
+            ("calendar.txt", b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,1,1,1,1,1,0,0,20240101,20241231\n"),
+        ];
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        for (name, body) in files {
+            writer.start_file(name, options).unwrap();
+            writer.write_all(body).unwrap();
+        }
+        let mut bytes = writer.finish().unwrap().into_inner();
+        let eocd = (0..=bytes.len() - 22)
+            .rev()
+            .find(|&offset| bytes[offset..offset + 4] == [0x50, 0x4b, 0x05, 0x06])
+            .unwrap();
+        let central_start = u32::from_le_bytes(bytes[eocd + 16..eocd + 20].try_into().unwrap()) as usize;
+        let mut cursor = central_start;
+        let mut stops = Vec::new();
+        while cursor < eocd {
+            let name_len = u16::from_le_bytes(bytes[cursor + 28..cursor + 30].try_into().unwrap()) as usize;
+            let extra_len = u16::from_le_bytes(bytes[cursor + 30..cursor + 32].try_into().unwrap()) as usize;
+            let comment_len = u16::from_le_bytes(bytes[cursor + 32..cursor + 34].try_into().unwrap()) as usize;
+            let end = cursor + 46 + name_len + extra_len + comment_len;
+            let is_stop_copy = matches!(&bytes[cursor + 46..cursor + 46 + name_len], b"stop1.txt" | b"stop2.txt");
+            if is_stop_copy {
+                let local = u32::from_le_bytes(bytes[cursor + 42..cursor + 46].try_into().unwrap()) as usize;
+                bytes[local + 30..local + 39].copy_from_slice(b"stops.txt");
+                bytes[cursor + 46..cursor + 55].copy_from_slice(b"stops.txt");
+                stops.push(cursor..end);
+            }
+            cursor = end;
+        }
+        assert_eq!(stops.len(), 2);
+        if central_order_differs {
+            assert_eq!(stops[1].len(), stops[0].len());
+            let left = bytes[stops[0].clone()].to_vec();
+            let right = bytes[stops[1].clone()].to_vec();
+            bytes[stops[0].clone()].copy_from_slice(&right);
+            bytes[stops[1].clone()].copy_from_slice(&left);
+        }
+        bytes
+    }
+
+    fn counts(result: ValidateResult) -> std::collections::BTreeMap<String, usize> {
+        let ValidateResult::Ok(result) = result else { panic!("fixture was fatal") };
+        let mut counts = std::collections::BTreeMap::new();
+        for notice in result.notices {
+            *counts.entry(notice.rule_id).or_default() += 1;
+        }
+        counts
+    }
+
+    #[test]
+    fn duplicate_stop_cases_match_native_rule_counts() {
+        for (bad_first, central_order_differs) in [(true, false), (false, false), (false, true)] {
+            let bytes = duplicate_stops_zip(bad_first, central_order_differs);
+            let native = counts(gtfs_pipeline::validate_bytes(
+                &bytes,
+                &ValidatorConfig::default(),
+                20_240_601,
+            ));
+            let wasm = counts(run_full_pipeline(
+                &bytes,
+                &ValidatorConfig::default(),
+                ValidationClock::Fixed(20_240_601),
+            ));
+            assert_eq!(wasm, native);
+            assert_eq!(wasm.get("ARC_038"), Some(&1));
+            assert_eq!(
+                wasm.get("ARC_012").copied().unwrap_or_default(),
+                usize::from(bad_first || central_order_differs)
+            );
+        }
     }
 }

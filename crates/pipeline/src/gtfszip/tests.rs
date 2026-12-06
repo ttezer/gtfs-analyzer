@@ -1,0 +1,357 @@
+    use super::*;
+    use crate::gtfszip::{detect_wrapped_root, open, PreparedZip};
+    use std::io::{Cursor, Read, Write};
+
+    fn duplicate_archive_with(
+        bodies: &[&[u8]],
+        central_order: &[usize],
+        zip64_local: bool,
+    ) -> Vec<u8> {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let mut options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        if zip64_local {
+            options = options.large_file(true);
+        }
+        for (index, body) in bodies.iter().enumerate() {
+            let file_name = format!("{}.txt", char::from(b'a' + index as u8));
+            writer.start_file(file_name, options).unwrap();
+            writer.write_all(body).unwrap();
+        }
+        let mut bytes = writer.finish().unwrap().into_inner();
+        let records = central_directory_records(&bytes, 0).unwrap();
+        for record in &records {
+            let start = record.local_range.start;
+            bytes[start + 30..start + 35].copy_from_slice(b"x.txt");
+        }
+        let eocd = find_eocd(&bytes).unwrap();
+        let central_start = u32_at(&bytes, eocd + 16).unwrap() as usize;
+        let central_end = eocd;
+        let mut reordered = Vec::new();
+        for &source_index in central_order {
+            let mut central = records[source_index].central_bytes.clone();
+            central[46..51].copy_from_slice(b"x.txt");
+            reordered.extend_from_slice(&central);
+        }
+        bytes.splice(central_start..central_end, reordered);
+        bytes
+    }
+
+    fn duplicate_archive(first_body: &[u8], second_body: &[u8], first_central: usize) -> Vec<u8> {
+        duplicate_archive_with(&[first_body, second_body], &[first_central, 1 - first_central], false)
+    }
+
+    fn duplicate_stops_feed(first_stops: &[u8], second_stops: &[u8]) -> Vec<u8> {
+        let files: [(&str, &[u8]); 7] = [
+            ("agency.txt", b"agency_name,agency_url,agency_timezone\nExample,https://example.com,Etc/UTC\n"),
+            ("s1ops.txt", first_stops),
+            ("routes.txt", b"route_id,route_short_name,route_type\nr,1,3\n"),
+            ("trips.txt", b"route_id,service_id,trip_id\nr,s,t\n"),
+            ("s2ops.txt", second_stops),
+            ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nt,08:00:00,08:00:00,s,1\n"),
+            ("calendar.txt", b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\ns,1,1,1,1,1,0,0,20260101,20261231\n"),
+        ];
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for (name, body) in files {
+            writer.start_file(name, options).unwrap();
+            writer.write_all(body).unwrap();
+        }
+        let mut bytes = writer.finish().unwrap().into_inner();
+        let records = central_directory_records(&bytes, 0).unwrap();
+        let mut central_records = Vec::with_capacity(records.len());
+        for record in &records {
+            let renamed = record.raw_name == b"s1ops.txt" || record.raw_name == b"s2ops.txt";
+            if renamed {
+                let local_start = record.local_range.start;
+                bytes[local_start + 30..local_start + 39].copy_from_slice(b"stops.txt");
+            }
+            let mut central = record.central_bytes.clone();
+            if renamed {
+                central[46..55].copy_from_slice(b"stops.txt");
+            }
+            central_records.push(central);
+        }
+        let eocd = find_eocd(&bytes).unwrap();
+        let central_start = u32_at(&bytes, eocd + 16).unwrap() as usize;
+        let mut central = Vec::new();
+        for record in central_records {
+            central.extend_from_slice(&record);
+        }
+        bytes.splice(central_start..eocd, central);
+        bytes
+    }
+
+    fn duplicate_wrapped_stops_feed() -> Vec<u8> {
+        let files: [(&str, &[u8]); 7] = [
+            ("feed/agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n1,A,https://e.org,Europe/Istanbul\n"),
+            ("feed/s1ops.txt", b"stop_id,stop_name,stop_lat,stop_lon\ns,First,1,1\n"),
+            ("feed/routes.txt", b"route_id,agency_id,route_short_name,route_type\nr,1,1,3\n"),
+            ("feed/trips.txt", b"route_id,service_id,trip_id\nr,s,t\n"),
+            ("feed/s2ops.txt", b"stop_id,stop_name,stop_lat,stop_lon\ns,Second\n"),
+            ("feed/stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nt,08:00:00,08:00:00,s,1\n"),
+            ("feed/calendar.txt", b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\ns,1,1,1,1,1,0,0,20260101,20261231\n"),
+        ];
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for (name, body) in files {
+            writer.start_file(name, options).unwrap();
+            writer.write_all(body).unwrap();
+        }
+        let mut bytes = writer.finish().unwrap().into_inner();
+        let records = central_directory_records(&bytes, 0).unwrap();
+        let mut central = Vec::new();
+        for record in &records {
+            let renamed = record.raw_name == b"feed/s1ops.txt" || record.raw_name == b"feed/s2ops.txt";
+            if renamed {
+                let local = record.local_range.start;
+                bytes[local + 30..local + 44].copy_from_slice(b"feed/stops.txt");
+            }
+            let mut copy = record.central_bytes.clone();
+            if renamed {
+                copy[46..60].copy_from_slice(b"feed/stops.txt");
+            }
+            central.extend_from_slice(&copy);
+        }
+        let eocd = find_eocd(&bytes).unwrap();
+        let central_start = u32_at(&bytes, eocd + 16).unwrap() as usize;
+        bytes.splice(central_start..eocd, central);
+        bytes
+    }
+
+    fn valid_feed_with_unknown_duplicate() -> Vec<u8> {
+        let files: [(&str, &[u8]); 8] = [
+            ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n1,A,https://e.org,Europe/Istanbul\n"),
+            ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\ns,Stop,1,1\n"),
+            ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nr,1,1,3\n"),
+            ("trips.txt", b"route_id,service_id,trip_id\nr,s,t\n"),
+            ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nt,08:00:00,08:00:00,s,1\n"),
+            ("calendar.txt", b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\ns,1,1,1,1,1,0,0,20260101,20261231\n"),
+            ("f00.txt", b"first"),
+            ("f01.txt", b"second"),
+        ];
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for (name, body) in files {
+            writer.start_file(name, options).unwrap();
+            writer.write_all(body).unwrap();
+        }
+        let mut bytes = writer.finish().unwrap().into_inner();
+        let records = central_directory_records(&bytes, 0).unwrap();
+        let mut central = Vec::new();
+        for record in &records {
+            let renamed = record.raw_name == b"f00.txt" || record.raw_name == b"f01.txt";
+            if renamed {
+                let local = record.local_range.start;
+                bytes[local + 30..local + 37].copy_from_slice(b"foo.txt");
+            }
+            let mut copy = record.central_bytes.clone();
+            if renamed {
+                copy[46..53].copy_from_slice(b"foo.txt");
+            }
+            central.extend_from_slice(&copy);
+        }
+        let eocd = find_eocd(&bytes).unwrap();
+        let central_start = u32_at(&bytes, eocd + 16).unwrap() as usize;
+        bytes.splice(central_start..eocd, central);
+        bytes
+    }
+
+    fn parse_test_feed(bytes: &[u8]) -> crate::k1_parse::K1Result {
+        crate::k1_parse::parse(bytes, &gtfs_config::ValidatorConfig::default()).unwrap()
+    }
+
+    #[test]
+    fn duplicate_policy_uses_first_central_record_even_when_local_order_differs() {
+        let bytes = duplicate_archive(b"physical first", b"central first", 1);
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        assert_eq!(prepared.duplicates().len(), 1);
+        assert!(!prepared.duplicates()[0].identical);
+        assert_eq!(prepared.duplicates()[0].copies[0].index, 0);
+
+        let mut archive = open(prepared.reader_bytes()).unwrap();
+        let mut entry = archive.by_name("x.txt").unwrap();
+        let mut body = Vec::new();
+        entry.read_to_end(&mut body).unwrap();
+        assert_eq!(body, b"central first");
+    }
+
+    #[test]
+    fn duplicate_policy_identifies_byte_identical_copies() {
+        let bytes = duplicate_archive(b"same bytes", b"same bytes", 0);
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        assert_eq!(prepared.duplicates().len(), 1);
+        assert!(prepared.duplicates()[0].identical);
+    }
+
+    #[test]
+    fn ordinary_feed_preparation_does_not_change_the_input_bytes() {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default();
+        writer.start_file("agency.txt", options).unwrap();
+        writer.write_all(b"agency_name\nExample\n").unwrap();
+        writer.start_file("stops.txt", options).unwrap();
+        writer.write_all(b"stop_id\n1\n").unwrap();
+        let bytes = writer.finish().unwrap().into_inner();
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        assert_eq!(prepared.reader_bytes(), bytes);
+        assert!(prepared.duplicates().is_empty());
+    }
+
+    #[test]
+    fn first_copy_is_used_when_the_first_copy_is_bad() {
+        let bytes = duplicate_archive(b"bad first", b"good second", 0);
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        let mut archive = open(prepared.reader_bytes()).unwrap();
+        let mut entry = archive.by_name("x.txt").unwrap();
+        let mut body = Vec::new();
+        entry.read_to_end(&mut body).unwrap();
+        assert_eq!(body, b"bad first");
+    }
+
+    #[test]
+    fn duplicate_stops_with_a_bad_first_copy_reports_its_schema_errors() {
+        let bytes = duplicate_stops_feed(
+            b"stop_id,stop_name,stop_lat,stop_lon\ns,First\n",
+            b"stop_id,stop_name,stop_lat,stop_lon\ns,Second,1,1\n",
+        );
+        let parsed = parse_test_feed(&bytes);
+        assert!(parsed.files["stops.txt"].headers.iter().any(|header| header == "stop_lat"));
+        assert!(parsed.notices.iter().any(|notice| {
+            notice.rule_id == "ARC_012" && notice.file.as_deref() == Some("stops.txt")
+        }));
+        let duplicate = parsed.notices.iter().find(|notice| notice.rule_id == "ARC_038").unwrap();
+        assert_eq!(duplicate.observed_value.as_deref(), Some("0"));
+        assert_eq!(duplicate.field.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn first_copy_is_used_when_only_the_second_copy_is_bad() {
+        let bytes = duplicate_archive(b"good first", b"bad second", 0);
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        let mut archive = open(prepared.reader_bytes()).unwrap();
+        let mut entry = archive.by_name("x.txt").unwrap();
+        let mut body = Vec::new();
+        entry.read_to_end(&mut body).unwrap();
+        assert_eq!(body, b"good first");
+    }
+
+    #[test]
+    fn duplicate_stops_with_a_bad_second_copy_keeps_the_good_first_copy() {
+        let bytes = duplicate_stops_feed(
+            b"stop_id,stop_name,stop_lat,stop_lon\ns,First,1,1\n",
+            b"stop_id,stop_name,stop_lat,stop_lon\ns,Second\n",
+        );
+        let parsed = parse_test_feed(&bytes);
+        assert!(parsed.files["stops.txt"].headers.iter().any(|header| header == "stop_lat"));
+        assert!(!parsed.notices.iter().any(|notice| {
+            notice.rule_id == "ARC_012" && notice.file.as_deref() == Some("stops.txt")
+        }));
+        assert!(parsed.notices.iter().any(|notice| notice.rule_id == "ARC_038"));
+    }
+
+    #[test]
+    fn every_copy_is_recorded_when_a_name_occurs_three_times() {
+        let bytes = duplicate_archive_with(&[b"first", b"second", b"third"], &[0, 1, 2], false);
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        assert_eq!(prepared.duplicates()[0].copies.len(), 3);
+        assert_eq!(prepared.duplicates()[0].copies[2].index, 2);
+    }
+
+    #[test]
+    fn equal_crc_and_size_still_require_byte_comparison() {
+        // These distinct eight-byte strings have the same CRC-32.
+        let bytes = duplicate_archive(b"plumless", b"buckeroo", 0);
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        assert_eq!(prepared.duplicates()[0].copies[0].size, prepared.duplicates()[0].copies[1].size);
+        assert_eq!(prepared.duplicates()[0].copies[0].crc32, prepared.duplicates()[0].copies[1].crc32);
+        assert!(!prepared.duplicates()[0].identical);
+    }
+
+    #[test]
+    fn duplicate_members_with_zip64_local_headers_are_preserved() {
+        let bytes = duplicate_archive_with(&[b"first", b"second"], &[0, 1], true);
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        let mut archive = open(prepared.reader_bytes()).unwrap();
+        let mut entry = archive.by_name("x.txt").unwrap();
+        let mut body = Vec::new();
+        entry.read_to_end(&mut body).unwrap();
+        assert_eq!(body, b"first");
+    }
+
+    #[test]
+    fn bad_crc_in_the_used_copy_is_not_repaired_by_cleaning() {
+        let mut bytes = duplicate_archive(b"used copy", b"unused copy", 0);
+        let records = central_directory_records(&bytes, 0).unwrap();
+        let eocd = find_eocd(&bytes).unwrap();
+        let central_start = u32_at(&bytes, eocd + 16).unwrap() as usize;
+        let local_start = records[0].local_range.start;
+        let bad_crc = records[0].crc32 ^ 1;
+        bytes[central_start + 16..central_start + 20].copy_from_slice(&bad_crc.to_le_bytes());
+        bytes[local_start + 14..local_start + 18].copy_from_slice(&bad_crc.to_le_bytes());
+
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        let mut archive = open(prepared.reader_bytes()).unwrap();
+        let mut entry = archive.by_name("x.txt").unwrap();
+        let mut body = Vec::new();
+        assert!(entry.read_to_end(&mut body).is_err());
+    }
+
+    #[test]
+    fn wrapped_root_detection_stays_correct_with_duplicate_entries() {
+        let mut names: Vec<String> = crate::k1_parse::REQUIRED_FILES
+            .iter()
+            .map(|name| format!("feed/{name}"))
+            .collect();
+        names.push("feed/stops.txt".to_string());
+        assert_eq!(detect_wrapped_root(&names).as_deref(), Some("feed/"));
+    }
+
+    #[test]
+    fn wrapped_root_is_parsed_when_stops_has_a_duplicate() {
+        let parsed = parse_test_feed(&duplicate_wrapped_stops_feed());
+        assert!(parsed.files.contains_key("stops.txt"));
+        assert!(parsed.notices.iter().any(|notice| {
+            notice.rule_id == "ARC_024" && notice.file.as_deref() == Some("feed/stops.txt")
+        }));
+        assert!(parsed.notices.iter().any(|notice| notice.rule_id == "ARC_038"));
+    }
+
+    #[test]
+    fn unknown_duplicate_name_is_kept_as_its_literal_name() {
+        let bytes = duplicate_archive(b"first", b"second", 0);
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        assert_eq!(prepared.duplicates()[0].name, "x.txt");
+        assert!(!crate::k1_parse::is_required_file(&prepared.duplicates()[0].name));
+    }
+
+    #[test]
+    fn duplicate_unknown_file_emits_no_file_specific_notice() {
+        let parsed = crate::validate_bytes(
+            &valid_feed_with_unknown_duplicate(),
+            &crate::ValidatorConfig::default(),
+            20_260_601,
+        );
+        let crate::ValidateResult::Ok(parsed) = parsed else { panic!("fixture was fatal") };
+        assert_eq!(parsed.notices.iter().filter(|notice| notice.rule_id == "ARC_038").count(), 1);
+        assert!(!parsed.notices.iter().any(|notice| {
+            notice.file.as_deref() == Some("foo.txt")
+                || notice.file.as_deref() == Some("f00.txt")
+                || notice.file.as_deref() == Some("f01.txt")
+        }), "unknown duplicate notices: {:?}", parsed.notices.iter().filter(|notice| notice.file.as_deref().is_some_and(|file| file.contains("foo") || file.contains("f00") || file.contains("f01"))).map(|notice| (&notice.rule_id, &notice.file, &notice.field, &notice.message)).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn large_unique_archive_does_not_allocate_a_clean_copy() {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        writer
+            .start_file("large.txt", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(&vec![b'x'; 2 * 1024 * 1024]).unwrap();
+        let bytes = writer.finish().unwrap().into_inner();
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        assert!(std::ptr::eq(prepared.reader_bytes().as_ptr(), bytes.as_ptr()));
+    }

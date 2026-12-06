@@ -34,7 +34,7 @@
     "ARC_034": "'{entity_id}' line {line}: the header row is repeated as data.",
     "ARC_035": "Required GTFS file '{entity_id}' contains no data rows.",
     "ARC_036": "{observed_value} ZIP entries have a stream header that contradicts the central directory; tools reading the archive as a stream cannot open it.",
-    "ARC_038": "The ZIP archive lists the same file name more than once; only one copy of each is read, and other tools may read a different copy.",
+    "ARC_038": "Groups with identical data: {observed_value}; groups with different data: {field}. The first central-directory copy of each name was used.",
     "ARC_037": "ID fields in '{entity_id}' contain non-ASCII characters (for example '{observed_value}'); affected columns: {field}.",
     "ARC_014": "Header field '{observed_value}' has leading or trailing whitespace.",
     "ARC_015": "Duplicate header column: '{observed_value}'.",
@@ -2948,7 +2948,7 @@
     },
     "ARC_038": {
       "title": "File listed twice in the ZIP",
-      "what": "The ZIP file contains two files with the same name; tools may read different copies, so results can differ.",
+      "what": "The first central-directory copy is used. Duplicate copies are compared byte for byte and reported as identical or different.",
       "action": "Package the dataset again so that every file appears once."
     },
     "ARS_001": {

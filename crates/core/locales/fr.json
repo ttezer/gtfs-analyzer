@@ -34,7 +34,7 @@
     "ARC_034": "« {entity_id} » ligne {line} : la ligne d’en-tête est répétée comme donnée.",
     "ARC_035": "Le fichier GTFS obligatoire « {entity_id} » ne contient aucun enregistrement de données.",
     "ARC_036": "{observed_value} entrées ZIP ont un en-tête de flux en contradiction avec le répertoire central ; les outils qui lisent l’archive en flux ne peuvent pas l’ouvrir.",
-    "ARC_038": "L’archive ZIP contient plusieurs fois le même nom de fichier ; une seule copie de chacun est lue, et d’autres outils peuvent en lire une autre.",
+    "ARC_038": "Groupes dont les données sont identiques : {observed_value} ; groupes dont les données diffèrent : {field}. La première copie du répertoire central a été utilisée pour chaque nom.",
     "ARC_037": "Des champs d’identifiant de « {entity_id} » contiennent des caractères non ASCII (par exemple « {observed_value} ») ; colonnes concernées : {field}.",
     "ARC_014": "Le champ d’en-tête « {observed_value} » comporte des espaces en début ou en fin.",
     "ARC_015": "Colonne d’en-tête en double : « {observed_value} ».",
@@ -2338,7 +2338,7 @@
     },
     "ARC_038": {
       "title": "Fichier présent deux fois dans le ZIP",
-      "what": "Le fichier ZIP contient deux fichiers du même nom ; les outils peuvent lire des copies différentes et donner des résultats différents.",
+      "what": "La première copie du répertoire central est utilisée. Les copies sont comparées octet par octet et signalées comme identiques ou différentes.",
       "action": "Recréez le jeu de données pour que chaque fichier n’y figure qu’une fois."
     },
     "ARS_001": {
