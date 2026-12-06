@@ -34,7 +34,8 @@
     "ARC_034": "'{entity_id}' line {line}: the header row is repeated as data.",
     "ARC_035": "Required GTFS file '{entity_id}' contains no data rows.",
     "ARC_036": "{observed_value} ZIP entries have a stream header that contradicts the central directory; tools reading the archive as a stream cannot open it.",
-    "ARC_038": "Groups with identical data: {observed_value}; groups with different data: {field}. The first central-directory copy of each name was used.",
+    "ARC_038": "Duplicate ZIP entries contain different data. Different apps may read different copies and produce different validation results; this analyzer uses the first copy.",
+    "ARC_039": "Duplicate ZIP entries contain identical data. They do not change the file content read, but should be removed to avoid ambiguity.",
     "ARC_037": "ID fields in '{entity_id}' contain non-ASCII characters (for example '{observed_value}'); affected columns: {field}.",
     "ARC_014": "Header field '{observed_value}' has leading or trailing whitespace.",
     "ARC_015": "Duplicate header column: '{observed_value}'.",
@@ -748,6 +749,7 @@
     "ARC_036",
     "ARC_037",
     "ARC_038",
+    "ARC_039",
     "ARS_001",
     "ATR_001",
     "ATR_002",
@@ -1864,7 +1866,8 @@
     "ARC_034": "Remove the repeated header row in the middle of the file; it usually comes from two files being concatenated.",
     "ARC_035": "Add the real records to the file; leaving it empty is equivalent to omitting it.",
     "ARC_036": "Repack the archive with a standard ZIP tool; the data-descriptor flag and the sizes in the local header must be consistent.",
-    "ARC_038": "Repack the archive so that every file appears once.",
+    "ARC_038": "Repack the archive so that each file name appears only once.",
+    "ARC_039": "Repack the archive so that each file name appears only once.",
     "ARC_037": "Use only printable ASCII characters in ID values; IDs are not shown to riders, the name and description fields carry the display text.",
     "ARC_014": "Remove leading and trailing whitespace from CSV header field names.",
     "ARC_015": "Remove the duplicate column from the header row.",
@@ -2035,7 +2038,8 @@
     "ARC_034": "Header row repeated as a data row",
     "ARC_035": "Required file is empty",
     "ARC_036": "ZIP stream header contradicts the central directory",
-    "ARC_038": "Same file name more than once in the ZIP",
+    "ARC_038": "Same ZIP file name contains different data",
+    "ARC_039": "Same ZIP file name contains identical data",
     "ARC_037": "Non-ASCII character in an ID field",
     "ARS_002": "areas.txt has an empty area_id",
     "CAL_025": "Calendar day field is empty",
@@ -2947,9 +2951,14 @@
       "action": "Use only English letters, digits and simple symbols in codes."
     },
     "ARC_038": {
-      "title": "File listed twice in the ZIP",
-      "what": "The first central-directory copy is used. Duplicate copies are compared byte for byte and reported as identical or different.",
-      "action": "Package the dataset again so that every file appears once."
+      "title": "Duplicate file name with different content",
+      "what": "Different apps may read different copies of a duplicate file, validate different data, and show different results. This analyzer reads the first copy.",
+      "action": "Repack the archive so that each file name appears only once."
+    },
+    "ARC_039": {
+      "title": "Duplicate file name with identical content",
+      "what": "The duplicate copies contain the same data, so they do not change what this analyzer reads. Remove the extra copy to avoid ambiguity.",
+      "action": "Repack the archive so that each file name appears only once."
     },
     "ARS_001": {
       "title": "Same fare area code used twice",

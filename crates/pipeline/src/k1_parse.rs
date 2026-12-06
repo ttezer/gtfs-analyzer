@@ -244,6 +244,30 @@ impl TopologyBudget {
     }
 }
 
+/// Details for ARC_038 (`identical == false`) or ARC_039 (`identical == true`): only the
+/// duplicate-name groups of that kind, at most 20 names, plus the group count.
+pub(crate) fn duplicate_group_details(
+    groups: &[crate::gtfszip::DuplicateGroup],
+    identical: bool,
+) -> (gtfs_core::NoticeDetails, usize) {
+    const MAX_LISTED: usize = 20;
+    let matching: Vec<&crate::gtfszip::DuplicateGroup> =
+        groups.iter().filter(|group| group.identical == identical).collect();
+    let listed: Vec<String> = matching
+        .iter()
+        .take(MAX_LISTED)
+        .map(|group| group.name.chars().take(128).collect())
+        .collect();
+    let mut details = gtfs_core::NoticeDetails::new();
+    details.insert("duplicate_files", listed.join(", "));
+    let count_key = if identical { "identical_group_count" } else { "different_group_count" };
+    details.insert(count_key, matching.len().to_string());
+    if matching.len() > listed.len() {
+        details.insert("omitted_group_count", (matching.len() - listed.len()).to_string());
+    }
+    (details, matching.len())
+}
+
 /// Initial capacity for a K1 raw-file buffer: cap the declared size at [`MAX_PREALLOC`] and
 /// return at least 1 (a zero-capacity allocation is pointless).
 #[inline]
@@ -2665,8 +2689,8 @@ fn parse_archive(
         if raw_name.is_empty() {
             continue; // the wrapper folder entry itself
         }
-        // ARC_038 is the only finding for a duplicated unknown root-level GTFS table name.
-        // Do not report ordinary unknown-file/size notices for that same duplicate group.
+        // The duplicate-content finding is the only finding for an unknown root-level GTFS table.
+        // Do not report ordinary unknown-file/size notices for that duplicate group.
         if raw_name.ends_with(".txt")
             && !raw_name.contains('/')
             && !KNOWN_FILES.contains(&raw_name.as_str())
@@ -3723,20 +3747,35 @@ fn parse_archive(
         ));
     }
 
-    // ARC_038: compare every duplicate group and state that the first central-directory
-    // copy supplied the data K1/K2/WASM used. Severity stays fixed by the rule registry.
+    // Duplicate groups have separate fixed-severity rules. Keep file names and counts in
+    // details so the public `field` contract remains reserved for column names.
     if has_duplicate_names {
-        let identical_groups = duplicate_groups.iter().filter(|group| group.identical).count();
-        let different_groups = duplicate_groups.len() - identical_groups;
-        let different_groups_text = different_groups.to_string();
-        notices.push(make_notice(
-            &mut counter, "ARC_038",
-            EntityType::Feed, None,
-            None, None, Some(&different_groups_text),
-            Some(identical_groups.to_string()),
-            format!("Groups with identical data: {identical_groups}; groups with different data: {different_groups}. The first central-directory copy of each name was used."),
-            "Repack the archive so that every file appears once.",
-        ));
+        // Each rule lists only its own groups: ARC_038 the different ones, ARC_039 the identical ones.
+        let (different_details, different_groups) = duplicate_group_details(duplicate_groups, false);
+        let (identical_details, identical_groups) = duplicate_group_details(duplicate_groups, true);
+
+        if different_groups > 0 {
+            let mut notice = make_notice(
+                &mut counter, "ARC_038",
+                EntityType::Feed, None,
+                None, None, None, None,
+                "Duplicate ZIP entries contain different data. Different apps may read different copies and produce different validation results; this analyzer uses the first copy.".to_string(),
+                "Repack the archive so that each file name appears only once.",
+            );
+            notice.details = Some(different_details);
+            notices.push(notice);
+        }
+        if identical_groups > 0 {
+            let mut notice = make_notice(
+                &mut counter, "ARC_039",
+                EntityType::Feed, None,
+                None, None, None, None,
+                "Duplicate ZIP entries contain identical data. They do not change the file content read, but should be removed to avoid ambiguity.".to_string(),
+                "Repack the archive so that each file name appears only once.",
+            );
+            notice.details = Some(identical_details);
+            notices.push(notice);
+        }
     }
 
     // ARC_008: both calendar.txt AND calendar_dates.txt are missing (Critical, non-Fatal).

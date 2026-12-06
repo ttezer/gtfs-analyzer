@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-657 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+658 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -46,7 +46,8 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | ARC_034 | Header row repeated as a data row | HIGH | Spec |
 | ARC_035 | Required file is empty | CRITICAL | Spec |
 | ARC_036 | ZIP stream header contradicts the central directory | LOW | Quality |
-| ARC_038 | Same file name more than once in the ZIP | MEDIUM | Quality |
+| ARC_038 | Same ZIP file name contains different data | MEDIUM | Quality |
+| ARC_039 | Same ZIP file name contains identical data | LOW | Quality |
 | ARC_037 | Non-ASCII character in an ID field | LOW | Quality |
 
 ## BKR — Booking Rules

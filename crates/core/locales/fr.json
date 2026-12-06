@@ -34,7 +34,8 @@
     "ARC_034": "« {entity_id} » ligne {line} : la ligne d’en-tête est répétée comme donnée.",
     "ARC_035": "Le fichier GTFS obligatoire « {entity_id} » ne contient aucun enregistrement de données.",
     "ARC_036": "{observed_value} entrées ZIP ont un en-tête de flux en contradiction avec le répertoire central ; les outils qui lisent l’archive en flux ne peuvent pas l’ouvrir.",
-    "ARC_038": "Groupes dont les données sont identiques : {observed_value} ; groupes dont les données diffèrent : {field}. La première copie du répertoire central a été utilisée pour chaque nom.",
+    "ARC_038": "Des entrées ZIP portant le même nom contiennent des données différentes. Des applications différentes peuvent lire des copies différentes et produire des résultats de validation différents ; cet analyseur utilise la première copie.",
+    "ARC_039": "Des entrées ZIP portant le même nom contiennent des données identiques. Elles ne changent pas le contenu lu, mais doivent être supprimées pour éviter toute ambiguïté.",
     "ARC_037": "Des champs d’identifiant de « {entity_id} » contiennent des caractères non ASCII (par exemple « {observed_value} ») ; colonnes concernées : {field}.",
     "ARC_014": "Le champ d’en-tête « {observed_value} » comporte des espaces en début ou en fin.",
     "ARC_015": "Colonne d’en-tête en double : « {observed_value} ».",
@@ -1254,7 +1255,8 @@
     "ARC_034": "Retirez la ligne d’en-tête répétée au milieu du fichier ; elle provient généralement de la concaténation de deux fichiers.",
     "ARC_035": "Ajoutez les enregistrements réels au fichier ; le laisser vide équivaut à l’omettre.",
     "ARC_036": "Recompressez l’archive avec un outil ZIP standard ; l’indicateur de descripteur de données et les tailles de l’en-tête local doivent être cohérents.",
-    "ARC_038": "Recréez l’archive pour que chaque fichier n’y figure qu’une fois.",
+    "ARC_038": "Recréez l’archive pour que chaque nom de fichier n’apparaisse qu’une fois.",
+    "ARC_039": "Recréez l’archive pour que chaque nom de fichier n’apparaisse qu’une fois.",
     "ARC_037": "N’utilisez que des caractères ASCII imprimables dans les identifiants ; ils ne sont pas montrés aux voyageurs, les champs de nom et de description portent le texte affiché.",
     "ARC_014": "Retirez les espaces en début et en fin des noms de champ de l’en-tête CSV.",
     "ARC_015": "Retirez la colonne en double de la ligne d’en-tête.",
@@ -1425,7 +1427,8 @@
     "ARC_034": "Ligne d’en-tête répétée comme enregistrement de données",
     "ARC_035": "Fichier obligatoire vide",
     "ARC_036": "En-tête de flux ZIP en contradiction avec le répertoire central",
-    "ARC_038": "Même nom de fichier plusieurs fois dans le ZIP",
+    "ARC_038": "Même nom dans le ZIP avec un contenu différent",
+    "ARC_039": "Même nom dans le ZIP avec un contenu identique",
     "ARC_037": "Caractère non ASCII dans un champ d’identifiant",
     "ARS_002": "areas.txt contient un area_id vide",
     "CAL_025": "Champ de jour du calendrier vide",
@@ -2337,9 +2340,14 @@
       "action": "Utilisez uniquement des lettres non accentuées, des chiffres et des signes simples dans les codes."
     },
     "ARC_038": {
-      "title": "Fichier présent deux fois dans le ZIP",
-      "what": "La première copie du répertoire central est utilisée. Les copies sont comparées octet par octet et signalées comme identiques ou différentes.",
-      "action": "Recréez le jeu de données pour que chaque fichier n’y figure qu’une fois."
+      "title": "Nom de fichier répété avec un contenu différent",
+      "what": "Des applications différentes peuvent lire des copies différentes d’un même fichier, contrôler des données différentes et afficher des résultats différents. Cet analyseur lit la première copie.",
+      "action": "Recréez l’archive pour que chaque nom de fichier n’apparaisse qu’une fois."
+    },
+    "ARC_039": {
+      "title": "Nom de fichier répété avec un contenu identique",
+      "what": "Les copies répétées contiennent les mêmes données et ne changent donc pas ce que lit cet analyseur. Supprimez la copie supplémentaire pour éviter toute ambiguïté.",
+      "action": "Recréez l’archive pour que chaque nom de fichier n’apparaisse qu’une fois."
     },
     "ARS_001": {
       "title": "Même code de zone tarifaire utilisé deux fois",

@@ -542,7 +542,8 @@ en	ARC_035	Required file is empty	Required GTFS file 'stop_times.txt' contains n
 en	ARC_035	Required file is empty	Required GTFS file 'stops.txt' contains no data rows.	Add the real records to the file; leaving it empty is equivalent to omitting it.
 en	ARC_036	ZIP stream header contradicts the central directory	6 entries of the ZIP archive have a stream header that contradicts the central directory; tools that read the archive as a stream cannot open the file.	Repack the archive with a standard ZIP tool; the data-descriptor flag and the sizes in the local header must be consistent.
 en	ARC_037	Non-ASCII character in an ID field	'stops.txt' has non-ASCII characters in an ID field on 1 rows (e.g. stop_id='Süd'); affected columns: stop_id.	Use only printable ASCII characters in ID values; IDs are not shown to riders, the name and description fields carry the display text.
-en	ARC_038	Same file name more than once in the ZIP	Groups with identical data: 0; groups with different data: 1. The first central-directory copy of each name was used.	Repack the archive so that every file appears once.
+en	ARC_038	Same ZIP file name contains different data	Duplicate ZIP entries contain different data. Different apps may read different copies and produce different validation results; this analyzer uses the first copy.	Repack the archive so that each file name appears only once.
+en	ARC_039	Same ZIP file name contains identical data	Duplicate ZIP entries contain identical data. They do not change the file content read, but should be removed to avoid ambiguity.	Repack the archive so that each file name appears only once.
 en	ARS_001	Duplicate area_id	Area code 'A1' repeats (first seen: line 2).	Assign a unique area_id to each area record.
 en	ARS_002	areas.txt has an empty area_id	area_id is required in areas.txt.	Give every area a unique area_id.
 en	ATR_001	attribution_id missing	attributions.txt has 1 records without attribution_id (e.g. line 2); these records cannot be told apart.	Assign a unique attribution_id to each attribution record.
@@ -2305,7 +2306,8 @@ fr	ARC_035	Fichier obligatoire vide	Le fichier GTFS obligatoire « stop_times.
 fr	ARC_035	Fichier obligatoire vide	Le fichier GTFS obligatoire « stops.txt » ne contient aucun enregistrement de données.	Ajoutez les enregistrements réels au fichier ; le laisser vide équivaut à l’omettre.
 fr	ARC_036	En-tête de flux ZIP en contradiction avec le répertoire central	6 entrées ZIP ont un en-tête de flux en contradiction avec le répertoire central ; les outils qui lisent l’archive en flux ne peuvent pas l’ouvrir.	Recompressez l’archive avec un outil ZIP standard ; l’indicateur de descripteur de données et les tailles de l’en-tête local doivent être cohérents.
 fr	ARC_037	Caractère non ASCII dans un champ d’identifiant	Des champs d’identifiant de « stops.txt » contiennent des caractères non ASCII (par exemple « Süd ») ; colonnes concernées : stop_id.	N’utilisez que des caractères ASCII imprimables dans les identifiants ; ils ne sont pas montrés aux voyageurs, les champs de nom et de description portent le texte affiché.
-fr	ARC_038	Même nom de fichier plusieurs fois dans le ZIP	Groupes dont les données sont identiques : 0 ; groupes dont les données diffèrent : 1. La première copie du répertoire central a été utilisée pour chaque nom.	Recréez l’archive pour que chaque fichier n’y figure qu’une fois.
+fr	ARC_038	Même nom dans le ZIP avec un contenu différent	Des entrées ZIP portant le même nom contiennent des données différentes. Des applications différentes peuvent lire des copies différentes et produire des résultats de validation différents ; cet analyseur utilise la première copie.	Recréez l’archive pour que chaque nom de fichier n’apparaisse qu’une fois.
+fr	ARC_039	Même nom dans le ZIP avec un contenu identique	Des entrées ZIP portant le même nom contiennent des données identiques. Elles ne changent pas le contenu lu, mais doivent être supprimées pour éviter toute ambiguïté.	Recréez l’archive pour que chaque nom de fichier n’apparaisse qu’une fois.
 fr	ARS_001	area_id en double	area_id en double : « A1 ».	Attribuez un area_id unique à chaque enregistrement de zone.
 fr	ARS_002	areas.txt contient un area_id vide	area_id est obligatoire dans areas.txt.	Donnez à chaque zone un area_id unique.
 fr	ATR_001	attribution_id manquant	1 rows dans attributions.txt n’ont pas d’attribution_id ; ces enregistrements ne peuvent pas être distingués en cas de répétition.	Attribuez un attribution_id unique à chaque enregistrement d’attribution.
@@ -3910,7 +3912,8 @@ ja	ARC_035	必須ファイルが空	必須GTFSファイル'stop_times.txt'にデ
 ja	ARC_035	必須ファイルが空	必須GTFSファイル'stops.txt'にデータ行がありません。	ファイルに実データを追加してください。空のままにすることはファイルを省略するのと同じです。
 ja	ARC_036	ZIPストリームヘッダーが中央ディレクトリと矛盾	6件のZIPエントリのストリームヘッダーが中央ディレクトリと矛盾しています。アーカイブをストリームとして読み取るツールはこのファイルを開けません。	標準的なZIPツールでアーカイブを再作成してください。データディスクリプタフラグとローカルヘッダーのサイズは一致している必要があります。
 ja	ARC_037	ID列にASCII以外の文字	'stops.txt'のID列にASCII以外の文字が含まれています（例: 'Süd'）。対象列: stop_id。	IDには印字可能なASCII文字のみを使用してください。IDは利用者に表示されず、表示用の文字列は名称・説明の列に記載します。
-ja	ARC_038	ZIP内に同名ファイルが複数	重複名グループ：データ一致0件、相違1件。各名前について中央ディレクトリで最初のコピーを使用しました。	各ファイルが1回だけ含まれるようにアーカイブを作り直してください。
+ja	ARC_038	ZIP内の同名ファイルに異なる内容	同じ名前のZIPエントリーに異なるデータがあります。ツールによって異なるコピーを読み、検証結果が異なることがあります。この解析ツールは最初のコピーを使用します。	各ファイル名が1回だけ含まれるようにアーカイブを作り直してください。
+ja	ARC_039	ZIP内の同名ファイルに同じ内容	同じ名前のZIPエントリーに同じデータがあります。読み取られる内容は変わりませんが、曖昧さを避けるため削除してください。	各ファイル名が1回だけ含まれるようにアーカイブを作り直してください。
 ja	ARS_001	area_idが重複	area_idが重複しています：'A1'。	各エリアレコードに一意のarea_idを割り当ててください。
 ja	ARS_002	areas.txtのarea_idが空	area_id is required in areas.txt.	Give every area a unique area_id.
 ja	ATR_001	attribution_idが不足	attributions.txt内の1 rowsにattribution_idがありません。これらのレコードは重複時に区別できません。	各帰属レコードに一意のattribution_idを割り当ててください。
@@ -5526,7 +5529,8 @@ tr	ARC_035	Zorunlu dosya boş	Zorunlu GTFS dosyası 'stop_times.txt' hiç veri s
 tr	ARC_035	Zorunlu dosya boş	Zorunlu GTFS dosyası 'stops.txt' hiç veri satırı içermiyor.	Dosyaya gerçek verileri ekleyin; boş bırakmak dosyayı eklememekle aynıdır.
 tr	ARC_036	ZIP akış başlığı merkez diziniyle çelişiyor	ZIP arşivinde 6 girdinin akış başlığı merkez diziniyle çelişiyor; arşivi akıştan okuyan araçlar dosyayı açamaz.	Arşivi standart bir ZIP aracıyla yeniden paketleyin; data-descriptor bayrağı ile yerel başlıktaki boyutlar tutarlı olmalıdır.
 tr	ARC_037	ID alanında ASCII dışı karakter	'stops.txt' dosyasında 1 satırda ID alanı ASCII dışı karakter içeriyor (ör. stop_id='Süd'); etkilenen sütunlar: stop_id.	ID değerlerinde yalnız yazdırılabilir ASCII karakterler kullanın; ID'ler yolculara gösterilmez, görünen ad için name/desc alanları vardır.
-tr	ARC_038	ZIP'te aynı dosya adı birden fazla	Aynı adlı dosya grupları: içeriği aynı olan 0, farklı olan 1. Her ad için merkez dizindeki ilk kopya kullanıldı.	Arşivi her dosya bir kez yer alacak şekilde yeniden paketleyin.
+tr	ARC_038	ZIP'te aynı adlı dosyanın içeriği farklı	Aynı adlı ZIP girdileri farklı veriler içeriyor. Farklı araçlar farklı kopyaları okuyup farklı doğrulama sonuçları üretebilir; bu analiz aracı ilk kopyayı kullanır.	Arşivi her dosya adı yalnızca bir kez yer alacak şekilde yeniden paketleyin.
+tr	ARC_039	ZIP'te aynı adlı dosyanın içeriği aynı	Aynı adlı ZIP girdileri aynı verileri içeriyor. Okunan dosya içeriği değişmez; yine de belirsizliği önlemek için fazla kopyalar kaldırılmalıdır.	Arşivi her dosya adı yalnızca bir kez yer alacak şekilde yeniden paketleyin.
 tr	ARS_001	area_id yineleniyor	'A1' alan kodu tekrarlanıyor (ilk görünüm: satır 2).	Her alana benzersiz bir area_id atayın.
 tr	ARS_002	areas.txt'te area_id boş	areas.txt'te area_id zorunludur.	Her alana benzersiz bir area_id verin.
 tr	ATR_001	attribution_id eksik	attributions.txt dosyasındaki 1 kayıtta attribution_id yok                  (ör. satır 2); bu kayıtlar tekrarda ayrılamaz.	Her attribution kaydına benzersiz bir attribution_id atayın.

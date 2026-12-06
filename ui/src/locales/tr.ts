@@ -230,9 +230,12 @@ const tr = {
     'producer.card.ARC_036.title': "ZIP iç yapısı tutarsız",
     'producer.card.ARC_036.what': "ZIP dosyası bazı araçlarda açılıyor, bazılarında açılmayabilir.",
     'producer.card.ARC_036.action': "Veri setini standart bir ZIP aracıyla yeniden paketleyin. Bu bir dosya biçimi sorunudur; dışa aktarımı yapan yazılımı ya da bilgi işlem ekibini bilgilendirin.",
-    'producer.card.ARC_038.title': "ZIP'te dosya iki kez var",
-    'producer.card.ARC_038.what': "ZIP merkez dizinindeki ilk kopya kullanılır. Yinelenen kopyalar bayt bayt karşılaştırılır ve aynı ya da farklı olarak raporlanır.",
-    'producer.card.ARC_038.action': "Veri setini her dosya bir kez yer alacak şekilde yeniden paketleyin.",
+    'producer.card.ARC_038.title': "ZIP'te farklı içerikli yinelenen dosya adı",
+    'producer.card.ARC_038.what': "Aynı dosyanın farklı kopyalarını okuyan araçlar farklı verileri doğrulayabilir ve farklı sonuçlar gösterebilir. Bu analiz aracı ilk kopyayı okur.",
+    'producer.card.ARC_038.action': "Arşivi her dosya adı yalnızca bir kez yer alacak şekilde yeniden paketleyin.",
+    'producer.card.ARC_039.title': "ZIP'te aynı içerikli yinelenen dosya adı",
+    'producer.card.ARC_039.what': "Yinelenen kopyalar aynı veriyi içerdiğinden bu analiz aracının okuduğu içerik değişmez. Belirsizliği önlemek için fazla kopyayı kaldırın.",
+    'producer.card.ARC_039.action': "Arşivi her dosya adı yalnızca bir kez yer alacak şekilde yeniden paketleyin.",
     'producer.card.ARC_037.title': "Kodda Türkçe veya özel karakter",
     'producer.card.ARC_037.what': "Bir kodda (durak, hat, sefer kimliği gibi) Türkçe harf ya da özel karakter kullanılmış; bazı uygulamalar bu kodları eşleştiremez.",
     'producer.card.ARC_037.action': "Kodlarda yalnızca İngilizce harf, rakam ve basit işaretler kullanın.",
@@ -3870,7 +3873,8 @@ const tr = {
     'ARC_034': 'Dosyanın ortasındaki tekrar eden başlık satırını kaldırın; genellikle iki dosyanın uç uca eklenmesinden doğar.',
     'ARC_035': 'Dosyaya gerçek verileri ekleyin; boş bırakmak dosyayı eklememekle aynıdır.',
     'ARC_036': 'Arşivi standart bir ZIP aracıyla yeniden paketleyin; data-descriptor bayrağı ile yerel başlıktaki boyutlar tutarlı olmalıdır.',
-    'ARC_038': "Arşivi her dosya bir kez yer alacak şekilde yeniden paketleyin.",
+    'ARC_038': "Arşivi her dosya adı yalnızca bir kez yer alacak şekilde yeniden paketleyin.",
+    'ARC_039': "Arşivi her dosya adı yalnızca bir kez yer alacak şekilde yeniden paketleyin.",
     'ARC_037': 'ID değerlerinde yalnız yazdırılabilir ASCII karakterler kullanın; ID\'ler yolculara gösterilmez, görünen ad için name/desc alanları vardır.',
     'ARS_001': 'Her alana benzersiz bir area_id atayın.',
     'ARS_002': 'Her alana benzersiz bir area_id verin.',
@@ -4403,7 +4407,8 @@ const tr = {
     'ARC_034': 'Başlık satırı veri satırı olarak tekrarlanmış',
     'ARC_035': 'Zorunlu dosya boş',
     'ARC_036': 'ZIP akış başlığı merkez diziniyle çelişiyor',
-    'ARC_038': "ZIP'te aynı dosya adı birden fazla",
+    'ARC_038': "ZIP'te aynı adlı dosyanın içeriği farklı",
+    'ARC_039': "ZIP'te aynı adlı dosyanın içeriği aynı",
     'ARC_037': 'ID alanında ASCII dışı karakter',
     'ARS_002': "areas.txt'te area_id boş",
     'CAL_025': 'Takvim gün alanı boş (değer verilmemiş)',
@@ -6018,7 +6023,10 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
  */
 export const trMessageTemplates: Record<string, Record<string, string>> = {
   'ARC_038': {
-    "Groups with identical data: {observed_value}; groups with different data: {field}. The first central-directory copy of each name was used.": "Aynı adlı dosya grupları: içeriği aynı olan {observed_value}, farklı olan {field}. Her ad için merkez dizindeki ilk kopya kullanıldı.",
+    "Duplicate ZIP entries contain different data. Different apps may read different copies and produce different validation results; this analyzer uses the first copy.": "Aynı adlı ZIP girdileri farklı veriler içeriyor. Farklı araçlar farklı kopyaları okuyup farklı doğrulama sonuçları üretebilir; bu analiz aracı ilk kopyayı kullanır.",
+  },
+  'ARC_039': {
+    "Duplicate ZIP entries contain identical data. They do not change the file content read, but should be removed to avoid ambiguity.": "Aynı adlı ZIP girdileri aynı verileri içeriyor. Okunan dosya içeriği değişmez; yine de belirsizliği önlemek için fazla kopyalar kaldırılmalıdır.",
   },
   'JPN_050': {
     "{count} phone numbers contain characters other than half-width digits and hyphens. Examples: {examples}.": "{count} telefon numarasında yarım genişlik rakam ve tire dışında karakter var. Örnekler: {examples}.",

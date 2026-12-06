@@ -820,6 +820,8 @@ fn fixtures() -> Vec<Fixture> {
         fx_stream_flag("ARC_036"),
         // ARC_038: routes.txt twice in the central directory (see DUP_MARKER).
         fx_raw("ARC_038", vec![(DUP_MARKER, b"route_id,agency_id,route_short_name,route_type\nRX,A1,X,3\n")]),
+        // ARC_039: byte-identical routes.txt copies (the raw marker is renamed after writing).
+        fx_raw("ARC_039", vec![(DUP_MARKER, ROUTES.as_bytes())]),
         // STM_061: a distant NON-CONSECUTIVE pair. A→C is ~60 km as the crow flies, covered
         // in 6 minutes (600 km/h, bus threshold 120). The intermediate stop B has a late time.
         fx("STM_061", vec![

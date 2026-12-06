@@ -224,8 +224,10 @@
             notice.rule_id == "ARC_012" && notice.file.as_deref() == Some("stops.txt")
         }));
         let duplicate = parsed.notices.iter().find(|notice| notice.rule_id == "ARC_038").unwrap();
-        assert_eq!(duplicate.observed_value.as_deref(), Some("0"));
-        assert_eq!(duplicate.field.as_deref(), Some("1"));
+        assert_eq!(duplicate.field, None);
+        assert_eq!(duplicate.details.as_ref().and_then(|d| d.get("duplicate_files")).map(String::as_str), Some("stops.txt"));
+        assert_eq!(duplicate.details.as_ref().and_then(|d| d.get("different_group_count")).map(String::as_str), Some("1"));
+        assert!(!parsed.notices.iter().any(|notice| notice.rule_id == "ARC_039"));
     }
 
     #[test]
@@ -250,7 +252,9 @@
         assert!(!parsed.notices.iter().any(|notice| {
             notice.rule_id == "ARC_012" && notice.file.as_deref() == Some("stops.txt")
         }));
-        assert!(parsed.notices.iter().any(|notice| notice.rule_id == "ARC_038"));
+        let duplicate = parsed.notices.iter().find(|notice| notice.rule_id == "ARC_038").unwrap();
+        assert_eq!(duplicate.field, None);
+        assert_eq!(duplicate.details.as_ref().and_then(|d| d.get("duplicate_files")).map(String::as_str), Some("stops.txt"));
     }
 
     #[test]
@@ -337,11 +341,25 @@
         );
         let crate::ValidateResult::Ok(parsed) = parsed else { panic!("fixture was fatal") };
         assert_eq!(parsed.notices.iter().filter(|notice| notice.rule_id == "ARC_038").count(), 1);
+        let duplicate = parsed.notices.iter().find(|notice| notice.rule_id == "ARC_038").unwrap();
+        assert_eq!(duplicate.field, None);
+        assert!(duplicate.details.as_ref().and_then(|d| d.get("duplicate_files")).is_some_and(|names| names.split(", ").any(|name| name == "foo.txt")));
         assert!(!parsed.notices.iter().any(|notice| {
             notice.file.as_deref() == Some("foo.txt")
                 || notice.file.as_deref() == Some("f00.txt")
                 || notice.file.as_deref() == Some("f01.txt")
         }), "unknown duplicate notices: {:?}", parsed.notices.iter().filter(|notice| notice.file.as_deref().is_some_and(|file| file.contains("foo") || file.contains("f00") || file.contains("f01"))).map(|notice| (&notice.rule_id, &notice.file, &notice.field, &notice.message)).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn identical_duplicates_emit_low_severity_rule_with_names_in_details() {
+        let body = b"stop_id,stop_name,stop_lat,stop_lon\ns,Same,1,1\n";
+        let parsed = parse_test_feed(&duplicate_stops_feed(body, body));
+        assert!(!parsed.notices.iter().any(|notice| notice.rule_id == "ARC_038"));
+        let duplicate = parsed.notices.iter().find(|notice| notice.rule_id == "ARC_039").unwrap();
+        assert_eq!(duplicate.field, None);
+        assert_eq!(duplicate.details.as_ref().and_then(|d| d.get("duplicate_files")).map(String::as_str), Some("stops.txt"));
+        assert_eq!(duplicate.details.as_ref().and_then(|d| d.get("identical_group_count")).map(String::as_str), Some("1"));
     }
 
     #[test]
@@ -354,4 +372,20 @@
         let bytes = writer.finish().unwrap().into_inner();
         let prepared = PreparedZip::open(&bytes).unwrap();
         assert!(std::ptr::eq(prepared.reader_bytes().as_ptr(), bytes.as_ptr()));
+    }
+
+    #[test]
+    fn each_duplicate_rule_lists_only_its_own_groups() {
+        use crate::gtfszip::DuplicateGroup;
+        let group = |name: &str, identical| DuplicateGroup { name: name.to_string(), copies: Vec::new(), identical };
+        let groups = [group("stops.txt", false), group("routes.txt", true), group("trips.txt", false)];
+        let (different, different_count) = crate::k1_parse::duplicate_group_details(&groups, false);
+        let (identical, identical_count) = crate::k1_parse::duplicate_group_details(&groups, true);
+        assert_eq!((different_count, identical_count), (2, 1));
+        assert_eq!(different.get("duplicate_files").map(String::as_str), Some("stops.txt, trips.txt"));
+        assert_eq!(different.get("different_group_count").map(String::as_str), Some("2"));
+        assert_eq!(different.get("identical_group_count"), None);
+        assert_eq!(identical.get("duplicate_files").map(String::as_str), Some("routes.txt"));
+        assert_eq!(identical.get("identical_group_count").map(String::as_str), Some("1"));
+        assert_eq!(identical.get("different_group_count"), None);
     }
