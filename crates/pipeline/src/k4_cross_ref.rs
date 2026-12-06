@@ -5163,6 +5163,9 @@ fn check_gtfs_jp(
         // Both Japanese names are independently translatable fields.
         let (krl_rec, krl_val) = collect_kana(&records.translations, "routes", "route_long_name");
         let (krs_rec, krs_val) = collect_kana(&records.translations, "routes", "route_short_name");
+        // One finding per (field, distinct value): a single value-based translation
+        // row covers every route that carries it (2026-12-06).
+        let mut route_groups: BTreeMap<(&str, &str), (u64, &str, Vec<String>)> = BTreeMap::new();
         for route in &records.routes {
             for (field, name, kr_rec, kr_val) in [
                 (
@@ -5184,19 +5187,40 @@ fn check_gtfs_jp(
                 if kr_rec.contains(route.route_id.as_str()) || kr_val.contains(name) {
                     continue;
                 }
-                notices.push(notice(
-                    ctr, "JPN_008", EntityType::Route,
-                    Some(route.route_id.clone()), Some(route.route_id.clone()),
-                    "routes.txt", Some(route.line), Some(field),
-                    None, Some("ja-Hrkt".to_string()),
-                    format!("Route '{}': the kana (ja-Hrkt) reading of its {} value ('{}') is missing — {kana_requirement} in the selected GTFS-JP profile.", route.route_id, field, name),
-                    "Add a language=ja-Hrkt translation of route_long_name for this route in translations.txt.",
-                ));
+                let g = route_groups
+                    .entry((field, name))
+                    .or_insert((route.line, route.route_id.as_str(), Vec::new()));
+                if g.2.len() < 5 {
+                    g.2.push(route.route_id.clone());
+                } else {
+                    g.2.push(String::new());
+                }
             }
+        }
+        for ((field, name), (line, first_id, ids)) in route_groups {
+            let count = ids.len();
+            let examples = ids.iter().filter(|i| !i.is_empty()).cloned().collect::<Vec<_>>().join(", ");
+            let mut finding = notice(
+                ctr, "JPN_008", EntityType::Route,
+                Some(first_id.to_string()), Some(first_id.to_string()),
+                "routes.txt", Some(line), Some(field),
+                Some(name.to_string()), Some("ja-Hrkt".to_string()),
+                format!("Route '{first_id}': the kana (ja-Hrkt) reading of its {field} value ('{name}') is missing — {kana_requirement} in the selected GTFS-JP profile. Routes with this value: {count}."),
+                "Add a language=ja-Hrkt translation of this route name field (route_long_name or route_short_name) in translations.txt; one row with field_value covers every route with this value.",
+            );
+            finding.details = Some(BTreeMap::from([
+                ("source_value".to_string(), name.to_string()),
+                ("affected_records".to_string(), count.to_string()),
+                ("example_record_ids".to_string(), examples),
+            ]).into());
+            notices.push(finding);
         }
 
         // ── JPN_009: trip_headsign kana (ja-Hrkt) — GTFS-JP _headsign fields are required ──
         let (kt_rec, kt_val) = collect_kana(&records.translations, "trips", "trip_headsign");
+        // One finding per distinct headsign, like JPN_029: a value-based translation
+        // row covers every trip with that headsign (2026-12-06).
+        let mut trip_groups: BTreeMap<&str, (u64, String, u64, Vec<String>)> = BTreeMap::new();
         for trip in &records.trips {
             let hs = match ti_jpn.headsign(trip) {
                 Some(h) if has_japanese(h) => h,
@@ -5205,14 +5229,29 @@ fn check_gtfs_jp(
             if kt_rec.contains(trip.trip_id.as_str()) || kt_val.contains(hs) {
                 continue;
             }
-            notices.push(notice(
+            let g = trip_groups
+                .entry(hs)
+                .or_insert_with(|| (trip.line, trip.trip_id.to_string(), 0, Vec::new()));
+            g.2 += 1;
+            if g.3.len() < 5 {
+                g.3.push(trip.trip_id.to_string());
+            }
+        }
+        for (hs, (line, first_id, count, ids)) in trip_groups {
+            let mut finding = notice(
                 ctr, "JPN_009", EntityType::Trip,
-                Some(trip.trip_id.to_string()), Some(trip.trip_id.to_string()),
-                "trips.txt", Some(trip.line), Some("trip_headsign"),
-                None, Some("ja-Hrkt".to_string()),
-                format!("Trip '{}': the kana (ja-Hrkt) reading of its trip_headsign ('{}') is missing — {kana_requirement} in the selected GTFS-JP profile.", trip.trip_id, hs),
-                "Add a language=ja-Hrkt translation of trip_headsign for this trip in translations.txt.",
-            ));
+                Some(first_id.clone()), Some(first_id.clone()),
+                "trips.txt", Some(line), Some("trip_headsign"),
+                Some(hs.to_string()), Some("ja-Hrkt".to_string()),
+                format!("Trip '{first_id}': the kana (ja-Hrkt) reading of its trip_headsign ('{hs}') is missing — {kana_requirement} in the selected GTFS-JP profile. Trips with this headsign: {count}."),
+                "Add a language=ja-Hrkt translation of trip_headsign in translations.txt; one row with field_value covers every trip with this headsign.",
+            );
+            finding.details = Some(BTreeMap::from([
+                ("source_value".to_string(), hs.to_string()),
+                ("affected_records".to_string(), count.to_string()),
+                ("example_record_ids".to_string(), ids.join(", ")),
+            ]).into());
+            notices.push(finding);
         }
 
         // ── JPN_010: agency_name kana (ja-Hrkt) — GTFS-JP _name fields are required ──

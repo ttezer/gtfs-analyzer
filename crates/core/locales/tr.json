@@ -223,8 +223,8 @@
     "JPN_004": "translations.txt ekleyin ve en azından stop_name için language=ja-Hrkt (かな) çevirileri sağlayın.",
     "JPN_005": "office_jp.txt'te her office_id için office_name değerini doldurun.",
     "JPN_007": "feed_info.txt ekleyin ve feed_lang=ja ile yayıncı bilgilerini doldurun.",
-    "JPN_008": "translations.txt'e bu hat için language=ja-Hrkt (route adı) çevirisi ekleyin.",
-    "JPN_009": "translations.txt'e bu sefer için language=ja-Hrkt (trip_headsign) çevirisi ekleyin.",
+    "JPN_008": "translations.txt'e bu hat adı alanı (route_long_name veya route_short_name) için language=ja-Hrkt çevirisi ekleyin; field_value ile yazılan tek satır bu değeri taşıyan tüm hatları kapsar.",
+    "JPN_009": "translations.txt'e trip_headsign için language=ja-Hrkt çevirisi ekleyin; field_value ile yazılan tek satır bu hedef tabelasını taşıyan tüm seferleri kapsar.",
     "JPN_010": "translations.txt'e bu işletici için language=ja-Hrkt (agency_name) çevirisi ekleyin.",
     "JPN_012": "agency_jp.txt'teki her satırı agency.txt'te tanımlı bir agency_id ile eşleştirin.",
     "JPN_013": "agency_zip_number değerini tire olmadan 7 ASCII rakam olarak girin.",
@@ -2199,10 +2199,10 @@
       "The office_name of office '{a0}' in office_jp.txt is empty — required in GTFS-JP.": "office_jp.txt'teki '{a0}' ofisinin office_name değeri boş — GTFS-JP'de zorunludur."
     },
     "JPN_008": {
-      "Route '{a0}': the kana (ja-Hrkt) reading of its {a1} value ('{a2}') is missing — {f_kana_requirement} in the selected GTFS-JP profile.": "'{a0}' hattının {a1} değeri ('{a2}') için kana (ja-Hrkt) okuması eksik — seçilen GTFS-JP profilinde {f_kana_requirement}."
+      "Route '{a0}': the kana (ja-Hrkt) reading of its {a1} value ('{a2}') is missing — {f_kana_requirement} in the selected GTFS-JP profile. Routes with this value: {a3}.": "'{a0}' hattının {a1} değeri ('{a2}') için kana (ja-Hrkt) okuması eksik — seçilen GTFS-JP profilinde {f_kana_requirement}. Bu değeri taşıyan hat sayısı: {a3}."
     },
     "JPN_009": {
-      "Trip '{a0}': the kana (ja-Hrkt) reading of its trip_headsign ('{a1}') is missing — {f_kana_requirement} in the selected GTFS-JP profile.": "'{a0}' seferinin trip_headsign'ı ('{a1}') için kana (ja-Hrkt) okuması eksik — seçilen GTFS-JP profilinde {f_kana_requirement}."
+      "Trip '{a0}': the kana (ja-Hrkt) reading of its trip_headsign ('{a1}') is missing — {f_kana_requirement} in the selected GTFS-JP profile. Trips with this headsign: {a2}.": "'{a0}' seferinin trip_headsign'ı ('{a1}') için kana (ja-Hrkt) okuması eksik — seçilen GTFS-JP profilinde {f_kana_requirement}. Bu hedef tabelasını taşıyan sefer sayısı: {a2}."
     },
     "JPN_010": {
       "The kana (ja-Hrkt) reading of the name of agency '{a0}' is missing — {f_kana_requirement} in the selected GTFS-JP profile.": "'{a0}' işleticisinin adı için kana (ja-Hrkt) okuması eksik — seçilen GTFS-JP profilinde {f_kana_requirement}."
