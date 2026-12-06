@@ -24,7 +24,7 @@ pub fn is_required_file(file: &str) -> bool {
     REQUIRED_FILES.contains(&file)
 }
 
-const REQUIRED_FILES: &[&str] = &[
+pub(crate) const REQUIRED_FILES: &[&str] = &[
     "agency.txt",
     "stops.txt",
     "routes.txt",
@@ -2389,68 +2389,6 @@ fn known_columns(filename: &str) -> &'static [&'static str] {
     }
 }
 
-/// Is this an AppleDouble sidecar file added to the ZIP by macOS?
-///
-/// When Finder compresses a folder, it writes a resource-fork entry for every file at
-/// `__MACOSX/…/._<ad>`. Because `._agency.txt` ends in `.txt`, the old code treated it as a
-/// "GTFS file in a subdirectory"; it is actually a binary metadata sidecar, not a GTFS file,
-/// and no parser reads it.
-///
-/// In the full-catalog run (#144), **all 42 of 42** feeds receiving ARC_024 did so only for
-/// this reason. The more serious effect was in `detect_wrapped_root`: `__MACOSX/` looked like a
-/// second top-level folder, so wrapped-feed tolerance was dropped and valid feeds became fatal
-/// with ARC_004 — zero analysis.
-fn is_macos_metadata_entry(normalized_name: &str) -> bool {
-    normalized_name == "__MACOSX" || normalized_name.starts_with("__MACOSX/")
-}
-
-/// Returns the root prefix of a feed wrapped in one top-level folder (e.g. `"TEST GTFS/"`).
-///
-/// Some publishers package the ZIP in one folder: `TEST GTFS/agency.txt`. The spec requires
-/// files at the root, so these receive ARC_024 — but strict behavior gives the user ARC_004
-/// fatal and **zero analysis**, even though the feed itself is valid.
-///
-/// Tolerance is deliberately narrow; all three conditions must hold:
-/// 1. no `.txt` exists at the root (if one does, the feed is not wrapped; leave it alone),
-/// 2. all `.txt` entries are directly under ONE AND THE SAME top-level folder (no second level),
-/// 3. that folder contains all required GTFS files.
-///
-/// Otherwise `None` → the old behavior. A "non-GTFS repository ZIP" (e.g. `.csv` files in one
-/// folder) remains fatal; tolerance rescues only a genuinely valid feed.
-fn detect_wrapped_root(entry_names: &[String]) -> Option<String> {
-    let normalized: Vec<String> = entry_names.iter().map(|n| n.replace('\\', "/")).collect();
-    // `__MACOSX/…/._x.txt` entries do NOT participate in root discovery; otherwise they would
-    // look like a second top-level folder (or a second level) and disable tolerance.
-    let txt = || {
-        normalized
-            .iter()
-            .filter(|n| n.ends_with(".txt") && !is_macos_metadata_entry(n))
-    };
-
-    if txt().any(|n| !n.contains('/')) {
-        return None; // `.txt` at root → not wrapped
-    }
-
-    let mut prefix: Option<&str> = None;
-    for name in txt() {
-        let (dir, rest) = name.split_once('/')?;
-        if rest.contains('/') {
-            return None; // second-level subdirectory → no tolerance
-        }
-        match prefix {
-            None => prefix = Some(dir),
-            Some(p) if p == dir => {}
-            Some(_) => return None, // more than one top-level folder
-        }
-    }
-
-    let dir = prefix?;
-    REQUIRED_FILES
-        .iter()
-        .all(|f| normalized.iter().any(|n| n == &format!("{dir}/{f}")))
-        .then(|| format!("{dir}/"))
-}
-
 // ── Main parse function ──────────────────────────────────────────────────────
 
 /// K1 parse layer. Produces a raw file map and ARC_* notices from ZIP bytes.
@@ -2482,12 +2420,11 @@ pub fn parse_with_limits(
     buffered_entry_limit: Option<u64>,
 ) -> Result<K1Result, FatalError> {
     k1dbg!("[K1] parse başladı, {} bayt", zip_bytes.len());
-    let cursor = std::io::Cursor::new(zip_bytes);
     k1dbg!("[K1] ZipArchive::new çağrılıyor...");
     // The library message can identify the WRONG layer of corruption (see
     // `diagnose_unreadable_zip`), so raw-byte diagnosis takes PRIORITY and the library text is
     // appended afterward.
-    let mut archive = zip::ZipArchive::new(cursor).map_err(|e| {
+    let mut archive = crate::gtfszip::open(zip_bytes).map_err(|e| {
         match diagnose_unreadable_zip(zip_bytes) {
             Some(diagnosis) => diagnosis.params.into_iter().fold(
                 FatalError::new(
@@ -2548,7 +2485,7 @@ pub fn parse_with_limits(
         entry_names.push(name.to_string());
     }
     let mut partial = PartialReport::default();
-    let root_prefix = detect_wrapped_root(&entry_names);
+    let root_prefix = crate::gtfszip::detect_wrapped_root(&entry_names);
     if let Some(prefix) = &root_prefix {
         partial.mark_root_error(format!(
             "GTFS files are not at the ZIP root; root prefix is '{prefix}'"
@@ -2559,7 +2496,7 @@ pub fn parse_with_limits(
             let normalized = name.replace('\\', "/");
             normalized.ends_with(".txt")
                 && normalized.contains('/')
-                && !is_macos_metadata_entry(&normalized)
+                && !crate::gtfszip::is_macos_metadata_entry(&normalized)
         })
     {
         partial.mark_root_error(
@@ -2673,8 +2610,8 @@ pub fn parse_with_limits(
         }
         // macOS resource fork: not GTFS content; no rule measures it (#144).
         // Drop it BEFORE ARC_024, otherwise `._agency.txt` would count as a "subdirectory .txt".
-        if is_macos_metadata_entry(&entry_name.replace('\\', "/"))
-            || is_macos_metadata_entry(&raw_name.replace('\\', "/"))
+        if crate::gtfszip::is_macos_metadata_entry(&entry_name.replace('\\', "/"))
+            || crate::gtfszip::is_macos_metadata_entry(&raw_name.replace('\\', "/"))
         {
             continue;
         }
@@ -3627,7 +3564,7 @@ pub fn parse_with_limits(
         };
 
         k1dbg!("[K1] bitti: {raw_name} ({} satır)", rows.len());
-        let zip_entry_name = (raw_name != entry_name).then(|| entry_name.clone());
+        let zip_entry_name = crate::gtfszip::zip_entry_name(&raw_name, &entry_name);
         raw_files.insert(
             raw_name.clone(),
             RawFile {

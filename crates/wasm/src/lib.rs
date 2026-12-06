@@ -126,8 +126,6 @@ fn call_stage(f: &js_sys::Function, name: &str, elapsed_ms: u32) {
 /// Return value: JSON array — [{name, uncompressed_size}]
 #[wasm_bindgen]
 pub fn list_zip_files(zip_bytes: Vec<u8>) -> JsValue {
-    use std::io::Cursor;
-
     #[derive(serde::Serialize)]
     struct Entry {
         name: String,
@@ -137,8 +135,7 @@ pub fn list_zip_files(zip_bytes: Vec<u8>) -> JsValue {
     if zip_bytes.len() > MAX_INPUT_BYTES {
         return JsValue::from_str("[]");
     }
-    let cursor = Cursor::new(zip_bytes);
-    let mut archive = match zip::ZipArchive::new(cursor) {
+    let mut archive = match gtfs_pipeline::gtfszip::open(&zip_bytes) {
         Ok(a) => a,
         Err(_) => return JsValue::from_str("[]"),
     };

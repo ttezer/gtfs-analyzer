@@ -79,7 +79,7 @@ pub(crate) const PRECOUNT_ZIP_ROWS: bool = cfg!(target_family = "wasm");
 /// rows (header, blank lines and quoted line breaks count too), used only as capacity.
 /// `None` when the entry cannot be read; the caller then grows as before.
 pub(crate) fn count_zip_entry_lines(zb: &[u8], name: &str, byte_limit: usize) -> Option<usize> {
-    let mut archive = zip::ZipArchive::new(Cursor::new(zb)).ok()?;
+    let mut archive = crate::gtfszip::open(zb).ok()?;
     let entry = archive.by_name(name).ok()?;
     let compressed_size = entry.compressed_size();
     let mut total = 0u64;
@@ -3606,8 +3606,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             crate::timing::mem_note(&format!("K2::st::raw_text rows={}", data_idx));
         } else if let Some(zb) = zip_bytes {
             // #38: K1 reads only the stop_times.txt header; K2 reopens the ZIP and streams it.
-            let cursor = Cursor::new(zb);
-            match zip::ZipArchive::new(cursor) {
+            match crate::gtfszip::open(zb) {
                 Err(e) => {
                     st.notices.push(make_k2_notice(
                         &mut st.counter,

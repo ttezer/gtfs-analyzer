@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::io::Cursor;
 
 use gtfs_core::EntityType;
 use rustc_hash::FxHashMap;
@@ -417,8 +416,7 @@ pub fn validate_calendar_dates_with_limits(
 
     // ── Driver: zip_bytes → ZIP stream; raw_text → string stream; rows → fallback ──
     if let Some(zb) = zip_bytes {
-        let cursor = Cursor::new(zb);
-        match zip::ZipArchive::new(cursor) {
+        match crate::gtfszip::open(zb) {
             Err(e) => {
                 notices.push(make_k2_notice(
                     &mut counter,

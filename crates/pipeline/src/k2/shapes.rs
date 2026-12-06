@@ -817,8 +817,7 @@ pub fn validate_shapes_with_limits(
         // is read row by row here. shapes.txt alone can be multiple GB in some feeds
         // (mdb-1078: 2.65 GB); retaining it as raw_text in K1 doubled peak memory.
         if let Some(zb) = zip_bytes {
-            let cursor = std::io::Cursor::new(zb);
-            match zip::ZipArchive::new(cursor) {
+            match crate::gtfszip::open(zb) {
                 Err(_) => {}
                 Ok(mut archive) => {
                     if let Ok(entry) =
