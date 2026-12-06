@@ -829,11 +829,12 @@ pub fn validate_shapes_with_limits(
                             .unwrap_or(super::stop_times::stream_byte_limit(max_data_rows));
                         let compressed_size = entry.compressed_size();
                         let mut guard_total = 0u64;
-                        let mut rdr = ZipCsvReader::with_limits(
-                            super::stop_times::guard_entry(entry, compressed_size, &mut guard_total),
-                            stream_limit,
-                            max_data_rows,
-                        );
+                        let guarded =
+                            super::stop_times::guard_entry(entry, compressed_size, &mut guard_total);
+                        // Native: inflate on a background thread while this one parses (mdb-2939:
+                        // inflate was 29% of K2::shapes). Same reads, same bytes; see prefetch.rs.
+                        let mut drive = |src: &mut dyn std::io::Read| {
+                        let mut rdr = ZipCsvReader::with_limits(src, stream_limit, max_data_rows);
                         let mut fields: Vec<Vec<u8>> = Vec::with_capacity(8);
                         let mut line: u64 = 2;
                         let mut header_skipped = false;
@@ -870,6 +871,14 @@ pub fn validate_shapes_with_limits(
                             budget.consume(rdr.bytes_read());
                         }
                         stream_truncated |= rdr.truncated();
+                        };
+                        #[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+                        crate::prefetch::with_prefetch(guarded, Some(stream_limit), |src| drive(src));
+                        #[cfg(not(all(feature = "parallel", not(target_family = "wasm"))))]
+                        {
+                            let mut guarded = guarded;
+                            drive(&mut guarded);
+                        }
                     }
                 }
             }

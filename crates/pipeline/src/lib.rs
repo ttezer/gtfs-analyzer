@@ -12,6 +12,8 @@ pub mod k4_cross_ref;
 pub mod k5_derived;
 pub mod k6_analytics;
 pub mod k7_reporting;
+#[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+pub(crate) mod prefetch;
 pub(crate) mod notice_factory;
 mod jp_holidays;
 mod phone;
