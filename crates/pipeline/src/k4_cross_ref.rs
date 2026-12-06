@@ -4906,6 +4906,90 @@ fn collect_kana<'a>(
     (recs, vals)
 }
 
+/// JPN_044: does feed_version contain a real calendar date? Accepts 20260401,
+/// 2026-04-01, 2026/4/1, 2025年4月1日 (any separators, spaces included; MLIT's own
+/// example is "2025 年 4 月 1 日改正ダイヤ"), and Japanese era dates 令和7年4月1日,
+/// 令和元年, R7.4.1, 平成31年4月1日, H31.4.1. Full-width digits count as digits.
+fn feed_version_has_date(version: &str) -> bool {
+    let text: String = version
+        .chars()
+        .map(|c| match c {
+            '０'..='９' => char::from_u32(c as u32 - '０' as u32 + '0' as u32).unwrap_or(c),
+            _ => c,
+        })
+        .collect::<String>()
+        .replace("元年", "1年");
+    let real = |y: u32, m: u32, d: u32| y >= 1990 && valid_gtfs_jp_date(&format!("{y:04}{m:02}{d:02}"));
+    // Contiguous 8 digits.
+    let contiguous = text
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|run| run.len() >= 8)
+        .any(|run| {
+            run.as_bytes().windows(8).any(|w| {
+                let w = std::str::from_utf8(w).unwrap_or("");
+                real(
+                    w[0..4].parse().unwrap_or(0),
+                    w[4..6].parse().unwrap_or(0),
+                    w[6..8].parse().unwrap_or(0),
+                )
+            })
+        });
+    if contiguous {
+        return true;
+    }
+    // Digit runs separated by anything: (year, month, day) or (era, year, month, day).
+    let mut runs: Vec<(usize, &str)> = Vec::new();
+    let mut start = None;
+    for (i, c) in text.char_indices() {
+        match (c.is_ascii_digit(), start) {
+            (true, None) => start = Some(i),
+            (false, Some(st)) => {
+                runs.push((st, &text[st..i]));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(st) = start {
+        runs.push((st, &text[st..]));
+    }
+    let short = |r: &str| (1..=2).contains(&r.len());
+    // Between year, month and day only date separators may stand: "2026年10月版Ver1.1"
+    // is a year and month followed by a version number, not a date.
+    let date_sep = |from: usize, to: usize| {
+        let sep = &text[from..to];
+        !sep.is_empty()
+            && sep.chars().all(|c| matches!(c, ' ' | '\u{3000}' | '-' | '/' | '.' | '_' | '年' | '月' | '－' | '／' | '．'))
+    };
+    runs.windows(3).any(|w| {
+        if !date_sep(w[0].0 + w[0].1.len(), w[1].0) || !date_sep(w[1].0 + w[1].1.len(), w[2].0) {
+            return false;
+        }
+        let (y, m, d) = (w[0].1, w[1].1, w[2].1);
+        let (Ok(mo), Ok(da)) = (m.parse::<u32>(), d.parse::<u32>()) else {
+            return false;
+        };
+        if !short(m) || !short(d) {
+            return false;
+        }
+        if y.len() == 4 {
+            return real(y.parse().unwrap_or(0), mo, da);
+        }
+        if !short(y) {
+            return false;
+        }
+        let before = text[..w[0].0].trim_end();
+        let base = if before.ends_with("令和") || before.ends_with('R') {
+            2018
+        } else if before.ends_with("平成") || before.ends_with('H') {
+            1988
+        } else {
+            return false;
+        };
+        real(base + y.parse::<u32>().unwrap_or(0), mo, da)
+    })
+}
+
 fn valid_gtfs_jp_date(raw: &str) -> bool {
     if raw.len() != 8 || !raw.chars().all(|c| c.is_ascii_digit()) {
         return false;
@@ -8806,6 +8890,8 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
     // Some running weekday service has its own exception on some holiday: the
     // producer handles holidays, so the `all` wording ("nothing handled") is wrong.
     let mut any_service_handled = false;
+    // Every weekday service that runs as usual on a missed holiday (details only).
+    let mut affected_services: BTreeSet<&str> = BTreeSet::new();
     for year in first.year()..=last.year() {
         for day in crate::jp_holidays::holidays_of_year(year) {
             let wd = day.weekday().num_days_from_monday() as usize;
@@ -8823,9 +8909,11 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
             any_service_handled |= weekday_services
                 .iter()
                 .any(|s| s.1[wd] && s.2 <= day && day <= s.3 && has_exception(s.0, date));
-            let runs = weekday_services
-                .iter()
-                .find(|s| s.1[wd] && s.2 <= day && day <= s.3 && !has_exception(s.0, date));
+            let unhandled = |s: &&(&str, [bool; 7], NaiveDate, NaiveDate, u64)| {
+                s.1[wd] && s.2 <= day && day <= s.3 && !has_exception(s.0, date)
+            };
+            affected_services.extend(weekday_services.iter().filter(unhandled).map(|s| s.0));
+            let runs = weekday_services.iter().find(unhandled);
             match runs {
                 Some(service) => missed.push((day, service.0, service.4)),
                 None => handled += 1,
@@ -8865,6 +8953,11 @@ fn check_jpn034_holidays(records: &EntityRecords, notices: &mut Vec<Notice>, ctr
     let mut details = BTreeMap::from([
         ("affected_records".to_string(), count.to_string()),
         ("example_dates".to_string(), dates),
+        ("affected_services".to_string(), affected_services.len().to_string()),
+        (
+            "example_service_ids".to_string(),
+            affected_services.iter().take(10).copied().collect::<Vec<_>>().join(", "),
+        ),
     ]);
     if all {
         details.insert("message_variant".to_string(), "all".to_string());
@@ -8962,6 +9055,27 @@ fn stop_name_has_platform(name: &str) -> bool {
         }
     }
     false
+}
+
+/// Groups hits by file, keeping file order of first appearance. Each group carries the
+/// field of its first hit, up to five examples (with their lines) and the full count.
+#[allow(clippy::type_complexity)]
+fn jp_group_by_file<'a>(
+    hits: impl Iterator<Item = (&'a str, &'a str, String, u64)>,
+) -> Vec<(&'a str, &'a str, Vec<(String, u64)>, usize)> {
+    let mut groups: Vec<(&'a str, &'a str, Vec<(String, u64)>, usize)> = Vec::new();
+    for (file, field, example, line) in hits {
+        let i = match groups.iter().position(|g| g.0 == file) {
+            Some(i) => i,
+            None => {
+                groups.push((file, field, Vec::new(), 0));
+                groups.len() - 1
+            }
+        };
+        groups[i].3 += 1;
+        push_example(&mut groups[i].2, example, line);
+    }
+    groups
 }
 
 /// One aggregate finding: count, first five examples, first location.
@@ -9237,18 +9351,7 @@ fn check_jp_profile_hints(
             let Some(version) = f.feed_version.as_deref().map(str::trim).filter(|v| !v.is_empty()) else {
                 continue; // FIN_007 owns a missing version.
             };
-            let digits: Vec<u32> = version
-                .split(|c: char| !c.is_ascii_digit())
-                .filter(|run| !run.is_empty())
-                .flat_map(|run| run.as_bytes().windows(8).map(|w| std::str::from_utf8(w).unwrap_or("0").parse().unwrap_or(0)).collect::<Vec<u32>>())
-                .collect();
-            let has_date = digits.iter().any(|d| valid_gtfs_jp_date(&format!("{d:08}")) && *d >= 1990_0101)
-                || version.split(|c: char| !c.is_ascii_digit()).collect::<Vec<_>>().windows(3).any(|w| {
-                    // 2026-04-01: the parts must form a real calendar date (2026-99-99 is not one).
-                    w[0].len() == 4 && (1..=2).contains(&w[1].len()) && (1..=2).contains(&w[2].len())
-                        && valid_gtfs_jp_date(&format!("{}{:0>2}{:0>2}", w[0], w[1], w[2]))
-                        && w[0] >= "1990"
-                });
+            let has_date = feed_version_has_date(version);
             if !has_date {
                 notices.push(notice(
                     ctr,
@@ -9268,103 +9371,86 @@ fn check_jp_profile_hints(
         }
     }
 
-    // JPN_045: phone numbers written as digits only. File/field follow the first
-    // example (its line belongs to that file); attribution examples are labelled.
-    let (mut hits, mut count) = (Vec::new(), 0usize);
-    let mut phone_src = ("agency.txt", "agency_phone");
-    for a in &records.agencies {
-        if let Some(phone) = a.agency_phone.as_deref().filter(|p| phone_without_hyphen(p)) {
-            count += 1;
-            push_example(&mut hits, phone.trim().to_string(), a.line);
-        }
+    // JPN_045 / JPN_050 / JPN_051: one finding per file, so file, field and line
+    // always belong together (2026-12-06; agency.txt and attributions.txt were merged).
+    let phones: Vec<(&str, &str, &str, u64)> = records
+        .agencies
+        .iter()
+        .filter_map(|a| a.agency_phone.as_deref().map(|p| ("agency.txt", "agency_phone", p.trim(), a.line)))
+        .chain(records.attributions.iter().filter_map(|a| {
+            get_trimmed_field(&a.row, "attribution_phone").map(|p| ("attributions.txt", "attribution_phone", p, a.line))
+        }))
+        .collect();
+
+    // JPN_045: phone numbers written as digits only.
+    for (file, field, hits, count) in jp_group_by_file(phones.iter().filter(|p| phone_without_hyphen(p.2)).map(|&(f, fd, v, l)| (f, fd, v.to_string(), l))) {
+        let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+        jp_aggregate(notices, ctr, "JPN_045", EntityType::Agency, file, field, &hits, count,
+            format!("{count} phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: {examples}."),
+            "Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).");
     }
-    for a in &records.attributions {
-        if let Some(phone) = get_trimmed_field(&a.row, "attribution_phone").filter(|p| phone_without_hyphen(p)) {
-            count += 1;
-            if hits.is_empty() {
-                phone_src = ("attributions.txt", "attribution_phone");
-            }
-            push_example(&mut hits, format!("{phone} (attributions.txt)"), a.line);
-        }
-    }
-    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
-    jp_aggregate(notices, ctr, "JPN_045", EntityType::Agency, phone_src.0, phone_src.1, &hits, count,
-        format!("{count} phone numbers are written as digits only; GTFS-JP asks for the hyphenated domestic form (03-5253-8111). Examples: {examples}."),
-        "Write phone numbers with hyphens, as dialled in Japan (03-5253-8111).");
 
     // JPN_050: v4 4.13 — phone numbers are half-width digits with hyphens; notes,
     // extensions (内線) or full-width digits do not belong in the field. A leading
     // "+" for the international form is accepted; digits-only is JPN_045.
-    let (mut hits, mut count) = (Vec::new(), 0usize);
-    let mut phone_src = None;
-    let mut phones: Vec<(&str, u64, bool)> = records.agencies.iter()
-        .filter_map(|a| a.agency_phone.as_deref().map(|p| (p, a.line, false))).collect();
-    phones.extend(records.attributions.iter()
-        .filter_map(|a| get_trimmed_field(&a.row, "attribution_phone").map(|p| (p, a.line, true))));
-    for (phone, line, attribution) in phones {
-        let phone = phone.trim();
-        if !phone.is_empty() && !phone_is_half_width_form(phone) {
-            count += 1;
-            phone_src.get_or_insert(if attribution { ("attributions.txt", "attribution_phone") } else { ("agency.txt", "agency_phone") });
-            let example = if attribution { format!("{phone} (attributions.txt)") } else { phone.to_string() };
-            push_example(&mut hits, example, line);
-        }
+    for (file, field, hits, count) in jp_group_by_file(phones.iter().filter(|p| !p.2.is_empty() && !phone_is_half_width_form(p.2)).map(|&(f, fd, v, l)| (f, fd, v.to_string(), l))) {
+        let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+        jp_aggregate(notices, ctr, "JPN_050", EntityType::Agency, file, field, &hits, count,
+            format!("{count} phone numbers contain characters other than half-width digits and hyphens. Examples: {examples}."),
+            "Keep only the number in half-width digits and hyphens (0574-25-2111); put extensions or opening hours elsewhere.");
     }
-    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
-    let phone_src = phone_src.unwrap_or(("agency.txt", "agency_phone"));
-    jp_aggregate(notices, ctr, "JPN_050", EntityType::Agency, phone_src.0, phone_src.1, &hits, count,
-        format!("{count} phone numbers contain characters other than half-width digits and hyphens. Examples: {examples}."),
-        "Keep only the number in half-width digits and hyphens (0574-25-2111); put extensions or opening hours elsewhere.");
 
     // JPN_051: v4 4.10 — Japanese and other special characters in a URL must be
     // encoded. GTFS itself accepts an IRI with a canonical ASCII form (#144), so
     // this is a GTFS-JP hint, not a URL-type error.
-    let (mut hits, mut count) = (Vec::new(), 0usize);
-    let mut urls: Vec<(&str, &str, u64)> = Vec::new();
+    let mut urls: Vec<(&str, &str, &str, u64)> = Vec::new();
     for a in &records.agencies {
-        urls.push(("agency_url", a.agency_url.as_str(), a.line));
-        if let Some(u) = a.agency_fare_url.as_deref() { urls.push(("agency_fare_url", u, a.line)); }
+        urls.push(("agency.txt", "agency_url", a.agency_url.as_str(), a.line));
+        if let Some(u) = a.agency_fare_url.as_deref() { urls.push(("agency.txt", "agency_fare_url", u, a.line)); }
     }
     for f in &records.feed_info {
-        urls.push(("feed_publisher_url", f.feed_publisher_url.as_str(), f.line));
-        if let Some(u) = f.feed_contact_url.as_deref() { urls.push(("feed_contact_url", u, f.line)); }
+        urls.push(("feed_info.txt", "feed_publisher_url", f.feed_publisher_url.as_str(), f.line));
+        if let Some(u) = f.feed_contact_url.as_deref() { urls.push(("feed_info.txt", "feed_contact_url", u, f.line)); }
     }
     for r in &records.routes {
-        if let Some(u) = r.route_url.as_deref() { urls.push(("route_url", u, r.line)); }
+        if let Some(u) = r.route_url.as_deref() { urls.push(("routes.txt", "route_url", u, r.line)); }
     }
     for st in &records.stops {
-        if let Some(u) = st.stop_url.as_deref() { urls.push(("stop_url", u, st.line)); }
+        if let Some(u) = st.stop_url.as_deref() { urls.push(("stops.txt", "stop_url", u, st.line)); }
     }
     for a in &records.attributions {
-        if let Some(u) = a.attribution_url.as_deref() { urls.push(("attribution_url", u, a.line)); }
+        if let Some(u) = a.attribution_url.as_deref() { urls.push(("attributions.txt", "attribution_url", u, a.line)); }
     }
-    for (field, url, line) in urls {
-        let url = url.trim();
-        if !url.is_empty() && !url.is_ascii() {
-            count += 1;
-            push_example(&mut hits, format!("{field}={url}"), line);
-        }
+    let bad_urls = urls.into_iter().filter_map(|(f, fd, u, l)| {
+        let u = u.trim();
+        (!u.is_empty() && !u.is_ascii()).then(|| (f, fd, format!("{fd}={u}"), l))
+    });
+    for (file, field, hits, count) in jp_group_by_file(bad_urls) {
+        let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+        jp_aggregate(notices, ctr, "JPN_051", EntityType::Feed, file, field, &hits, count,
+            format!("{count} URLs contain unencoded non-ASCII characters (full-width letters or Japanese). Examples: {examples}."),
+            "Write the host in half-width characters and percent-encode Japanese in the path.");
     }
-    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
-    jp_aggregate(notices, ctr, "JPN_051", EntityType::Feed, "agency.txt", "agency_url", &hits, count,
-        format!("{count} URLs contain unencoded non-ASCII characters (full-width letters or Japanese). Examples: {examples}."),
-        "Write the host in half-width characters and percent-encode Japanese in the path.");
 
     // JPN_052: v4 routes.txt [JP] — route_text_color is set exactly when route_color is.
-    let (mut hits, mut count) = (Vec::new(), 0usize);
+    // One finding per missing field, so the finding names the field that is empty.
+    let mut by_missing: [JpFieldHits; 2] =
+        [("route_text_color", Vec::new(), 0), ("route_color", Vec::new(), 0)];
     for r in &records.routes {
         let color = r.route_color.as_deref().is_some_and(|v| !v.trim().is_empty());
         let text = r.route_text_color.as_deref().is_some_and(|v| !v.trim().is_empty());
         if color != text {
-            count += 1;
-            let which = if color { "route_text_color missing" } else { "route_color missing" };
-            push_example(&mut hits, format!("{} ({which})", r.route_id), r.line);
+            let (which, g) = if color { ("route_text_color missing", &mut by_missing[0]) } else { ("route_color missing", &mut by_missing[1]) };
+            g.2 += 1;
+            push_example(&mut g.1, format!("{} ({which})", r.route_id), r.line);
         }
     }
-    let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
-    jp_aggregate(notices, ctr, "JPN_052", EntityType::Route, "routes.txt", "route_text_color", &hits, count,
-        format!("{count} routes set only one of route_color and route_text_color; GTFS-JP asks for both or neither. Examples: {examples}."),
-        "Set route_text_color whenever route_color is set, and leave both empty when the route has no colour.");
+    for (field, hits, count) in by_missing {
+        let examples = hits.iter().map(|(e, _)| e.as_str()).collect::<Vec<_>>().join(", ");
+        jp_aggregate(notices, ctr, "JPN_052", EntityType::Route, "routes.txt", field, &hits, count,
+            format!("{count} routes set only one of route_color and route_text_color; GTFS-JP asks for both or neither. Examples: {examples}."),
+            "Set route_text_color whenever route_color is set, and leave both empty when the route has no colour.");
+    }
 
     // JPN_046: full-width letters or digits in platform_code.
     let (mut hits, mut count) = (Vec::new(), 0usize);
@@ -9432,7 +9518,7 @@ fn check_jp_profile_hints(
         // en translation or by a record-based one keyed on (trip_id, stop_sequence);
         // distinct values of the uncovered rows are reported (2026-12-06: previously one
         // record-based translation silenced the whole field).
-        let st_records: HashSet<(&str, &str)> = records
+        let st_records: HashSet<(&str, u32)> = records
             .translations
             .iter()
             .filter(|t| {
@@ -9443,7 +9529,9 @@ fn check_jp_profile_hints(
             })
             .filter_map(|t| {
                 let r = t.record_id.as_deref().filter(|v| !v.is_empty())?;
-                Some((r, t.record_sub_id.as_deref().unwrap_or("").trim()))
+                // stop_sequence is a number: record_sub_id 001 names stop_sequence 1.
+                let seq = t.record_sub_id.as_deref().unwrap_or("").trim().parse::<u32>().ok()?;
+                Some((r, seq))
             })
             .collect();
         let mut uncovered: BTreeMap<&str, u64> = BTreeMap::new();
@@ -9452,7 +9540,7 @@ fn check_jp_profile_hints(
                 let Some(v) = records.stop_times_index.stop_headsign_of(st).map(SmolStr::as_str) else {
                     continue;
                 };
-                if st_records.is_empty() || !st_records.contains(&(trip_id.as_str(), st.sequence.to_string().as_str())) {
+                if st_records.is_empty() || !st_records.contains(&(trip_id.as_str(), st.sequence)) {
                     let line = u64::from(st.line);
                     uncovered.entry(v).and_modify(|l| *l = (*l).min(line)).or_insert(line);
                 }
@@ -9491,6 +9579,8 @@ fn check_jp_profile_hints(
 
 /// JPN_040 row: (file, field, examples, missing rows, total rows).
 type JpFieldGap = (&'static str, &'static str, Vec<(String, u64)>, usize, usize);
+/// JPN_052 group: (field, examples with lines, count).
+type JpFieldHits = (&'static str, Vec<(String, u64)>, usize);
 /// JPN_048 field: (table, field, rows of (record id, value, line)).
 type JpTranslatedField = (&'static str, &'static str, Vec<(String, String, u64)>);
 /// JPN_042 row: (file, field, examples, filled rows).

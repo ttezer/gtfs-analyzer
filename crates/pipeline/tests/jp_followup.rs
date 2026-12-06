@@ -1013,3 +1013,77 @@ fn jpn_034_exceptions_that_are_not_holiday_evidence() {
     let files = [("calendar.txt", calendar), ("trips.txt", trips), ("calendar_dates.txt", rows.as_str())];
     assert_eq!(fires(&files, GtfsJpProfile::Auto, "JPN_034"), 1);
 }
+
+#[test]
+fn jpn_044_japanese_date_forms() {
+    let fi = |v: &str| format!("feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version\nTest,https://example.jp,ja,20260101,20271231,{v}\n");
+    for (version, expected) in [
+        ("2025 年 4 月 1 日改正ダイヤ", 0), // MLIT's own example
+        ("2025年4月1日改正ダイヤ_2025年4月8日修正", 0),
+        ("2025/04/01 改正-見える化 ver2.6g", 0),
+        ("令和7年4月1日改正", 0),
+        ("令和元年5月1日", 0),
+        ("R7.4.1改正", 0),
+        ("平成31年4月1日", 0),
+        ("２０２６０４０１", 0),
+        ("令和7年2月30日", 1),
+        ("ver2.6g", 1),
+        ("第3版", 1),
+        ("2026年10月版Ver1.1", 1),
+        ("2026年4月改正V3", 1),
+    ] {
+        assert_eq!(fires(&[("feed_info.txt", &fi(version))], GtfsJpProfile::V4, "JPN_044"), expected, "{version}");
+    }
+}
+
+#[test]
+fn jpn_045_050_051_one_finding_per_file() {
+    let agency = "agency_id,agency_name,agency_url,agency_timezone,agency_lang,agency_phone\nA,Test,https://example.jp,Asia/Tokyo,ja,0352538111\n";
+    let attr = "attribution_id,organization_name,is_producer,attribution_phone,attribution_url\nAT1,Org,1,0352538111,https://ｗｗｗ.example.jp\n";
+    let stops = "stop_id,stop_name,stop_lat,stop_lon,location_type,zone_id,stop_url\nS1,One,35,139,0,Z,https://例え.jp/停留所\nS2,Two,35.001,139,0,,\n";
+    let r = validate(&[("agency.txt", agency), ("attributions.txt", attr), ("stops.txt", stops)], GtfsJpProfile::Auto);
+    let place = |rule: &str| {
+        let mut v: Vec<(String, String)> = select(&r.notices, rule)
+            .iter()
+            .map(|n| (n.file.clone().unwrap_or_default(), n.field.clone().unwrap_or_default()))
+            .collect();
+        v.sort();
+        v
+    };
+    assert_eq!(place("JPN_045"), vec![("agency.txt".into(), "agency_phone".into()), ("attributions.txt".into(), "attribution_phone".into())]);
+    assert_eq!(place("JPN_051"), vec![("attributions.txt".into(), "attribution_url".into()), ("stops.txt".into(), "stop_url".into())]);
+}
+
+#[test]
+fn jpn_048_record_sub_id_is_numeric() {
+    let trips = "route_id,service_id,trip_id\nR1,SVC,T1\n";
+    let stops = "stop_id,stop_name,stop_lat,stop_lon,location_type,zone_id\nS1,One,35,139,0,Z\nS2,Two,35.001,139,0,\n";
+    let st = "trip_id,arrival_time,departure_time,stop_id,stop_sequence,stop_headsign\nT1,08:00:00,08:00:00,S1,1,渋谷\nT1,08:10:00,08:10:00,S2,2,渋谷\n";
+    let tr = "table_name,field_name,language,translation,record_id,record_sub_id\nstop_times,stop_headsign,en,Shibuya,T1,001\nstop_times,stop_headsign,en,Shibuya,T1,02\n";
+    let r = validate(&[("trips.txt", trips), ("stops.txt", stops), ("stop_times.txt", st), ("translations.txt", tr)], GtfsJpProfile::V4);
+    assert!(
+        !select(&r.notices, "JPN_048").iter().any(|n| n.field.as_deref() == Some("stop_times.stop_headsign")),
+        "001 and 02 name stop_sequence 1 and 2"
+    );
+}
+
+#[test]
+fn jpn_052_names_the_missing_field() {
+    let routes = "route_id,agency_id,route_short_name,route_type,route_color,route_text_color\nR1,A,1,3,FF0000,\nR2,A,2,3,,FFFFFF\n";
+    let r = validate(&[("routes.txt", routes)], GtfsJpProfile::Auto);
+    let mut fields: Vec<String> = select(&r.notices, "JPN_052").iter().filter_map(|n| n.field.clone()).collect();
+    fields.sort();
+    assert_eq!(fields, vec!["route_color".to_string(), "route_text_color".to_string()]);
+}
+
+#[test]
+fn jpn_034_lists_every_affected_service() {
+    let calendar = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nA,1,1,1,1,1,0,0,20260101,20261231\nB,1,1,1,1,1,0,0,20260101,20261231\nC,1,1,1,1,1,0,0,20260101,20261231\n";
+    let trips = "route_id,service_id,trip_id\nR1,A,T1\nR1,B,T2\nR1,C,T3\n";
+    let r = validate(&[("calendar.txt", calendar), ("trips.txt", trips)], GtfsJpProfile::Auto);
+    let hits = select(&r.notices, "JPN_034");
+    assert_eq!(hits.len(), 1);
+    let d = hits[0].details.as_ref().unwrap();
+    assert_eq!(d.get("affected_services").map(String::as_str), Some("3"));
+    assert_eq!(d.get("example_service_ids").map(String::as_str), Some("A, B, C"));
+}
