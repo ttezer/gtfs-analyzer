@@ -1,13 +1,19 @@
 # Locating and installing the GTFS Analyzer executable.
 
 # Engine version this package release is built and tested against.
-ga_engine_version <- "0.24.0"
+ga_engine_version <- "0.25.0"
 
 # SHA256 of each release archive, per engine version and platform. Filled from
 # the release's SHA256SUMS file when the pinned engine version changes. A
 # version or platform without an entry cannot be installed by `ga_install()`:
 # there is deliberately no unverified download path.
 ga_checksums <- list(
+  "0.25.0" = c(
+    "x86_64-linux"   = "d732fc8f27a5ad54683cec7069b6c42a7cc1ff1a77568c6de1e4cda2e1d8342f",
+    "aarch64-macos"  = "4bf7fa97cc253e9ff02911733e0bcf955dab97a6e008695d74fe3fbb20c8a423",
+    "x86_64-macos"   = "8f440674e4829d668263ceba7ad9e0f71daaa3cf593da0479b95693009bd297b",
+    "x86_64-windows" = "edbbe1ffa6a7ae7328ad82861ae3be10ed25d7e11135d3804f6de5079286c587"
+  ),
   "0.24.0" = c(
     "x86_64-linux"   = "6016527ebf062f47711042eb94edc7c5c4324c53b666a6d7638b22900f702489",
     "aarch64-macos"  = "e70bc0afc2c8f410dd615403b54f8ac256ea26b15c467f3d6d1024a243c27e44",

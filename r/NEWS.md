@@ -1,3 +1,7 @@
+# gtfsanalyzer 0.1.2
+
+* Pinned to GTFS Analyzer engine 0.25.0.
+
 # gtfsanalyzer 0.1.1
 
 * Pinned to GTFS Analyzer engine 0.24.0.
