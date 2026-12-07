@@ -613,11 +613,86 @@ fn add_shift_jis_cause(notice: &mut Notice, message: String, remediation: &str) 
     details.insert("likely_encoding", "Shift_JIS".to_string());
 }
 
-fn has_malformed_eol(bytes: &[u8]) -> bool {
-    bytes
-        .iter()
-        .enumerate()
-        .any(|(i, b)| *b == b'\r' && bytes.get(i + 1) != Some(&b'\n'))
+/// ARC_026 scanner: finds the first line ending that is neither LF nor CRLF.
+/// `CR` = carriage return(s) not followed by LF (also at end of input); `CRCRLF` = two or
+/// more carriage returns before a LF. The line is 1-based and counts LF bytes before the
+/// first CR of the bad run (header = 1), the same row numbering as other notices.
+/// Works across chunk boundaries: feed chunks in order, then call `finish` at EOF.
+#[derive(Default)]
+struct EolScan {
+    lf: u64,
+    cr_run: u32,
+    run_line: u64,
+    found: Option<(u64, &'static str)>,
+}
+
+impl EolScan {
+    fn feed(&mut self, bytes: &[u8]) {
+        if self.found.is_some() {
+            return;
+        }
+        if self.cr_run == 0 && !bytes.contains(&b'\r') {
+            self.lf += bytes.iter().filter(|b| **b == b'\n').count() as u64;
+            return;
+        }
+        for &b in bytes {
+            match b {
+                b'\r' => {
+                    if self.cr_run == 0 {
+                        self.run_line = self.lf + 1;
+                    }
+                    self.cr_run += 1;
+                }
+                b'\n' => {
+                    if self.cr_run >= 2 {
+                        self.found = Some((self.run_line, "CRCRLF"));
+                        return;
+                    }
+                    self.cr_run = 0;
+                    self.lf += 1;
+                }
+                _ => {
+                    if self.cr_run > 0 {
+                        self.found = Some((self.run_line, "CR"));
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    fn finish(&mut self) {
+        if self.found.is_none() && self.cr_run > 0 {
+            self.found = Some((self.run_line, "CR"));
+        }
+    }
+}
+
+fn first_malformed_eol(bytes: &[u8]) -> Option<(u64, &'static str)> {
+    let mut scan = EolScan::default();
+    scan.feed(bytes);
+    scan.finish();
+    scan.found
+}
+
+fn arc_026_notice(counter: &mut u32, raw_name: &str, (line, kind): (u64, &'static str)) -> Notice {
+    let mut notice = make_notice(
+        counter,
+        "ARC_026",
+        EntityType::File,
+        Some(raw_name.to_string()),
+        Some(raw_name),
+        Some(line),
+        None,
+        Some(kind.to_string()),
+        format!("'{raw_name}' contains line endings other than CRLF or LF."),
+        "Rewrite the line endings as LF or CRLF.",
+    );
+    notice
+        .details
+        .get_or_insert_with(Default::default)
+        .insert("line_ending", kind.to_string());
+    notice
 }
 
 // ── CSV tokenizer ──────────────────────────────────────────────────────────────
@@ -2900,8 +2975,7 @@ fn parse_archive(
                 GuardedReader::new(&mut zf, entry_limits, &mut total_decompressed, comp_size);
             if is_zip_stream {
                 let mut chunk = [0u8; 64 * 1024];
-                let mut malformed_eol = false;
-                let mut previous_was_cr = false;
+                let mut eol = EolScan::default();
                 let mut scanned = 0usize;
                 let mut reached_eof = false;
                 // K1 needs only a small sample for schema/encoding checks, but it must
@@ -2923,13 +2997,7 @@ fn parse_archive(
                         break;
                     }
                     scanned = scanned.saturating_add(n);
-                    if previous_was_cr && chunk[0] != b'\n' {
-                        malformed_eol = true;
-                    }
-                    malformed_eol |= chunk[..n]
-                        .windows(2)
-                        .any(|p| p[0] == b'\r' && p[1] != b'\n');
-                    previous_was_cr = chunk[n - 1] == b'\r';
+                    eol.feed(&chunk[..n]);
                     let keep = (8192usize.saturating_sub(raw_vec.len())).min(n);
                     raw_vec.extend_from_slice(&chunk[..keep]);
                     if scanned >= probe_limit {
@@ -2937,21 +3005,10 @@ fn parse_archive(
                     }
                 }
                 if reached_eof {
-                    malformed_eol |= previous_was_cr;
+                    eol.finish();
                 }
-                if malformed_eol {
-                    notices.push(make_notice(
-                        &mut counter,
-                        "ARC_026",
-                        EntityType::File,
-                        Some(raw_name.clone()),
-                        Some(&raw_name),
-                        None,
-                        None,
-                        Some("CR not followed by LF".to_string()),
-                        format!("'{raw_name}' contains line endings other than CRLF or LF."),
-                        "Rewrite the line endings as LF or CRLF.",
-                    ));
+                if let Some(found) = eol.found {
+                    notices.push(arc_026_notice(&mut counter, &raw_name, found));
                 }
                 // The 8192-byte cut can split a multibyte UTF-8 character.
                 // Without truncation, the from_utf8 below would treat a VALID file as corrupt
@@ -2961,19 +3018,10 @@ fn parse_archive(
                 return Err(read_fatal(&guarded, &raw_name, &e));
             }
         }
-        if !is_zip_stream && has_malformed_eol(&raw_vec) {
-            notices.push(make_notice(
-                &mut counter,
-                "ARC_026",
-                EntityType::File,
-                Some(raw_name.clone()),
-                Some(&raw_name),
-                None,
-                None,
-                Some("CR not followed by LF".to_string()),
-                format!("'{raw_name}' contains line endings other than CRLF or LF."),
-                "Rewrite the line endings as LF or CRLF.",
-            ));
+        if !is_zip_stream {
+            if let Some(found) = first_malformed_eol(&raw_vec) {
+                notices.push(arc_026_notice(&mut counter, &raw_name, found));
+            }
         }
 
         // ARC_011: file size — for every root-level .txt file (including unknown files).
@@ -7070,8 +7118,23 @@ fn required_columns_match_the_specification() {
 
 #[test]
 fn malformed_eol_detects_bare_and_repeated_cr() {
-    assert!(has_malformed_eol(b"a\rb\n"));
-    assert!(has_malformed_eol(b"a\r\r\nb"));
-    assert!(!has_malformed_eol(b"a\r\nb\n"));
-    assert!(!has_malformed_eol(b"a\n\nb\n"));
+    assert_eq!(first_malformed_eol(b"a\rb\n"), Some((1, "CR")));
+    assert_eq!(first_malformed_eol(b"h\na\n\nb\r\r\nc"), Some((4, "CRCRLF")));
+    assert_eq!(first_malformed_eol(b"h\r\na\r"), Some((2, "CR")));
+    assert_eq!(first_malformed_eol(b"a\r\nb\n"), None);
+    assert_eq!(first_malformed_eol(b"a\n\nb\n"), None);
+}
+
+#[test]
+fn malformed_eol_same_result_across_any_chunk_split() {
+    for input in [&b"h\na\r\r\nb\n"[..], b"h\r\nx\ry\n", b"h\n\r", b"ok\r\nok\n"] {
+        let whole = first_malformed_eol(input);
+        for cut in 0..=input.len() {
+            let mut scan = EolScan::default();
+            scan.feed(&input[..cut]);
+            scan.feed(&input[cut..]);
+            scan.finish();
+            assert_eq!(scan.found, whole, "input={input:?} cut={cut}");
+        }
+    }
 }
