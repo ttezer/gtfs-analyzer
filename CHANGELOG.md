@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-07
+
+Highlights. **23 new rules (658):** twenty GTFS-JP quality checks (`JPN_034` to `JPN_053`) from the GTFS-JP v4 text, `AGN_020` (text besides a phone number), and `ARC_038` / `ARC_039` for file names that appear twice in the ZIP. **Browser:** ZIP files up to 4 GiB open, and the largest feed needs 2.8 GB less memory. **CLI:** large `shapes.txt` is decompressed on a background thread. `ARC_026` now gives the line and kind of the bad line ending, and `serde_json` is updated for RUSTSEC-2026-0649/0650.
+
 ### Added
 
 - **`AGN_020` text besides the phone number (636 rules).** The GTFS reference permits dialable text in `agency_phone` (`503-238-RIDE`) and forbids any other text (`503-238-7433 INFO`). Letters are reported when the number is whole without them in its country's numbering plan and dialing them gives no valid number. Low severity, Spec; such values were `AGN_007` before. The numbering plans come from Google's libphonenumber (Apache-2.0).
@@ -3124,6 +3128,7 @@ filters (R2).
   audit (`cargo audit` blocking; `npm audit` reported, non-blocking).
 - GitHub Pages deploy builds from source to guarantee the live site matches `HEAD`.
 
+[0.25.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.21.0...v0.22.0
