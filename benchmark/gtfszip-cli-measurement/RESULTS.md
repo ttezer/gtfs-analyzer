@@ -35,9 +35,50 @@ Across these four observations, median wall time was 165.43 s for main and 188.3
 for gtfszip (+13.8%). Median maximum RSS was 6.72 GB for main and 5.58 GB for gtfszip;
 median peak footprint was 10.41 GB and 10.52 GB respectively. The wall-time and memory
 results vary substantially between runs, so they do not establish a stable end-to-end
-performance improvement. The current CLI integration should not be used to justify
-WASM/SDK or K1/K2 integration. Further parser and pipeline work would need its own
-measurement and approval.
+performance improvement. The observed median time exceeds the agreed +10% ceiling.
+The current CLI integration should not be used to justify WASM/SDK or K1/K2 integration.
+
+## BODS profile
+
+`xctrace` was unavailable because this machine has Command Line Tools but no full Xcode.
+Both release binaries were instead sampled with macOS `/usr/bin/sample` for 180 seconds
+at a 1 ms interval, with the same feed and validation options. Sampling adds runtime
+overhead; these runs are used for stack diagnosis, not as the wall-time benchmark. Raw
+profiles remain at `/tmp/gtfszip-main-profile.txt` and
+`/tmp/gtfszip-branch-profile.txt`.
+
+| Timer | Main (s) | gtfszip (s) | Difference |
+| --- | ---: | ---: | ---: |
+| K2 validation | 72.787 | 73.450 | +0.663 |
+| K2 shapes | 30.515 | 30.440 | -0.075 |
+| K2 stop_times | 39.480 | 40.009 | +0.529 |
+| K2 trips | 2.258 | 2.483 | +0.225 |
+| K6 analytics | 76.265 | 72.313 | -3.952 |
+
+The profiles show the expected implementation frames: main has `miniz_oxide` and the
+`zip` reader; gtfszip has `EntryReader::read_chunk`, the DEFLATE/Huffman decoder, and
+software CRC. After excluding sampled wait/timer frames, the leaf stack samples are
+not function wall times; they provide only a rough CPU-share signal for the profiled run.
+Of 184,389 non-wait main leaf samples,
+12,595 (6.83%) are `miniz_oxide`, 3,852 (2.09%) are ZIP reader, and 70 (0.04%) are
+`crc32fast`. Of 179,569 non-wait gtfszip leaf samples, 4,994 (2.78%) are decoder,
+4,698 (2.62%) are `read_chunk`, and 2,781 (1.55%) are CRC. These samples do not identify
+a single new layer consuming the extra 23 seconds. More importantly, the profiled stage
+timers do not reproduce that slowdown: K2 differs by 0.66 seconds, while K6 is faster in
+the gtfszip profile. The unprofiled slowdown therefore remains unexplained and needs a
+controlled rerun before optimizing the decoder, CRC, or adapter.
+
+## Memory interpretation
+
+The reader-only 2.23 MiB RSS measurement describes gtfszip's working set, not analyzer
+RSS. On this Unix CLI, `read_feed` memory-maps the compressed ZIP for both implementations;
+the adapter borrows the same byte slice and does not make a second ZIP copy. For the large
+BODS tables, K1 reads a bounded probe and K2 consumes entries with the incremental
+`ZipCsvReader`. K2 still retains parsed rows and validation indexes in memory. Replacing
+the ZIP reader does not remove those analyzer allocations, so the reader-only result cannot
+be presented as a CLI memory saving. It is also inaccurate to say the whole decompressed
+text of each large table is passed to K1/K2 as one `Vec`: this path streams the table text
+and retains the parsed structures instead.
 
 ## Verification
 
