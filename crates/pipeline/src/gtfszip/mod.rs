@@ -146,12 +146,14 @@ pub fn open<'a>(input: impl Into<ZipInput<'a>>) -> Result<Archive<'a>, ArchiveOp
     let input = input.into();
     match gtfszip_core::ZipArchive::open(BorrowedSource(input)) {
         Ok(inner) => Ok(Archive { inner }),
-        Err(reader_error) => match input.as_bytes() {
-            Some(bytes) => match zip::ZipArchive::new(Cursor::new(bytes)) {
+        // Error path only: a source input is read whole so the reported error text matches
+        // the in-memory path (which keeps zip's wording for archives zip also rejects).
+        Err(reader_error) => match input.to_bytes() {
+            Ok(bytes) => match zip::ZipArchive::new(Cursor::new(&bytes[..])) {
                 Err(compatibility_error) => Err(ArchiveOpenError::Compatibility(compatibility_error)),
                 Ok(_) => Err(ArchiveOpenError::Reader(reader_error)),
             },
-            None => Err(ArchiveOpenError::Reader(reader_error)),
+            Err(_) => Err(ArchiveOpenError::Reader(reader_error)),
         },
     }
 }
