@@ -80,7 +80,7 @@ pub(crate) const PRECOUNT_ZIP_ROWS: bool = cfg!(target_family = "wasm");
 /// uses, stopping at `byte_limit` like the stream does. It is an upper bound on the data
 /// rows (header, blank lines and quoted line breaks count too), used only as capacity.
 /// `None` when the entry cannot be read; the caller then grows as before.
-pub(crate) fn count_zip_entry_lines(zb: &[u8], name: &str, byte_limit: usize) -> Option<usize> {
+pub(crate) fn count_zip_entry_lines(zb: crate::gtfszip::ZipInput<'_>, name: &str, byte_limit: usize) -> Option<usize> {
     let mut archive = crate::gtfszip::open(zb).ok()?;
     let entry = archive.by_name(name).ok()?;
     let compressed_size = entry.compressed_size();
@@ -2326,7 +2326,7 @@ impl StChunk {
 /// cannot apply and the rule must stay silent.
 pub fn validate_stop_times(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     has_booking_rules: bool,
 ) -> (StopTimesIndex, Vec<gtfs_core::Notice>) {
     validate_stop_times_with_limits(file, zip_bytes, has_booking_rules, None, None)
@@ -2334,7 +2334,7 @@ pub fn validate_stop_times(
 
 pub fn validate_stop_times_with_limits(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     has_booking_rules: bool,
     max_data_rows: Option<usize>,
     stream_budget: Option<&mut StreamBudget>,
@@ -2351,7 +2351,7 @@ pub fn validate_stop_times_with_limits(
 
 pub fn validate_stop_times_with_limits_and_trip_stop_set(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     has_booking_rules: bool,
     max_data_rows: Option<usize>,
     mut stream_budget: Option<&mut StreamBudget>,
@@ -6573,7 +6573,7 @@ mod tests {
             bytes: text.len() as u32,
             zip_entry_name: Some("stop_times.txt".to_string()),
         };
-        let (index, _) = validate_stop_times(&file, Some(&zip_bytes), false);
+        let (index, _) = validate_stop_times(&file, Some((&zip_bytes).into()), false);
         assert_eq!(index.rows.len(), n);
         assert!(
             index.rows.capacity() - index.rows.len() <= index.rows.len() / 8,

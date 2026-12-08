@@ -416,13 +416,15 @@ fn diagnose_unreadable_zip(zip_bytes: &[u8]) -> Option<ZipDiagnosis> {
 /// zip64 entries are SKIPPED: 32-bit fields contain the `0xFFFFFFFF` sentinel, the real value
 /// is in the extra field and cannot be read here — treating an unreadable value as
 /// "inconsistent" would produce a false positive.
-fn count_inconsistent_stream_headers(zip_bytes: &[u8], entries: &[(u64, u64, u64, u32)]) -> usize {
+fn count_inconsistent_stream_headers(
+    zip: crate::gtfszip::ZipInput<'_>,
+    entries: &[(u64, u64, u64, u32)]) -> usize {
     let mut inconsistent = 0usize;
     for &(header_start, csize, usize_declared, crc) in entries {
         let Ok(off) = usize::try_from(header_start) else {
             continue;
         };
-        let Some(lfh) = zip_bytes.get(off..off.saturating_add(LFH_LEN)) else {
+        let Some(lfh) = zip.read_range(off as u64, LFH_LEN) else {
             continue;
         };
         if u32::from_le_bytes([lfh[0], lfh[1], lfh[2], lfh[3]]) != LFH_SIGNATURE {
@@ -453,7 +455,7 @@ fn count_inconsistent_stream_headers(zip_bytes: &[u8], entries: &[(u64, u64, u64
             .saturating_add(name_len)
             .saturating_add(extra_len)
             .saturating_add(csize_usize);
-        let Some(head) = zip_bytes.get(data_end..data_end.saturating_add(4)) else {
+        let Some(head) = zip.read_range(data_end as u64, 4) else {
             inconsistent += 1; // there is not even room for the descriptor
             continue;
         };
@@ -464,7 +466,7 @@ fn count_inconsistent_stream_headers(zip_bytes: &[u8], entries: &[(u64, u64, u64
         } else {
             data_end
         };
-        let Some(body) = zip_bytes.get(body_off..body_off.saturating_add(12)) else {
+        let Some(body) = zip.read_range(body_off as u64, 12) else {
             inconsistent += 1;
             continue;
         };
@@ -2524,8 +2526,15 @@ pub fn parse_with_limits(
 
 /// Prepares a ZIP for the full pipeline, preserving the original input for diagnostics.
 pub fn prepare_zip(zip_bytes: &[u8]) -> Result<crate::gtfszip::PreparedZip<'_>, FatalError> {
-    crate::gtfszip::PreparedZip::open(zip_bytes).map_err(|error| match error {
-        crate::gtfszip::PrepareError::Zip(error) => zip_open_error(zip_bytes, &error),
+    prepare_zip_input(crate::gtfszip::ZipInput::Bytes(zip_bytes))
+}
+
+/// [`prepare_zip`] over any [`crate::gtfszip::ZipInput`], e.g. a browser `Blob` source.
+pub fn prepare_zip_input(
+    zip: crate::gtfszip::ZipInput<'_>,
+) -> Result<crate::gtfszip::PreparedZip<'_>, FatalError> {
+    crate::gtfszip::PreparedZip::open(zip).map_err(|error| match error {
+        crate::gtfszip::PrepareError::Zip(error) => zip_open_error(zip, &error),
         crate::gtfszip::PrepareError::EntryLimit => FatalError::new(
             FatalCode::ResourceLimit,
             format!(
@@ -2556,8 +2565,8 @@ pub fn parse_prepared_with_limits(
     let mut archive = if let Some(archive) = prepared.take_original_archive() {
         archive
     } else {
-        crate::gtfszip::open(prepared.reader_bytes())
-            .map_err(|error| zip_open_error(prepared.original_bytes(), &error))?
+        crate::gtfszip::open(prepared.reader_input())
+            .map_err(|error| zip_open_error(prepared.original_input(), &error))?
     };
     parse_archive(
         prepared,
@@ -2568,8 +2577,10 @@ pub fn parse_prepared_with_limits(
     )
 }
 
-fn zip_open_error(zip_bytes: &[u8], error: &impl std::fmt::Display) -> FatalError {
-    match diagnose_unreadable_zip(zip_bytes) {
+fn zip_open_error(zip: crate::gtfszip::ZipInput<'_>, error: &impl std::fmt::Display) -> FatalError {
+    // Error path only: a source input is read whole so the diagnosis matches the bytes path.
+    let bytes = zip.to_bytes().ok();
+    match bytes.as_deref().and_then(diagnose_unreadable_zip) {
         Some(diagnosis) => diagnosis.params.into_iter().fold(
             FatalError::new(
                 FatalCode::ZipUnreadable,
@@ -2597,8 +2608,8 @@ fn parse_archive(
     limits: DecompressionLimits,
     buffered_entry_limit: Option<u64>,
 ) -> Result<K1Result, FatalError> {
-    let zip_bytes = prepared.reader_bytes();
-    k1dbg!("[K1] parse başladı, {} bayt", zip_bytes.len());
+    let zip_input = prepared.reader_input();
+    k1dbg!("[K1] parse başladı, {} bayt", zip_input.len());
     k1dbg!("[K1] ZipArchive::new çağrılıyor...");
     k1dbg!("[K1] archive açıldı: {} entry", archive.len());
     if archive.len() > MAX_ZIP_ENTRIES {
@@ -2713,7 +2724,7 @@ fn parse_archive(
             })
         })
         .collect();
-    let inconsistent_stream_entries = count_inconsistent_stream_headers(zip_bytes, &stream_entries);
+    let inconsistent_stream_entries = count_inconsistent_stream_headers(zip_input, &stream_entries);
 
     let mut notices: Vec<Notice> = Vec::new();
     let mut counter: u32 = 0;
@@ -6975,7 +6986,7 @@ mod tests {
             );
             let entries = [(0u64, u64::from(n), u64::from(n), crc)];
             assert_eq!(
-                count_inconsistent_stream_headers(&bytes, &entries),
+                count_inconsistent_stream_headers((&bytes).into(), &entries),
                 0,
                 "meşru akış zip'i (descriptor imzası: {with_sig}) bulgu üretmemeli",
             );
@@ -6989,7 +7000,7 @@ mod tests {
         let n = DATA.len() as u32;
         let bytes = synthetic_entry(FLAG_DATA_DESCRIPTOR, n, n, DATA, None, false);
         let entries = [(0u64, u64::from(n), u64::from(n), crc)];
-        assert_eq!(count_inconsistent_stream_headers(&bytes, &entries), 1);
+        assert_eq!(count_inconsistent_stream_headers((&bytes).into(), &entries), 1);
     }
 
     /// `mdb-2607` pattern: descriptor PRESENT, crc/csize correct, but `usize` is written as zero.
@@ -7000,7 +7011,7 @@ mod tests {
         let n = DATA.len() as u32;
         let bytes = synthetic_entry(FLAG_DATA_DESCRIPTOR, 0, 0, DATA, Some((crc, n, 0)), true);
         let entries = [(0u64, u64::from(n), u64::from(n), crc)];
-        assert_eq!(count_inconsistent_stream_headers(&bytes, &entries), 1);
+        assert_eq!(count_inconsistent_stream_headers((&bytes).into(), &entries), 1);
     }
 
     /// If the flag is not set, the entry is not inspected; an entry using the ZIP64 escape is SKIPPED
@@ -7011,7 +7022,7 @@ mod tests {
         let n = DATA.len() as u32;
         let no_flag = synthetic_entry(0, n, n, DATA, None, false);
         assert_eq!(
-            count_inconsistent_stream_headers(&no_flag, &[(0, u64::from(n), u64::from(n), crc)]),
+            count_inconsistent_stream_headers((&no_flag).into(), &[(0, u64::from(n), u64::from(n), crc)]),
             0,
         );
         let zip64 = synthetic_entry(
@@ -7023,7 +7034,7 @@ mod tests {
             false,
         );
         assert_eq!(
-            count_inconsistent_stream_headers(&zip64, &[(0, u64::from(n), u64::from(n), crc)]),
+            count_inconsistent_stream_headers((&zip64).into(), &[(0, u64::from(n), u64::from(n), crc)]),
             0,
         );
     }

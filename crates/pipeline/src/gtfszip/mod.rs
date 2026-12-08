@@ -6,23 +6,119 @@ use std::io::{self, Cursor, Read};
 
 mod archive;
 
+pub use gtfszip_core::RandomAccessSource;
+
+/// Where the pipeline reads the ZIP from: borrowed bytes (CLI mmap, tests, wasm `Vec<u8>`)
+/// or a random-access source that never holds the whole archive (browser `Blob`).
 #[derive(Clone, Copy)]
-struct BorrowedSource<'a>(&'a [u8]);
+pub enum ZipInput<'a> {
+    Bytes(&'a [u8]),
+    Source(&'a dyn gtfszip_core::RandomAccessSource),
+}
+
+impl<'a> From<&'a [u8]> for ZipInput<'a> {
+    fn from(bytes: &'a [u8]) -> Self {
+        Self::Bytes(bytes)
+    }
+}
+
+impl<'a> From<&'a Vec<u8>> for ZipInput<'a> {
+    fn from(bytes: &'a Vec<u8>) -> Self {
+        Self::Bytes(bytes)
+    }
+}
+
+impl<'a> ZipInput<'a> {
+    pub fn len(&self) -> u64 {
+        match self {
+            Self::Bytes(bytes) => bytes.len() as u64,
+            Self::Source(source) => source.len(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Borrowed bytes, when the input is already in memory.
+    pub fn as_bytes(&self) -> Option<&'a [u8]> {
+        match self {
+            Self::Bytes(bytes) => Some(bytes),
+            Self::Source(_) => None,
+        }
+    }
+
+    /// The whole input. Borrows in-memory bytes; reads a source fully. Only for rare paths
+    /// (unreadable-ZIP diagnosis, duplicate-name rewriting), never for normal parsing.
+    pub fn to_bytes(&self) -> io::Result<Cow<'a, [u8]>> {
+        match self {
+            Self::Bytes(bytes) => Ok(Cow::Borrowed(bytes)),
+            Self::Source(source) => {
+                let len = usize::try_from(source.len())
+                    .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "input exceeds usize"))?;
+                let mut bytes = vec![0u8; len];
+                let mut at = 0usize;
+                while at < len {
+                    let count = source.read_at(at as u64, &mut bytes[at..])?;
+                    if count == 0 {
+                        return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "short source read"));
+                    }
+                    at += count;
+                }
+                Ok(Cow::Owned(bytes))
+            }
+        }
+    }
+
+    /// Exactly `len` bytes at `offset`, or `None` when the range is outside the input.
+    pub fn read_range(&self, offset: u64, len: usize) -> Option<Cow<'a, [u8]>> {
+        match self {
+            Self::Bytes(bytes) => {
+                let start = usize::try_from(offset).ok()?;
+                bytes.get(start..start.checked_add(len)?).map(Cow::Borrowed)
+            }
+            Self::Source(source) => {
+                if offset.checked_add(len as u64)? > source.len() {
+                    return None;
+                }
+                let mut out = vec![0u8; len];
+                let mut at = 0usize;
+                while at < len {
+                    let count = source.read_at(offset + at as u64, &mut out[at..]).ok()?;
+                    if count == 0 {
+                        return None;
+                    }
+                    at += count;
+                }
+                Some(Cow::Owned(out))
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct BorrowedSource<'a>(ZipInput<'a>);
 
 impl gtfszip_core::RandomAccessSource for BorrowedSource<'_> {
     fn len(&self) -> u64 {
-        self.0.len() as u64
+        self.0.len()
     }
 
     fn read_at(&self, offset: u64, buffer: &mut [u8]) -> io::Result<usize> {
-        let start = usize::try_from(offset)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "offset exceeds usize"))?;
-        if buffer.is_empty() || start >= self.0.len() {
-            return Ok(0);
+        match self.0 {
+            ZipInput::Source(source) => source.read_at(offset, buffer),
+            ZipInput::Bytes(bytes) => {
+                let start = usize::try_from(offset).map_err(|_| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "offset exceeds usize")
+                })?;
+                if buffer.is_empty() || start >= bytes.len() {
+                    return Ok(0);
+                }
+                let count = buffer.len().min(bytes.len() - start);
+                buffer[..count].copy_from_slice(&bytes[start..start + count]);
+                Ok(count)
+            }
         }
-        let count = buffer.len().min(self.0.len() - start);
-        buffer[..count].copy_from_slice(&self.0[start..start + count]);
-        Ok(count)
     }
 }
 
@@ -45,13 +141,17 @@ impl fmt::Display for ArchiveOpenError {
     }
 }
 
-/// Opens an archive over borrowed input bytes without copying the ZIP into the heap.
-pub fn open(bytes: &[u8]) -> Result<Archive<'_>, ArchiveOpenError> {
-    match gtfszip_core::ZipArchive::open(BorrowedSource(bytes)) {
+/// Opens an archive over the input without copying the ZIP into the heap.
+pub fn open<'a>(input: impl Into<ZipInput<'a>>) -> Result<Archive<'a>, ArchiveOpenError> {
+    let input = input.into();
+    match gtfszip_core::ZipArchive::open(BorrowedSource(input)) {
         Ok(inner) => Ok(Archive { inner }),
-        Err(reader_error) => match zip::ZipArchive::new(Cursor::new(bytes)) {
-            Err(compatibility_error) => Err(ArchiveOpenError::Compatibility(compatibility_error)),
-            Ok(_) => Err(ArchiveOpenError::Reader(reader_error)),
+        Err(reader_error) => match input.as_bytes() {
+            Some(bytes) => match zip::ZipArchive::new(Cursor::new(bytes)) {
+                Err(compatibility_error) => Err(ArchiveOpenError::Compatibility(compatibility_error)),
+                Ok(_) => Err(ArchiveOpenError::Reader(reader_error)),
+            },
+            None => Err(ArchiveOpenError::Reader(reader_error)),
         },
     }
 }
@@ -183,8 +283,9 @@ pub(crate) struct DuplicateGroup {
 
 /// Borrow unique archives unchanged; duplicate archives use a raw first-copy-only archive.
 pub struct PreparedZip<'a> {
-    original: &'a [u8],
-    reader_bytes: Cow<'a, [u8]>,
+    original: ZipInput<'a>,
+    /// First-copy-only archive, built only for duplicate-name inputs.
+    rewritten: Option<Vec<u8>>,
     duplicates: Vec<DuplicateGroup>,
     archive: Option<Archive<'a>>,
 }
@@ -209,9 +310,10 @@ impl From<ArchiveOpenError> for PrepareError {
 }
 
 impl<'a> PreparedZip<'a> {
-    pub(crate) fn open(bytes: &'a [u8]) -> Result<Self, PrepareError> {
-        let archive = open(bytes)?;
-        let policy = gtfszip_core::GtfsArchive::open(BorrowedSource(bytes))?;
+    pub(crate) fn open(input: impl Into<ZipInput<'a>>) -> Result<Self, PrepareError> {
+        let input = input.into();
+        let archive = open(input)?;
+        let policy = gtfszip_core::GtfsArchive::open(BorrowedSource(input))?;
         if archive.len() > 100_000 {
             return Err(PrepareError::EntryLimit);
         }
@@ -237,32 +339,45 @@ impl<'a> PreparedZip<'a> {
             .collect::<Vec<_>>();
         if duplicates.is_empty() {
             return Ok(Self {
-                original: bytes,
-                reader_bytes: Cow::Borrowed(bytes),
+                original: input,
+                rewritten: None,
                 duplicates,
                 archive: Some(archive),
             });
         }
 
-        let records = archive::central_directory_records(bytes, 0)?;
-        let reader_bytes = archive::build_first_copy_archive(bytes, &records)?;
+        drop(archive);
+        let bytes = input
+            .to_bytes()
+            .map_err(|_| archive::invalid_archive("duplicate-name input could not be read"))?;
+        let records = archive::central_directory_records(&bytes, 0)?;
+        let rewritten = archive::build_first_copy_archive(&bytes, &records)?;
         Ok(Self {
-            original: bytes,
-            reader_bytes: Cow::Owned(reader_bytes),
+            original: input,
+            rewritten: Some(rewritten),
             duplicates,
             archive: None,
         })
     }
 
+    /// The archive the pipeline parses: the input itself, or the first-copy rewrite.
+    pub fn reader_input(&self) -> ZipInput<'_> {
+        match &self.rewritten {
+            Some(bytes) => ZipInput::Bytes(bytes),
+            None => self.original,
+        }
+    }
+
+    #[cfg(test)]
     pub fn reader_bytes(&self) -> &[u8] {
-        &self.reader_bytes
+        self.reader_input().as_bytes().expect("test inputs are in memory")
     }
 
     pub(crate) fn duplicates(&self) -> &[DuplicateGroup] {
         &self.duplicates
     }
 
-    pub(crate) fn original_bytes(&self) -> &[u8] {
+    pub(crate) fn original_input(&self) -> ZipInput<'a> {
         self.original
     }
 

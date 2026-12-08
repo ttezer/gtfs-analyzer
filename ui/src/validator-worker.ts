@@ -6,6 +6,7 @@ import {
 } from 'gtfs-sdk';
 import {
   currentToday,
+  createBlobSdkEngine,
   createSdkEngine,
   initWasm,
   engineMode,
@@ -16,7 +17,7 @@ import type { FatalError, ValidationResult } from './types';
 
 // ── Request types ─────────────────────────────────────────────────────────────
 
-type ValidateRequest   = { id: number; type: 'validate'; buffer: ArrayBuffer | Blob; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean };
+type ValidateRequest   = { id: number; type: 'validate'; buffer: ArrayBuffer | Blob; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean; blobSource?: boolean };
 type RerunRequest      = { id: number; type: 'rerun';    configDelta: string };
 type ShapeCoordsRequest = { id: number; type: 'shape-coords'; shapeId: string };
 type WorkerRequest     = ValidateRequest | RerunRequest | ShapeCoordsRequest;
@@ -67,7 +68,14 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         // Only the Memory64 engine accepts 2 GiB or more; reject before reading the file.
         throw { code: 'ResourceLimit', message: 'Input ZIP exceeds the limit of this browser engine.' } satisfies FatalError;
       }
-      const bytes = req.buffer instanceof Blob ? await readBlob(req.buffer) : new Uint8Array(req.buffer);
+      if (req.blobSource && req.buffer instanceof Blob && session.engineMode === 'wasm64-serial') {
+        // Measurement path: the ZIP stays a Blob; WASM reads ranges from it (see createBlobSdkEngine).
+        session.dispose();
+        session = await createValidatorSession({ today: currentToday(), engine: createBlobSdkEngine(req.buffer) });
+      }
+      const bytes = req.blobSource && req.buffer instanceof Blob && session.engineMode === 'wasm64-serial'
+        ? new Uint8Array(0)
+        : req.buffer instanceof Blob ? await readBlob(req.buffer) : new Uint8Array(req.buffer);
       const tStart = performance.now();
       const stageHandler = (stage: string, elapsed_ms: number) => {
         send<StageDoneMsg>({ id: req.id, type: 'stage', stage, elapsed_ms });

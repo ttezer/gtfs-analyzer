@@ -244,14 +244,14 @@ fn row_context(
 
 pub fn validate_trips(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
 ) -> (Vec<TripRecord>, TripInternTable, Vec<gtfs_core::Notice>) {
     validate_trips_with_limits(file, zip_bytes, None, None)
 }
 
 pub fn validate_trips_with_limits(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     max_data_rows: Option<usize>,
     mut stream_budget: Option<&mut super::stop_times::StreamBudget>,
 ) -> (Vec<TripRecord>, TripInternTable, Vec<gtfs_core::Notice>) {

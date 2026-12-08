@@ -313,7 +313,7 @@ impl Cols {
 
 pub fn validate_shapes(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
 ) -> (
     ShapeRows,
     ShapeInternTable,
@@ -324,7 +324,7 @@ pub fn validate_shapes(
 
 pub fn validate_shapes_with_limits(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     max_data_rows: Option<usize>,
     mut stream_budget: Option<&mut super::stop_times::StreamBudget>,
 ) -> (
@@ -1275,7 +1275,7 @@ mod tests {
         let mut file = stream_file(String::new());
         file.raw_text = None;
         file.zip_entry_name = Some("shapes.txt".to_string());
-        let (records, _interns, _) = validate_shapes(&file, Some(&zip_bytes));
+        let (records, _interns, _) = validate_shapes(&file, Some((&zip_bytes).into()));
         assert_eq!(records.len(), n);
         assert!(
             records.capacity() - records.len() <= records.len() / 8,
@@ -1303,13 +1303,13 @@ mod tests {
         let count = super::super::stop_times::count_zip_entry_lines;
         let zb = zip_of(&text);
         // Header + 2.5M rows, read across many 1 MiB buffers.
-        assert_eq!(count(&zb, "shapes.txt", usize::MAX), Some(2_500_001));
+        assert_eq!(count((&zb).into(), "shapes.txt", usize::MAX), Some(2_500_001));
         // A last line without a trailing newline still counts.
-        assert_eq!(count(&zip_of("a\nb\nc"), "shapes.txt", usize::MAX), Some(3));
+        assert_eq!(count((&zip_of("a\nb\nc")).into(), "shapes.txt", usize::MAX), Some(3));
         // The count stops where the stream would (the limit is checked per buffer).
-        let limited = count(&zb, "shapes.txt", 1).unwrap();
+        let limited = count((&zb).into(), "shapes.txt", 1).unwrap();
         assert!(limited < 2_500_001 && limited > 0, "limited count {limited}");
-        assert_eq!(count(&zb, "missing.txt", usize::MAX), None);
+        assert_eq!(count((&zb).into(), "missing.txt", usize::MAX), None);
     }
 
     #[test]

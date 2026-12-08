@@ -136,21 +136,35 @@ fn call_stage(f: &js_sys::Function, name: &str, elapsed_ms: u32) {
 /// Return value: JSON array — [{name, uncompressed_size}]
 #[wasm_bindgen]
 pub fn list_zip_files(zip_bytes: Vec<u8>) -> JsValue {
+    if zip_bytes.len() > MAX_INPUT_BYTES {
+        return JsValue::from_str("[]");
+    }
+    list_zip_files_input(gtfs_pipeline::gtfszip::ZipInput::Bytes(&zip_bytes))
+}
+
+/// [`list_zip_files`] over the worker's `Blob` (see [`BlobSource`]); the ZIP is never copied whole.
+#[wasm_bindgen]
+pub fn list_zip_files_blob() -> JsValue {
+    let source = BlobSource::new();
+    if source.len > MAX_INPUT_BYTES as u64 {
+        return JsValue::from_str("[]");
+    }
+    list_zip_files_input(gtfs_pipeline::gtfszip::ZipInput::Source(&source))
+}
+
+fn list_zip_files_input(zip: gtfs_pipeline::gtfszip::ZipInput<'_>) -> JsValue {
     #[derive(serde::Serialize)]
     struct Entry {
         name: String,
         uncompressed_size: u64,
     }
 
-    if zip_bytes.len() > MAX_INPUT_BYTES {
-        return JsValue::from_str("[]");
-    }
-    let mut prepared = match gtfs_pipeline::prepare_zip(&zip_bytes) {
+    let mut prepared = match gtfs_pipeline::k1_parse::prepare_zip_input(zip) {
         Ok(prepared) => prepared,
         Err(_) => return JsValue::from_str("[]"),
     };
     let archive = prepared.take_original_archive().map_or_else(
-        || gtfs_pipeline::gtfszip::open(prepared.reader_bytes()),
+        || gtfs_pipeline::gtfszip::open(prepared.reader_input()),
         Ok,
     );
     let mut archive = match archive {
@@ -504,7 +518,123 @@ fn prepare_with_clock(
         zip_bytes.capacity(),
         zip_bytes.capacity() as f64 / 1_048_576.0
     ));
-    run_k1_k5(&zip_bytes, &config, on_stage, clock).map_err(fatal_js)
+    run_k1_k5(
+        gtfs_pipeline::gtfszip::ZipInput::Bytes(&zip_bytes),
+        &config,
+        on_stage,
+        clock,
+    )
+    .map_err(fatal_js)
+}
+
+/// K1–K5 like [`prepare_with_today`], reading the ZIP from the worker's `Blob` through
+/// range reads (see [`BlobSource`]) instead of a whole-archive `Vec<u8>` copy.
+#[wasm_bindgen]
+pub fn prepare_blob_with_today(
+    config_delta_json: String,
+    on_stage: &js_sys::Function,
+    today: u32,
+) -> Result<CachedState, JsValue> {
+    let source = BlobSource::new();
+    if source.len > MAX_INPUT_BYTES as u64 {
+        return Err(fatal_js(
+            FatalError::new(
+                FatalCode::ResourceLimit,
+                "Input ZIP exceeds the SDK safety limit.",
+            )
+            .variant("input_size"),
+        ));
+    }
+    if !is_valid_yyyymmdd(today) {
+        return Err(fatal_js(
+            FatalError::new(
+                FatalCode::InvalidInput,
+                format!("Invalid 'today' value: {today} (expected YYYYMMDD, e.g. 20260716)"),
+            )
+            .variant("today")
+            .param("today", today),
+        ));
+    }
+    let config = parse_config(&config_delta_json).map_err(fatal_js)?;
+    run_k1_k5(
+        gtfs_pipeline::gtfszip::ZipInput::Source(&source),
+        &config,
+        on_stage,
+        ValidationClock::Fixed(today),
+    )
+    .map_err(fatal_js)
+}
+
+// ── Blob source ──────────────────────────────────────────────────────────────
+
+#[wasm_bindgen(inline_js = r#"
+export function gtfs_zip_blob_len() { return globalThis.__gtfsZipBlob.size; }
+export function gtfs_zip_blob_read(offset, dst) {
+  const blob = globalThis.__gtfsZipBlob;
+  const end = Math.min(blob.size, offset + dst.length);
+  if (offset >= end) return 0;
+  const buffer = new FileReaderSync().readAsArrayBuffer(blob.slice(offset, end));
+  dst.set(new Uint8Array(buffer));
+  return buffer.byteLength;
+}
+"#)]
+extern "C" {
+    fn gtfs_zip_blob_len() -> f64;
+    fn gtfs_zip_blob_read(offset: f64, dst: &mut [u8]) -> f64;
+}
+
+const BLOB_BLOCK: usize = 1024 * 1024;
+
+/// Synchronous random access to `globalThis.__gtfsZipBlob` (dedicated worker only, via
+/// `FileReaderSync`), with a 1 MiB read-ahead block. Serial engines only: the threaded
+/// engine's rayon workers have no such global.
+struct BlobSource {
+    len: u64,
+    block: std::sync::Mutex<(u64, Vec<u8>)>,
+}
+
+impl BlobSource {
+    fn new() -> Self {
+        Self {
+            len: gtfs_zip_blob_len() as u64,
+            block: std::sync::Mutex::new((u64::MAX, Vec::new())),
+        }
+    }
+}
+
+impl gtfs_pipeline::gtfszip::RandomAccessSource for BlobSource {
+    fn len(&self) -> u64 {
+        self.len
+    }
+
+    fn read_at(&self, offset: u64, buffer: &mut [u8]) -> std::io::Result<usize> {
+        if buffer.is_empty() || offset >= self.len {
+            return Ok(0);
+        }
+        if buffer.len() >= BLOB_BLOCK {
+            return Ok(gtfs_zip_blob_read(offset as f64, buffer) as usize);
+        }
+        let mut block = self
+            .block
+            .lock()
+            .map_err(|_| std::io::Error::other("blob block lock poisoned"))?;
+        let (start, data) = &mut *block;
+        let hit = *start != u64::MAX && offset >= *start && offset < *start + data.len() as u64;
+        if !hit {
+            let want = (self.len - offset).min(BLOB_BLOCK as u64) as usize;
+            data.resize(want, 0);
+            let got = gtfs_zip_blob_read(offset as f64, data) as usize;
+            data.truncate(got);
+            *start = offset;
+            if got == 0 {
+                return Ok(0);
+            }
+        }
+        let from = (offset - *start) as usize;
+        let count = buffer.len().min(data.len() - from);
+        buffer[..count].copy_from_slice(&data[from..from + count]);
+        Ok(count)
+    }
 }
 
 /// Runs K6+K7 from the cache.
@@ -687,7 +817,7 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
     // ARC_022 threshold.
     let mut k2 = validate_k2_with_whitespace_roots(
         k1.files,
-        Some(prepared_zip.reader_bytes()),
+        Some(prepared_zip.reader_input()),
         config,
         None,
         Some(has_gtfs_jp_file),
@@ -834,18 +964,18 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
 }
 
 fn run_k1_k5(
-    zip_bytes: &[u8],
+    zip: gtfs_pipeline::gtfszip::ZipInput<'_>,
     config: &ValidatorConfig,
     on_stage: &js_sys::Function,
     clock: ValidationClock,
 ) -> Result<CachedState, FatalError> {
     wasm_log!(format!(
         "[mem] K0-start (zip {:.1} MB): {:.1} MB",
-        zip_bytes.len() as f64 / 1_048_576.0,
+        zip.len() as f64 / 1_048_576.0,
         mem_mb()
     ));
 
-    let mut prepared_zip = prepare_zip(zip_bytes)?;
+    let mut prepared_zip = gtfs_pipeline::k1_parse::prepare_zip_input(zip)?;
     let mut t = js_sys::Date::now();
     t_start!("K1-parse");
     let mut k1 = parse_prepared_with_limits(
@@ -884,7 +1014,7 @@ fn run_k1_k5(
     // ARC_022 threshold.
     let mut k2 = validate_k2_with_whitespace_roots(
         k1.files,
-        Some(prepared_zip.reader_bytes()),
+        Some(prepared_zip.reader_input()),
         config,
         None,
         Some(has_gtfs_jp_file),

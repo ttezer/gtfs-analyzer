@@ -247,7 +247,7 @@ fn files_over_row_limit(counts: &FxHashMap<String, u64>, max_rows: u64) -> Vec<(
 /// layer was historically unconfigured. Added on 2026-08-07 (issue #71): the threshold was
 /// hard-coded separately in K1 and K2, so the rule could not be fixture-tested. The check itself
 /// now lives in the SINGLE pass at the end of this function (issue #75); there is NO copy in submodules.
-pub fn validate(files: RawFiles, zip_bytes: Option<&[u8]>, cfg: &ValidatorConfig) -> K2Result {
+pub fn validate(files: RawFiles, zip_bytes: Option<crate::gtfszip::ZipInput<'_>>, cfg: &ValidatorConfig) -> K2Result {
     validate_with_stream_limit(files, zip_bytes, cfg, None)
 }
 
@@ -255,7 +255,7 @@ pub fn validate(files: RawFiles, zip_bytes: Option<&[u8]>, cfg: &ValidatorConfig
 /// The existing `validate` API remains unlimited for native compatibility.
 pub fn validate_with_stream_limit(
     files: RawFiles,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     cfg: &ValidatorConfig,
     max_stream_rows: Option<usize>,
 ) -> K2Result {
@@ -268,7 +268,7 @@ pub fn validate_with_stream_limit(
 /// changing the historical four-argument API above.
 pub fn validate_with_stream_limit_and_jp_signal(
     files: RawFiles,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     cfg: &ValidatorConfig,
     max_stream_rows: Option<usize>,
     has_gtfs_jp_file: Option<bool>,
@@ -287,7 +287,7 @@ pub fn validate_with_stream_limit_and_jp_signal(
 /// DQ_016 root. Direct K2 callers preserve the old output through the API above.
 pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     mut files: RawFiles,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     cfg: &ValidatorConfig,
     max_stream_rows: Option<usize>,
     has_gtfs_jp_file: Option<bool>,

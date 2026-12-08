@@ -2320,7 +2320,7 @@ fn validate_bytes_inspected_with_name_index(
         let _t = Timer::start("K2-validate");
         validate_k2_with_whitespace_roots(
             k1.files,
-            Some(prepared_zip.reader_bytes()),
+            Some(prepared_zip.reader_input()),
             config,
             None,
             Some(has_gtfs_jp_file),

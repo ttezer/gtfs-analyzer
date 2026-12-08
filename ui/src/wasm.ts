@@ -21,6 +21,10 @@ type DeterministicModule = SerialModule & {
     today: number,
   ) => string;
 };
+type BlobModule = {
+  list_zip_files_blob: () => string;
+  prepare_blob_with_today: (configDelta: string, onStage: Function, today: number) => CachedState;
+};
 type ThreadedModule = DeterministicModule & { initThreadPool: (n: number) => Promise<void> };
 type Memory64Module = DeterministicModule;
 
@@ -240,6 +244,51 @@ export function createSdkEngine(): ValidatorEngine {
     initialize: () => initWasm(),
     listZipFiles,
     prepare: runPrepareWithToday,
+    rerun: runRerunWithToday,
+    getCachedFileStats,
+    getShapeCoords: shapeCoordsOf,
+  };
+}
+
+/**
+ * Measurement engine (`?gtfszip-blob=1`, wasm64 only): the ZIP stays a `Blob` and WASM reads
+ * byte ranges from it through `FileReaderSync`, so neither JS nor WASM holds the whole archive.
+ * The SDK session still receives an empty placeholder; the engine ignores its `zip` argument.
+ */
+export function createBlobSdkEngine(blob: Blob): ValidatorEngine {
+  const blobModule = () => loaded() as unknown as BlobModule;
+  const useBlob = () => { (globalThis as unknown as { __gtfsZipBlob: Blob }).__gtfsZipBlob = blob; };
+  return {
+    mode: engineMode(),
+    initialize: () => initWasm(),
+    listZipFiles: () => {
+      useBlob();
+      try {
+        return JSON.parse(blobModule().list_zip_files_blob()) as Array<{ name: string; uncompressed_size: number }>;
+      } catch (err) {
+        console.error('[WASM] listZipFiles (blob) failed:', err);
+        return [];
+      }
+    },
+    prepare: (_zip, configDelta, onStage, today) => {
+      useBlob();
+      const cb = (name: string, elapsedMs: number) => onStage(name as ValidationStage, elapsedMs);
+      try {
+        return blobModule().prepare_blob_with_today(configDelta, cb, today);
+      } catch (thrown: unknown) {
+        const raw = typeof thrown === 'string' ? thrown : String(thrown);
+        const parsed = tryParseJson<ValidateResult>(raw);
+        if (parsed && 'Fatal' in parsed) throw parsed.Fatal;
+        if (/unreachable|RuntimeError|out of memory|memory access/i.test(raw)) {
+          throw {
+            code: 'ResourceLimit',
+            message: `The feed is too large for the browser: WASM ran out of memory. Try a smaller feed. (${raw})`,
+            params: { variant: 'browser_memory', detail: raw },
+          } satisfies FatalError;
+        }
+        throw { code: 'ZipUnreadable', message: raw } satisfies FatalError;
+      }
+    },
     rerun: runRerunWithToday,
     getCachedFileStats,
     getShapeCoords: shapeCoordsOf,

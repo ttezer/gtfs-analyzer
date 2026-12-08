@@ -2,7 +2,7 @@ import { setResult, getState, setConfigDelta, setPage } from '../state';
 import { FATAL_CODE_TR, t, tFatal, getLocale, intlLocale } from '../i18n';
 import type { FatalError, ValidationResult, FileInfo } from '../types';
 import { renderApp } from '../main';
-import { validateFile } from '../validator-client';
+import { GTFSZIP_BLOB, validateFile } from '../validator-client';
 import { MAX_INPUT_BYTES, type EngineMode } from '../wasm';
 import { validateFeedUrl, urlFileName, isZipSignature } from './url-helpers';
 import { parseRuleIdList } from './rule-list';
@@ -460,7 +460,7 @@ async function handleFile(file: File, root: HTMLElement, errorEl: HTMLElement): 
     return;
   }
   let buffer: ArrayBuffer | Blob;
-  try { buffer = file.size < 2 ** 31 ? await file.arrayBuffer() : file; }
+  try { buffer = file.size < 2 ** 31 && !GTFSZIP_BLOB ? await file.arrayBuffer() : file; }
   catch (err) { showError(errorEl, err as FatalError); return; }
   await handleBuffer(buffer, file.name, file.size, root, errorEl);
 }
