@@ -1,24 +1,19 @@
-use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
-use std::io::{Read, Seek, SeekFrom};
+use std::collections::HashSet;
 
-use super::{DuplicateCopy, DuplicateGroup, PrepareError};
+use super::PrepareError;
 
 #[derive(Clone)]
 pub(super) struct CentralRecord {
-    index: usize,
     raw_name: Vec<u8>,
-    name: String,
-    size: u64,
-    compressed_size: u64,
+    #[cfg(test)]
     crc32: u32,
     central_bytes: Vec<u8>,
     local_range: std::ops::Range<usize>,
     zip64_offset_position: Option<usize>,
 }
 
-pub(super) fn invalid_archive(message: &'static str) -> zip::result::ZipError {
-    zip::result::ZipError::InvalidArchive(Cow::Borrowed(message))
+pub(super) fn invalid_archive(message: &'static str) -> gtfszip_core::Error {
+    gtfszip_core::Error::InvalidArchive(message)
 }
 
 fn u16_at(bytes: &[u8], offset: usize) -> Option<u16> {
@@ -86,7 +81,7 @@ pub(super) fn central_directory_records(
     let mut records = Vec::with_capacity(count);
     let mut cursor = central_start;
     let mut metadata_bytes = 0usize;
-    for index in 0..count {
+    for _ in 0..count {
         if u32_at(bytes, cursor) != Some(0x0201_4b50) {
             return Err(invalid_archive("central directory record signature not found").into());
         }
@@ -111,7 +106,7 @@ pub(super) fn central_directory_records(
         let size32 = u32_at(bytes, cursor + 24).ok_or_else(|| invalid_archive("truncated central record"))?;
         let compressed32 = u32_at(bytes, cursor + 20).ok_or_else(|| invalid_archive("truncated central record"))?;
         let local32 = u32_at(bytes, cursor + 42).ok_or_else(|| invalid_archive("truncated central record"))?;
-        let (size, compressed_size, local_header_offset, zip64_offset_position) = parse_zip64_extra(
+        let (_size, compressed_size, local_header_offset, zip64_offset_position) = parse_zip64_extra(
             &bytes[extra_start..extra_start + extra_len],
             size32,
             compressed32,
@@ -123,11 +118,8 @@ pub(super) fn central_directory_records(
             .ok_or_else(|| invalid_archive("invalid local header offset"))?;
         let local_range = local_record_range(bytes, local_start, compressed_size)?;
         records.push(CentralRecord {
-            index,
             raw_name: raw_name.clone(),
-            name: String::from_utf8_lossy(&raw_name).into_owned(),
-            size,
-            compressed_size,
+            #[cfg(test)]
             crc32: u32_at(bytes, cursor + 16).ok_or_else(|| invalid_archive("truncated central record"))?,
             central_bytes: bytes[cursor..end].to_vec(),
             local_range,
@@ -157,7 +149,7 @@ fn parse_zip64_extra(
     size32: u32,
     compressed32: u32,
     local32: u32,
-) -> Result<(u64, u64, u64, Option<usize>), zip::result::ZipError> {
+) -> Result<(u64, u64, u64, Option<usize>), gtfszip_core::Error> {
     let (mut size, mut compressed, mut local) = (
         u64::from(size32),
         u64::from(compressed32),
@@ -200,7 +192,7 @@ fn local_record_range(
     bytes: &[u8],
     local_start: usize,
     compressed_size: u64,
-) -> Result<std::ops::Range<usize>, zip::result::ZipError> {
+) -> Result<std::ops::Range<usize>, gtfszip_core::Error> {
     if u32_at(bytes, local_start) != Some(0x0403_4b50) {
         return Err(invalid_archive("local file header signature not found"));
     }
@@ -231,103 +223,10 @@ fn local_record_range(
     Ok(local_start..end)
 }
 
-pub(super) fn duplicate_groups(records: &[CentralRecord]) -> Vec<DuplicateGroup> {
-    let mut positions: HashMap<&[u8], usize> = HashMap::new();
-    let mut groups: Vec<DuplicateGroup> = Vec::new();
-    for record in records {
-        let Some(&position) = positions.get(record.raw_name.as_slice()) else {
-            positions.insert(record.raw_name.as_slice(), groups.len());
-            groups.push(DuplicateGroup {
-                name: record.name.clone(),
-                copies: vec![DuplicateCopy {
-                    index: record.index,
-                    size: record.size,
-                    crc32: record.crc32,
-                }],
-                identical: true,
-            });
-            continue;
-        };
-        groups[position].copies.push(DuplicateCopy {
-            index: record.index,
-            size: record.size,
-            crc32: record.crc32,
-        });
-    }
-    groups.retain(|group| group.copies.len() > 1);
-    groups
-}
-
-pub(super) fn compare_duplicate_groups(
-    bytes: &[u8],
-    records: &[CentralRecord],
-    mut groups: Vec<DuplicateGroup>,
-) -> Result<Vec<DuplicateGroup>, zip::result::ZipError> {
-    let by_index: HashMap<usize, &CentralRecord> = records.iter().map(|record| (record.index, record)).collect();
-    for group in &mut groups {
-        let first = by_index[&group.copies[0].index];
-        for copy in group.copies.iter().skip(1) {
-            let other = by_index[&copy.index];
-            if first.size != other.size || first.crc32 != other.crc32 {
-                group.identical = false;
-                continue;
-            }
-            if !compare_entry_contents(bytes, first, other) {
-                group.identical = false;
-            }
-        }
-    }
-    Ok(groups)
-}
-
-fn compare_entry_contents(bytes: &[u8], left: &CentralRecord, right: &CentralRecord) -> bool {
-    let (Ok(mut left_archive), Ok(mut right_archive)) =
-        (zip::ZipArchive::new(VirtualZip::new(bytes, left)), zip::ZipArchive::new(VirtualZip::new(bytes, right)))
-    else {
-        return false;
-    };
-    let (Ok(left_file), Ok(right_file)) = (left_archive.by_index(0), right_archive.by_index(0)) else {
-        return false;
-    };
-    let limits = crate::decompress_guard::DEFAULT_DECOMPRESSION_LIMITS;
-    let mut left_total = 0u64;
-    let mut right_total = 0u64;
-    let mut left_reader = crate::decompress_guard::GuardedReader::new(
-        left_file,
-        limits,
-        &mut left_total,
-        left.compressed_size,
-    );
-    let mut right_reader = crate::decompress_guard::GuardedReader::new(
-        right_file,
-        limits,
-        &mut right_total,
-        right.compressed_size,
-    );
-    let mut left_buffer = [0u8; 32 * 1024];
-    let mut right_buffer = [0u8; 32 * 1024];
-    loop {
-        let left_len = match left_reader.read(&mut left_buffer) {
-            Ok(len) => len,
-            Err(_) => return false,
-        };
-        let right_len = match right_reader.read(&mut right_buffer) {
-            Ok(len) => len,
-            Err(_) => return false,
-        };
-        if left_len != right_len || left_buffer[..left_len] != right_buffer[..right_len] {
-            return false;
-        }
-        if left_len == 0 {
-            return true;
-        }
-    }
-}
-
 pub(super) fn build_first_copy_archive(
     bytes: &[u8],
     records: &[CentralRecord],
-) -> Result<Vec<u8>, zip::result::ZipError> {
+) -> Result<Vec<u8>, gtfszip_core::Error> {
     let mut seen: HashSet<&[u8]> = HashSet::with_capacity(records.len());
     let first_copies: Vec<&CentralRecord> = records
         .iter()
@@ -367,7 +266,7 @@ fn set_local_offset(
     central: &mut [u8],
     zip64_offset_position: Option<usize>,
     offset: u64,
-) -> Result<(), zip::result::ZipError> {
+) -> Result<(), gtfszip_core::Error> {
     let offset32 = u32_at(central, 42).ok_or_else(|| invalid_archive("truncated central record"))?;
     if offset32 == u32::MAX {
         let position = zip64_offset_position
@@ -399,7 +298,7 @@ fn write_end_records(
     central_size: usize,
     central_offset: usize,
     comment: &[u8],
-) -> Result<(), zip::result::ZipError> {
+) -> Result<(), gtfszip_core::Error> {
     let count16 = u16::try_from(entries).unwrap_or(u16::MAX);
     let size32 = u32::try_from(central_size).unwrap_or(u32::MAX);
     let offset32 = u32::try_from(central_offset).unwrap_or(u32::MAX);
@@ -435,78 +334,6 @@ fn write_end_records(
     output.extend_from_slice(comment);
     Ok(())
 }
-
-struct VirtualZip<'a> {
-    source: &'a [u8],
-    local: std::ops::Range<usize>,
-    central: Vec<u8>,
-    end: [u8; 22],
-    position: u64,
-}
-
-impl<'a> VirtualZip<'a> {
-    fn new(source: &'a [u8], record: &CentralRecord) -> Self {
-        let mut central = record.central_bytes.clone();
-        let local_offset = central.len() as u64;
-        let _ = set_local_offset(&mut central, record.zip64_offset_position, local_offset);
-        let mut end = [0u8; 22];
-        end[0..4].copy_from_slice(&0x0605_4b50u32.to_le_bytes());
-        end[8..10].copy_from_slice(&1u16.to_le_bytes());
-        end[10..12].copy_from_slice(&1u16.to_le_bytes());
-        end[12..16].copy_from_slice(&(central.len() as u32).to_le_bytes());
-        Self {
-            source,
-            local: record.local_range.clone(),
-            central,
-            end,
-            position: 0,
-        }
-    }
-
-    fn total_len(&self) -> u64 {
-        self.central.len() as u64 + self.local.len() as u64 + self.end.len() as u64
-    }
-}
-
-impl Read for VirtualZip<'_> {
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        let mut written = 0usize;
-        while written < buffer.len() && self.position < self.total_len() {
-            let central_len = self.central.len() as u64;
-            let local_len = self.local.len() as u64;
-            let (segment_start, source) = if self.position < central_len {
-                (0, &self.central[..])
-            } else if self.position < central_len + local_len {
-                (central_len, &self.source[self.local.clone()])
-            } else {
-                (central_len + local_len, &self.end[..])
-            };
-            let in_segment = usize::try_from(self.position - segment_start)
-                .map_err(|_| std::io::Error::other("virtual ZIP offset overflow"))?;
-            let count = (buffer.len() - written).min(source.len() - in_segment);
-            buffer[written..written + count].copy_from_slice(&source[in_segment..in_segment + count]);
-            written += count;
-            self.position += count as u64;
-        }
-        Ok(written)
-    }
-}
-
-impl Seek for VirtualZip<'_> {
-    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
-        let target = match position {
-            SeekFrom::Start(value) => i128::from(value),
-            SeekFrom::Current(delta) => i128::from(self.position) + i128::from(delta),
-            SeekFrom::End(delta) => i128::from(self.total_len()) + i128::from(delta),
-        };
-        if target < 0 || target > i128::from(u64::MAX) {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "invalid virtual ZIP seek"));
-        }
-        self.position = target as u64;
-        Ok(self.position)
-    }
-}
-
 
 #[cfg(test)]
 #[path = "tests.rs"]

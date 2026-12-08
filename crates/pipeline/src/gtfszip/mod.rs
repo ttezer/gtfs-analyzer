@@ -1,18 +1,170 @@
-//! Shared ZIP access helpers used by the pipeline and SDK.
-//!
-//! Keep ZIP construction and the small amount of entry-name policy in one module so
-//! every validation stage uses the same `zip` version and naming rules.
+//! Compatibility adapter between the analyzer pipeline and the standalone GTFS ZIP reader.
 
 use std::borrow::Cow;
-use std::io::Cursor;
+use std::fmt;
+use std::io::{self, Cursor, Read};
 
 mod archive;
 
-pub type Archive<'a> = zip::ZipArchive<Cursor<&'a [u8]>>;
+#[derive(Clone, Copy)]
+struct BorrowedSource<'a>(&'a [u8]);
 
-/// Opens an archive over borrowed input bytes without taking ownership or copying them.
-pub fn open(bytes: &[u8]) -> Result<Archive<'_>, zip::result::ZipError> {
-    zip::ZipArchive::new(Cursor::new(bytes))
+impl gtfszip_core::RandomAccessSource for BorrowedSource<'_> {
+    fn len(&self) -> u64 {
+        self.0.len() as u64
+    }
+
+    fn read_at(&self, offset: u64, buffer: &mut [u8]) -> io::Result<usize> {
+        let start = usize::try_from(offset)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "offset exceeds usize"))?;
+        if buffer.is_empty() || start >= self.0.len() {
+            return Ok(0);
+        }
+        let count = buffer.len().min(self.0.len() - start);
+        buffer[..count].copy_from_slice(&self.0[start..start + count]);
+        Ok(count)
+    }
+}
+
+pub struct Archive<'a> {
+    inner: gtfszip_core::ZipArchive<BorrowedSource<'a>>,
+}
+
+#[derive(Debug)]
+pub enum ArchiveOpenError {
+    Reader(gtfszip_core::Error),
+    Compatibility(zip::result::ZipError),
+}
+
+impl fmt::Display for ArchiveOpenError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Reader(error) => write!(formatter, "{error}"),
+            Self::Compatibility(error) => write!(formatter, "{error}"),
+        }
+    }
+}
+
+/// Opens an archive over borrowed input bytes without copying the ZIP into the heap.
+pub fn open(bytes: &[u8]) -> Result<Archive<'_>, ArchiveOpenError> {
+    match gtfszip_core::ZipArchive::open(BorrowedSource(bytes)) {
+        Ok(inner) => Ok(Archive { inner }),
+        Err(reader_error) => match zip::ZipArchive::new(Cursor::new(bytes)) {
+            Err(compatibility_error) => Err(ArchiveOpenError::Compatibility(compatibility_error)),
+            Ok(_) => Err(ArchiveOpenError::Reader(reader_error)),
+        },
+    }
+}
+
+impl<'a> Archive<'a> {
+    pub fn len(&self) -> usize {
+        self.inner.entries().len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.inner.entries().is_empty()
+    }
+
+    pub fn file_names(
+        &self,
+    ) -> impl Iterator<Item = Result<Cow<'_, str>, gtfszip_core::Error>> + '_ {
+        self.inner.entries().iter().map(decode_name).map(|name| name.map(Cow::Owned))
+    }
+
+    pub fn index_for_name(&self, wanted: &str) -> Option<usize> {
+        self.inner
+            .entries()
+            .iter()
+            .position(|entry| decode_name(entry).is_ok_and(|name| name == wanted))
+    }
+
+    pub fn by_name(&mut self, name: &str) -> Result<ArchiveEntry<'a>, gtfszip_core::Error> {
+        let index = self
+            .index_for_name(name)
+            .ok_or(gtfszip_core::Error::InvalidEntry("entry name was not found"))?;
+        self.by_index(index)
+    }
+
+    pub fn by_index(&mut self, index: usize) -> Result<ArchiveEntry<'a>, gtfszip_core::Error> {
+        let info = self
+            .inner
+            .entries()
+            .get(index)
+            .ok_or(gtfszip_core::Error::InvalidEntry("entry index is out of range"))?;
+        let name = decode_name(info)?;
+        let reader = self.inner.open_entry(index)?;
+        Ok(ArchiveEntry {
+            info: info.clone(),
+            name,
+            reader,
+            verified: false,
+        })
+    }
+
+    pub fn by_index_raw(&mut self, index: usize) -> Result<ArchiveEntry<'a>, gtfszip_core::Error> {
+        self.by_index(index)
+    }
+}
+
+pub struct ArchiveEntry<'a> {
+    info: gtfszip_core::EntryInfo,
+    name: String,
+    reader: gtfszip_core::EntryReader<BorrowedSource<'a>>,
+    verified: bool,
+}
+
+impl ArchiveEntry<'_> {
+    pub fn name(&self) -> Result<Cow<'_, str>, gtfszip_core::Error> {
+        Ok(Cow::Borrowed(&self.name))
+    }
+
+    pub fn size(&self) -> u64 {
+        self.info.uncompressed_size
+    }
+
+    pub fn compressed_size(&self) -> u64 {
+        self.info.compressed_size
+    }
+
+    pub fn crc32(&self) -> u32 {
+        self.info.crc32
+    }
+
+    pub fn header_start(&self) -> u64 {
+        self.info.local_header_offset
+    }
+
+    pub fn unix_mode(&self) -> Option<u32> {
+        (self.info.version_made_by >> 8 == 3).then_some(self.info.external_attributes >> 16)
+    }
+}
+
+impl Read for ArchiveEntry<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if buffer.is_empty() {
+            return Ok(0);
+        }
+        let count = self.reader.read(buffer)?;
+        if count == 0 && !self.verified {
+            self.reader
+                .finish()
+                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+            self.verified = true;
+        }
+        Ok(count)
+    }
+}
+
+fn decode_name(info: &gtfszip_core::EntryInfo) -> Result<String, gtfszip_core::Error> {
+    if info.flags & (1 << 11) != 0 {
+        return std::str::from_utf8(&info.raw_name)
+            .map(str::to_owned)
+            .map_err(|_| gtfszip_core::Error::InvalidArchive("entry name is not valid UTF-8"));
+    }
+    if info.raw_name.is_ascii() {
+        return Ok(String::from_utf8(info.raw_name.clone()).expect("ASCII is valid UTF-8"));
+    }
+    Ok(String::from_utf8_lossy(&info.raw_name).into_owned())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,8 +181,7 @@ pub(crate) struct DuplicateGroup {
     pub identical: bool,
 }
 
-/// Borrow the input unchanged when it has unique names. For duplicate-name inputs, preserve
-/// the source for ARC_038 comparisons and expose a raw-copied archive containing first copies.
+/// Borrow unique archives unchanged; duplicate archives use a raw first-copy-only archive.
 pub struct PreparedZip<'a> {
     original: &'a [u8],
     reader_bytes: Cow<'a, [u8]>,
@@ -40,13 +191,19 @@ pub struct PreparedZip<'a> {
 
 #[derive(Debug)]
 pub(crate) enum PrepareError {
-    Zip(zip::result::ZipError),
+    Zip(ArchiveOpenError),
     EntryLimit,
     MetadataLimit,
 }
 
-impl From<zip::result::ZipError> for PrepareError {
-    fn from(error: zip::result::ZipError) -> Self {
+impl From<gtfszip_core::Error> for PrepareError {
+    fn from(error: gtfszip_core::Error) -> Self {
+        Self::Zip(ArchiveOpenError::Reader(error))
+    }
+}
+
+impl From<ArchiveOpenError> for PrepareError {
+    fn from(error: ArchiveOpenError) -> Self {
         Self::Zip(error)
     }
 }
@@ -54,27 +211,40 @@ impl From<zip::result::ZipError> for PrepareError {
 impl<'a> PreparedZip<'a> {
     pub(crate) fn open(bytes: &'a [u8]) -> Result<Self, PrepareError> {
         let archive = open(bytes)?;
+        let policy = gtfszip_core::GtfsArchive::open(BorrowedSource(bytes))?;
         if archive.len() > 100_000 {
             return Err(PrepareError::EntryLimit);
         }
-        if !archive.has_duplicate_names() {
+        let duplicates = policy
+            .duplicate_groups()
+            .iter()
+            .map(|group| DuplicateGroup {
+                name: group.name.clone(),
+                copies: group
+                    .copies
+                    .iter()
+                    .map(|&index| {
+                        let info = policy.entry_info(index).expect("duplicate index is valid");
+                        DuplicateCopy {
+                            index,
+                            size: info.uncompressed_size,
+                            crc32: info.crc32,
+                        }
+                    })
+                    .collect(),
+                identical: group.comparison == gtfszip_core::DuplicateComparison::Identical,
+            })
+            .collect::<Vec<_>>();
+        if duplicates.is_empty() {
             return Ok(Self {
                 original: bytes,
                 reader_bytes: Cow::Borrowed(bytes),
-                duplicates: Vec::new(),
+                duplicates,
                 archive: Some(archive),
             });
         }
 
-        let offset = archive.offset();
-        drop(archive);
-        let records = archive::central_directory_records(bytes, offset)?;
-        let groups = archive::duplicate_groups(&records);
-        if groups.is_empty() {
-            return Err(archive::invalid_archive("duplicate-name metadata could not be read").into());
-        }
-
-        let duplicates = archive::compare_duplicate_groups(bytes, &records, groups)?;
+        let records = archive::central_directory_records(bytes, 0)?;
         let reader_bytes = archive::build_first_copy_archive(bytes, &records)?;
         Ok(Self {
             original: bytes,
@@ -100,7 +270,6 @@ impl<'a> PreparedZip<'a> {
         self.archive.take()
     }
 }
-
 
 /// Whether an entry is a macOS resource-fork sidecar rather than GTFS content.
 pub(crate) fn is_macos_metadata_entry(normalized_name: &str) -> bool {

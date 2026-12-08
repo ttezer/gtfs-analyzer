@@ -15,7 +15,9 @@ gtfs-config = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 libc = { workspace = true }
+gtfszip_core = { workspace = true }
 zip = { workspace = true }
+# Workspace feature unification selects zip 9's pure-Rust DEFLATE backend for existing consumers.
 flate2 = { workspace = true }
 chrono-tz = "0.10"
 # Already in the tree via chrono-tz; used directly to turn "now" into the feed-local date.

@@ -1520,7 +1520,7 @@ pub(crate) const DQ016_REMEDIATION: &str =
 /// In zip 9, `name()` returns a `Result`: a non-UTF-8 name is decoded as cp437 and errors only
 /// on an inaccessible branch. It is still not swallowed silently; it is reported as "ZIP could
 /// not be read" in the same way as the neighboring `by_index` error.
-fn entry_name_error(index: usize, e: &zip::result::ZipError) -> FatalError {
+fn entry_name_error(index: usize, e: &impl std::fmt::Display) -> FatalError {
     FatalError::new(
         FatalCode::ZipUnreadable,
         format!("The name of ZIP entry {index} could not be decoded: {e}"),
@@ -2568,7 +2568,7 @@ pub fn parse_prepared_with_limits(
     )
 }
 
-fn zip_open_error(zip_bytes: &[u8], error: &zip::result::ZipError) -> FatalError {
+fn zip_open_error(zip_bytes: &[u8], error: &impl std::fmt::Display) -> FatalError {
     match diagnose_unreadable_zip(zip_bytes) {
         Some(diagnosis) => diagnosis.params.into_iter().fold(
             FatalError::new(
