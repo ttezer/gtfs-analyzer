@@ -36,7 +36,81 @@ for gtfszip (+13.8%). Median maximum RSS was 6.72 GB for main and 5.58 GB for gt
 median peak footprint was 10.41 GB and 10.52 GB respectively. The wall-time and memory
 results vary substantially between runs, so they do not establish a stable end-to-end
 performance improvement. The observed median time exceeds the agreed +10% ceiling.
-The current CLI integration should not be used to justify WASM/SDK or K1/K2 integration.
+This was a preliminary, non-interleaved result and is not confirmed by the controlled
+rerun below; it is retained as historical data, not as acceptance evidence. The current
+CLI integration should not be used to justify WASM/SDK or K1/K2 integration based on
+this preliminary result.
+
+## Controlled interleaved BODS rerun
+
+Date: 2026-12-08. Machine: Apple M5, on AC power. Both release binaries were run after
+one warm-up each, then in six strict `main` / `gtfszip` pairs. The input, options, output
+sink, and `GTFS_CLI_TIMING=1 GTFS_MEM_STEPS=1` settings were identical. No fuzz target
+was running. `/usr/bin/time -l` captured wall time, maximum RSS, and peak footprint.
+
+For a direct ZIP-read signal, both builds received the same temporary diagnostic around
+`GuardedReader`'s `inner.read` call. It sums time spent inside ZIP entry reads (including
+decompression and the reader's integrity work); values can overlap across worker threads,
+so this sum is not exclusive wall time and must not be added to stage durations. The
+per-call clock and atomic-counter overhead was present in both builds. This diagnostic
+was measurement-only and is not part of the committed implementation.
+
+| Metric | main median [min, max] | gtfszip median [min, max] |
+| --- | ---: | ---: |
+| Wall time (s) | 149.72 [145.28, 153.38] | 150.16 [149.21, 165.33] |
+| K1 parse (s) | 0.254 [0.253, 0.255] | 0.303 [0.302, 0.309] |
+| K2 validation (s) | 61.20 [59.65, 63.01] | 63.21 [62.20, 63.96] |
+| K6 analytics (s) | 64.96 [61.34, 67.29] | 63.95 [62.79, 74.81] |
+| ZIP entry `inner.read` sum (s) | 17.27 [16.64, 18.07] | 22.02 [21.57, 22.99] |
+| Maximum RSS (GB) | 6.93 [6.46, 7.92] | 7.28 [6.85, 7.49] |
+| Peak footprint (GB) | 10.56 [10.47, 10.87] | 10.44 [10.28, 10.54] |
+
+The six paired wall-time changes were +7.79%, +0.47%, +3.34%, -0.47%, +0.46%, and
++0.30%. Their median was +0.46% (range -0.47% to +7.79%). Median K2 stage time was
+about 2.01 seconds higher on `gtfszip`, while median K6 time was not higher. The direct
+ZIP-read sum was about 4.76 seconds higher on `gtfszip`; because reads overlap with other
+work, the full sum did not become the same wall-time increase. This rerun does not
+reproduce the earlier +13.8% median and does not support attributing that result to the
+reader alone. The read-path difference is measurable, but the observed end-to-end median
+is below the +10% ceiling. The first `gtfszip` measured run was a high outlier (165.33 s),
+so retain the range rather than reporting only the median.
+
+The raw per-run stderr files are in `/tmp/gtfszip-ab-rerun/` and are not committed.
+
+## WASM64 serial BODS baseline
+
+Date: 2026-12-09. The unmodified analyzer checkout was at
+`7e9088e988d99dc779136baaa97d17a8c4b8fa50`. The local Vite app used the existing
+Memory64 package and Chrome 158.0.8127.107 on an Apple M5 with 16 GB physical memory.
+The selected input was `latest (4).zip` (2,155,595,192 bytes); the page was forced to
+`?wasm64=1&serial=1`. Validation completed and the report was ready after **465.7 s**.
+
+| Stage | UI time |
+| --- | ---: |
+| K1 | 0.632 s |
+| K2 | 185.9 s |
+| K3 | 19.0 s |
+| K4 | 13.7 s |
+| K5 | 6.3 s |
+| K6 | 173.3 s |
+| K7 | 1.5 s |
+
+The displayed stage times sum to about 400.3 s, 65.4 s less than the page's end-to-end
+time. That remaining time is not attributed to a stage in this observation. The page
+title and Chrome tab showed a high-memory warning of **12.5 GB** at completion. Activity
+Monitor's Chrome renderer `anonymousMemory` field peaked at **13.78 GB** in sampled
+observations (it was 12.15 GB at completion). A 5-second OS RSS sampler on renderer PID
+39088 recorded a peak of **4,735 MiB**; system swap reached **12.76 GB**. These are
+Chrome/process memory measures, **not** the WASM linear-memory capacity. The wasm64
+stage memory diagnostic is a no-op in this build, so this run cannot state a direct
+`memory.buffer.byteLength` peak.
+
+The exact pre-existing Memory64 artifacts used were:
+
+- `ui/pkg64/gtfs_wasm_bg.wasm` SHA-256:
+  `02432a6c69bb2cedf494813ef6b18023847f3112e1214d7577ca838a0e7ad8db`
+- `ui/pkg64/gtfs_wasm.js` SHA-256:
+  `630e5274b4adf4c92334c485d2568518ed0701fb91b1229f930138bbad9a7543`
 
 ## BODS profile
 
