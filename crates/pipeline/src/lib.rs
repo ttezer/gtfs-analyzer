@@ -425,6 +425,53 @@ fn stm036_row_examples(
     out
 }
 
+/// Moves every notice matching `pred` out of `notices` in place and returns them, in order,
+/// with their index in the input list; the rest keep their order. Unlike draining into a
+/// rebuilt list, this allocates no second full-size buffer (each feed-level aggregation step
+/// used to double the notice list's memory for a moment on a feed with millions of findings).
+fn extract_indexed(
+    notices: &mut Vec<gtfs_core::Notice>,
+    mut pred: impl FnMut(&gtfs_core::Notice) -> bool,
+) -> impl Iterator<Item = (usize, gtfs_core::Notice)> {
+    let count = notices.iter().filter(|notice| pred(notice)).count();
+    let mut position = 0usize;
+    let mut indices = Vec::with_capacity(count);
+    let mut extracted = Vec::with_capacity(count);
+    extracted.extend(notices.extract_if(.., |notice| {
+        let matches = pred(notice);
+        if matches {
+            indices.push(position);
+        }
+        position += 1;
+        matches
+    }));
+    indices.into_iter().zip(extracted)
+}
+
+/// Like [`extract_indexed`], for aggregations that only need the first match's index: the
+/// extracted list is returned as is instead of being moved notice by notice into a second,
+/// growing list (on a feed with ~10^6 STM_036 findings that briefly held three copies of the
+/// list's buffer).
+fn extract_first(
+    notices: &mut Vec<gtfs_core::Notice>,
+    mut pred: impl FnMut(&gtfs_core::Notice) -> bool,
+) -> (Option<usize>, Vec<gtfs_core::Notice>) {
+    // Size the result exactly: `collect` cannot know the match count and would grow the list
+    // by doubling, briefly holding the old and new buffers.
+    let mut extracted = Vec::with_capacity(notices.iter().filter(|notice| pred(notice)).count());
+    let mut position = 0usize;
+    let mut first = None;
+    extracted.extend(notices.extract_if(.., |notice| {
+        let matches = pred(notice);
+        if matches {
+            first.get_or_insert(position);
+        }
+        position += 1;
+        matches
+    }));
+    (first, extracted)
+}
+
 /// Report-scope filtering shared by every orchestration (native
 /// `validate_bytes` and both WASM paths). Runs after K6 and before K7 so that
 /// removed notices cannot affect scores, report views, or the R9 queue.
@@ -435,17 +482,8 @@ fn stm036_row_examples(
 ///    feed is a detected GTFS-JP feed. Japanese publishing practice makes some
 ///    checks meaningless there; feeds elsewhere keep them.
 fn aggregate_stm036(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "STM_036" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "STM_036");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -500,18 +538,14 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
 
     let mut first_positions: BTreeMap<String, usize> = BTreeMap::new();
     let mut grouped: BTreeMap<String, Vec<gtfs_core::Notice>> = BTreeMap::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "DQ_021" {
-            let file = notice
-                .file
-                .clone()
-                .unwrap_or_else(|| "unknown file".to_string());
-            first_positions.entry(file.clone()).or_insert(index);
-            grouped.entry(file).or_default().push(notice);
-        } else {
-            retained.push(notice);
-        }
+    let mut retained = std::mem::take(notices);
+    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "DQ_021") {
+        let file = notice
+            .file
+            .clone()
+            .unwrap_or_else(|| "unknown file".to_string());
+        first_positions.entry(file.clone()).or_insert(index);
+        grouped.entry(file).or_default().push(notice);
     }
     if grouped.is_empty() {
         *notices = retained;
@@ -594,26 +628,22 @@ fn aggregate_arc012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 
     let mut first_positions: BTreeMap<(String, u8), usize> = BTreeMap::new();
     let mut grouped: BTreeMap<(String, u8), Vec<gtfs_core::Notice>> = BTreeMap::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "ARC_012" {
-            let file = notice
-                .file
-                .clone()
-                .unwrap_or_else(|| "unknown file".to_string());
-            let severity_key = match notice.severity {
-                gtfs_core::Severity::Kritik => 0,
-                gtfs_core::Severity::Yuksek => 1,
-                gtfs_core::Severity::Orta => 2,
-                gtfs_core::Severity::Dusuk => 3,
-                gtfs_core::Severity::Bilgi => 4,
-            };
-            let key = (file, severity_key);
-            first_positions.entry(key.clone()).or_insert(index);
-            grouped.entry(key).or_default().push(notice);
-        } else {
-            retained.push(notice);
-        }
+    let mut retained = std::mem::take(notices);
+    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "ARC_012") {
+        let file = notice
+            .file
+            .clone()
+            .unwrap_or_else(|| "unknown file".to_string());
+        let severity_key = match notice.severity {
+            gtfs_core::Severity::Kritik => 0,
+            gtfs_core::Severity::Yuksek => 1,
+            gtfs_core::Severity::Orta => 2,
+            gtfs_core::Severity::Dusuk => 3,
+            gtfs_core::Severity::Bilgi => 4,
+        };
+        let key = (file, severity_key);
+        first_positions.entry(key.clone()).or_insert(index);
+        grouped.entry(key).or_default().push(notice);
     }
     if grouped.is_empty() {
         *notices = retained;
@@ -734,18 +764,14 @@ fn aggregate_cld003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 
     let mut first_positions: BTreeMap<String, usize> = BTreeMap::new();
     let mut grouped: BTreeMap<String, Vec<gtfs_core::Notice>> = BTreeMap::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "CLD_003" {
-            let file = notice
-                .file
-                .clone()
-                .unwrap_or_else(|| "calendar_dates.txt".to_string());
-            first_positions.entry(file.clone()).or_insert(index);
-            grouped.entry(file).or_default().push(notice);
-        } else {
-            retained.push(notice);
-        }
+    let mut retained = std::mem::take(notices);
+    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "CLD_003") {
+        let file = notice
+            .file
+            .clone()
+            .unwrap_or_else(|| "calendar_dates.txt".to_string());
+        first_positions.entry(file.clone()).or_insert(index);
+        grouped.entry(file).or_default().push(notice);
     }
     if grouped.is_empty() {
         *notices = retained;
@@ -806,17 +832,8 @@ fn aggregate_cld003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_shp005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "SHP_005" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "SHP_005");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -916,18 +933,14 @@ fn aggregate_stm008(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 
     let mut first_positions: BTreeMap<String, usize> = BTreeMap::new();
     let mut grouped: BTreeMap<String, Vec<gtfs_core::Notice>> = BTreeMap::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "STM_008" {
-            let trip_id = notice
-                .entity_id
-                .clone()
-                .unwrap_or_else(|| "unknown trip".to_string());
-            first_positions.entry(trip_id.clone()).or_insert(index);
-            grouped.entry(trip_id).or_default().push(notice);
-        } else {
-            retained.push(notice);
-        }
+    let mut retained = std::mem::take(notices);
+    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "STM_008") {
+        let trip_id = notice
+            .entity_id
+            .clone()
+            .unwrap_or_else(|| "unknown trip".to_string());
+        first_positions.entry(trip_id.clone()).or_insert(index);
+        grouped.entry(trip_id).or_default().push(notice);
     }
     if grouped.is_empty() {
         *notices = retained;
@@ -975,15 +988,11 @@ fn aggregate_stm047(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 
     let mut first_positions: BTreeMap<String, usize> = BTreeMap::new();
     let mut grouped: BTreeMap<String, Vec<gtfs_core::Notice>> = BTreeMap::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "STM_047" {
-            let trip_id = notice.entity_id.clone().unwrap_or_default();
-            first_positions.entry(trip_id.clone()).or_insert(index);
-            grouped.entry(trip_id).or_default().push(notice);
-        } else {
-            retained.push(notice);
-        }
+    let mut retained = std::mem::take(notices);
+    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "STM_047") {
+        let trip_id = notice.entity_id.clone().unwrap_or_default();
+        first_positions.entry(trip_id.clone()).or_insert(index);
+        grouped.entry(trip_id).or_default().push(notice);
     }
     if grouped.is_empty() {
         *notices = retained;
@@ -1061,15 +1070,11 @@ fn aggregate_pth007(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     let original_len = notices.len();
     let mut first_positions: BTreeMap<String, usize> = BTreeMap::new();
     let mut grouped: BTreeMap<String, Vec<gtfs_core::Notice>> = BTreeMap::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "PTH_007" {
-            let pathway_id = notice.entity_id.clone().unwrap_or_default();
-            first_positions.entry(pathway_id.clone()).or_insert(index);
-            grouped.entry(pathway_id).or_default().push(notice);
-        } else {
-            retained.push(notice);
-        }
+    let mut retained = std::mem::take(notices);
+    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "PTH_007") {
+        let pathway_id = notice.entity_id.clone().unwrap_or_default();
+        first_positions.entry(pathway_id.clone()).or_insert(index);
+        grouped.entry(pathway_id).or_default().push(notice);
     }
     if grouped.is_empty() {
         *notices = retained;
@@ -1136,17 +1141,8 @@ fn aggregate_pth007(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_trp003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "TRP_003" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "TRP_003");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1213,17 +1209,8 @@ fn aggregate_trp003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_trn001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "TRN_001" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "TRN_001");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1269,17 +1256,8 @@ fn aggregate_trn001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_stp004(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "STP_004" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "STP_004");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1334,17 +1312,8 @@ fn aggregate_stp004(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_stp005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "STP_005" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "STP_005");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1389,17 +1358,8 @@ fn aggregate_stp005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_trf005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "TRF_005" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "TRF_005");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1442,17 +1402,8 @@ fn aggregate_trf005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_pth012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "PTH_012" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "PTH_012");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1497,17 +1448,8 @@ fn aggregate_pth012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_stp042(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "STP_042" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "STP_042");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1561,17 +1503,8 @@ fn aggregate_stp042(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_stp032(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "STP_032" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "STP_032");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1612,17 +1545,8 @@ fn aggregate_stp032(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_trp005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "TRP_005" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "TRP_005");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1734,18 +1658,17 @@ fn aggregate_across_trips(
     let mut first_position = None;
     let mut groups: std::collections::BTreeMap<(String, String), Vec<gtfs_core::Notice>> =
         std::collections::BTreeMap::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        let group_key = (notice.rule_id == rule_id)
-            .then(|| notice.details.as_ref().and_then(&key))
-            .flatten();
-        match group_key {
-            Some(k) => {
-                first_position.get_or_insert(index);
-                groups.entry(k).or_default().push(notice);
-            }
-            None => retained.push(notice),
-        }
+    let mut retained = std::mem::take(notices);
+    let matched = extract_indexed(&mut retained, |n| {
+        n.rule_id == rule_id && n.details.as_ref().and_then(&key).is_some()
+    });
+    for (index, notice) in matched {
+        // The extraction predicate guarantees a key.
+        let Some(k) = notice.details.as_ref().and_then(&key) else {
+            continue;
+        };
+        first_position.get_or_insert(index);
+        groups.entry(k).or_default().push(notice);
     }
     if groups.is_empty() {
         *notices = retained;
@@ -1893,17 +1816,8 @@ fn stm022_row_examples(
 }
 
 fn aggregate_stm022(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "STM_022" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "STM_022");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1945,17 +1859,8 @@ fn aggregate_stm022(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_frq007(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "FRQ_007" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "FRQ_007");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -1993,17 +1898,8 @@ fn aggregate_frq007(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_trf019(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "TRF_019" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "TRF_019");
     if matched.is_empty() {
         *notices = retained;
         return;
@@ -2046,15 +1942,11 @@ fn aggregate_cal008(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     let mut groups: std::collections::BTreeMap<String, Vec<gtfs_core::Notice>> =
         std::collections::BTreeMap::new();
     let mut first_positions = std::collections::BTreeMap::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "CAL_008" {
-            let date = notice.observed_value.clone().unwrap_or_default();
-            first_positions.entry(date.clone()).or_insert(index);
-            groups.entry(date).or_default().push(notice);
-        } else {
-            retained.push(notice);
-        }
+    let mut retained = std::mem::take(notices);
+    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "CAL_008") {
+        let date = notice.observed_value.clone().unwrap_or_default();
+        first_positions.entry(date.clone()).or_insert(index);
+        groups.entry(date).or_default().push(notice);
     }
     if groups.is_empty() {
         *notices = retained;
@@ -2118,17 +2010,8 @@ fn aggregate_cal008(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 fn aggregate_ggl001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    let mut first_position = None;
-    let mut matched = Vec::new();
-    let mut retained = Vec::with_capacity(notices.len());
-    for (index, notice) in notices.drain(..).enumerate() {
-        if notice.rule_id == "GGL_001" {
-            first_position.get_or_insert(index);
-            matched.push(notice);
-        } else {
-            retained.push(notice);
-        }
-    }
+    let mut retained = std::mem::take(notices);
+    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "GGL_001");
     if matched.is_empty() {
         *notices = retained;
         return;

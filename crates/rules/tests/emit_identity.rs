@@ -152,7 +152,10 @@ fn emit_field_sets() -> BTreeMap<String, Vec<(String, BTreeSet<String>)>> {
                     // They looked like field names and polluted the identity set:
                     // OPR_010's two emits ceased to be disjoint because of a shared `route_label`
                     // and were removed from the ledger (2026-08-29).
-                    if l.contains(".insert(") {
+                    // Reading a `details` key (`details.get("whitespace_join_file")`) is not an
+                    // emit either; it entered TRP_003's window when its aggregation loop got
+                    // shorter (2026-12-09).
+                    if l.contains(".insert(") || l.contains("details.get(") {
                         continue;
                     }
                     for lit in l.split('"').skip(1).step_by(2) {

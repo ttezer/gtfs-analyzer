@@ -570,7 +570,10 @@ fn rerun_k6_k7_inner(
     t_end!("K6-analytics");
     call_stage(on_stage, "K6", (js_sys::Date::now() - t) as u32);
 
-    let mut all_notices = cache.k1_k5_notices.clone();
+    // Allocate the combined list once: cloning and then extending with K6 grew the
+    // capacity to roughly twice the notice count on a large feed.
+    let mut all_notices = Vec::with_capacity(cache.k1_k5_notices.len() + k6.notices.len());
+    all_notices.extend_from_slice(&cache.k1_k5_notices);
     all_notices.extend(k6.notices);
     // Because K2 and K6 subcases enter the same summary, aggregate AFTER adding K6 to the
     // cached raw K1–K5 notices (the cache remains raw).
