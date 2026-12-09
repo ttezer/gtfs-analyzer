@@ -129,7 +129,7 @@ dependencies = [
 
 [[package]]
 name = "gtfszip"
-version = "0.1.0"
+version = "0.25.0"
 
 [[package]]
 name = "gtfszip-deflate-bench"

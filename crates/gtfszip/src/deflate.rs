@@ -4,6 +4,10 @@ use std::sync::Arc;
 const WINDOW_SIZE: usize = 32 * 1024;
 const WINDOW_MASK: usize = WINDOW_SIZE - 1;
 const HUFFMAN_ROOT_BITS: u8 = 10;
+const HUFFMAN_ROOT_SIZE: usize = 1 << HUFFMAN_ROOT_BITS;
+const HUFFMAN_ROOT_MASK: u64 = HUFFMAN_ROOT_SIZE as u64 - 1;
+/// Output slack the fast loop keeps free: the longest match plus the 16-byte copy overrun.
+const FAST_OUTPUT_SLACK: usize = 258 + 16;
 const CODE_LENGTH_ORDER: [usize; 19] = [
     16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
 ];
@@ -408,77 +412,12 @@ impl DeflateDecoder {
                 &compressed.work,
                 CompressedWork::Symbol(progress) if progress.length == 0
             );
-            if at_symbol_boundary
-                && input.len() - *input_pos >= 8
-                && output.len() - *output_pos >= 258 + 16
-            {
-                let literal_entry =
-                    compressed
-                        .literal
-                        .decode_full_entry(&mut self.bits, input, input_pos)?;
-                let symbol = (literal_entry & 0x1ff) - 1;
-                match symbol {
-                    0..=255 => {
-                        self.emit(symbol as u8, output, output_pos)?;
-                        continue;
-                    }
-                    256 => {
-                        return Ok(if compressed.final_block {
-                            CompressedProgress::Done
-                        } else {
-                            CompressedProgress::BlockBoundary
-                        });
-                    }
-                    257..=285 => {
-                        let length_extra = ((literal_entry >> 22) & 0x7) as u8;
-                        let extra = if length_extra == 0 {
-                            0
-                        } else {
-                            self.bits
-                                .read_bits(input, input_pos, length_extra)
-                                .ok_or(Error::InvalidDeflate(DeflateErrorKind::UnexpectedEof))?
-                                as usize
-                        };
-                        let length = ((literal_entry >> 13) & 0x1ff) as usize + extra;
-                        let tree = compressed
-                            .distance
-                            .as_ref()
-                            .ok_or(Error::InvalidDeflate(DeflateErrorKind::MissingDistanceTree))?;
-                        let distance_symbol =
-                            tree.decode_full(&mut self.bits, input, input_pos)? as usize;
-                        if distance_symbol >= 30 {
-                            return Err(Error::InvalidDeflate(
-                                DeflateErrorKind::ReservedDistanceSymbol,
-                            ));
-                        }
-                        let distance_extra = DISTANCE_EXTRA[distance_symbol];
-                        let extra = if distance_extra == 0 {
-                            0
-                        } else {
-                            self.bits
-                                .read_bits(input, input_pos, distance_extra)
-                                .ok_or(Error::InvalidDeflate(DeflateErrorKind::UnexpectedEof))?
-                                as usize
-                        };
-                        let distance = DISTANCE_BASE[distance_symbol] as usize + extra;
-                        let available_output = self
-                            .output_total
-                            .checked_add(*output_pos as u64)
-                            .ok_or(Error::LimitExceeded("DEFLATE output byte counter"))?;
-                        if distance as u64 > available_output || distance > WINDOW_SIZE {
-                            return Err(Error::InvalidDeflate(
-                                DeflateErrorKind::DistanceBeforeOutputStart,
-                            ));
-                        }
-                        self.copy_match_fast(distance, length, output, output_pos)?;
-                    }
-                    _ => {
-                        return Err(Error::InvalidDeflate(
-                            DeflateErrorKind::ReservedLiteralLengthSymbol,
-                        ));
-                    }
+            if at_symbol_boundary {
+                if let Some(progress) =
+                    self.decode_fast(compressed, input, input_pos, output, output_pos)?
+                {
+                    return Ok(progress);
                 }
-                continue;
             }
 
             let work = std::mem::replace(
@@ -628,6 +567,131 @@ impl DeflateDecoder {
         }
     }
 
+    /// Decodes whole symbols while at least eight input bytes and `FAST_OUTPUT_SLACK` output
+    /// bytes remain, keeping the bit buffer in locals. One refill per symbol is enough: after
+    /// it at least 48 bits are buffered, and a length/distance pair needs at most
+    /// 15 + 5 + 15 + 13 = 48. Returns `None` when the slow path must take the next symbol.
+    fn decode_fast(
+        &mut self,
+        compressed: &CompressedState,
+        input: &[u8],
+        input_pos: &mut usize,
+        output: &mut [u8],
+        output_pos: &mut usize,
+    ) -> Result<Option<CompressedProgress>> {
+        let Some(output_limit) = output.len().checked_sub(FAST_OUTPUT_SLACK) else {
+            return Ok(None);
+        };
+        if self.bits.available > 63 {
+            return Ok(None);
+        }
+        let literal = &*compressed.literal;
+        let literal_root = literal.root();
+        let distance = compressed.distance.as_deref();
+        let distance_root = distance.map(Huffman::root);
+
+        let mut buffer = self.bits.buffer as u64;
+        let mut available = self.bits.available as u32;
+        let mut fetched = self.bits.fetched_bits;
+        let mut in_pos = *input_pos;
+        let mut out_pos = *output_pos;
+
+        let outcome = loop {
+            if out_pos > output_limit {
+                break Ok(None);
+            }
+            if available < 48 {
+                let Some(bytes) = input.get(in_pos..in_pos + 8) else {
+                    break Ok(None);
+                };
+                let word = u64::from_le_bytes(bytes.try_into().expect("eight-byte range"));
+                let whole_bytes = (63 - available) >> 3;
+                let bits = whole_bytes << 3;
+                buffer |= (word & ((1u64 << bits) - 1)) << available;
+                available += bits;
+                fetched = fetched.saturating_add(bits as u64);
+                in_pos += whole_bytes as usize;
+            }
+
+            let mut entry = literal_root[(buffer & HUFFMAN_ROOT_MASK) as usize];
+            if entry == 0 {
+                entry = match literal.decode_long(buffer) {
+                    Ok(entry) => entry,
+                    Err(error) => break Err(error),
+                };
+            }
+            let code_length = (entry >> 9) & 0xf;
+            buffer >>= code_length;
+            available -= code_length;
+            let symbol = (entry & 0x1ff) - 1;
+            if symbol < 256 {
+                output[out_pos] = symbol as u8;
+                out_pos += 1;
+                continue;
+            }
+            if symbol == 256 {
+                break Ok(Some(if compressed.final_block {
+                    CompressedProgress::Done
+                } else {
+                    CompressedProgress::BlockBoundary
+                }));
+            }
+            if symbol > 285 {
+                break Err(Error::InvalidDeflate(
+                    DeflateErrorKind::ReservedLiteralLengthSymbol,
+                ));
+            }
+            let length_extra = (entry >> 22) & 0x7;
+            let length =
+                ((entry >> 13) & 0x1ff) as usize + (buffer & ((1u64 << length_extra) - 1)) as usize;
+            buffer >>= length_extra;
+            available -= length_extra;
+
+            let (Some(tree), Some(root)) = (distance, distance_root) else {
+                break Err(Error::InvalidDeflate(DeflateErrorKind::MissingDistanceTree));
+            };
+            let mut entry = root[(buffer & HUFFMAN_ROOT_MASK) as usize];
+            if entry == 0 {
+                entry = match tree.decode_long(buffer) {
+                    Ok(entry) => entry,
+                    Err(error) => break Err(error),
+                };
+            }
+            let code_length = (entry >> 9) & 0xf;
+            buffer >>= code_length;
+            available -= code_length;
+            let distance_symbol = ((entry & 0x1ff) - 1) as usize;
+            if distance_symbol >= 30 {
+                break Err(Error::InvalidDeflate(
+                    DeflateErrorKind::ReservedDistanceSymbol,
+                ));
+            }
+            let distance_extra = DISTANCE_EXTRA[distance_symbol] as u32;
+            let distance_value = DISTANCE_BASE[distance_symbol] as usize
+                + (buffer & ((1u64 << distance_extra) - 1)) as usize;
+            buffer >>= distance_extra;
+            available -= distance_extra;
+            let Some(available_output) = self.output_total.checked_add(out_pos as u64) else {
+                break Err(Error::LimitExceeded("DEFLATE output byte counter"));
+            };
+            if distance_value as u64 > available_output {
+                break Err(Error::InvalidDeflate(
+                    DeflateErrorKind::DistanceBeforeOutputStart,
+                ));
+            }
+            if let Err(error) = self.copy_match_fast(distance_value, length, output, &mut out_pos) {
+                break Err(error);
+            }
+        };
+
+        self.bits.buffer = buffer as u128;
+        self.bits.available = available as u8;
+        self.bits.fetched_bits = fetched;
+        *input_pos = in_pos;
+        *output_pos = out_pos;
+        outcome
+    }
+
     fn emit(&mut self, byte: u8, output: &mut [u8], output_pos: &mut usize) -> Result<()> {
         output[*output_pos] = byte;
         *output_pos += 1;
@@ -710,6 +774,22 @@ impl DeflateDecoder {
         if distance == 1 {
             let byte = output[start - 1];
             output[start..start + length].fill(byte);
+            *output_pos += length;
+            return Ok(());
+        }
+
+        if distance >= 16 {
+            // Each 16-byte source chunk ends at or before its destination, so it was already
+            // written; up to 15 bytes past the match are scratch inside the reserved slack.
+            let source = start - distance;
+            let mut copied = 0usize;
+            while copied < length {
+                let chunk: [u8; 16] = output[source + copied..source + copied + 16]
+                    .try_into()
+                    .expect("sixteen-byte range");
+                output[start + copied..start + copied + 16].copy_from_slice(&chunk);
+                copied += 16;
+            }
             *output_pos += length;
             return Ok(());
         }
@@ -939,7 +1019,7 @@ impl Huffman {
         let mut next_code = first_code;
         let mut symbol_counts = [0u16; 16];
         let mut symbols = vec![0u16; symbol_offset as usize];
-        let mut root_table = vec![0u32; 1usize << HUFFMAN_ROOT_BITS];
+        let mut root_table = vec![0u32; HUFFMAN_ROOT_SIZE];
         for (symbol, &length) in lengths.iter().enumerate() {
             if length == 0 {
                 continue;
@@ -1008,38 +1088,19 @@ impl Huffman {
         Err(Error::InvalidDeflate(DeflateErrorKind::InvalidHuffmanCode))
     }
 
-    fn decode_full(
-        &self,
-        bits: &mut BitReader,
-        input: &[u8],
-        input_pos: &mut usize,
-    ) -> Result<u16> {
-        let entry = self.decode_full_entry(bits, input, input_pos)?;
-        Ok(((entry & 0x1ff) - 1) as u16)
+    fn root(&self) -> &[u32; HUFFMAN_ROOT_SIZE] {
+        self.root_table
+            .as_slice()
+            .try_into()
+            .expect("root table has a fixed size")
     }
 
-    fn decode_full_entry(
-        &self,
-        bits: &mut BitReader,
-        input: &[u8],
-        input_pos: &mut usize,
-    ) -> Result<u32> {
-        if let Some(index) = bits.peek_bits(input, input_pos, HUFFMAN_ROOT_BITS) {
-            let packed = self.root_table[index as usize];
-            if packed != 0 {
-                let length = ((packed >> 9) & 0xf) as u8;
-                bits.consume_bits(length);
-                return Ok(packed);
-            }
-        }
-
+    /// Decodes a code longer than the root table from the low bits of `buffer`, which must hold
+    /// at least `max_length` valid bits. Returns the packed entry, as the root table stores it.
+    fn decode_long(&self, buffer: u64) -> Result<u32> {
         let mut code = 0u16;
         for length in 1..=self.max_length {
-            let bit = bits
-                .read_bits(input, input_pos, 1)
-                .ok_or(Error::InvalidDeflate(DeflateErrorKind::UnexpectedEof))?
-                as u16;
-            code = (code << 1) | bit;
+            code = (code << 1) | ((buffer >> (length - 1)) & 1) as u16;
             let index = length as usize;
             let first = self.first_code[index];
             let delta = code.wrapping_sub(first);
@@ -1212,7 +1273,7 @@ mod tests {
 
     #[test]
     fn fast_match_copy_handles_short_overlaps_and_keeps_logical_length() {
-        for distance in 1..=16 {
+        for distance in 1..=40 {
             for length in 3..=258 {
                 let start = 512;
                 let rounded_length = (length + 7) & !7;
