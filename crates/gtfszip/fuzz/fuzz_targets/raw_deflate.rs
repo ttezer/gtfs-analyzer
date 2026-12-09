@@ -15,10 +15,15 @@ fuzz_target!(|data: &[u8]| {
             Err(_) => break,
         };
         input_offset = input_offset.saturating_add(result.input_consumed);
-        if result.status == DeflateStatus::Done || input_offset >= data.len() {
+        if result.status == DeflateStatus::Done {
             break;
         }
-        if result.input_consumed == 0 && result.output_written == 0 {
+        // Keep calling after the input is used up: the decoder may still hold buffered bits for
+        // later blocks. A block boundary is progress even when the call consumed and wrote nothing.
+        if result.input_consumed == 0
+            && result.output_written == 0
+            && result.status != DeflateStatus::BlockBoundary
+        {
             break;
         }
     }
