@@ -772,7 +772,17 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
     let k6 = analyze_k6_with_files(&k2.records, &k5.derived, config, today, &availability);
     t_end!("K6-analytics");
 
-    let mut all_notices = k1.notices;
+    // Allocate the combined list once, at its final size: extending K1's list stage by stage
+    // grew it by doubling (one oversized copy per growth step on a feed with ~10^6 findings).
+    let mut all_notices = Vec::with_capacity(
+        k1.notices.len()
+            + k2.notices.len()
+            + k3_notices.len()
+            + k4.notices.len()
+            + k5.notices.len()
+            + k6.notices.len(),
+    );
+    all_notices.extend(k1.notices);
     all_notices.extend(k2.notices);
     all_notices.extend(k3_notices);
     if !partial.is_empty() {
@@ -967,7 +977,16 @@ fn run_k1_k5(
     call_stage(on_stage, "K5", (js_sys::Date::now() - t) as u32);
     log_mem("after-K5-derived");
 
-    let mut k1_k5_notices = k1.notices;
+    // Allocate the cached list once, at its final size: extending K1's list stage by stage grew
+    // it by doubling, and the spare capacity stayed in the cache for the whole session.
+    let mut k1_k5_notices = Vec::with_capacity(
+        k1.notices.len()
+            + k2.notices.len()
+            + k3.notices.len()
+            + k4.notices.len()
+            + k5.notices.len(),
+    );
+    k1_k5_notices.extend(k1.notices);
     k1_k5_notices.extend(k2.notices);
     k1_k5_notices.extend(k3.notices);
     if !partial.is_empty() {
