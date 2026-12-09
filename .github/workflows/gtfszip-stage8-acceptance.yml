@@ -1,0 +1,208 @@
+name: gtfszip stage 8 acceptance
+
+# Lives only on the measurement branch `gtfszip-stage8`; it is not meant for main.
+# Compares the base engine (BASE_SHA, zip/flate2 reader) with this branch (gtfszip reader)
+# for the CLI and for the wasm64 browser engine. Both builds run on the SAME runner in
+# alternating order, and the paired deltas are the result: runner CPUs differ between jobs,
+# so absolute times from different jobs are not comparable.
+on:
+  push:
+    branches: [gtfszip-stage8]
+    paths:
+      - '.github/workflows/gtfszip-stage8-acceptance.yml'
+      - 'benchmark/gtfszip_stage8/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gtfszip-stage8-acceptance
+  cancel-in-progress: true
+
+env:
+  BASE_SHA: 7fc7f515e10a41f78e94a97cb741e749c8811362
+  GTFSZIP_SHA: d6ede981ce79c2aa67565eda306a6c4f31db95f8
+  TODAY: '20261206'
+
+jobs:
+  build-cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45   # two release builds, ~8 min each
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      # Cargo.toml points at ../gtfszip; clone it there at a pinned commit.
+      - name: gtfszip source
+        run: |
+          git clone --quiet https://github.com/ttezer/gtfszip.git ../gtfszip
+          git -C ../gtfszip checkout --quiet "$GTFSZIP_SHA"
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+      - name: Build candidate and base
+        run: |
+          set -euo pipefail
+          mkdir -p clis
+          cargo build --release --locked -p gtfs-analyzer
+          cp target/release/gtfs-analyzer clis/cli-candidate
+          git worktree add --quiet ../base "$BASE_SHA"
+          (cd ../base && cargo build --release --locked -p gtfs-analyzer)
+          cp ../base/target/release/gtfs-analyzer clis/cli-base
+          { echo "candidate $(git rev-parse HEAD)"; echo "base $BASE_SHA"; echo "gtfszip $GTFSZIP_SHA"; } | tee clis/commits.txt
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: stage8-clis
+          path: clis/
+          retention-days: 7
+
+  cli:
+    needs: build-cli
+    runs-on: ubuntu-latest
+    timeout-minutes: 300   # BODS: 14 runs of ~6 min
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - feed: mdb-2904   # medium, 86 MB
+            pairs: 10
+          - feed: mdb-2014   # BODS, ~2 GB
+            pairs: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: stage8-clis
+          path: clis
+      - name: Download feed
+        env:
+          FEED: ${{ matrix.feed }}
+        run: |
+          curl --retry 3 --retry-all-errors -fsSL "https://files.mobilitydatabase.org/${FEED}/latest.zip" -o feed.zip
+          ls -l feed.zip
+          sha256sum feed.zip
+      - name: Interleaved pairs
+        env:
+          FEED: ${{ matrix.feed }}
+          PAIRS: ${{ matrix.pairs }}
+        run: |
+          chmod +x clis/cli-base clis/cli-candidate
+          mkdir -p records
+          python3 benchmark/gtfszip_stage8/cli_pairs.py --base clis/cli-base --candidate clis/cli-candidate \
+            --feed feed.zip --feed-id "$FEED" --pairs "$PAIRS" --today "$TODAY" --out "records/cli-$FEED"
+      - if: always()
+        run: cat records/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: stage8-record-cli-${{ matrix.feed }}
+          path: records/
+          if-no-files-found: warn
+          retention-days: 30
+
+  build-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90   # two UI builds with five WASM packages each
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: gtfszip source
+        run: |
+          git clone --quiet https://github.com/ttezer/gtfszip.git ../gtfszip
+          git -C ../gtfszip checkout --quiet "$GTFSZIP_SHA"
+      - uses: ./.github/actions/setup-rust-wasm
+        with:
+          wasm-pack: 'true'
+          nightly: 'true'
+      - uses: ./.github/actions/setup-node-deps
+      # Same rule as ci.yml: the wasm-bindgen CLI version comes from Cargo.lock.
+      - name: Read wasm-bindgen version from Cargo.lock
+        run: |
+          set -uo pipefail
+          VER=$(grep -A 1 '^name = "wasm-bindgen"$' Cargo.lock | grep '^version' | head -1 | cut -d'"' -f2)
+          test -n "$VER" || { echo "::error::wasm-bindgen version not found in Cargo.lock"; exit 1; }
+          echo "WBG_VER=$VER" >> "$GITHUB_ENV"
+      - uses: taiki-e/install-action@a2a5f6e99e1a31540baa0468acfa302cff0f359f # v2
+        with:
+          tool: wasm-bindgen-cli@${{ env.WBG_VER }}
+      - name: Build candidate UI
+        working-directory: ui
+        run: |
+          set -euo pipefail
+          npm run wasm:all
+          npm run build
+          mv dist "$GITHUB_WORKSPACE/dist-candidate"
+      - name: Build base UI
+        run: |
+          set -euo pipefail
+          git worktree add --quiet ../base "$BASE_SHA"
+          cd ../base/ui
+          test "$(grep -A 1 '^name = "wasm-bindgen"$' ../Cargo.lock | grep '^version' | head -1 | cut -d'"' -f2)" = "$WBG_VER"
+          npm ci
+          npm run wasm:all
+          npm run build
+          mv dist "$GITHUB_WORKSPACE/dist-base"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: stage8-dists
+          path: |
+            dist-candidate/
+            dist-base/
+          retention-days: 7
+
+  browser:
+    needs: build-web
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    # BODS needs ~12-13 GB of WASM memory in the browser; the 16 GB runner may not fit it.
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - feed: mdb-2904
+            rounds: 5
+            variants: base,cand-bytes,cand-blob
+            experimental: false
+          - feed: mdb-2014
+            rounds: 3
+            variants: base,cand-blob
+            experimental: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-node-deps
+        with:
+          install: 'false'
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: stage8-dists
+          path: .
+      - name: Download feed
+        env:
+          FEED: ${{ matrix.feed }}
+        run: |
+          curl --retry 3 --retry-all-errors -fsSL "https://files.mobilitydatabase.org/${FEED}/latest.zip" -o feed.zip
+          ls -l feed.zip
+          sha256sum feed.zip
+          google-chrome --version
+      - name: Rotating rounds
+        env:
+          FEED: ${{ matrix.feed }}
+          ROUNDS: ${{ matrix.rounds }}
+          VARIANTS: ${{ matrix.variants }}
+          CHROME: google-chrome
+          CHROME_NO_SANDBOX: '1'
+          RUN_TIMEOUT_MIN: '40'
+        run: |
+          mkdir -p records
+          python3 benchmark/gtfszip_stage8/browser_rounds.py --feed feed.zip --feed-id "$FEED" \
+            --base-dist dist-base --cand-dist dist-candidate --variants "$VARIANTS" --rounds "$ROUNDS" \
+            --out "records/browser-$FEED"
+      - if: always()
+        run: cat records/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: stage8-record-browser-${{ matrix.feed }}
+          path: records/*.json
+          if-no-files-found: warn
+          retention-days: 30
