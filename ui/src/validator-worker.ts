@@ -17,7 +17,7 @@ import type { FatalError, ValidationResult } from './types';
 
 // ── Request types ─────────────────────────────────────────────────────────────
 
-type ValidateRequest   = { id: number; type: 'validate'; buffer: ArrayBuffer | Blob; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean; blobSource?: boolean };
+type ValidateRequest   = { id: number; type: 'validate'; buffer: ArrayBuffer | Blob; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean };
 type RerunRequest      = { id: number; type: 'rerun';    configDelta: string };
 type ShapeCoordsRequest = { id: number; type: 'shape-coords'; shapeId: string };
 type WorkerRequest     = ValidateRequest | RerunRequest | ShapeCoordsRequest;
@@ -37,6 +37,8 @@ export type WorkerMsg = FileListMsg | FileDoneMsg | StageDoneMsg | EngineMsg | R
 // ── State ─────────────────────────────────────────────────────────────────────
 
 let session: ValidatorSession | null = null;
+/** The current session reads one specific `Blob`; any other input needs a fresh session. */
+let blobSession = false;
 
 // ── Main message listener ───────────────────────────────────────────────────────
 
@@ -53,6 +55,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     if (!session || session.engineMode !== engineMode()) {
       session?.dispose();
       session = await createValidatorSession({ today: currentToday(), engine: createSdkEngine() });
+      blobSession = false;
     }
 
     // Map icon: fetch shape geometry on demand for large feeds (cache is live).
@@ -64,18 +67,24 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
     if (req.type === 'validate') {
       send<EngineMsg>({ id: req.id, type: 'engine', mode: session.engineMode });
-      if (req.buffer instanceof Blob && session.engineMode !== 'wasm64-serial') {
+      const blob = req.buffer instanceof Blob ? req.buffer : null;
+      if (blob && blob.size >= 2 ** 31 && session.engineMode !== 'wasm64-serial') {
         // Only the Memory64 engine accepts 2 GiB or more; reject before reading the file.
         throw { code: 'ResourceLimit', message: 'Input ZIP exceeds the limit of this browser engine.' } satisfies FatalError;
       }
-      if (req.blobSource && req.buffer instanceof Blob && session.engineMode === 'wasm64-serial') {
-        // Measurement path: the ZIP stays a Blob; WASM reads ranges from it (see createBlobSdkEngine).
+      // The Memory64 engine reads byte ranges straight from a dropped file (see
+      // createBlobSdkEngine), so neither JS nor WASM holds the whole archive. Other engines,
+      // and a downloaded ArrayBuffer, take the in-memory path.
+      const fromBlob = blob !== null && session.engineMode === 'wasm64-serial';
+      if (fromBlob || blobSession) {
         session.dispose();
-        session = await createValidatorSession({ today: currentToday(), engine: createBlobSdkEngine(req.buffer) });
+        session = await createValidatorSession({
+          today: currentToday(),
+          engine: fromBlob ? createBlobSdkEngine(blob) : createSdkEngine(),
+        });
+        blobSession = fromBlob;
       }
-      const bytes = req.blobSource && req.buffer instanceof Blob && session.engineMode === 'wasm64-serial'
-        ? new Uint8Array(0)
-        : req.buffer instanceof Blob ? await readBlob(req.buffer) : new Uint8Array(req.buffer);
+      const bytes = fromBlob ? new Uint8Array(0) : blob ? await readBlob(blob) : new Uint8Array(req.buffer as ArrayBuffer);
       const tStart = performance.now();
       const stageHandler = (stage: string, elapsed_ms: number) => {
         send<StageDoneMsg>({ id: req.id, type: 'stage', stage, elapsed_ms });

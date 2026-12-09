@@ -40,7 +40,7 @@ await assert.rejects(
   (error) => error instanceof ValidationError
     && error.code === 'ZipUnreadable'
     && error.message === 'Could not read the GTFS ZIP archive.'
-    && error.detail?.includes('Could not find EOCD'),
+    && error.detail?.includes('invalid ZIP archive'),
 );
 
 await assert.rejects(

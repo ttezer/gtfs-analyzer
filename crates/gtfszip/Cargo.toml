@@ -1,0 +1,18 @@
+[package]
+name = "gtfszip"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+description = "Dependency-free ZIP reader and DEFLATE decoder for GTFS feeds, used by GTFS Analyzer. Pre-1.0 API."
+repository = "https://github.com/ttezer/gtfs-analyzer"
+keywords = ["gtfs", "zip", "deflate", "transit"]
+categories = ["compression", "parser-implementations"]
+# Development material stays out of the published package: fuzz targets, the reference
+# comparison tool and the fixture generators are not needed to build or use the crate.
+exclude = ["fuzz/", "tools/", "tests/fixtures/*.py", "tests/fixtures/deflate/*.py"]
+
+# No dependencies on purpose: the reader replaces the general-purpose zip/flate2 crates.
+[dependencies]
+
+[dev-dependencies]
+serde_json = { workspace = true }

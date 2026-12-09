@@ -1,0 +1,45 @@
+[package]
+name = "gtfszip-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+# Standalone: cargo-fuzz builds this with nightly sanitizers, outside the analyzer workspace.
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.gtfszip]
+path = ".."
+
+[[bin]]
+name = "central_directory"
+path = "fuzz_targets/central_directory.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "raw_deflate"
+path = "fuzz_targets/raw_deflate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "open_entry_finish"
+path = "fuzz_targets/open_entry_finish.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gtfs_archive"
+path = "fuzz_targets/gtfs_archive.rs"
+test = false
+doc = false
+bench = false

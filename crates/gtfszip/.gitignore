@@ -1,0 +1,5 @@
+/fuzz/target/
+/fuzz/artifacts/
+/fuzz/corpus/
+/fuzz/coverage/
+/tools/deflate-bench/target/

@@ -251,7 +251,7 @@ export function createSdkEngine(): ValidatorEngine {
 }
 
 /**
- * Measurement engine (`?gtfszip-blob=1`, wasm64 only): the ZIP stays a `Blob` and WASM reads
+ * Memory64 engine for a dropped file: the ZIP stays a `Blob` and WASM reads
  * byte ranges from it through `FileReaderSync`, so neither JS nor WASM holds the whole archive.
  * The SDK session still receives an empty placeholder; the engine ignores its `zip` argument.
  */

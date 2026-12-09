@@ -35,4 +35,6 @@ alloc-stats = ["gtfs-pipeline/alloc-stats"]
 serde_json = { workspace = true }
 
 [dev-dependencies]
+# zip writes fixture archives; flate2 gives it the pure-Rust DEFLATE backend.
 zip = { workspace = true }
+flate2 = { workspace = true }

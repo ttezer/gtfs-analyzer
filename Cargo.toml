@@ -7,11 +7,12 @@ members = [
     "crates/cli",
     "crates/wasm",
     "crates/python",
+    "crates/gtfszip",
 ]
 resolver = "2"
 
 [workspace.package]
-# Motor sürümünün TEK kaynağı. Yedi crate `version.workspace = true` ile buradan okur;
+# Motor sürümünün TEK kaynağı. Sekiz crate `version.workspace = true` ile buradan okur;
 # Python paketi (maturin) crates/python üzerinden aynı değeri alır. Bump için:
 #   node scripts/bump-version.mjs X.Y.Z
 # (kalan kopyaları — iç pinler, SDK ENGINE_VERSION, ui/package.json — o yazar,
@@ -23,9 +24,9 @@ license = "MIT"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 libc = "0.2"
+# Tests only: the archive reader is gtfszip; zip writes test fixtures. zip 9 leaves the
+# deflate backend to the caller; keep miniz_oxide (pure Rust), the backend zip 2.x used.
 zip = { version = "9", default-features = false, features = ["deflate-flate2", "time"] }
-# zip 9 leaves the deflate backend to the caller; keep miniz_oxide (pure Rust,
-# builds for wasm32/wasm64), the backend zip 2.x used through `deflate`.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 wasm-bindgen = "0.2"
 # crates.io'ya yayınlanan iç crate'ler: yayında path yerine bu sürüm kullanılır.
@@ -33,7 +34,8 @@ gtfs-core = { version = "0.25.0", path = "crates/core" }
 gtfs-config = { version = "0.25.0", path = "crates/config" }
 gtfs-rules = { version = "0.25.0", path = "crates/rules" }
 gtfs-pipeline = { version = "0.25.0", path = "crates/pipeline" }
-gtfszip_core = { package = "gtfszip", path = "../gtfszip" }
+# The pipeline has its own `gtfszip` adapter module, so the crate is imported as `gtfszip_core`.
+gtfszip_core = { version = "0.25.0", package = "gtfszip", path = "crates/gtfszip" }
 
 # NOT: Geçmişte lto kapatılmıştı (TriMet 6059→6085 regresyonunun lto FP-drift mi yoksa
 # flat-layout bug'ı mı olduğu izole edilemediği için). flat-layout bug'ı sonradan düzeldi;

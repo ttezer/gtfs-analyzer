@@ -305,7 +305,7 @@ fn fatal_message_follows_the_requested_language() {
         let message = json["message"].as_str().unwrap();
         assert!(message.starts_with(prefix), "{lang}: {message}");
         assert!(
-            message.contains("EOCD"),
+            message.contains("invalid ZIP archive"),
             "{lang}: kütüphane ayrıntısı korunmalı: {message}"
         );
         if lang != "tr" {

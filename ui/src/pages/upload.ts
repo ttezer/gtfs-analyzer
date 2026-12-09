@@ -2,7 +2,7 @@ import { setResult, getState, setConfigDelta, setPage } from '../state';
 import { FATAL_CODE_TR, t, tFatal, getLocale, intlLocale } from '../i18n';
 import type { FatalError, ValidationResult, FileInfo } from '../types';
 import { renderApp } from '../main';
-import { GTFSZIP_BLOB, validateFile } from '../validator-client';
+import { validateFile } from '../validator-client';
 import { MAX_INPUT_BYTES, type EngineMode } from '../wasm';
 import { validateFeedUrl, urlFileName, isZipSignature } from './url-helpers';
 import { parseRuleIdList } from './rule-list';
@@ -459,10 +459,9 @@ async function handleFile(file: File, root: HTMLElement, errorEl: HTMLElement): 
     });
     return;
   }
-  let buffer: ArrayBuffer | Blob;
-  try { buffer = file.size < 2 ** 31 && !GTFSZIP_BLOB ? await file.arrayBuffer() : file; }
-  catch (err) { showError(errorEl, err as FatalError); return; }
-  await handleBuffer(buffer, file.name, file.size, root, errorEl);
+  // The file goes to the worker as a Blob: the Memory64 engine reads ranges from it, the
+  // other engines read it there. The main thread never copies the archive.
+  await handleBuffer(file, file.name, file.size, root, errorEl);
 }
 
 // #45: download a feed CLIENT-SIDE from a URL. Works on CORS-enabled hosts (for example, Mobility Database);

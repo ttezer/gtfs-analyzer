@@ -16,9 +16,6 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 libc = { workspace = true }
 gtfszip_core = { workspace = true }
-zip = { workspace = true }
-# Workspace feature unification selects zip 9's pure-Rust DEFLATE backend for existing consumers.
-flate2 = { workspace = true }
 chrono-tz = "0.10"
 # Already in the tree via chrono-tz; used directly to turn "now" into the feed-local date.
 chrono = { version = "0.4", default-features = false }
@@ -36,6 +33,9 @@ robust = "1.2.0"
 [dev-dependencies]
 # Tests only: the notice text gate (emit_proof) translates through the same dictionaries as the CLI.
 gtfs-core = { workspace = true, features = ["i18n"] }
+# Tests only: zip writes fixture archives; flate2 gives it the pure-Rust DEFLATE backend.
+zip = { workspace = true }
+flate2 = { workspace = true }
 
 [build-dependencies]
 serde_json = { workspace = true }

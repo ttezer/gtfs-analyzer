@@ -30,7 +30,7 @@ if (engineVersion !== workspaceVersion) {
 }
 
 // Every crate must take its version from the workspace; a local version would break the single source.
-for (const crate of ['core', 'config', 'rules', 'pipeline', 'cli', 'wasm', 'python']) {
+for (const crate of ['core', 'config', 'rules', 'pipeline', 'cli', 'wasm', 'python', 'gtfszip']) {
   const manifest = await read(`crates/${crate}/Cargo.toml`);
   if (!/^version\.workspace\s*=\s*true\s*$/m.test(manifest)) {
     errors.push(`crates/${crate}/Cargo.toml does not use the workspace version (version.workspace = true expected).`);
@@ -39,9 +39,9 @@ for (const crate of ['core', 'config', 'rules', 'pipeline', 'cli', 'wasm', 'pyth
 
 // crates.io uses this pin instead of the path; if it diverges from the workspace version,
 // the published crate links to an older internal crate.
-const pins = [...rootCargo.matchAll(/^(gtfs-[a-z]+)\s*=\s*\{\s*version\s*=\s*"([^"]+)"/gm)];
-if (pins.length !== 4) {
-  errors.push(`Root Cargo.toml expected 4 internal crate pins, found ${pins.length}.`);
+const pins = [...rootCargo.matchAll(/^(gtfs-[a-z]+|gtfszip_core)\s*=\s*\{\s*version\s*=\s*"([^"]+)"/gm)];
+if (pins.length !== 5) {
+  errors.push(`Root Cargo.toml expected 5 internal crate pins, found ${pins.length}.`);
 }
 for (const [, name, version] of pins) {
   if (version !== workspaceVersion) {

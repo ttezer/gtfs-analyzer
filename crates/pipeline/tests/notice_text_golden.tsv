@@ -777,7 +777,7 @@ en	FAR_013	price does not carry the currency's ISO 4217 decimal places	fare_attr
 en	FAR_013	price does not carry the currency's ISO 4217 decimal places	fare_attributes.txt has 1 amounts without the ISO 4217 decimal places of their currency (e.g. line 2: amount 2.5 in JPY — 0 decimal places expected).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
 en	FAR_013	price does not carry the currency's ISO 4217 decimal places	fare_attributes.txt has 1 amounts without the ISO 4217 decimal places of their currency (e.g. line 2: amount 2.5 in USD — 2 decimal places expected).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
 en	FAR_013	price does not carry the currency's ISO 4217 decimal places	fare_attributes.txt has 2 amounts without the ISO 4217 decimal places of their currency (e.g. line 2: amount 2.5 in USD — 2 decimal places expected).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
-en	FATAL	The ZIP archive could not be opened: invalid Zip archive: Could not find EOCD
+en	FATAL	The ZIP archive could not be opened: invalid ZIP archive: file is too short for an end record
 en	FIN_001	feed_publisher_name missing	feed_publisher_name is required.	Fill in the feed_publisher_name field.
 en	FIN_002	feed_publisher_url missing or invalid	feed_publisher_url is missing or invalid.	Enter a valid http/https URL for feed_publisher_url.
 en	FIN_003	feed_lang missing	feed_lang is missing or invalid.	Enter a valid IETF BCP 47 language tag for feed_lang.
@@ -2511,7 +2511,7 @@ fr	FAR_012	fare_id manquant	fare_attributes.txt : fare_id est absent.	Donnez �
 fr	FAR_013	price ne respecte pas le nombre de décimales ISO 4217 de la devise	1 rows dans fare_attributes.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu 0 decimal places).	Écrivez les montants avec le nombre de décimales de leur devise (par exemple 0,90 pour EUR, 150 pour JPY).
 fr	FAR_013	price ne respecte pas le nombre de décimales ISO 4217 de la devise	1 rows dans fare_attributes.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu 2 decimal places).	Écrivez les montants avec le nombre de décimales de leur devise (par exemple 0,90 pour EUR, 150 pour JPY).
 fr	FAR_013	price ne respecte pas le nombre de décimales ISO 4217 de la devise	2 rows dans fare_attributes.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu 2 decimal places).	Écrivez les montants avec le nombre de décimales de leur devise (par exemple 0,90 pour EUR, 150 pour JPY).
-fr	FATAL	L’archive ZIP n’a pas pu être ouverte : invalid Zip archive: Could not find EOCD
+fr	FATAL	L’archive ZIP n’a pas pu être ouverte : invalid ZIP archive: file is too short for an end record
 fr	FIN_001	feed_publisher_name manquant	feed_info.txt : feed_publisher_name est absent.	Renseignez le champ feed_publisher_name.
 fr	FIN_002	feed_publisher_url manquant ou invalide	feed_info.txt : feed_publisher_url est absent ou invalide.	Saisissez une URL http/https valide pour feed_publisher_url.
 fr	FIN_003	feed_lang manquant	feed_info.txt : feed_lang est absent.	Saisissez une étiquette de langue IETF BCP 47 valide pour feed_lang.
@@ -4117,7 +4117,7 @@ ja	FAR_012	fare_idが不足	fare_attributes.txt：fare_idがありません。	�
 ja	FAR_013	priceが通貨のISO 4217小数桁数と一致しません	1 rows in fare_attributes.txt do not carry the ISO 4217 decimal places of their currency (expected 0 decimal places).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
 ja	FAR_013	priceが通貨のISO 4217小数桁数と一致しません	1 rows in fare_attributes.txt do not carry the ISO 4217 decimal places of their currency (expected 2 decimal places).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
 ja	FAR_013	priceが通貨のISO 4217小数桁数と一致しません	2 rows in fare_attributes.txt do not carry the ISO 4217 decimal places of their currency (expected 2 decimal places).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
-ja	FATAL	ZIPアーカイブを開けませんでした：invalid Zip archive: Could not find EOCD
+ja	FATAL	ZIPアーカイブを開けませんでした：invalid ZIP archive: file is too short for an end record
 ja	FIN_001	feed_publisher_nameが不足	feed_info.txt：feed_publisher_nameがありません。	feed_publisher_nameフィールドを入力してください。
 ja	FIN_002	feed_publisher_urlが不足または無効	feed_info.txt：feed_publisher_urlがないか無効です。	feed_publisher_urlに有効なhttp/https URLを入力してください。
 ja	FIN_003	feed_langが不足	feed_info.txt：feed_langがありません。	feed_langに有効なIETF BCP 47言語タグを入力してください。
@@ -5754,7 +5754,7 @@ tr	FAR_013	price para biriminin ISO 4217 ondalık basamak sayısını taşımıy
 tr	FAR_013	price para biriminin ISO 4217 ondalık basamak sayısını taşımıyor	fare_attributes.txt dosyasında 1 tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır 2: USD 100 — 2 basamak beklenir).	Tutarları para biriminin ondalık basamak sayısıyla yazın (ör. EUR için 0.90, JPY için 150).
 tr	FAR_013	price para biriminin ISO 4217 ondalık basamak sayısını taşımıyor	fare_attributes.txt dosyasında 1 tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır 2: USD 2.5 — 2 basamak beklenir).	Tutarları para biriminin ondalık basamak sayısıyla yazın (ör. EUR için 0.90, JPY için 150).
 tr	FAR_013	price para biriminin ISO 4217 ondalık basamak sayısını taşımıyor	fare_attributes.txt dosyasında 2 tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır 2: USD 2.5 — 2 basamak beklenir).	Tutarları para biriminin ondalık basamak sayısıyla yazın (ör. EUR için 0.90, JPY için 150).
-tr	FATAL	ZIP arşivi açılamadı: invalid Zip archive: Could not find EOCD
+tr	FATAL	ZIP arşivi açılamadı: invalid ZIP archive: file is too short for an end record
 tr	FIN_001	feed_publisher_name eksik	feed_publisher_name zorunludur.	feed_publisher_name alanını doldurun.
 tr	FIN_002	feed_publisher_url eksik veya geçersiz	feed_publisher_url eksik veya geçersiz.	feed_publisher_url için geçerli bir http/https URL'si girin.
 tr	FIN_003	feed_lang eksik	feed_lang eksik veya geçersiz.	feed_lang için geçerli bir IETF BCP 47 dil etiketi girin.

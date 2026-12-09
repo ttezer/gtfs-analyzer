@@ -331,6 +331,7 @@ version = "0.25.0"
 dependencies = [
  "chrono",
  "clap",
+ "flate2",
  "gtfs-config",
  "gtfs-core",
  "gtfs-pipeline",
@@ -402,7 +403,7 @@ dependencies = [
 name = "gtfs-wasm"
 version = "0.25.0"
 dependencies = [
- "getrandom",
+ "flate2",
  "gtfs-config",
  "gtfs-core",
  "gtfs-pipeline",
@@ -417,7 +418,10 @@ dependencies = [
 
 [[package]]
 name = "gtfszip"
-version = "0.1.0"
+version = "0.25.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "hashbrown"

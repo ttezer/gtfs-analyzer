@@ -32,7 +32,7 @@ Every release is measured against the **entire MobilityDatabase GTFS Schedule ca
 
 ## Library crates
 
-`gtfs-core`, `gtfs-config`, `gtfs-rules` and `gtfs-pipeline` are published so this binary can be built from crates.io. They are internal to the analyzer and their APIs carry **no stability guarantee** — depend on them only if you are prepared for breaking changes in patch releases.
+`gtfs-core`, `gtfs-config`, `gtfs-rules`, `gtfs-pipeline` and the ZIP reader `gtfszip` are published so this binary can be built from crates.io. They are internal to the analyzer and their APIs carry **no stability guarantee** — depend on them only if you are prepared for breaking changes in patch releases.
 
 ## License
 

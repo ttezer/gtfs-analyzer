@@ -18,14 +18,12 @@ export interface ValidateCallbacks {
 
 // ── Internal types ─────────────────────────────────────────────────────────────
 
-type ValidateRequest = { id: number; type: 'validate'; buffer: ArrayBuffer | Blob; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean; blobSource?: boolean };
+type ValidateRequest = { id: number; type: 'validate'; buffer: ArrayBuffer | Blob; configDelta: string; forceSerial?: boolean; forceMemory64?: boolean; forceWasm32?: boolean };
 type RerunRequest    = { id: number; type: 'rerun';    configDelta: string };
 
 // Disable WASM threads when the page has ?serial=1 (A/B measurement / debugging).
 const FORCE_SERIAL = typeof location !== 'undefined' && /[?&]serial=1\b/.test(location.search);
 const FORCE_MEMORY64 = typeof location !== 'undefined' && /[?&]wasm64=1\b/.test(location.search);
-/** Measurement flag: keep the ZIP as a Blob and let wasm64 read ranges from it. */
-export const GTFSZIP_BLOB = typeof location !== 'undefined' && /[?&]gtfszip-blob=1\b/.test(location.search);
 const FORCE_WASM32 = typeof location !== 'undefined' && /[?&]wasm32=1\b/.test(location.search);
 
 let lastEngineMode: EngineMode | null = null;
@@ -152,7 +150,6 @@ export function validateFile(
       forceSerial: FORCE_SERIAL || FORCE_MEMORY64,
       forceMemory64: FORCE_MEMORY64,
       forceWasm32: FORCE_WASM32,
-      blobSource: GTFSZIP_BLOB,
     } satisfies ValidateRequest, buffer instanceof Blob ? [] : [buffer]);
   });
 }

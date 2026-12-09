@@ -1,8 +1,8 @@
-//! Compatibility adapter between the analyzer pipeline and the standalone GTFS ZIP reader.
+//! Adapter between the analyzer pipeline and the `gtfszip` reader crate.
 
 use std::borrow::Cow;
 use std::fmt;
-use std::io::{self, Cursor, Read};
+use std::io::{self, Read};
 
 mod archive;
 
@@ -129,33 +129,21 @@ pub struct Archive<'a> {
 #[derive(Debug)]
 pub enum ArchiveOpenError {
     Reader(gtfszip_core::Error),
-    Compatibility(zip::result::ZipError),
 }
 
 impl fmt::Display for ArchiveOpenError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Reader(error) => write!(formatter, "{error}"),
-            Self::Compatibility(error) => write!(formatter, "{error}"),
         }
     }
 }
 
 /// Opens an archive over the input without copying the ZIP into the heap.
 pub fn open<'a>(input: impl Into<ZipInput<'a>>) -> Result<Archive<'a>, ArchiveOpenError> {
-    let input = input.into();
-    match gtfszip_core::ZipArchive::open(BorrowedSource(input)) {
-        Ok(inner) => Ok(Archive { inner }),
-        // Error path only: a source input is read whole so the reported error text matches
-        // the in-memory path (which keeps zip's wording for archives zip also rejects).
-        Err(reader_error) => match input.to_bytes() {
-            Ok(bytes) => match zip::ZipArchive::new(Cursor::new(&bytes[..])) {
-                Err(compatibility_error) => Err(ArchiveOpenError::Compatibility(compatibility_error)),
-                Ok(_) => Err(ArchiveOpenError::Reader(reader_error)),
-            },
-            Err(_) => Err(ArchiveOpenError::Reader(reader_error)),
-        },
-    }
+    gtfszip_core::ZipArchive::open(BorrowedSource(input.into()))
+        .map(|inner| Archive { inner })
+        .map_err(ArchiveOpenError::Reader)
 }
 
 impl<'a> Archive<'a> {

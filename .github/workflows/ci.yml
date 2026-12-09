@@ -183,7 +183,7 @@ jobs:
 
       - name: Cargo cache — remove our package outputs
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
-        run: cargo clean -p gtfs-analyzer -p gtfs-analyzer-python -p gtfs-config -p gtfs-core -p gtfs-pipeline -p gtfs-rules -p gtfs-wasm
+        run: cargo clean -p gtfs-analyzer -p gtfs-analyzer-python -p gtfs-config -p gtfs-core -p gtfs-pipeline -p gtfs-rules -p gtfs-wasm -p gtfszip
 
       - name: Cargo cache (yaz)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
@@ -766,7 +766,7 @@ jobs:
 
       - name: Cargo cache — remove our package outputs
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
-        run: cargo clean -p gtfs-analyzer -p gtfs-analyzer-python -p gtfs-config -p gtfs-core -p gtfs-pipeline -p gtfs-rules -p gtfs-wasm
+        run: cargo clean -p gtfs-analyzer -p gtfs-analyzer-python -p gtfs-config -p gtfs-core -p gtfs-pipeline -p gtfs-rules -p gtfs-wasm -p gtfszip
 
       - name: Cargo cache (yaz)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'

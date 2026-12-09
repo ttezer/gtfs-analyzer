@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Bump the engine version with one command: node scripts/bump-version.mjs X.Y.Z
 //
-// The single source is the root Cargo.toml `[workspace.package] version`; seven crates and the Python package
+// The single source is the root Cargo.toml `[workspace.package] version`; eight crates and the Python package
 // (maturin, dynamic version) read it from there. This script writes only manually maintained copies and verifies
 // all of them with sdk/scripts/check-version.mjs:
-//   - root Cargo.toml: workspace version + four internal crate pins for crates.io
+//   - root Cargo.toml: workspace version + five internal crate pins for crates.io
 //   - sdk/src/index.ts: ENGINE_VERSION
 //   - ui/package.json + ui/package-lock.json (the UI's __APP_VERSION__)
 //   - docs/usage.<lang>.md (four languages) and version examples in sdk/README.md
@@ -61,8 +61,8 @@ function setJsonVersion(file, targets) {
 }
 const edits = [
   ['Cargo.toml', replaceExact('Cargo.toml',
-    new RegExp(`^(version\\s*=\\s*")${esc}(")|^(gtfs-[a-z]+\\s*=\\s*\\{\\s*version\\s*=\\s*")${esc}(")`, 'gm'),
-    (_, a, b, c, d) => (a ? `${a}${next}${b}` : `${c}${next}${d}`), 5)],
+    new RegExp(`^(version\\s*=\\s*")${esc}(")|^((?:gtfs-[a-z]+|gtfszip_core)\\s*=\\s*\\{\\s*version\\s*=\\s*")${esc}(")`, 'gm'),
+    (_, a, b, c, d) => (a ? `${a}${next}${b}` : `${c}${next}${d}`), 6)],
   ['sdk/src/index.ts', replaceExact('sdk/src/index.ts',
     new RegExp(`(const ENGINE_VERSION = ')${esc}(')`), `$1${next}$2`, 1)],
   ['ui/package.json', setJsonVersion('ui/package.json', (j) => [j])],
