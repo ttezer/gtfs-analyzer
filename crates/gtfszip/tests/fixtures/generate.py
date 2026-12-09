@@ -165,6 +165,8 @@ def build_zip(
     eocd_size_delta: int = 0,
     fake_eocd_in_comment: bool = False,
     central_offset_override: int | None = None,
+    comment: bytes = b"",
+    trailing: bytes = b"",
 ) -> bytes:
     local_area = bytearray()
     offsets: list[int] = []
@@ -238,7 +240,6 @@ def build_zip(
         eocd_count_disk = eocd_count_total = count
         eocd_cd_size = cd_size + eocd_size_delta
         eocd_cd_offset = cd_offset
-    comment = b""
     if fake_eocd_in_comment:
         comment = b"note: PK\x05\x06" + bytes(24)
     archive.extend(
@@ -255,6 +256,7 @@ def build_zip(
         )
     )
     archive.extend(comment)
+    archive.extend(trailing)
     return bytes(archive)
 
 
@@ -450,6 +452,19 @@ def generate() -> None:
     comment_data = write_zip("eocd_signature_in_comment.zip", [zip_entry("agency.txt", stored, method=zipfile.ZIP_STORED)], fake_eocd_in_comment=True)
     record_case("eocd_signature_in_comment.zip", "valid", "EOCD signature bytes inside archive comment", "Select the EOCD whose comment ends exactly at EOF")
 
+    # Bytes after the end record: web servers and upload forms append them (corpus run 48328651473:
+    # 45 feeds, 1-45,584 bytes). The zip crate and Java's ZipFile accept such archives.
+    agency_only = [zip_entry("agency.txt", stored, method=zipfile.ZIP_STORED)]
+    write_zip("trailing_crlf.zip", agency_only, trailing=b"\r\n")
+    record_case("trailing_crlf.zip", "valid", "Two bytes after the end record", "Archive opens; trailing bytes are ignored")
+    html_tail = b"\r\n\r\n<!DOCTYPE html>\r\n<html><head><title>Download</title></head><body>" + b"x" * 600 + b"</body></html>\r\n"
+    write_zip("trailing_html.zip", agency_only, trailing=html_tail)
+    record_case("trailing_html.zip", "valid", "HTML page appended after the end record", "Archive opens; trailing bytes are ignored")
+    write_zip("trailing_after_comment.zip", agency_only, comment=b"feed export", trailing=b"\x00\x00")
+    record_case("trailing_after_comment.zip", "valid", "Bytes after a non-empty archive comment", "Archive opens; trailing bytes are ignored")
+    write_zip("trailing_fake_eocd.zip", agency_only, trailing=b"\r\nPK\x05\x06" + bytes(18) + b"K\x05\x06" + bytes(19))
+    record_case("trailing_fake_eocd.zip", "valid", "Zero-field and truncated end-record signatures after the real end record", "Select the end record whose central directory ends at it, not the later signatures")
+
     same = b"stop_id,stop_name\nS1,One\n"
     write_zip("duplicate_identical.zip", [zip_entry("stops.txt", same), zip_entry("stops.txt", same)])
     record_case("duplicate_identical.zip", "valid", "Identical duplicate entries", "Central-directory order is preserved; content comparison is Identical")
@@ -620,6 +635,8 @@ def generate() -> None:
     (HERE / "eocd_central_size_mismatch.zip").write_bytes(bad_size)
     LAST_ENTRIES = [{"name": "agency.txt", "method": zipfile.ZIP_STORED, "expected_uncompressed_base64": base64.b64encode(stored).decode("ascii")}]
     record_case("eocd_central_size_mismatch.zip", "invalid-archive", "EOCD central-directory size differs from bytes consumed", "Err", expected_error={"kind": "InvalidArchive", "stage": "index"})
+    write_zip("trailing_central_size_mismatch.zip", [zip_entry("agency.txt", stored, method=zipfile.ZIP_STORED)], eocd_size_delta=1, trailing=b"\r\n")
+    record_case("trailing_central_size_mismatch.zip", "invalid-archive", "Bytes after an end record whose central directory does not end at it", "Err: the end record is not accepted", expected_error={"kind": "InvalidArchive", "stage": "index"})
 
     truncated = build_zip([zip_entry("agency.txt", stored, method=zipfile.ZIP_STORED)])[:-5]
     (HERE / "truncated_archive.zip").write_bytes(truncated)

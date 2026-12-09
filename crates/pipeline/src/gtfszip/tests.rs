@@ -445,3 +445,76 @@
             crate::k1_parse::prepare_zip_input(crate::gtfszip::ZipInput::Source(&source)).err().unwrap();
         assert_eq!(format!("{from_bytes:?}"), format!("{from_source:?}"));
     }
+
+    /// What web servers append to real feeds after the end record (corpus run 48328651473).
+    const APPENDED_PAGE: &[u8] = b"\r\n\r\n<!DOCTYPE html>\r\n<html><body>download</body></html>\r\n";
+
+    fn with_appended_page(mut bytes: Vec<u8>) -> Vec<u8> {
+        bytes.extend_from_slice(APPENDED_PAGE);
+        bytes
+    }
+
+    #[test]
+    fn bytes_after_the_end_record_do_not_change_k1_and_k2() {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default();
+        writer.start_file("agency.txt", options).unwrap();
+        writer.write_all(b"agency_name,agency_url,agency_timezone\nExample,https://example.com,Etc/UTC\n").unwrap();
+        writer.start_file("stops.txt", options).unwrap();
+        writer.write_all(b"stop_id,stop_name,stop_lat,stop_lon\nS1,A,1,1\n").unwrap();
+        let ordinary = writer.finish().unwrap().into_inner();
+        for bytes in [
+            ordinary,
+            duplicate_stops_feed(b"stop_id,stop_name,stop_lat,stop_lon\nS1,A,1,1\n", b"broken"),
+            duplicate_wrapped_stops_feed(),
+            valid_feed_with_unknown_duplicate(),
+        ] {
+            let expected = k1_and_k2_summary(crate::gtfszip::ZipInput::Bytes(&bytes));
+            let appended = with_appended_page(bytes);
+            assert_eq!(k1_and_k2_summary(crate::gtfszip::ZipInput::Bytes(&appended)), expected);
+            let source = OwnedSource(appended);
+            assert_eq!(k1_and_k2_summary(crate::gtfszip::ZipInput::Source(&source)), expected);
+        }
+    }
+
+    #[test]
+    fn duplicate_cleaning_keeps_the_first_copy_when_bytes_follow_the_end_record() {
+        let bytes = with_appended_page(duplicate_archive(b"central first", b"second", 0));
+        let prepared = PreparedZip::open(&bytes).unwrap();
+        assert_eq!(prepared.duplicates().len(), 1);
+        let mut archive = open(prepared.reader_bytes()).unwrap();
+        let mut body = Vec::new();
+        archive.by_name("x.txt").unwrap().read_to_end(&mut body).unwrap();
+        assert_eq!(body, b"central first");
+    }
+
+    #[test]
+    fn an_end_record_not_anchored_to_its_directory_is_still_rejected_before_appended_bytes() {
+        let mut bytes = duplicate_archive(b"first", b"second", 0);
+        let eocd = find_eocd(&bytes).unwrap();
+        let size = u32_at(&bytes, eocd + 12).unwrap();
+        bytes[eocd + 12..eocd + 16].copy_from_slice(&(size + 1).to_le_bytes());
+        let bytes = with_appended_page(bytes);
+        assert!(find_eocd(&bytes).is_none());
+        assert!(PreparedZip::open(&bytes).is_err());
+    }
+
+    #[test]
+    fn unix_entry_with_all_zero_attributes_records_no_permissions() {
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        writer.start_file("stops.txt", zip::write::SimpleFileOptions::default()).unwrap();
+        writer.write_all(b"stop_id\n1\n").unwrap();
+        let mut bytes = writer.finish().unwrap().into_inner();
+        let eocd = find_eocd(&bytes).unwrap();
+        let central = u32_at(&bytes, eocd + 16).unwrap() as usize;
+        bytes[central + 4..central + 6].copy_from_slice(&0x031e_u16.to_le_bytes());
+        bytes[central + 38..central + 42].copy_from_slice(&0u32.to_le_bytes());
+        let mut archive = open(bytes.as_slice()).unwrap();
+        assert_eq!(archive.by_name("stops.txt").unwrap().unix_mode(), None);
+        assert!(!parse_test_feed(&bytes).notices.iter().any(|notice| notice.rule_id == "ARC_027"));
+
+        bytes[central + 38..central + 42].copy_from_slice(&(0o100_200_u32 << 16).to_le_bytes());
+        let mut archive = open(bytes.as_slice()).unwrap();
+        assert_eq!(archive.by_name("stops.txt").unwrap().unix_mode(), Some(0o100_200));
+        assert!(parse_test_feed(&bytes).notices.iter().any(|notice| notice.rule_id == "ARC_027"));
+    }

@@ -182,6 +182,8 @@ MAP = {
     "same_stop_and_agency_url":       ["STP_034"],
     "same_stop_and_route_url":        ["STP_035"],
     "platform_without_parent_station":["STP_032", "STP_045"],  # STP_045 platform_code+parent absent (feed summary); STP_032 pathway platform
+    # First seen in corpus run 48328651473: tld-4470 STP_011=3 <-> MD 3, all location_type=2 entrances (EXACT).
+    "location_without_parent_station": ["STP_011"],
     # ── 20-feed second-round mappings (our rule EXISTS, MAP was missing) ──
     "route_color_contrast":           ["RTS_008"],     # over: ours 132 vs MD 3 (contrast-threshold difference)
     # FIXED 2026-07-17: our TWO rules split MD's one code by stop COUNT:

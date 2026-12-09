@@ -518,6 +518,11 @@ fn find_eocd(start: u64, tail: &[u8], file_len: u64) -> Result<(u64, &[u8])> {
             "end record search window is truncated",
         ));
     }
+    // An end record whose comment ends exactly at EOF wins. Otherwise the last end record that is
+    // anchored to its central directory is accepted, and the bytes after it are ignored: web
+    // servers and upload forms append HTML pages, CRLF or NUL bytes to real feeds (45 feeds in
+    // the 2026-12 MobilityData corpus), and the zip crate and Java's ZipFile open them.
+    let mut trailing_candidate = None;
     for index in (0..=tail.len() - EOCD_MIN_SIZE).rev() {
         if read_u32(tail, index)? != EOCD_SIGNATURE {
             continue;
@@ -533,8 +538,62 @@ fn find_eocd(start: u64, tail: &[u8], file_len: u64) -> Result<(u64, &[u8])> {
         {
             return Ok((start + index as u64, &tail[index..index + EOCD_MIN_SIZE]));
         }
+        if trailing_candidate.is_none()
+            && end < tail.len()
+            && anchored_eocd_before_trailing_bytes(start, tail, index, file_len)
+        {
+            trailing_candidate = Some(index);
+        }
     }
-    Err(Error::InvalidArchive("end of central directory not found"))
+    match trailing_candidate {
+        Some(index) => Ok((start + index as u64, &tail[index..index + EOCD_MIN_SIZE])),
+        None => Err(Error::InvalidArchive("end of central directory not found")),
+    }
+}
+
+/// Stricter test for an end record followed by bytes that are not its comment. A classic record
+/// must describe a non-empty central directory that ends exactly at the record and starts with a
+/// central-directory signature when that start is inside the search window; a ZIP64 record must
+/// be preceded by its locator. Signature bytes inside appended data rarely satisfy this, and
+/// the central-directory and ZIP64 phases validate the chosen record again.
+fn anchored_eocd_before_trailing_bytes(
+    start: u64,
+    tail: &[u8],
+    index: usize,
+    file_len: u64,
+) -> bool {
+    if !plausible_eocd(start, tail, index, file_len) {
+        return false;
+    }
+    let locator_signature = index
+        .checked_sub(20)
+        .and_then(|at| tail.get(at..at + 4))
+        .and_then(|bytes| read_u32(bytes, 0).ok())
+        == Some(ZIP64_LOCATOR_SIGNATURE);
+    if locator_signature {
+        return true;
+    }
+    let eocd = &tail[index..index + EOCD_MIN_SIZE];
+    let (Ok(entries), Ok(size), Ok(offset)) =
+        (read_u16(eocd, 10), read_u32(eocd, 12), read_u32(eocd, 16))
+    else {
+        return false;
+    };
+    let eocd_offset = start + index as u64;
+    if entries == 0 || size == 0 || offset as u64 + size as u64 != eocd_offset {
+        return false;
+    }
+    match (offset as u64)
+        .checked_sub(start)
+        .and_then(|at| usize::try_from(at).ok())
+    {
+        Some(at) => {
+            tail.get(at..at + 4)
+                .and_then(|bytes| read_u32(bytes, 0).ok())
+                == Some(CENTRAL_SIGNATURE)
+        }
+        None => true,
+    }
 }
 
 fn parse_zip64_end(bytes: &[u8], offset: u64) -> Result<(u64, u64, u64, u64, u32, u32)> {

@@ -133,15 +133,49 @@ pub(super) fn central_directory_records(
     Ok(records)
 }
 
+/// Same choice as `gtfszip`'s index parser: an end record whose comment ends at EOF wins;
+/// otherwise the last end record anchored to its central directory, with the bytes after it
+/// ignored (servers append HTML pages, CRLF or NUL bytes to real feeds).
 fn find_eocd(bytes: &[u8]) -> Option<usize> {
     let min_start = bytes.len().saturating_sub(22 + u16::MAX as usize);
-    (min_start..=bytes.len().saturating_sub(22))
-        .rev()
+    let signatures = || {
+        (min_start..=bytes.len().saturating_sub(22))
+            .rev()
+            .filter(|&offset| u32_at(bytes, offset) == Some(0x0605_4b50))
+    };
+    signatures()
         .find(|&offset| {
-            u32_at(bytes, offset) == Some(0x0605_4b50)
-                && u16_at(bytes, offset + 20)
-                    .is_some_and(|comment_len| offset + 22 + usize::from(comment_len) == bytes.len())
+            u16_at(bytes, offset + 20)
+                .is_some_and(|comment_len| offset + 22 + usize::from(comment_len) == bytes.len())
         })
+        .or_else(|| signatures().find(|&offset| anchored_eocd_before_trailing_bytes(bytes, offset)))
+}
+
+fn anchored_eocd_before_trailing_bytes(bytes: &[u8], offset: usize) -> bool {
+    let comment_fits = u16_at(bytes, offset + 20)
+        .is_some_and(|comment_len| offset + 22 + usize::from(comment_len) < bytes.len());
+    if !comment_fits || u16_at(bytes, offset + 4) != Some(0) || u16_at(bytes, offset + 6) != Some(0) {
+        return false;
+    }
+    if offset
+        .checked_sub(20)
+        .is_some_and(|locator| u32_at(bytes, locator) == Some(0x0706_4b50))
+    {
+        return true;
+    }
+    let (Some(on_disk), Some(total), Some(size), Some(start)) = (
+        u16_at(bytes, offset + 8),
+        u16_at(bytes, offset + 10),
+        u32_at(bytes, offset + 12),
+        u32_at(bytes, offset + 16),
+    ) else {
+        return false;
+    };
+    total != 0
+        && on_disk == total
+        && size != 0
+        && (start as usize).checked_add(size as usize) == Some(offset)
+        && u32_at(bytes, start as usize) == Some(0x0201_4b50)
 }
 
 fn parse_zip64_extra(

@@ -224,8 +224,12 @@ impl ArchiveEntry<'_> {
         self.info.local_header_offset
     }
 
+    /// Unix permission bits, read as the zip crate did: entries made on Unix (`version made by`
+    /// high byte 3) keep them in the high half of the external attributes, and an all-zero
+    /// attribute field means none were recorded (6 corpus feeds, run 48328651473).
     pub fn unix_mode(&self) -> Option<u32> {
-        (self.info.version_made_by >> 8 == 3).then_some(self.info.external_attributes >> 16)
+        (self.info.version_made_by >> 8 == 3 && self.info.external_attributes != 0)
+            .then_some(self.info.external_attributes >> 16)
     }
 }
 

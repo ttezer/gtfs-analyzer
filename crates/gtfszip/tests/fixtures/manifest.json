@@ -282,6 +282,58 @@
       ]
     },
     {
+      "file": "trailing_crlf.zip",
+      "category": "valid",
+      "purpose": "Two bytes after the end record",
+      "expected": "Archive opens; trailing bytes are ignored",
+      "entries": [
+        {
+          "name": "agency.txt",
+          "method": 0,
+          "expected_uncompressed_base64": "YWdlbmN5X2lkLGFnZW5jeV9uYW1lCkExLEV4YW1wbGUgVHJhbnNpdAo="
+        }
+      ]
+    },
+    {
+      "file": "trailing_html.zip",
+      "category": "valid",
+      "purpose": "HTML page appended after the end record",
+      "expected": "Archive opens; trailing bytes are ignored",
+      "entries": [
+        {
+          "name": "agency.txt",
+          "method": 0,
+          "expected_uncompressed_base64": "YWdlbmN5X2lkLGFnZW5jeV9uYW1lCkExLEV4YW1wbGUgVHJhbnNpdAo="
+        }
+      ]
+    },
+    {
+      "file": "trailing_after_comment.zip",
+      "category": "valid",
+      "purpose": "Bytes after a non-empty archive comment",
+      "expected": "Archive opens; trailing bytes are ignored",
+      "entries": [
+        {
+          "name": "agency.txt",
+          "method": 0,
+          "expected_uncompressed_base64": "YWdlbmN5X2lkLGFnZW5jeV9uYW1lCkExLEV4YW1wbGUgVHJhbnNpdAo="
+        }
+      ]
+    },
+    {
+      "file": "trailing_fake_eocd.zip",
+      "category": "valid",
+      "purpose": "Zero-field and truncated end-record signatures after the real end record",
+      "expected": "Select the end record whose central directory ends at it, not the later signatures",
+      "entries": [
+        {
+          "name": "agency.txt",
+          "method": 0,
+          "expected_uncompressed_base64": "YWdlbmN5X2lkLGFnZW5jeV9uYW1lCkExLEV4YW1wbGUgVHJhbnNpdAo="
+        }
+      ]
+    },
+    {
       "file": "duplicate_identical.zip",
       "category": "valid",
       "purpose": "Identical duplicate entries",
@@ -602,6 +654,23 @@
       "category": "invalid-archive",
       "purpose": "EOCD central-directory size differs from bytes consumed",
       "expected": "Err",
+      "entries": [
+        {
+          "name": "agency.txt",
+          "method": 0,
+          "expected_uncompressed_base64": "YWdlbmN5X2lkLGFnZW5jeV9uYW1lCkExLEV4YW1wbGUgVHJhbnNpdAo="
+        }
+      ],
+      "expected_error": {
+        "kind": "InvalidArchive",
+        "stage": "index"
+      }
+    },
+    {
+      "file": "trailing_central_size_mismatch.zip",
+      "category": "invalid-archive",
+      "purpose": "Bytes after an end record whose central directory does not end at it",
+      "expected": "Err: the end record is not accepted",
       "entries": [
         {
           "name": "agency.txt",
