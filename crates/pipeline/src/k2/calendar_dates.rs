@@ -86,14 +86,14 @@ fn parse_date_raw(raw: &str) -> Result<Option<(u32, u32, u32)>, ParseError> {
 
 pub fn validate_calendar_dates(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
 ) -> (CalendarDateIndex, Vec<gtfs_core::Notice>) {
     validate_calendar_dates_with_limits(file, zip_bytes, None, None)
 }
 
 pub fn validate_calendar_dates_with_limits(
     file: &RawFile,
-    zip_bytes: Option<&[u8]>,
+    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     max_data_rows: Option<usize>,
     mut stream_budget: Option<&mut super::stop_times::StreamBudget>,
 ) -> (CalendarDateIndex, Vec<gtfs_core::Notice>) {

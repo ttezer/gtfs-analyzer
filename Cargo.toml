@@ -33,6 +33,7 @@ gtfs-core = { version = "0.25.0", path = "crates/core" }
 gtfs-config = { version = "0.25.0", path = "crates/config" }
 gtfs-rules = { version = "0.25.0", path = "crates/rules" }
 gtfs-pipeline = { version = "0.25.0", path = "crates/pipeline" }
+gtfszip_core = { package = "gtfszip", path = "../gtfszip" }
 
 # NOT: Geçmişte lto kapatılmıştı (TriMet 6059→6085 regresyonunun lto FP-drift mi yoksa
 # flat-layout bug'ı mı olduğu izole edilemediği için). flat-layout bug'ı sonradan düzeldi;

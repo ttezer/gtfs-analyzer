@@ -378,6 +378,7 @@ dependencies = [
  "gtfs-config",
  "gtfs-core",
  "gtfs-rules",
+ "gtfszip",
  "libc",
  "rayon",
  "robust",
@@ -413,6 +414,10 @@ dependencies = [
  "web-sys",
  "zip",
 ]
+
+[[package]]
+name = "gtfszip"
+version = "0.1.0"
 
 [[package]]
 name = "hashbrown"

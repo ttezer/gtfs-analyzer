@@ -493,7 +493,7 @@ fn repeated_headsign_allocates_one_k4_notice_and_five_ordered_examples() {
         ..Default::default()
     };
     let parsed = gtfs_pipeline::k1_parse::parse(&bytes, &config).unwrap();
-    let k2 = gtfs_pipeline::k2::validate(parsed.files, Some(&bytes), &config);
+    let k2 = gtfs_pipeline::k2::validate(parsed.files, Some((&bytes).into()), &config);
     let map = gtfs_pipeline::k3_entity_graph::build(&k2.records).entity_map;
     let k4 = gtfs_pipeline::k4_cross_ref::check(&k2.records, &map, 20260914);
     let n = select(&k4.notices, "JPN_029");

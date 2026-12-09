@@ -389,3 +389,59 @@
         assert_eq!(identical.get("identical_group_count").map(String::as_str), Some("1"));
         assert_eq!(identical.get("different_group_count"), None);
     }
+
+    /// Random-access source over owned bytes, standing in for the browser `Blob` source.
+    struct OwnedSource(Vec<u8>);
+
+    impl crate::gtfszip::RandomAccessSource for OwnedSource {
+        fn len(&self) -> u64 {
+            self.0.len() as u64
+        }
+
+        fn read_at(&self, offset: u64, buffer: &mut [u8]) -> std::io::Result<usize> {
+            let start = (offset as usize).min(self.0.len());
+            // Short reads on purpose: callers must loop.
+            let count = buffer.len().min(self.0.len() - start).min(7_919);
+            buffer[..count].copy_from_slice(&self.0[start..start + count]);
+            Ok(count)
+        }
+    }
+
+    fn k1_and_k2_summary(input: crate::gtfszip::ZipInput<'_>) -> String {
+        let config = gtfs_config::ValidatorConfig::default();
+        let mut prepared = crate::k1_parse::prepare_zip_input(input).unwrap();
+        let k1 = crate::k1_parse::parse_prepared_with_limits(
+            &mut prepared,
+            &config,
+            crate::decompress_guard::DEFAULT_DECOMPRESSION_LIMITS,
+            None,
+        )
+        .unwrap();
+        let k1_view = format!("{:?}|{:?}", k1.notices, k1.present_files.iter().collect::<std::collections::BTreeSet<_>>());
+        let k2 = crate::k2::validate(k1.files, Some(prepared.reader_input()), &config);
+        format!("{k1_view}|{:?}", k2.notices)
+    }
+
+    #[test]
+    fn source_input_matches_byte_input_for_k1_and_k2() {
+        for bytes in [
+            duplicate_stops_feed(b"stop_id,stop_name,stop_lat,stop_lon\nS1,A,1,1\n", b"broken"),
+            duplicate_wrapped_stops_feed(),
+            valid_feed_with_unknown_duplicate(),
+        ] {
+            let from_bytes = k1_and_k2_summary(crate::gtfszip::ZipInput::Bytes(&bytes));
+            let source = OwnedSource(bytes.clone());
+            let from_source = k1_and_k2_summary(crate::gtfszip::ZipInput::Source(&source));
+            assert_eq!(from_bytes, from_source);
+        }
+    }
+
+    #[test]
+    fn unreadable_source_input_gets_the_same_diagnosis_as_bytes() {
+        let bytes = b"PK\x03\x04 definitely not a complete zip archive".to_vec();
+        let from_bytes = crate::k1_parse::prepare_zip(&bytes).err().unwrap();
+        let source = OwnedSource(bytes.clone());
+        let from_source =
+            crate::k1_parse::prepare_zip_input(crate::gtfszip::ZipInput::Source(&source)).err().unwrap();
+        assert_eq!(format!("{from_bytes:?}"), format!("{from_source:?}"));
+    }
