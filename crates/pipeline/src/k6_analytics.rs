@@ -777,6 +777,27 @@ fn zone_only_trip_ids(records: &EntityRecords) -> HashSet<&str> {
         .collect()
 }
 
+/// Trips with at least one stop_time that names a Flex zone or location group (`location_id` or
+/// `location_group_id`, blank values ignored), mixed fixed-stop trips included. An on-demand trip
+/// has no fixed destination to sign, so DQ_020 leaves these trips out (MobilityData
+/// gtfs-validator #2319). Empty for most feeds: the stop_times scan runs only when a row has a
+/// zone or group.
+fn trips_with_flex_location_rows(records: &EntityRecords) -> HashSet<&str> {
+    let index = &records.stop_times_index;
+    let names_location = |f: &crate::k2::stop_times::StopTimeFlex| {
+        f.location_id.as_deref().is_some_and(|s| !s.trim().is_empty())
+            || f.location_group_id.as_deref().is_some_and(|s| !s.trim().is_empty())
+    };
+    if !index.flex_map.values().any(|f| names_location(f)) {
+        return HashSet::new();
+    }
+    index
+        .iter_trips()
+        .filter(|(_, stops)| stops.iter().any(|st| index.flex_of(st).is_some_and(names_location)))
+        .map(|(trip_id, _)| trip_id.as_str())
+        .collect()
+}
+
 /// Routes shown to the planner in the DQ_006 summary.
 /// OPR_014: longest timed transfers listed; OPR_025: shortest trips listed.
 const OPR014_EXAMPLES: usize = 10;
@@ -807,12 +828,16 @@ const DQ022_EXAMPLES: usize = 50;
 /// DQ_020 planner context: the routes with the most trips without a headsign (tie → route_id),
 /// each with its trip count and one example trip, preferring a trip with stop times so the card
 /// can name its last stop as a headsign candidate.
-fn dq020_route_details(records: &EntityRecords) -> Vec<(String, String)> {
+fn dq020_route_details(records: &EntityRecords, flex_trips: &HashSet<&str>) -> Vec<(String, String)> {
     let ti = &records.trip_interns;
     let has_times = &records.stop_times_index.trip_id_set;
     // route_id → (missing, trips, example trip, example has stop times)
     let mut by_route: FxHashMap<&str, (usize, usize, &str, bool)> = FxHashMap::default();
-    for t in records.trips.iter().filter(|t| !t.trip_id.is_empty()) {
+    for t in records
+        .trips
+        .iter()
+        .filter(|t| !t.trip_id.is_empty() && !flex_trips.contains(t.trip_id.as_str()))
+    {
         let entry = by_route.entry(ti.route_id(t)).or_insert((0, 0, "", false));
         entry.1 += 1;
         if !ti.headsign(t).is_none_or(|s| s.trim().is_empty()) {
@@ -12346,15 +12371,18 @@ fn check_remaining_analytics<'a>(
     // on feeds such as LA Metro.
     {
         let _t20 = Timer::start("K6::rem::dq_020");
+        // On-demand (Flex) trips are out of scope: they have no fixed destination to sign.
+        let flex_trips = trips_with_flex_location_rows(records);
+        let in_scope = |trip_id: &str| !trip_id.is_empty() && !flex_trips.contains(trip_id);
         let total = records
             .trips
             .iter()
-            .filter(|t| !t.trip_id.is_empty())
+            .filter(|t| in_scope(t.trip_id.as_str()))
             .count();
         let missing = records
             .trips
             .iter()
-            .filter(|t| !t.trip_id.is_empty())
+            .filter(|t| in_scope(t.trip_id.as_str()))
             .filter(|t| {
                 ti_rem
                     .headsign(t)
@@ -12374,7 +12402,7 @@ fn check_remaining_analytics<'a>(
                 let details = n.details.get_or_insert_with(Default::default);
                 details.insert("missing_trips", missing.to_string());
                 details.insert("trip_count", total.to_string());
-                for (key, value) in dq020_route_details(records) {
+                for (key, value) in dq020_route_details(records, &flex_trips) {
                     details.insert(key, value);
                 }
             }

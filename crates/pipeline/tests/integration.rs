@@ -3322,6 +3322,48 @@ static FLEX_STOP_TIMES: &[u8] =
 static EMPTY_STOPS: &[u8] = b"stop_id,stop_name,stop_lat,stop_lon\n";
 
 #[test]
+fn dq020_leaves_out_trips_with_flex_zone_or_group_rows() {
+    // MobilityData gtfs-validator #2319: an on-demand trip has no fixed destination to sign, so
+    // DQ_020 counts neither zone-only (T2), group (T3) nor mixed fixed-stop + zone (T4) trips.
+    // T1 (fixed, no headsign) and T5 (fixed, headsign) stay in scope: 1/2. A blank location_id
+    // (T5's spaces) does not make a trip Flex.
+    static TRIPS_MIXED: &[u8] = b"route_id,service_id,trip_id,trip_headsign\n\
+          R1,SVC1,T1,\nR1,SVC1,T2,\nR1,SVC1,T3,\nR1,SVC1,T4,\nR1,SVC1,T5,Centre\n";
+    static STOP_TIMES_MIXED: &[u8] =
+        b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,location_id,location_group_id,start_pickup_drop_off_window,end_pickup_drop_off_window\n\
+          T1,08:00:00,08:00:00,S1,1,,,,\nT1,08:10:00,08:10:00,S2,2,,,,\n\
+          T2,,,,1,zone_a,,08:00:00,12:00:00\nT2,,,,2,zone_a,,08:00:00,12:00:00\n\
+          T3,,,,1,,G1,08:00:00,12:00:00\nT3,,,,2,,G1,08:00:00,12:00:00\n\
+          T4,08:00:00,08:00:00,S1,1,,,,\nT4,,,,2,zone_a,,09:00:00,12:00:00\n\
+          T5,08:00:00,08:00:00,S1,1,  ,,,\nT5,08:10:00,08:10:00,S2,2,,,,\n";
+    let mut files = base_files();
+    files.retain(|(n, _)| *n != "trips.txt" && *n != "stop_times.txt");
+    files.push(("trips.txt", TRIPS_MIXED));
+    files.push(("stop_times.txt", STOP_TIMES_MIXED));
+    files.push(("locations.geojson", FLEX_GEOJSON));
+    let ValidateResult::Ok(vr) = run(&files) else {
+        panic!("feed okunmalı");
+    };
+    let hits: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "DQ_020").collect();
+    assert_eq!(hits.len(), 1, "sabit seferde boş yön adı DQ_020 vermeli");
+    assert_eq!(hits[0].observed_value.as_deref(), Some("1/2"), "Flex seferler kapsam dışı");
+    let d = hits[0].details.clone().expect("DQ_020 ayrıntısı");
+    assert_eq!(d.get("missing_trips").map(|v| v.to_string()).as_deref(), Some("1"));
+    assert_eq!(d.get("route_0_trips").map(|v| v.to_string()).as_deref(), Some("2"));
+    assert_eq!(d.get("example_trip_id").map(|v| v.to_string()).as_deref(), Some("T1"));
+
+    // Every trip without a headsign is on-demand: no DQ_020 at all.
+    let mut flex_only = base_files();
+    flex_only.retain(|(n, _)| *n != "stop_times.txt");
+    flex_only.push(("stop_times.txt", FLEX_STOP_TIMES));
+    flex_only.push(("locations.geojson", FLEX_GEOJSON));
+    let ValidateResult::Ok(vr) = run(&flex_only) else {
+        panic!("Flex feed okunmalı");
+    };
+    assert!(!has(&vr, "DQ_020"), "yalnız çağrılı sefer yön adı uyarısı almamalı");
+}
+
+#[test]
 fn flex_only_feed_without_stops_txt_is_not_fatal() {
     let mut files = base_files();
     files.retain(|(n, _)| *n != "stops.txt" && *n != "stop_times.txt");

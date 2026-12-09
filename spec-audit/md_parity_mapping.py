@@ -433,6 +433,8 @@ CONTEXT_MAPPINGS: tuple[ContextMapping, ...] = (
     # MobilityData 9.0.1, run38 (2026-12-06): these fields were MD-ONLY only because no context existed.
     # DQ_020 fired on 1,213 of the 1,216 MD feeds (the other 3 carry ARC_035, trips.txt holds no usable trip);
     # PTH_025/008/029 fired on every MD feed (17/10/6).
+    # 2026-12-09: DQ_020 leaves out on-demand (Flex) trips (MD issue #2319, open); MD 9.0.1 still counts
+    # them, so MD-only on Flex feeds (local measurement: 66 of 87 Flex feeds lose the notice) is expected.
     _ctx("missing_recommended_field", "DQ_020", filename=("trips.txt",), fields=("trip_headsign",), label="trips.txt::trip_headsign"),
     _ctx("missing_recommended_field", "PTH_025", filename=("pathways.txt",), fields=("length",), label="pathways.txt::length"),
     _ctx("missing_recommended_field", "PTH_008", filename=("pathways.txt",), fields=("stair_count",), label="pathways.txt::stair_count"),
