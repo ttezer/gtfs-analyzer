@@ -1670,6 +1670,26 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('En uzak durak „Çarşı“ (41 km).');
     expect(out.html).toContain('<tr class="bad"><td>3</td><td>Çarşı (S3)</td></tr>');
     expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(1);
+
+    // SHP_012 on a shape shared by trips with different stops: the example trip (T0) skips the
+    // far stop, details.trip_id (T1) serves it. Text, stop list and map name T1, the stop red.
+    const shared = { ...ni, trips: { ...ni.trips, T0: 'Çarşı' }, trip_routes: { ...ni.trip_routes, T0: 'R1' },
+      trip_first_dep: { ...ni.trip_first_dep, T0: '05:30' }, trip_stops: { ...ni.trip_stops, T0: ['S1', 'S2'] },
+      trip_stop_sequences: { ...ni.trip_stop_sequences, T0: [1, 2] } };
+    const n12 = notice('a', 'SHP_012', 'MEDIUM', { entity_type: 'Shape', entity_id: 'SA', observed_value: '1 (>100m)',
+      details: { ...ctx, example_trip_id: 'T0', trip_id: 'T1', far_stops: 'S3', far_stop_m: '41000' } });
+    const root12 = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+    const r12 = result([n12], [], [['SHP_012', 1, 1]], true, shared);
+    renderProducer(root12, r12);
+    expect(root12.innerHTML).toContain('Haritada: 10 · Çarşı yönü · 06:00 (Hastane → Çarşı, 3 durak).');
+    expect(root12.innerHTML).not.toContain('05:30');
+    expect(root12.innerHTML).toContain('<tr class="bad"><td>3</td><td>Çarşı (S3)</td></tr>');
+    // The header names the route (from the finding's trip; SHP cards carry no route_id).
+    expect((/<div class="producer-card-kicker">([\s\S]*?)<\/div>/.exec(root12.innerHTML)?.[1] ?? '')).toMatch(/class="planner-route-badge"[^>]*>10<\/span>/);
+    // A shape finding without a trip: the header names the routes it lists.
+    const root12b = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+    renderProducer(root12b, result([notice('a', 'SHP_009', 'LOW', { entity_type: 'Shape', entity_id: 'SA', details: { ...ctx, cross_lat: '41.01', cross_lon: '29' } })], [], [['SHP_009', 1, 1]], true, ni));
+    expect((/<div class="producer-card-kicker">([\s\S]*?)<\/div>/.exec(root12b.innerHTML)?.[1] ?? '')).toMatch(/class="planner-route-badge"[^>]*>10<\/span>/);
   });
 
   it('SHP_014–023 kartları çizimin uçlarını, yönünü, noktalarını ve kullanımını haritada gösterir', () => {
@@ -1747,6 +1767,20 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('„Okul“ durağının durak saatlerindeki mesafesi (1.500) çizimde bu duraktan 556 m uzaktaki bir noktayı gösteriyor (10 hattının „SA“ güzergâh çizimi)');
     expect(out.map.opts?.pins.some(p => p.label === 'Mesafenin gösterdiği yer')).toBe(true);
     expect(out.html).toContain('<tr class="bad"><td>2</td><td>Okul (S2)</td></tr>');
+
+    // SHP_024 on a shape shared by trips with different stops: the example trip (T0, smallest
+    // code) skips the stop, the finding's trip (T1) serves it. The text names the trip the map
+    // and the stop list show, never the example trip.
+    const shared = { ...ni, trips: { ...ni.trips, T0: 'Çarşı' }, trip_routes: { ...ni.trip_routes, T0: 'R1' },
+      trip_first_dep: { ...ni.trip_first_dep, T0: '05:30' }, trip_stops: { ...ni.trip_stops, T0: ['S1', 'S3'] },
+      trip_stop_sequences: { ...ni.trip_stop_sequences, T0: [1, 2] } };
+    const n24 = notice('a', 'SHP_024', 'MEDIUM', { entity_type: 'Stop', entity_id: 'S2',
+      details: { ...ctx, example_trip_id: 'T0', shape_id: 'SA', trip_id: 'T1', shape_dist_traveled: '1500', distance_m: '556', implied_lat: '41.015', implied_lon: '29' } });
+    const root24 = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+    renderProducer(root24, result([n24], [], [['SHP_024', 1, 1]], true, shared));
+    expect(root24.innerHTML).toContain('Haritada: 10 · Çarşı yönü · 06:00 (Hastane → Çarşı, 3 durak).');
+    expect(root24.innerHTML).not.toContain('05:30');
+    expect(root24.innerHTML).toContain('<tr class="bad"><td>2</td><td>Okul (S2)</td></tr>');
 
     // SHP_025: both distances and the unit hint.
     out = render(notice('a', 'SHP_025', 'MEDIUM', { entity_type: 'Trip', entity_id: 'T1', details: { ...ctx, shape_id: 'SA', trip_max: '2500', shape_max: '2.5' } }));
@@ -1905,6 +1939,15 @@ describe('Üretici kartı görünümü', () => {
       details: { ...stopCtx, example_trip_id: 'T1', shape_id: 'SH1' } }));
     expect(out.html).toContain('„İki“ durağı güzergâh çizgisinden 180 m uzakta');
     expect(out.map.opts.pins.some(p => p.label === 'Çizginin en yakın noktası')).toBe(true);
+
+    // GEO_009 when the stop's example trip (T1, 08:00) runs on another shape: the card shows the
+    // finding's shape trip (details.trip_id T3, 10:00), its neighbours read from its stop list.
+    out = render(notice('a', 'GEO_009', 'HIGH', { entity_type: 'Stop', entity_id: 'S3', observed_value: "180.3m (shape 'SH9')", expected_value: '≤ 100m',
+      details: { ...stopCtx, example_trip_id: 'T1', prev_stop_id: 'S2', stop_sequence: '3', shape_id: 'SH9', trip_id: 'T3' } }));
+    expect(out.html).toContain('Haritadaki sefer: 10 · Uzak yönü · 10:00 — durak sırası');
+    expect(out.html).toContain('<tr class="bad"><td>1</td><td>Üç (S3)</td></tr>');
+    expect(out.html).not.toContain('08:00');
+    expect(out.html).not.toContain('„İki“');
 
     // GEO_012: the cluster's other stops by name, all red, with their distance.
     out = render(notice('a', 'GEO_012', 'MEDIUM', { entity_type: 'Stop', entity_id: 'C1', details: { cluster_m: '5', example_stop_ids: 'C2', example_0_stop_id: 'C2', example_0_trip_count: '0' } }));

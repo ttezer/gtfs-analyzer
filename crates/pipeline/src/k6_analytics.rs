@@ -10327,20 +10327,26 @@ fn check_remaining_analytics<'a>(
                     }
                 }
 
-                // Example departure time: earliest trip for this shape × stop.
-                let example_dep = shape_trips.get(shape_id).and_then(|trips| {
+                // Example trip for this shape × stop: the earliest departure at the stop (a trip
+                // without a time there only when none has one; ties by trip code). The planner
+                // card draws and lists this trip: it runs on the finding's shape and serves the
+                // stop (the stop's own example trip may run on another shape).
+                let example = shape_trips.get(shape_id).and_then(|trips| {
                     trips
                         .iter()
                         .filter_map(|&tid| {
-                            idx.by_trip
+                            let st = idx
+                                .by_trip
                                 .get(tid)?
                                 .iter()
-                                .find(|st| idx.stop_id_of(st) == stop_id)
-                                .and_then(|st| st.departure_time())
-                                .map(|(h, m, _)| h * 3600 + m * 60)
+                                .find(|st| idx.stop_id_of(st) == stop_id)?;
+                            let secs = st.departure_time().map(|(h, m, _)| h * 3600 + m * 60);
+                            Some((secs.is_none(), secs.unwrap_or(0), tid))
                         })
                         .min()
-                        .map(|secs| format!("{:02}:{:02}", secs / 3600, (secs % 3600) / 60))
+                });
+                let example_dep = example.and_then(|(no_time, secs, _)| {
+                    (!no_time).then(|| format!("{:02}:{:02}", secs / 3600, (secs % 3600) / 60))
                 });
 
                 let dist_m = min_dist_km * 1000.0;
@@ -10391,6 +10397,9 @@ fn check_remaining_analytics<'a>(
                         .collect();
                 if let Some(dep) = &example_dep {
                     det.insert("example_dep".to_string(), dep.clone());
+                }
+                if let Some((_, _, trip)) = example {
+                    det.insert("trip_id".to_string(), trip.to_string());
                 }
                 notice.details = Some(det.into());
                 notices.push(notice);
@@ -13106,6 +13115,9 @@ fn check_shp012<'a>(
         // only the observed_value/message count is corrected.
         let mut shape_stop_violations: FxHashMap<&str, FxHashSet<&str>> = FxHashMap::default();
         let mut dist_cache: FxHashMap<(&str, &str), f64> = FxHashMap::default();
+        // Planner context: the first trip (file order) that serves each far stop. A shape may be
+        // shared by trips with different stops; the card's trip must serve the far stop.
+        let mut first_trip: FxHashMap<(&str, &str), &str> = FxHashMap::default();
         for trip in &records.trips {
             let Some(shape_id) = ti_shp012.shape_id(trip).filter(|s| !s.is_empty()) else {
                 continue;
@@ -13151,6 +13163,9 @@ fn check_shp012<'a>(
                         .entry(shape_id)
                         .or_default()
                         .insert(stop_id);
+                    first_trip
+                        .entry((shape_id, stop_id))
+                        .or_insert(trip.trip_id.as_str());
                 }
             }
         }
@@ -13188,14 +13203,17 @@ fn check_shp012<'a>(
                         .unwrap_or_default()
                 })
                 .collect();
-            n.details = Some(
-                [
-                    ("far_stops".to_string(), far.join(",")),
-                    ("far_stop_m".to_string(), far_m.join(",")),
-                ]
-                .into_iter()
-                .collect(),
-            );
+            let mut details: gtfs_core::NoticeDetails = [
+                ("far_stops".to_string(), far.join(",")),
+                ("far_stop_m".to_string(), far_m.join(",")),
+            ]
+            .into_iter()
+            .collect();
+            // The trip that serves the first listed far stop (the card draws and lists it).
+            if let Some(trip) = far.first().and_then(|s| first_trip.get(&(*shape_id, *s))) {
+                details.insert("trip_id".to_string(), (*trip).to_string());
+            }
+            n.details = Some(details);
             notices.push(n);
         }
     }
@@ -20586,6 +20604,42 @@ mod tests {
 
     // ── GEO_009 / SHP_013: stop far from shape ──────────────────────────────
 
+    /// The stop is served by T1 on a near shape (route R1) and by T2 on a far shape (route R2).
+    /// The finding is about the far shape; its `details.trip_id`, which the planner card draws
+    /// and lists, must be T2, not the stop's example trip T1 (2026-12-10: 54% of GEO_009 cards
+    /// in the local corpus showed a trip on another shape).
+    #[test]
+    fn geo_009_trip_id_runs_on_the_findings_shape() {
+        let mut shape_ti = ShapeInternTable::new();
+        use crate::k2::shapes::ShapePointRecord;
+        let mut records = records_with(
+            vec![stop("IST", 41.0, 29.0)],
+            vec![route("R1", 3), route("R2", 3)],
+            vec![trip_sh("T1", "R1", "NEAR"), trip_sh("T2", "R2", "FAR")],
+            vec![
+                stoptime("T1", 1, "IST", (8, 0, 0), (8, 0, 0), 2),
+                stoptime("T2", 1, "IST", (9, 0, 0), (9, 0, 0), 3),
+            ],
+        );
+        records.shapes = vec![
+            ShapePointRecord::new(shape_ti.intern("NEAR"), Some(41.0), Some(29.0), Some(1), None, 2),
+            ShapePointRecord::new(shape_ti.intern("NEAR"), Some(41.001), Some(29.0), Some(2), None, 3),
+            ShapePointRecord::new(shape_ti.intern("FAR"), Some(39.9), Some(32.9), Some(1), None, 4),
+            ShapePointRecord::new(shape_ti.intern("FAR"), Some(39.901), Some(32.9), Some(2), None, 5),
+        ].into();
+        records.shape_interns = shape_ti.clone();
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let n = result
+            .notices
+            .iter()
+            .find(|n| n.rule_id == "GEO_009")
+            .expect("uzak çizim GEO_009 üretmeli");
+        let get = |k: &str| n.details.as_ref().and_then(|d| d.get(k)).map(String::as_str);
+        assert_eq!(get("shape_id"), Some("FAR"));
+        assert_eq!(get("trip_id"), Some("T2"), "kartın seferi bulgudaki çizimde olmalı");
+        assert_eq!(get("example_dep"), Some("09:00"));
+    }
+
     #[test]
     fn stop_far_from_shape_produces_geo_009() {
         let mut shape_ti = ShapeInternTable::new();
@@ -20694,6 +20748,41 @@ mod tests {
                 .and_then(|d| d.get("far_stops"))
                 .map(String::as_str),
             Some("FAR"),
+        );
+    }
+
+    /// A shape shared by trips with different stops: the first trip in the file skips the far
+    /// stop. The planner card draws and lists `details.trip_id`, so it must be a trip that
+    /// serves the far stop (2026-12-10: the card named the shape's example trip, which did not).
+    #[test]
+    fn shp_012_trip_id_serves_the_far_stop() {
+        let mut shape_ti = ShapeInternTable::new();
+        use crate::k2::shapes::ShapePointRecord;
+        let mut records = records_with(
+            vec![stop("NEAR", 41.0, 29.0), stop("FAR", 41.5, 29.5)],
+            vec![route("R1", 3)],
+            vec![trip_sh("T1", "R1", "S1"), trip_sh("T2", "R1", "S1")],
+            vec![
+                stoptime("T1", 1, "NEAR", (8, 0, 0), (8, 0, 0), 2),
+                stoptime("T2", 1, "NEAR", (9, 0, 0), (9, 0, 0), 3),
+                stoptime("T2", 2, "FAR", (9, 10, 0), (9, 10, 0), 4),
+            ],
+        );
+        records.shapes = vec![
+            ShapePointRecord::new(shape_ti.intern("S1"), Some(41.0), Some(29.0), Some(1), None, 2),
+            ShapePointRecord::new(shape_ti.intern("S1"), Some(41.001), Some(29.001), Some(2), None, 3),
+        ].into();
+        records.shape_interns = shape_ti.clone();
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let n = result
+            .notices
+            .iter()
+            .find(|n| n.rule_id == "SHP_012")
+            .expect("uzak durak SHP_012 üretmeli");
+        assert_eq!(
+            n.details.as_ref().and_then(|d| d.get("trip_id")).map(String::as_str),
+            Some("T2"),
+            "kartın seferi uzak durağa uğramalı"
         );
     }
 

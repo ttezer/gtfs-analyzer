@@ -1405,6 +1405,11 @@ function stpContext(n: Notice, side?: 'other' | 'nearest'): { stop?: string; tri
   const at = (key: string) => d[`${prefix}${key}`] || undefined;
   const stop = side === 'other' ? d.other_stop_id : side === 'nearest' ? d.nearest_used_stop_id
     : (prefix ? at('stop_id') : undefined) ?? n.entity_id ?? undefined;
+  // GEO_009: the trip on the finding's shape that serves the stop (the stop's own example trip
+  // may run on another shape). Its neighbours and order number then come from the trip itself.
+  if (n.rule_id === 'GEO_009' && !side && d.trip_id && d.trip_id !== at('example_trip_id')) {
+    return { stop, trip: d.trip_id, routes: listOf(at('routes')), trips: at('trip_count') };
+  }
   return {
     stop, trip: at('example_trip_id'), prev: at('prev_stop_id'),
     next: at('next_stop_id'), seq: at('stop_sequence'), routes: listOf(at('routes')), trips: at('trip_count'),
@@ -1419,6 +1424,12 @@ function stpUseText(n: Notice, result: ValidationResult): string {
   const use = t('producer.card.stp_use', { n: localizedNumber(c.trips), routes: routeLabels(c.routes, result) });
   if (!c.trip) return use;
   const trip = tripPhrase(c.trip, result);
+  // Neighbours not in details (GEO_009's shape trip): read them from the trip's stop list.
+  if (!c.prev && !c.next && c.stop) {
+    const stops = result.name_index.trip_stops?.[dqIndexKey(result.name_index.trip_stops, c.trip) ?? ''] ?? [];
+    const k = stops.indexOf(c.stop);
+    if (k >= 0) { c.prev = stops[k - 1]; c.next = stops[k + 1]; }
+  }
   const where = c.prev && c.next ? t('producer.card.stp_between', { trip, prev: name(c.prev), next: name(c.next) })
     : c.next ? t('producer.card.stp_first', { trip, next: name(c.next) })
       : c.prev ? t('producer.card.stp_last', { trip, prev: name(c.prev) }) : '';
@@ -1949,6 +1960,16 @@ function shpContext(n: Notice): { shape?: string; at: (key: string) => string | 
   }
   const at = (key: string) => d[`${prefix}${key}`] || undefined;
   return { shape, at, routes: listOf(at('routes')) };
+}
+
+/** The trip a shape card's map, stop list and text name: the finding's own trip (SHP_017 a trip
+ *  finding; SHP_012/014/016/024 the trip in details), else the shape's example trip. One source, so
+ *  the text never names a trip the map does not draw (SHP_024 named an example trip that does not
+ *  serve the stop). */
+function shpCardTrip(n: Notice): string | undefined {
+  const d = n.details ?? {};
+  const own = n.entity_type === 'Trip' ? n.entity_id ?? undefined : ['SHP_012', 'SHP_014', 'SHP_016', 'SHP_024'].includes(n.rule_id) ? d.trip_id : undefined;
+  return own || shpContext(n).at('example_trip_id');
 }
 
 /** "„SH1“ güzergâh çizimi (S8 hattı)". */
@@ -3935,7 +3956,7 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       // Sentences may open with the shape phrase ("the shape … of route 10"): capitalise.
       const what = raw.charAt(0).toLocaleUpperCase(intlLocale()) + raw.slice(1);
       // The shape's routes and the example trip the map draws its stops from.
-      const trip = shpContext(n).at('example_trip_id');
+      const trip = shpCardTrip(n);
       const mapText = trip ? dqTripMapText(dqIndexKey(result.name_index.trip_stops, trip), result) : '';
       return { title: t(`producer.card.${g.ruleId}.title`), what: [what, mapText].filter(Boolean).join(' '), action: t(`producer.card.${g.ruleId}.action`) };
     }
@@ -4184,10 +4205,20 @@ function routeIdsOf(g: RuleGroup, result: ValidationResult, limit = 8): string[]
   const ni = result.name_index;
   const routes = new Set<string>();
   for (const n of g.notices) {
+    const d = n.details ?? {};
     const routeId = n.entity_type === 'Route'
       ? routeIdOfNotice(n)
-      : n.entity_type === 'Trip' && n.entity_id ? ni.trip_routes?.[n.entity_id] : n.details?.route_id;
+      : n.entity_type === 'Trip' && n.entity_id ? ni.trip_routes?.[n.entity_id] : d.route_id;
     if (routeId) routes.add(routeId);
+    else {
+      // Shape and stop findings: the trip they name (SHP_012/014/016/024, GEO_009), else the
+      // routes they list (most trips first).
+      const tripRoute = d.trip_id ? ni.trip_routes?.[d.trip_id] : undefined;
+      for (const r of tripRoute ? [tripRoute] : listOf(d.routes)) {
+        routes.add(r);
+        if (routes.size >= limit) break;
+      }
+    }
     if (routes.size >= limit) break;
   }
   return [...routes];
@@ -4530,8 +4561,7 @@ function timeStrip(n: Notice, result: ValidationResult): string {
   if (SHP_CONTEXT_RULES.has(n.rule_id)) {
     // SHP_017 lists its own trip (the stop out of order red); SHP_014/016 the trip's problem stop.
     const d = n.details ?? {};
-    const own = n.entity_type === 'Trip' ? n.entity_id ?? undefined : ['SHP_014', 'SHP_016', 'SHP_024'].includes(n.rule_id) ? d.trip_id : undefined;
-    const trip = dqIndexKey(result.name_index.trip_stops, own || shpContext(n).at('example_trip_id'));
+    const trip = dqIndexKey(result.name_index.trip_stops, shpCardTrip(n));
     const marked = [...listOf(d.far_stops), d.bad_stop, d.problem_stop, d.first_stop, n.rule_id === 'SHP_024' ? n.entity_id : undefined]
       .filter((v): v is string => Boolean(v));
     const mark = (trip ? result.name_index.trip_stops?.[trip] ?? [] : []).find(id => marked.includes(id));
@@ -6013,8 +6043,7 @@ function plannerMapRaw(n: Notice, result: ValidationResult): PlannerMap {
     const c = shpContext(n);
     const routeId = c.routes[0] || (c.shape ? ni.shape_routes?.[c.shape]?.[0]?.[0] : undefined);
     if (c.shape && !lines.some(l => l.coords === drawableLine(ni.shape_coords?.[c.shape!]))) addShape(c.shape, routeColor(routeId));
-    const ownTrip = n.entity_type === 'Trip' ? n.entity_id ?? undefined : ['SHP_014', 'SHP_016', 'SHP_024'].includes(n.rule_id) ? d.trip_id : undefined;
-    const trip = dqIndexKey(ni.trip_stops, ownTrip || c.at('example_trip_id'));
+    const trip = dqIndexKey(ni.trip_stops, shpCardTrip(n));
     if (trip) {
       const sequences = ni.trip_stop_sequences?.[trip] ?? [];
       for (const [index, stopId] of (ni.trip_stops?.[trip] ?? []).entries()) addStop(stopId, false, sequences[index]);
