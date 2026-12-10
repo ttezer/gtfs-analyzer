@@ -10331,6 +10331,9 @@ fn check_remaining_analytics<'a>(
                 // without a time there only when none has one; ties by trip code). The planner
                 // card draws and lists this trip: it runs on the finding's shape and serves the
                 // stop (the stop's own example trip may run on another shape).
+                // The finding concerns every trip on this shape that serves the stop (the stop
+                // is off the line for all of them): `affected_trip_count`.
+                let mut affected_trips = 0usize;
                 let example = shape_trips.get(shape_id).and_then(|trips| {
                     trips
                         .iter()
@@ -10343,6 +10346,7 @@ fn check_remaining_analytics<'a>(
                             let secs = st.departure_time().map(|(h, m, _)| h * 3600 + m * 60);
                             Some((secs.is_none(), secs.unwrap_or(0), tid))
                         })
+                        .inspect(|_| affected_trips += 1)
                         .min()
                 });
                 let example_dep = example.and_then(|(no_time, secs, _)| {
@@ -10366,9 +10370,17 @@ fn check_remaining_analytics<'a>(
                     Some(route) => format!("from the shape of route '{}'{dir_label}", route),
                     None => format!("from shape '{}'", shape_id),
                 };
+                // "on 65 trips, the first departing 06:10": one finding per stop, but the stop is
+                // off the line for every trip on the shape — never read as one faulty trip.
                 let dep_suffix = example_dep
                     .as_deref()
-                    .map(|t| format!(", e.g. the trip departing {t}"))
+                    .map(|t| {
+                        if affected_trips > 1 {
+                            format!(", on {affected_trips} trips, the first departing {t}")
+                        } else {
+                            format!(", e.g. the trip departing {t}")
+                        }
+                    })
                     .unwrap_or_default();
 
                 let mut notice = k6_notice(
@@ -10400,6 +10412,7 @@ fn check_remaining_analytics<'a>(
                 }
                 if let Some((_, _, trip)) = example {
                     det.insert("trip_id".to_string(), trip.to_string());
+                    det.insert("affected_trip_count".to_string(), affected_trips.to_string());
                 }
                 notice.details = Some(det.into());
                 notices.push(notice);
@@ -10445,10 +10458,15 @@ fn check_remaining_analytics<'a>(
             dist_km: f64,
             threshold_km: f64,
             implied: (f64, f64),
+            // Trips on the shape that serve the stop with a distance, and of those the trips
+            // whose distance points this far off (planner card: "not one trip but all 65").
+            serving: u32,
+            affected: u32,
         }
         let mut found: Vec<Off<'_>> = Vec::new();
         let mut sdt_pts: Vec<(f64, f64, f64)> = Vec::new();
-        let mut seen: FxHashSet<u32> = FxHashSet::default(); // stops already reported for the shape
+        // Per stop on the current shape: (serving trips, affected trips, reported finding).
+        let mut per_stop: FxHashMap<u32, (u32, u32, Option<usize>)> = FxHashMap::default();
         for (shape_id, trips) in trips_by_shape {
             sdt_pts.clear();
             shape_coords.with_rows(shape_id, |i| {
@@ -10465,7 +10483,7 @@ fn check_remaining_analytics<'a>(
             sdt_pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
             // Threshold per shape (platform-center deviation is legitimate at rail stations).
             let threshold_km = stop_shape_threshold_m(shape_id, rail_shapes, config) / 1000.0;
-            seen.clear();
+            per_stop.clear();
             for trip_no in trips {
                 let trip = &records.trips[trip_no as usize];
                 let Some(stimes) = idx.by_trip.get(trip.trip_id.as_str()) else {
@@ -10475,9 +10493,6 @@ fn check_remaining_analytics<'a>(
                     let Some(sdt) = st.shape_dist_traveled() else {
                         continue;
                     };
-                    if seen.contains(&st.stop_idx) {
-                        continue;
-                    }
                     let Some((slat, slon)) =
                         coord_at.get(st.stop_idx as usize).copied().unwrap_or(coord_without_id)
                     else {
@@ -10503,23 +10518,36 @@ fn check_remaining_analytics<'a>(
                     };
 
                     let dist_km = haversine_km(slat, slon, implied.0, implied.1);
+                    let entry = per_stop.entry(st.stop_idx).or_insert((0, 0, None));
+                    entry.0 += 1;
                     if dist_km > threshold_km {
-                        seen.insert(st.stop_idx);
-                        found.push(Off {
-                            trip: trip_no,
-                            row: row as u32,
-                            shape_id,
-                            dist_km,
-                            threshold_km,
-                            implied,
-                        });
+                        entry.1 += 1;
+                        if entry.2.is_none() {
+                            entry.2 = Some(found.len());
+                            found.push(Off {
+                                trip: trip_no,
+                                row: row as u32,
+                                shape_id,
+                                dist_km,
+                                threshold_km,
+                                implied,
+                                serving: 0,
+                                affected: 0,
+                            });
+                        }
                     }
+                }
+            }
+            for &(serving, affected, at) in per_stop.values() {
+                if let Some(i) = at {
+                    found[i].serving = serving;
+                    found[i].affected = affected;
                 }
             }
         }
         // In the order of the trips in the file.
         found.sort_unstable_by_key(|off| (off.trip, off.row));
-        for Off { trip, row, shape_id, dist_km, threshold_km, implied: (ilat, ilon) } in found {
+        for Off { trip, row, shape_id, dist_km, threshold_km, implied: (ilat, ilon), serving, affected } in found {
             let trip = &records.trips[trip as usize];
             let st = &idx.by_trip[trip.trip_id.as_str()][row as usize];
             let Some(sdt) = st.shape_dist_traveled() else { continue };
@@ -10547,6 +10575,8 @@ fn check_remaining_analytics<'a>(
             d.insert("distance_m".to_string(), format!("{:.0}", dist_km * 1000.0));
             d.insert("implied_lat".to_string(), format!("{ilat:.6}"));
             d.insert("implied_lon".to_string(), format!("{ilon:.6}"));
+            d.insert("affected_trip_count".to_string(), affected.to_string());
+            d.insert("shape_trip_count".to_string(), serving.to_string());
             notices.push(n024);
         }
     }
@@ -20638,6 +20668,41 @@ mod tests {
         assert_eq!(get("shape_id"), Some("FAR"));
         assert_eq!(get("trip_id"), Some("T2"), "kartın seferi bulgudaki çizimde olmalı");
         assert_eq!(get("example_dep"), Some("09:00"));
+        // One trip on the far shape: the message keeps "e.g." and the count is 1.
+        assert_eq!(get("affected_trip_count"), Some("1"));
+        assert!(n.message.ends_with(", e.g. the trip departing 09:00."), "{}", n.message);
+    }
+
+    /// The stop is off the shape for every trip on it: one finding, but the message and
+    /// `affected_trip_count` say how many trips (2026-12-10: "e.g. the trip departing 06:10" was
+    /// read as one faulty trip while all 65 trips were concerned).
+    #[test]
+    fn geo_009_counts_every_trip_on_the_shape() {
+        let mut shape_ti = ShapeInternTable::new();
+        use crate::k2::shapes::ShapePointRecord;
+        let mut records = records_with(
+            vec![stop("IST", 41.0, 29.0)],
+            vec![route("R1", 3)],
+            vec![trip_sh("T1", "R1", "FAR"), trip_sh("T2", "R1", "FAR"), trip_sh("T3", "R1", "FAR")],
+            vec![
+                stoptime("T1", 1, "IST", (9, 0, 0), (9, 0, 0), 2),
+                stoptime("T2", 1, "IST", (7, 30, 0), (7, 30, 0), 3),
+                stoptime("T3", 1, "IST", (8, 0, 0), (8, 0, 0), 4),
+            ],
+        );
+        records.shapes = vec![
+            ShapePointRecord::new(shape_ti.intern("FAR"), Some(39.9), Some(32.9), Some(1), None, 2),
+            ShapePointRecord::new(shape_ti.intern("FAR"), Some(39.901), Some(32.9), Some(2), None, 3),
+        ].into();
+        records.shape_interns = shape_ti.clone();
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let found: Vec<_> = result.notices.iter().filter(|n| n.rule_id == "GEO_009").collect();
+        assert_eq!(found.len(), 1, "durak başına tek bulgu");
+        let n = found[0];
+        let get = |k: &str| n.details.as_ref().and_then(|d| d.get(k)).map(String::as_str);
+        assert_eq!(get("affected_trip_count"), Some("3"));
+        assert_eq!(get("trip_id"), Some("T2"));
+        assert!(n.message.ends_with(", on 3 trips, the first departing 07:30."), "{}", n.message);
     }
 
     #[test]
@@ -22603,6 +22668,42 @@ mod tests {
             })
             .collect();
         assert_eq!(found, ["A S2 T1 29.050000", "A S1 T2 29.050000"]);
+    }
+
+    /// One finding per stop and shape, but it counts the trips: of the three trips serving D on
+    /// S1, two write a distance that points 3.4 km away and one writes the right one.
+    #[test]
+    fn shp_024_counts_affected_and_serving_trips() {
+        use crate::k2::shapes::ShapePointRecord;
+        use crate::k2::stop_times::StopTimeRecord;
+        let trips = vec![trip_sh("T1", "R1", "S1"), trip_sh("T2", "R1", "S1"), trip_sh("T3", "R1", "S1")];
+        let mut rows = Vec::new();
+        for (trip, d_dist) in [("T1", 9.0), ("T2", 9.0), ("T3", 5.0)] {
+            for (seq, stop, dist) in [(1, "B", 0.0), (2, "D", d_dist), (3, "C", 10.0)] {
+                rows.push(StopTimeRecord {
+                    trip_id: trip.into(),
+                    stop_id: stop.into(),
+                    stop_sequence: Some(seq),
+                    shape_dist_traveled: Some(dist),
+                    ..Default::default()
+                });
+            }
+        }
+        let stops = vec![stop("D", 41.0, 29.05), stop("B", 41.0, 29.0), stop("C", 41.0, 29.1)];
+        let mut records = records_with(stops, vec![route("R1", 3)], trips, rows);
+        records.shape_interns = ShapeInternTable::new();
+        let shape = records.shape_interns.intern("S1");
+        records.shapes = vec![
+            ShapePointRecord::new(shape, Some(41.0), Some(29.0), Some(1), Some(0.0), 2),
+            ShapePointRecord::new(shape, Some(41.0), Some(29.1), Some(2), Some(10.0), 3),
+        ].into();
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let found: Vec<_> = result.notices.iter().filter(|n| n.rule_id == "SHP_024").collect();
+        assert_eq!(found.len(), 1, "durak ve çizim başına tek bulgu");
+        let get = |k: &str| found[0].details.as_ref().and_then(|d| d.get(k)).map(String::as_str);
+        assert_eq!(get("trip_id"), Some("T1"));
+        assert_eq!(get("affected_trip_count"), Some("2"));
+        assert_eq!(get("shape_trip_count"), Some("3"));
     }
 
     #[test]

@@ -3212,6 +3212,7 @@
     " departing {t}": " {t} kalkışlı",
     " towards '{h}'": " '{h}' istikametli",
     ", e.g. the trip departing {t}": ", örn. {t} kalkışlı sefer",
+    ", on {n} trips, the first departing {t}": ", {n} seferde; ilki {t} kalkışlı",
     "Route [{l}]: ": "[{l}] kodlu hatta ait ",
     "Routes [{l}]: ": "[{l}] kodlu hatlara ait ",
     "agency": "acente",

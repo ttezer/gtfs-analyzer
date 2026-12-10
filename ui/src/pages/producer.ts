@@ -1972,6 +1972,19 @@ function shpCardTrip(n: Notice): string | undefined {
   return own || shpContext(n).at('example_trip_id');
 }
 
+/** One finding per stop, but many trips: "not one trip but all 65" (GEO_009: the trips on the
+ *  shape out of all trips at the stop; SHP_024: the trips whose distance is off out of the trips
+ *  serving the stop with the shape). Empty when one trip is concerned. */
+function tripSpreadText(rule: 'GEO_009' | 'SHP_024', affected?: string, total?: string): string {
+  const k = Number(affected);
+  const n = Number(total);
+  if (!Number.isFinite(k) || !Number.isFinite(n) || n <= 1 || k < 1) return '';
+  if (rule === 'GEO_009' && k <= 1) return '';
+  return k >= n
+    ? t(`producer.card.${rule}.trips_all`, { n: localizedNumber(String(n)) })
+    : t(`producer.card.${rule}.trips_some`, { k: localizedNumber(String(k)), n: localizedNumber(String(n)) });
+}
+
 /** "„SH1“ güzergâh çizimi (S8 hattı)". */
 function shapeText(shape: string | undefined, routes: string[], result: ValidationResult): string {
   if (!shape) return '—';
@@ -2073,9 +2086,9 @@ function shpRuleText(n: Notice, result: ValidationResult): string | null {
       return t('producer.card.SHP_023.what_detail', { shape, dist: d.dist ? localizedNumber(d.dist) : '—' });
     case 'SHP_024':
       return n.entity_id && d.shape_dist_traveled && d.distance_m
-        ? t('producer.card.SHP_024.what_detail', {
+        ? join(t('producer.card.SHP_024.what_detail', {
           stop: result.name_index.stops?.[n.entity_id] || n.entity_id, sdt: localizedNumber(d.shape_dist_traveled), dist: metersText(d.distance_m), shape,
-        })
+        }), tripSpreadText('SHP_024', d.affected_trip_count, d.shape_trip_count))
         : null;
     case 'SHP_025': {
       if (!n.entity_id || !d.trip_max || !d.shape_max) return null;
@@ -2268,7 +2281,7 @@ function geoRuleText(n: Notice, result: ValidationResult): string | null {
       if (!m || !d.shape_id) return null;
       return join(t('producer.card.GEO_009.what_detail', {
         stop: stop(n.entity_id), shape: shapeText(d.shape_id, [], result), dist: metersText(m), limit: metersText(limit),
-      }), use);
+      }), tripSpreadText('GEO_009', d.affected_trip_count, d.trip_count), use);
     }
     case 'GEO_012': {
       const others: string[] = [];

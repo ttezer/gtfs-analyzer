@@ -1765,6 +1765,14 @@ describe('Üretici kartı görünümü', () => {
     let out = render(notice('a', 'SHP_024', 'MEDIUM', { entity_type: 'Stop', entity_id: 'S2',
       details: { ...ctx, shape_id: 'SA', trip_id: 'T1', shape_dist_traveled: '1500', distance_m: '556', implied_lat: '41.015', implied_lon: '29' } }));
     expect(out.html).toContain('„Okul“ durağının durak saatlerindeki mesafesi (1.500) çizimde bu duraktan 556 m uzaktaki bir noktayı gösteriyor (10 hattının „SA“ güzergâh çizimi)');
+    expect(out.html).not.toContain('Sorun tek bir seferde değil');
+    // How many of the trips serving the stop with the shape write the wrong distance.
+    out = render(notice('a', 'SHP_024', 'MEDIUM', { entity_type: 'Stop', entity_id: 'S2',
+      details: { ...ctx, shape_id: 'SA', trip_id: 'T1', shape_dist_traveled: '1500', distance_m: '556', implied_lat: '41.015', implied_lon: '29', affected_trip_count: '65', shape_trip_count: '65' } }));
+    expect(out.html).toContain('Sorun tek bir seferde değil: bu çizimle durağa uğrayan 65 seferin hepsinde mesafe aynı yanlış yeri gösteriyor.');
+    out = render(notice('a', 'SHP_024', 'MEDIUM', { entity_type: 'Stop', entity_id: 'S2',
+      details: { ...ctx, shape_id: 'SA', trip_id: 'T1', shape_dist_traveled: '1500', distance_m: '556', implied_lat: '41.015', implied_lon: '29', affected_trip_count: '2', shape_trip_count: '3' } }));
+    expect(out.html).toContain('Bu çizimle durağa uğrayan seferlerden 2 tanesinde mesafe yanlış yeri gösteriyor (toplam 3 sefer).');
     expect(out.map.opts?.pins.some(p => p.label === 'Mesafenin gösterdiği yer')).toBe(true);
     expect(out.html).toContain('<tr class="bad"><td>2</td><td>Okul (S2)</td></tr>');
 
@@ -1938,6 +1946,14 @@ describe('Üretici kartı görünümü', () => {
     out = render(notice('a', 'GEO_009', 'HIGH', { entity_type: 'Stop', entity_id: 'S2', observed_value: "180.3m (shape 'SH1')", expected_value: '≤ 100m',
       details: { ...stopCtx, example_trip_id: 'T1', shape_id: 'SH1' } }));
     expect(out.html).toContain('„İki“ durağı güzergâh çizgisinden 180 m uzakta');
+    expect(out.html).not.toContain('Sorun tek bir seferde değil');
+    // Every trip at the stop runs on the shape: "not one trip but all"; some of them: "k of n".
+    out = render(notice('a', 'GEO_009', 'HIGH', { entity_type: 'Stop', entity_id: 'S2', observed_value: "180.3m (shape 'SH1')", expected_value: '≤ 100m',
+      details: { ...stopCtx, trip_count: '65', example_trip_id: 'T1', shape_id: 'SH1', trip_id: 'T1', affected_trip_count: '65' } }));
+    expect(out.html).toContain('Sorun tek bir seferde değil: bu durağa uğrayan 65 seferin hepsi bu çizimi kullanıyor.');
+    out = render(notice('a', 'GEO_009', 'HIGH', { entity_type: 'Stop', entity_id: 'S2', observed_value: "180.3m (shape 'SH1')", expected_value: '≤ 100m',
+      details: { ...stopCtx, trip_count: '65', example_trip_id: 'T1', shape_id: 'SH1', trip_id: 'T1', affected_trip_count: '40' } }));
+    expect(out.html).toContain('bu durağa uğrayan seferlerden 40 tanesi bu çizimi kullanıyor (toplam 65 sefer).');
     expect(out.map.opts.pins.some(p => p.label === 'Çizginin en yakın noktası')).toBe(true);
 
     // GEO_009 when the stop's example trip (T1, 08:00) runs on another shape: the card shows the
