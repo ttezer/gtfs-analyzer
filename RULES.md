@@ -672,7 +672,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | LIC_004 | Lisanslanan tablo tekrarlanıyor | KRİTİK | Spec |
 | LIC_005 | Lisanslanan tablo feed içinde yok | BİLGİ | Quality |
 | LIC_006 | Feed lisansı eksik | BİLGİ | Quality |
-| LIC_007 | SPDX lisans kimliği listede yok | BİLGİ | Quality |
+| LIC_007 | SPDX lisans kimliği listede yok | ORTA | Spec |
 | LIC_008 | Tablo adı yazımı çakışıyor | KRİTİK | Interop |
 | LIC_009 | Özel lisans URL geçersiz | KRİTİK | Spec |
 

@@ -3,10 +3,10 @@
 Kaynak: `spec_provisions.json` (üreteç `extract_provisions.py`). O dosya **aday** üretir;
 burası her adayın hüküm olup olmadığına ve karşılanıp karşılanmadığına karar verir.
 
-Katalog toplamı **300 aday** (sert 185 · yumuşak 115) ve **300'ünün tamamı**
+Katalog toplamı **305 aday** (sert 190 · yumuşak 115) ve **305'inin tamamı**
 adjudike edildi. Bölümler tam bitirilir, yarım bırakılmaz — kalan sayısı böyle güvenilir kalır.
 
-> **DURUM (2026-12-04): düzyazı ekseni %100 — 143/143.**
+> **DURUM (2026-12-12): düzyazı ekseni %100 — 148/148.**
 >
 > ⚠️ Bu satır `spec-audit/badge_status.py` çıktısıdır ve **o betik başlığı kendisi
 > denetler**: hesapladığı `n/d` ilk 20 satırda geçmiyorsa **exit 1** döner, CI kırılır.
@@ -709,6 +709,24 @@ ister, ve tersine tek dilli veride `mul` kullanılmamasını. Bugün ikisi de se
 
 Yumuşak (*should*) → Quality. Değeri orta: `mul` ilan edip çeviri koymayan bir feed,
 tüketiciye adların dilini söyleyememiş olur.
+
+---
+
+## licenses.txt · transfers.txt — "Revised November 26, 2026" (2026-12-12, 5 yeni sert aday)
+
+google/transit `3c9e7b904` → `9e5344c22` (#607 `licenses.txt` + SPDX ID tipi) ve gtfs.org'un
+`min_transfer_time` satırını yenilemesi. Yeni yumuşak aday yok, düşen aday yok.
+
+| id | alan | hüküm | karar | gerekçe |
+|---|---|---|---|---|
+| `Pfa11f687` | license_spdx_id | `custom_license_url` boşsa zorunlu | **KANITLI** | `LIC_001` (Spec): iki alan da boşsa. |
+| `Pd94ef8f6` | license_spdx_id | Aksi hâlde yasak | **KANITLI** | `LIC_002` (Spec): iki alan da doluysa. |
+| `Pd4dc0267` | custom_license_url | `license_spdx_id` boşsa zorunlu | **KANITLI** | `LIC_001`. |
+| `P133d3933` | custom_license_url | Aksi hâlde yasak | **KANITLI** | `LIC_002`. |
+| `Pe8d3c6bd` | min_transfer_time | `transfer_type=2` ise zorunlu | **KANITLI** | `TRF_005` (Spec); testi `transfer_type_2_without_min_transfer_time_produces_trf_005`. |
+
+Modal taşımayan tip tanımı ("Valid SPDX ID values can be found in the SPDX License list") katalogda
+görünmez; `LIC_007` (Spec, Orta) ölçer.
 
 ---
 

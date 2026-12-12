@@ -30,7 +30,7 @@
 
 ## Önemli Özellikler
 
-- **658 doğrulama ve analiz kuralı**, 39 grupta; GTFS spesifikasyonunun ölçülebilir hükümlerinin **%100'ü** karşılanır, alan tablosunun **300 atomunun 300'ü** en az bir Spec çapası taşır. Tam liste: [`RULES.md`](RULES.md).
+- **658 doğrulama ve analiz kuralı**, 39 grupta; GTFS spesifikasyonunun ölçülebilir hükümlerinin **%100'ü** karşılanır, alan tablosunun **304 atomunun 304'ü** en az bir Spec çapası taşır. Tam liste: [`RULES.md`](RULES.md).
 - **Yerel çalışma:** tarayıcı, CLI, kütüphaneler ve npm/Python paketleri feed'i kendi cihazınızda işler.
 - **Spec uyumunun ötesinde kalite ve operasyon analizi:** anormal hız segmentleri, sefer sıklığı tutarsızlıkları, izole duraklar, servis boşlukları, ağ topolojisi.
 - **Dört sınıf, beş önem seviyesi:** her bulgu Spec · Interop · Quality · Analytics sınıfı ve Kritik → Bilgi önemiyle etiketlenir; binlerce bulgu filtrelenip önceliklendirilebilir.

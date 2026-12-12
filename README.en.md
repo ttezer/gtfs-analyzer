@@ -30,7 +30,7 @@
 
 ## Key Features
 
-- **658 validation and analysis rules** in 39 groups; **100%** of the measurable provisions of the GTFS specification are covered, and **all 300 atoms** of the field inventory carry at least one Spec anchor. Full list: [`RULES.en.md`](RULES.en.md).
+- **658 validation and analysis rules** in 39 groups; **100%** of the measurable provisions of the GTFS specification are covered, and **all 304 atoms** of the field inventory carry at least one Spec anchor. Full list: [`RULES.en.md`](RULES.en.md).
 - **Runs locally:** the browser, the CLI, the libraries and the npm/Python packages process the feed on your own device.
 - **Quality and operations beyond Spec compliance:** anomalous speed segments, frequency inconsistencies, isolated stops, service gaps, network topology.
 - **Four classes, five severity levels:** every finding is tagged Spec · Interop · Quality · Analytics and Critical → Info, so thousands of findings can be filtered and prioritized.

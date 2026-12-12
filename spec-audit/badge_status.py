@@ -304,8 +304,8 @@ def main() -> int:
     for g in gaps:
         print(f"  remaining: {g}  {prov[g]['sentence'][:70]}")
     print("\n⚠️ This percentage is ONLY the prose axis. The field-table axis is measured separately, and the two")
-    print("   axes OVERLAP — they must not be added. Field-table status (2026-08-05 triage):")
-    print("   all 300 VALID atoms are anchored (2 atoms are BAD GENERATION: transfer_type and")
+    print("   axes OVERLAP — they must not be added. Field-table status (2026-12-12):")
+    print("   all 304 VALID atoms are anchored (2 atoms are BAD GENERATION: transfer_type and")
     print("   continuous_drop_off — enum prose permits empty, not the presence column);")
     print("   32 are shared by one rule and were found LEGITIMATE in triage; 12 gaps were closed.")
     print("   Measurement: cargo test -- --ignored anchor_granularity_report --nocapture")

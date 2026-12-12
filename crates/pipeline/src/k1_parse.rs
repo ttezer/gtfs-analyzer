@@ -3944,13 +3944,9 @@ fn validate_licenses(
         }
 
         let spdx_id = spdx.trim();
-        let is_expression = spdx_id.contains(['(', ')'])
-            || spdx_id.split_whitespace().any(|token| {
-                token.eq_ignore_ascii_case("AND")
-                    || token.eq_ignore_ascii_case("OR")
-                    || token.eq_ignore_ascii_case("WITH")
-            });
-        if has_spdx && !is_expression && !crate::spdx_ids::contains(spdx_id) {
+        // The field type is one SPDX ID from the SPDX License List, so an SPDX expression
+        // ("MIT OR Apache-2.0") is not a valid value either.
+        if has_spdx && !crate::spdx_ids::contains(spdx_id) {
             notices.push(make_notice(
                 counter,
                 "LIC_007",
@@ -5936,18 +5932,21 @@ mod tests {
     }
 
     #[test]
-    fn licenses_unknown_simple_spdx_id_uses_pinned_list() {
+    fn licenses_spdx_id_must_be_one_id_from_the_pinned_list() {
         let zip = zip_with_files(&[(
             "licenses.txt",
-            b"licensed_table_name,license_spdx_id,custom_license_url\n,Not-A-Real-SPDX-ID,\nroutes,MIT,\nstops,AGPL-1.0,\ntrips,MIT OR Not-A-Real-SPDX-ID,\nshapes,(Not-A-Real-SPDX-ID),\nagency,MIT WITH Not-A-Real-SPDX-ID,\nstop_times,MIT AND Not-A-Real-SPDX-ID,\nfrequencies,mit,\ncalendar,cc-by-4.0,\n",
+            b"licensed_table_name,license_spdx_id,custom_license_url\n,Not-A-Real-SPDX-ID,\nroutes,MIT,\nstops,AGPL-1.0,\ntrips,MIT OR Not-A-Real-SPDX-ID,\nshapes,(Not-A-Real-SPDX-ID),\nagency,MIT WITH Not-A-Real-SPDX-ID,\nstop_times,MIT AND Not-A-Real-SPDX-ID,\nfrequencies,mit,\ncalendar,cc-by-4.0,\npathways,MIT OR Apache-2.0,\n",
         )]);
         let result = parse(&zip).unwrap();
         let findings: Vec<_> = result.notices.iter().filter(|n| n.rule_id == "LIC_007").collect();
-        assert_eq!(findings.len(), 1);
-        assert_eq!(findings[0].line, Some(2));
+        // MIT, mit, cc-by-4.0 and the deprecated AGPL-1.0 are listed; expressions are not IDs,
+        // even when every ID in them is listed (last row).
+        let lines: Vec<_> = findings.iter().map(|n| n.line.unwrap()).collect();
+        assert_eq!(lines, [2, 5, 6, 7, 8, 11]);
         assert_eq!(findings[0].observed_value.as_deref(), Some("Not-A-Real-SPDX-ID"));
-        assert_eq!(findings[0].severity, Severity::Bilgi);
-        assert_eq!(findings[0].rule_class, gtfs_core::RuleClass::Quality);
+        assert_eq!(findings[5].observed_value.as_deref(), Some("MIT OR Apache-2.0"));
+        assert_eq!(findings[0].severity, Severity::Orta);
+        assert_eq!(findings[0].rule_class, gtfs_core::RuleClass::Spec);
         assert!(findings[0].message.contains("3.29.0"));
     }
 

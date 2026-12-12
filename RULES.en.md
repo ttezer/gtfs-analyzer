@@ -672,7 +672,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | LIC_004 | Duplicate licensed table | CRITICAL | Spec |
 | LIC_005 | Licensed table absent | INFO | Quality |
 | LIC_006 | Feed license missing | INFO | Quality |
-| LIC_007 | SPDX license identifier not listed | INFO | Quality |
+| LIC_007 | SPDX license identifier not listed | MEDIUM | Spec |
 | LIC_008 | Licensed table spelling conflicts | CRITICAL | Interop |
 | LIC_009 | Custom license URL invalid | CRITICAL | Spec |
 

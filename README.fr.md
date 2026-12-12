@@ -30,7 +30,7 @@
 
 ## Fonctionnalités clés
 
-- **658 règles de validation et d’analyse**, en 39 groupes ; **100 %** des exigences mesurables de la spécification GTFS sont couvertes et **les 300 atomes** de l’inventaire des champs portent au moins un ancrage Spec. Liste complète : [`RULES.fr.md`](RULES.fr.md).
+- **658 règles de validation et d’analyse**, en 39 groupes ; **100 %** des exigences mesurables de la spécification GTFS sont couvertes et **les 304 atomes** de l’inventaire des champs portent au moins un ancrage Spec. Liste complète : [`RULES.fr.md`](RULES.fr.md).
 - **Exécution locale :** le navigateur, la CLI, les bibliothèques et les paquets npm/Python traitent le jeu de données sur votre propre appareil.
 - **Qualité et exploitation au-delà de la conformité Spec :** segments de vitesse anormaux, incohérences de fréquence, arrêts isolés, interruptions de service, topologie du réseau.
 - **Quatre classes, cinq niveaux de gravité :** chaque constat est étiqueté Spec · Interop · Quality · Analytics et Critique → Info ; des milliers de constats se filtrent et se priorisent.

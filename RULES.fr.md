@@ -672,7 +672,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | LIC_004 | Table sous licence en double | CRITIQUE | Spec |
 | LIC_005 | Table sous licence absente | INFO | Quality |
 | LIC_006 | Licence du flux absente | INFO | Quality |
-| LIC_007 | Identifiant SPDX absent de la liste | INFO | Quality |
+| LIC_007 | Identifiant SPDX absent de la liste | MOYENNE | Spec |
 | LIC_008 | Noms de table en conflit | CRITIQUE | Interop |
 | LIC_009 | URL de licence invalide | CRITIQUE | Spec |
 

@@ -22,8 +22,8 @@
    tavsiyeyi norm saymak geçerli feed'i reddeder; bu proje o hatayı bir kez yaptı
    (`PTH_017`) ve bir daha yapmamak için yumuşak ekseni ayrı tutuyor.
 3. **Korpus 242 feed'dir, evren değildir.** "Yanlış pozitif ölçülmedi" ≠ "yanlış pozitif yok".
-4. **Tüketici tarafını bağlayan hükümler ölçülmez** — 185 sert hükmün **28'i KAPSAM DIŞI**,
-   14'ü META; ikisi paydadan düşer (185 − 42 = 143). 🔎 **#96 (2026-08-09): bu iki sayı 24/13'ten
+4. **Tüketici tarafını bağlayan hükümler ölçülmez** — 190 sert hükmün **28'i KAPSAM DIŞI**,
+   14'ü META; ikisi paydadan düşer (190 − 42 = 148). 🔎 **#96 (2026-08-09): bu iki sayı 24/13'ten
    büyüdü.** Kanıt-sınıfı denetimi beş hükmün öznesinin feed DEĞİL tüketici/yolcu olduğunu ortaya
    çıkardı: üç `cemv_support` öncelik cümlesi (*"shall take precedence"* — çelişkiyi öngörür ve
    çözer, yasaklamaz), `transfer_type=5`'in enum tanımı (META) ve *"yolcu inip yeniden binmeli"*
@@ -36,8 +36,8 @@
 
 | eksen | değer | ne demek |
 |---|---|---|
-| **Düzyazı hükümleri** | **143 / 143** | Spec metnindeki normatif cümlelerden feed'den doğrulanabilir olanlar |
-| **Alan tablosu atomları** | **300 / 300 ÇAPALI** | Her geçerli atomda EN AZ BİR Spec notice çapası var — **semantik tamlık DEĞİL** (§5.4) |
+| **Düzyazı hükümleri** | **148 / 148** | Spec metnindeki normatif cümlelerden feed'den doğrulanabilir olanlar |
+| **Alan tablosu atomları** | **304 / 304 ÇAPALI** | Her geçerli atomda EN AZ BİR Spec notice çapası var — **semantik tamlık DEĞİL** (§5.4) |
 | Yumuşak hükümler | 45 / 69 (%65,2) | **Hedef değil** — Quality sinyali |
 
 `P1d9a0191` artık **KANITLI** sayılır: `RCT_006`, birden fazla uygun kategoriye
@@ -138,7 +138,7 @@ python3 spec-audit/measure_modalless.py spec.html --residual   # okunan kalınt�
 ```
 ✅ **Kaynak SABİTLENMİŞTİR** (2026-08-06 denetiminden sonra): `spec_provisions.json`
 içindeki `_source` alanı indirilen HTML'in SHA-256'sını, bayt boyutunu ve spec'in kendi
-**"Revised April 27, 2026"** satırını taşır.
+**"Revised November 26, 2026"** satırını taşır.
 
 🔴 **AMA O HASH ÇAPA DEĞİLDİ — 2026-08-07'de ÇÜRÜTÜLDÜ.** "Hash tutmuyorsa katalog başka
 bir metinden üretilmiştir" yazıyordu; ölçüldü ki hash **HİÇBİR ZAMAN tutmuyor**: sayfa arka
@@ -500,7 +500,14 @@ satır olursa olsun kural susuyordu. Denetim `k2/mod.rs`'te tek geçişe topland
 (12 aday feed, zip merkezî dizini taramasıyla seçildi): **4 yeni bulgu, kayıp yok**;
 27 feed'e ulaşılamadığı için bu bir ALT SINIRDIR.
 
-### 5.4 "300/300" ÇAPA kapsamıdır, semantik tamlık değil
+### 5.4 "304/304" ÇAPA kapsamıdır, semantik tamlık değil
+
+**2026-12-12: 300 → 304.** Ham atom 302 → 306, ikisi hatalı üretim (`transfer_type`,
+`continuous_drop_off`). Yeni dördü: `licenses.txt` `license_spdx_id` (koşullu yasak → `LIC_001`/`LIC_002`),
+`custom_license_url` (koşullu yasak → `LIC_001`/`LIC_002`; biçim → `LIC_009`) ve `transfers.txt`
+`min_transfer_time` (koşullu zorunlu → `TRF_005`). `attributions.attribution_id` benzersizliğini
+`DQ_021` (Spec) ölçer; dosya başına özet 2026-09-21'den beri `field` taşımadığı için
+`spec_coverage_ledger.txt`'te tek satır olarak görünür. Kural boşluğu değildir.
 
 🔴 **2026-08-07 (issue #82): bu sınır SOMUTLANDI.** Dış okuma, bir alanın Spec kuralına
 çapalı olmasına rağmen o alanın TİP PREDİKATININ temsil ettiği standarttan geniş
@@ -586,8 +593,8 @@ GeoJSON iç yapı koşullarının tamamı. Bir alana Spec notice çapalanması, 
 hükmünün gerçekten karşılandığını **göstermez** (çapa ALAN düzeyindedir, ATOM düzeyinde
 değil — 2026-08-05 triyajı bu yüzden 12 boşluk buldu).
 
-**Söylenebilir:** *"Üretilmiş 300 geçerli alan atomunun tamamında en az bir Spec notice
-çapası var."*  **Söylenemez:** *"Alan tablosundaki 300 hükmün her biri semantik olarak
+**Söylenebilir:** *"Üretilmiş 304 geçerli alan atomunun tamamında en az bir Spec notice
+çapası var."*  **Söylenemez:** *"Alan tablosundaki 304 hükmün her biri semantik olarak
 eksiksiz uygulanıyor."*
 
 ### 5.5 Korpus kanıtı — ✅ ARTIK DIŞARIDAN DOĞRULANABİLİR (2026-08-07)
@@ -805,9 +812,9 @@ tabanını okuyanın bilmesi gereken ikisi:
 
 ## 8. Özet — dürüst cümle
 
-> Spec'in alan tablosundan makine ile çıkarılan **300 geçerli atomun tamamında en az bir
-> Spec notice çapası** vardır (semantik tamlık DEĞİL); düzyazı ekseninde kataloglanan 299
-> adaydan feed'den doğrulanabilir **147 sert hükmün 145'i** ölçülmektedir (**%98,6**).
+> Spec'in alan tablosundan makine ile çıkarılan **304 geçerli atomun tamamında en az bir
+> Spec notice çapası** vardır (semantik tamlık DEĞİL); düzyazı ekseninde kataloglanan 305
+> adaydan feed'den doğrulanabilir **148 sert hükmün 148'i** ölçülmektedir (**%100**).
 > Kurallar 242 feed'lik bir korpusta koşulmuş, MobilityData referans doğrulayıcısıyla 1446
 > satırda kıyaslanmış ve **10 açıklanamayan sapma** kalmıştır.
 >

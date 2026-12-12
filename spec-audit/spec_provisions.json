@@ -1,14 +1,14 @@
 {
   "_source": {
     "url": "https://gtfs.org/documentation/schedule/reference/",
-    "sha256": "abf7434d1a81864543867729bf93568838817fdd861e4c5f21c86111e6beb5b6",
-    "bytes": 298685,
-    "provisions_sha256": "0c49d5d2a5faedbc79c725952939e1079ac561ac1bf89bc3a65f5890b11fb2b7",
-    "spec_revision": "April 27, 2026",
+    "sha256": "5ef372048046e29fa1b84ffb8d3a98ae38b1d777f963d78dad5ddf8e92e3c78c",
+    "bytes": 301983,
+    "provisions_sha256": "28cc8b39af9571e85710b64ffd7ca7deb936c78c17daada7636b84faef43ae07",
+    "spec_revision": "November 26, 2026",
     "upstream_repo": "google/transit",
     "upstream_path": "gtfs/spec/en/reference.md",
-    "upstream_commit": "3c9e7b904b5035349622f03e11851e25c16d1d99",
-    "upstream_commit_date": "2026-09-16T19:54:06Z"
+    "upstream_commit": "9e5344c220525ede6815d941ce0f14d64810fb7d",
+    "upstream_commit_date": "2026-11-24T07:59:15Z"
   },
   "_note": "Üretilmiş dosya — elle düzenlemeyin. Yeniden üretmek için: python3 spec-audit/extract_provisions.py. Satırlar ADAYDIR, hüküm değil; triyaj spec-audit/PROVISION_TRIAGE.md'de. `_source.provisions_sha256` kataloğun DOĞRULANABİLİR çapasıdır; tutmuyorsa yüzde başka bir metne aittir. (`sha256` yeniden ÜRETİLEMEZ — sayfa her yanıtta Cloudflare satırları yüzünden değişir; o alan yalnız kayıttır.) `_source.upstream_commit` ise o metnin KAYNAK sürümünü (google/transit reference.md) sabitler — sha256'nın yerine geçmez, farklı soruyu yanıtlar: 'hangi spec sürümü' vs 'hangi baytlar'.",
   "provisions": [
@@ -2074,6 +2074,15 @@
       "sentence": "The min_transfer_time should be sufficient to permit a typical rider to move between the two stops, including buffer time to allow for schedule variance on each route."
     },
     {
+      "id": "Pe8d3c6bd",
+      "section": "transferstxt",
+      "field": "min_transfer_time",
+      "level": "h3",
+      "source": "table_desc",
+      "strength": "strong",
+      "sentence": "Conditionally Required: - Required if transfer_type is 2 ."
+    },
+    {
       "id": "P41bda33f",
       "section": "pathwaystxt",
       "field": "",
@@ -2711,6 +2720,42 @@
       "source": "table_desc",
       "strength": "soft",
       "sentence": "At least one of the fields is_producer , is_operator , or is_authority should be set at 1 ."
+    },
+    {
+      "id": "Pfa11f687",
+      "section": "licensestxt",
+      "field": "license_spdx_id",
+      "level": "h3",
+      "source": "table_desc",
+      "strength": "strong",
+      "sentence": "Conditionally Forbidden : - Required if custom_license_url is empty."
+    },
+    {
+      "id": "Pd94ef8f6",
+      "section": "licensestxt",
+      "field": "license_spdx_id",
+      "level": "h3",
+      "source": "table_desc",
+      "strength": "strong",
+      "sentence": "- Forbidden otherwise."
+    },
+    {
+      "id": "Pd4dc0267",
+      "section": "licensestxt",
+      "field": "custom_license_url",
+      "level": "h3",
+      "source": "table_desc",
+      "strength": "strong",
+      "sentence": "Conditionally Forbidden: - Required if license_spdx_id is empty."
+    },
+    {
+      "id": "P133d3933",
+      "section": "licensestxt",
+      "field": "custom_license_url",
+      "level": "h3",
+      "source": "table_desc",
+      "strength": "strong",
+      "sentence": "- Forbidden otherwise."
     }
   ]
 }
