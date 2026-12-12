@@ -37,7 +37,7 @@ pub fn parse_fare_rules(file: &RawFile) -> Vec<FareRuleRecord> {
                 origin_id: present(origin_id_col),
                 destination_id: present(destination_id_col),
                 contains_id: present(contains_id_col),
-                line: (row_idx + 2) as u64,
+                line: file.line_of(row_idx),
             }
         })
         .collect()

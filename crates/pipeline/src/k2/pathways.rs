@@ -88,7 +88,7 @@ pub fn validate_pathways(file: &RawFile) -> (Vec<PathwayRecord>, Vec<gtfs_core::
 
     let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
-        let line = (row_idx + 2) as u64;
+        let line = file.line_of(row_idx);
         let first_notice = notices.len();
         let row_map = build_row_map(&columns, row);
         let pathway_id = get_raw_field(&row_map, "pathway_id")
@@ -780,6 +780,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         }
     }
 
@@ -868,6 +869,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         };
         let (_, notices) = validate_pathways(&file);
         let n = notices.iter().find(|n| n.rule_id == "PTH_025").unwrap();
@@ -906,6 +908,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         };
         let (_, notices) = validate_pathways(&file);
         let hits: Vec<_> = notices.iter().filter(|n| n.rule_id == "PTH_029").collect();
@@ -941,6 +944,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         };
         let (_, notices) = validate_pathways(&file);
         assert!(

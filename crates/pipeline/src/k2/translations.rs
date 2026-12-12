@@ -76,7 +76,7 @@ pub fn validate_translations_with_profile(
 
     let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
-        let line = (row_idx + 2) as u64;
+        let line = file.line_of(row_idx);
         let row_map = build_row_map(&columns, row);
 
         let table_name = get_trimmed_field(&row_map, "table_name")
@@ -386,6 +386,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         }
     }
 

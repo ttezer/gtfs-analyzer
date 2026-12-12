@@ -34,7 +34,7 @@ pub fn validate_calendar(file: &RawFile) -> (Vec<CalendarRecord>, Vec<gtfs_core:
 
     let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
-        let line = (row_idx + 2) as u64;
+        let line = file.line_of(row_idx);
         let row_map = build_row_map(&columns, row);
 
         let service_id = get_raw_field(&row_map, "service_id")
@@ -272,6 +272,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         }
     }
 

@@ -19,7 +19,7 @@ pub fn parse_location_groups(file: &RawFile) -> Vec<LocationGroupRecord> {
                 location_group_id: get_raw_field(&row_map, "location_group_id")
                     .unwrap_or("")
                     .to_string(),
-                line: (row_idx + 2) as u64,
+                line: file.line_of(row_idx),
             }
         })
         .collect()
@@ -45,7 +45,7 @@ pub fn parse_location_group_stops(file: &RawFile) -> Vec<LocationGroupStopRecord
                     .unwrap_or("")
                     .to_string(),
                 stop_id: get_raw_field(&row_map, "stop_id").unwrap_or("").to_string(),
-                line: (row_idx + 2) as u64,
+                line: file.line_of(row_idx),
             }
         })
         .collect()

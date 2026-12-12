@@ -824,6 +824,7 @@ mod tests {
                 bytes: 0,
                 raw_text: None,
                 zip_entry_name: None,
+                skipped: Default::default(),
             },
         );
 
@@ -840,6 +841,7 @@ mod tests {
                 bytes: 0,
                 raw_text: None,
                 zip_entry_name: None,
+                skipped: Default::default(),
             },
         );
 
@@ -857,6 +859,7 @@ mod tests {
                 bytes: 0,
                 raw_text: None,
                 zip_entry_name: None,
+                skipped: Default::default(),
             },
         );
 
@@ -880,6 +883,7 @@ mod tests {
                 bytes: 0,
                 raw_text: None,
                 zip_entry_name: None,
+                skipped: Default::default(),
             },
         );
 
@@ -900,6 +904,7 @@ mod tests {
                 bytes: 0,
                 raw_text: None,
                 zip_entry_name: None,
+                skipped: Default::default(),
             },
         );
         files.insert(
@@ -911,6 +916,7 @@ mod tests {
                 bytes: 0,
                 raw_text: None,
                 zip_entry_name: None,
+                skipped: Default::default(),
             },
         );
 

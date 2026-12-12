@@ -836,7 +836,6 @@ pub fn validate_shapes_with_limits(
                         let mut drive = |src: &mut dyn std::io::Read| {
                         let mut rdr = ZipCsvReader::with_limits(src, stream_limit, max_data_rows);
                         let mut fields: Vec<Vec<u8>> = Vec::with_capacity(8);
-                        let mut line: u64 = 2;
                         let mut header_skipped = false;
                         while rdr.next_record(&mut fields) {
                             if fields.len() == 1 && fields[0].is_empty() {
@@ -846,6 +845,7 @@ pub fn validate_shapes_with_limits(
                                 header_skipped = true;
                                 continue;
                             }
+                            let line = rdr.line();
                             let row: Vec<Cow<'_, str>> = fields
                                 .iter()
                                 .map(|f| match std::str::from_utf8(f) {
@@ -859,7 +859,6 @@ pub fn validate_shapes_with_limits(
                                 rfc_acc.attach_row(line, &row, &file.headers, &file.name);
                             }
                             process(&row, line);
-                            line += 1;
                         }
                         if let Some(budget) = stream_budget.as_mut() {
                             if rdr.incomplete() {
@@ -885,7 +884,6 @@ pub fn validate_shapes_with_limits(
         } else if let Some(text) = &file.raw_text {
             let mut pos = 0usize;
             let mut buf: Vec<Cow<'_, str>> = Vec::with_capacity(8);
-            let mut data_idx = 0usize;
             let mut header_skipped = false;
             while next_csv_record(text, &mut pos, &mut buf, &mut scan) {
                 if buf.len() == 1 && buf[0].is_empty() {
@@ -896,18 +894,17 @@ pub fn validate_shapes_with_limits(
                     continue;
                 }
                 if let Some((k, ex, col)) = scan.rfc.take() {
-                    rfc_acc.observe((data_idx + 2) as u64, k, &ex, col);
-                    rfc_acc.attach_row((data_idx + 2) as u64, &buf, &file.headers, &file.name);
+                    rfc_acc.observe(scan.line, k, &ex, col);
+                    rfc_acc.attach_row(scan.line, &buf, &file.headers, &file.name);
                 }
-                process(&buf, (data_idx + 2) as u64);
-                data_idx += 1;
+                process(&buf, scan.line);
             }
         } else {
             // Fallback (test/legacy): use pre-parsed rows.
             for (row_idx, row) in file.rows.iter().enumerate() {
                 let cow_row: Vec<Cow<'_, str>> =
                     row.iter().map(|s| Cow::Borrowed(s.as_str())).collect();
-                process(&cow_row, (row_idx + 2) as u64);
+                process(&cow_row, file.line_of(row_idx));
             }
         }
     }
@@ -1051,6 +1048,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         }
     }
 
@@ -1218,6 +1216,7 @@ mod tests {
             bytes: 0,
             raw_text: Some(text),
             zip_entry_name: None,
+            skipped: Default::default(),
         };
         let (rec_b, _interns, not_b) = validate_shapes(&file_stream, None);
 
@@ -1252,6 +1251,7 @@ mod tests {
             bytes: text.len() as u32,
             raw_text: Some(text),
             zip_entry_name: None,
+            skipped: Default::default(),
         }
     }
 

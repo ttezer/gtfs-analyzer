@@ -27,7 +27,7 @@ pub fn parse_networks(file: &RawFile) -> Vec<NetworkRecord> {
                     .filter(|v| !v.trim().is_empty())
                     .map(str::to_string),
                 row: row_map,
-                line: (row_idx + 2) as u64,
+                line: file.line_of(row_idx),
             }
         })
         .collect()

@@ -39,7 +39,7 @@ pub fn parse_routes_jp(file: &RawFile) -> Vec<RoutesJpRecord> {
                     .filter(|v| !v.is_empty())
                     .map(str::to_string),
                 row: row_map,
-                line: (row_idx + 2) as u64,
+                line: file.line_of(row_idx),
             }
         })
         .collect()

@@ -20,7 +20,7 @@ pub(crate) const K2_MAX_STREAM_BYTES: usize = 512 * 1024 * 1024;
 /// Above this threshold the ZIP entry is consumed directly to avoid materialising
 /// a multi-gigabyte `stop_times.txt` before any rows are indexed.
 #[cfg(feature = "parallel")]
-const PARALLEL_BODY_STREAM_THRESHOLD: u64 = 512 * 1024 * 1024;
+const PARALLEL_BODY_STREAM_THRESHOLD: u64 = if cfg!(test) { 6_000 } else { 512 * 1024 * 1024 };
 
 /// Native per-entry and archive-total budgets for K2's second ZIP pass. They mirror
 /// K1's `DEFAULT_DECOMPRESSION_LIMITS` so a stream entry cannot escape the
@@ -1396,10 +1396,14 @@ pub(super) struct CsvScanState {
     pub rfc: Option<(&'static str, String, usize)>,
     /// EOF was reached INSIDE quotes—the record never closed.
     pub unclosed: bool,
+    /// File line on which the last record starts (first line of the file = 1). Blank lines and
+    /// line breaks inside quotes count, so it is the line an editor shows.
+    pub line: u64,
+    lines_read: u64,
 }
 
 /// `rfc`: the FIRST RFC 4180 violation seen in this record (type + short example) is stored here—
-/// `ARC_033`. The caller knows the row number; this function does not, so the caller accumulates it.
+/// `ARC_033`. The caller accumulates it under `st.line`.
 ///
 /// 🔴 Why here instead of K1: K1 never opens the BODY of the four streamed files
 /// (`is_zip_stream`); the branch leading to K1's body scanner was measured DEAD on 2026-08-07.
@@ -1416,6 +1420,8 @@ pub(super) fn next_csv_record<'a>(
         return false;
     }
     out.clear();
+    st.line = st.lines_read + 1;
+    st.lines_read += 1;
     loop {
         if bytes[*pos] == b'"' {
             // OOM fix Plan E: quoted fields are RARE (almost absent in stop_times)—owned String.
@@ -1436,6 +1442,7 @@ pub(super) fn next_csv_record<'a>(
                         break;
                     }
                 } else if b < 0x80 {
+                    st.lines_read += u64::from(b == b'\n');
                     buf.push(b as char);
                     *pos += 1;
                 } else {
@@ -1578,8 +1585,11 @@ pub(crate) struct ZipCsvReader<R: Read> {
     /// Body ended early because of the BYTE budget or a read/decompression error
     /// (not the SDK row budget, which ARC_022 already reports).
     incomplete: bool,
-    /// Record number (header = 1) of the first record with invalid UTF-8.
+    /// File line (header = 1) of the first record with invalid UTF-8.
     first_invalid_utf8: Option<u64>,
+    /// File line on which the last record starts; see `CsvScanState::line`.
+    line: u64,
+    lines_read: u64,
 }
 
 impl<R: Read> ZipCsvReader<R> {
@@ -1600,6 +1610,8 @@ impl<R: Read> ZipCsvReader<R> {
             truncated: false,
             incomplete: false,
             first_invalid_utf8: None,
+            line: 0,
+            lines_read: 0,
         }
     }
 
@@ -1610,6 +1622,11 @@ impl<R: Read> ZipCsvReader<R> {
         reader.max_bytes = Some(max_bytes);
         reader.max_data_rows = max_data_rows;
         reader
+    }
+
+    /// Line on which the last record starts, counted from the first byte given to this reader.
+    pub(crate) fn line(&self) -> u64 {
+        self.line
     }
 
     pub(crate) fn truncated(&self) -> bool {
@@ -1720,6 +1737,8 @@ impl<R: Read> ZipCsvReader<R> {
             return false;
         }
         field.extend_from_slice(&available[..count]);
+        let breaks = available[..count].iter().filter(|&&b| b == b'\n').count();
+        self.lines_read += breaks as u64;
         self.pos += count;
         true
     }
@@ -1734,12 +1753,12 @@ impl<R: Read> ZipCsvReader<R> {
         let more = self.next_record_raw(out);
         // K1 only checks the first bytes of a streamed file; every later record is checked
         // here so invalid bytes are reported instead of silently becoming U+FFFD
-        // (security review 11-12, #9). The record number counts the header as 1.
+        // (security review 11-12, #9). Line 1 is the header.
         if more
             && self.first_invalid_utf8.is_none()
             && out.iter().any(|field| std::str::from_utf8(field).is_err())
         {
-            self.first_invalid_utf8 = Some(self.records_seen as u64);
+            self.first_invalid_utf8 = Some(self.line);
         }
         more
     }
@@ -1757,6 +1776,8 @@ impl<R: Read> ZipCsvReader<R> {
                 return false;
             }
         }
+        self.line = self.lines_read + 1;
+        self.lines_read += 1;
         let mut fi: usize = 0;
         Self::begin_field(out, fi);
         let mut in_quotes = false;
@@ -1843,6 +1864,7 @@ impl<R: Read> ZipCsvReader<R> {
                         }
                     }
                 } else {
+                    self.lines_read += u64::from(b == b'\n');
                     out[fi].push(b); // embedded \n, vb. dahil
                 }
             } else {
@@ -1935,6 +1957,9 @@ struct StChunk {
     /// stop_id_set is derived from this.
     stop_first_line: FxHashMap<SmolStr, u64>,
     total_rows: usize,
+    /// stop_sequence, stop and line of the first row without a trip_id; such rows are not in
+    /// `all_rows`, and `merge` needs the first row of every trip.
+    blank_trip_first: Option<(u32, SmolStr, u64)>,
     unsorted_seq_trips: Vec<(SmolStr, u32, u32, u64)>,
     arc021_fired: bool,
     arc030_fired: bool,
@@ -2001,6 +2026,180 @@ impl StChunk {
     }
 }
 
+/// Where the data starts in a `stop_times.txt` body: (byte offset, lines before it). Blank lines
+/// before the header are skipped like everywhere else; taking the first line for the header
+/// would read the real header as a data row. `None`: no complete header line in `body`.
+/// A lone CR ends a line too, as in the readers (`ARC_026` reports such files).
+#[cfg(feature = "parallel")]
+fn data_start_after_header(body: &[u8]) -> Option<(usize, u64)> {
+    let mut start = if body.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
+    let mut lines = 0u64;
+    loop {
+        let end = start + body[start..].iter().position(|b| matches!(b, b'\n' | b'\r'))?;
+        lines += 1;
+        let blank = start == end;
+        start = end + if body[end..].starts_with(b"\r\n") { 2 } else { 1 };
+        if !blank {
+            return Some((start, lines));
+        }
+    }
+}
+
+/// Lines that end in `body[from..to]`: CRLF, LF or a lone CR.
+#[cfg(feature = "parallel")]
+fn count_lines(body: &[u8], from: usize, to: usize) -> u64 {
+    use rayon::prelude::*;
+    const PART: usize = 1024 * 1024;
+    (from..to)
+        .into_par_iter()
+        .step_by(PART)
+        .map(|at| {
+            let end = (at + PART).min(to);
+            let part = &body[at..end];
+            let lf = part.iter().filter(|&&b| b == b'\n').count();
+            let lone_cr = |a: &u8, b: &u8| *a == b'\r' && *b != b'\n';
+            let cr = part.iter().zip(&part[1..]).filter(|(a, b)| lone_cr(a, b)).count();
+            let last = lone_cr(&body[end - 1], body.get(end).unwrap_or(&0));
+            lf + cr + usize::from(last)
+        })
+        .sum::<usize>() as u64
+}
+
+/// Line breaks inside quoted values. They do not end a row, so a body must not be cut there:
+/// the rest of the value would be read as a row of its own (false ARC_013 and STM_003, depending
+/// on the number of cores). Same quote rule as `ZipCsvReader`: a quote opens only at the start
+/// of a field, `""` inside it is an escaped quote. `scan` can be called again after `buf` grew.
+#[cfg(feature = "parallel")]
+#[derive(Default)]
+struct QuotedBreaks {
+    pos: usize,
+    open: bool,
+    breaks: Vec<usize>,
+}
+
+#[cfg(feature = "parallel")]
+impl QuotedBreaks {
+    fn scan(&mut self, buf: &[u8], eof: bool) {
+        use rayon::prelude::*;
+        const PART: usize = if cfg!(test) { 32 } else { 1024 * 1024 };
+        // Parts start right after a line break and are read as if outside quotes, which is right
+        // unless the part before ends inside a value; such a part is read again.
+        let mut parts = Vec::new();
+        let mut from = self.pos;
+        while buf.len() - from > PART {
+            let Some(end) = buf[from + PART..].iter().position(|&b| b == b'\n') else {
+                break;
+            };
+            let to = from + PART + end + 1;
+            parts.push((from, to));
+            from = to;
+        }
+        let read: Vec<QuotedBreaks> = parts
+            .par_iter()
+            .map(|&(from, to)| {
+                let mut part = QuotedBreaks { pos: from, ..Default::default() };
+                part.scan_serial(&buf[..to], true);
+                part
+            })
+            .collect();
+        for ((_, to), mut part) in parts.into_iter().zip(read) {
+            if self.open {
+                self.scan_serial(&buf[..to], true);
+            } else {
+                self.open = part.open;
+                self.breaks.append(&mut part.breaks);
+                self.pos = to;
+            }
+        }
+        self.scan_serial(buf, eof);
+    }
+
+    fn scan_serial(&mut self, buf: &[u8], eof: bool) {
+        /// Position of the next quote. Whole blocks without one are skipped with a loop the
+        /// compiler vectorises; most files have no quotes at all.
+        fn next_quote(buf: &[u8], from: usize) -> Option<usize> {
+            const BLOCK: usize = 64;
+            let mut at = from;
+            while let Some(block) = buf.get(at..at + BLOCK) {
+                if block.iter().fold(false, |found, &b| found | (b == b'"')) {
+                    break;
+                }
+                at += BLOCK;
+            }
+            buf[at..].iter().position(|&b| b == b'"').map(|q| at + q)
+        }
+        let mut i = self.pos;
+        while i < buf.len() {
+            let quote = next_quote(buf, i);
+            if self.open {
+                let end = quote.unwrap_or(buf.len());
+                self.breaks.extend(
+                    buf[i..end]
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, &b)| b == b'\n')
+                        .map(|(k, _)| i + k),
+                );
+            }
+            let Some(quote) = quote else {
+                i = buf.len();
+                break;
+            };
+            i = quote + 1;
+            if !self.open {
+                self.open =
+                    quote == 0 || matches!(buf[quote - 1], b',' | b'\n' | b'\r');
+            } else if i == buf.len() && !eof {
+                // Closing quote or first half of `""`: the next byte decides.
+                i = quote;
+                break;
+            } else if buf.get(i) == Some(&b'"') {
+                i += 1;
+            } else {
+                self.open = false;
+            }
+        }
+        self.pos = i;
+    }
+}
+
+/// Is the `\n` at `at` inside a quoted value?
+#[cfg(feature = "parallel")]
+fn in_quotes(quoted: &[usize], at: usize) -> bool {
+    !quoted.is_empty() && quoted.binary_search(&at).is_ok()
+}
+
+#[cfg(feature = "parallel")]
+fn is_blank_line(line: &[u8]) -> bool {
+    line.iter().all(|b| matches!(b, b'\n' | b'\r'))
+}
+
+/// The `col`-th field of a row as written, only compared with that of a neighbouring row.
+/// Leading blank lines are ignored; a missing field reads as empty.
+#[cfg(feature = "parallel")]
+fn trip_of(row: &[u8], col: usize) -> &[u8] {
+    let start = row
+        .iter()
+        .position(|b| !matches!(b, b'\n' | b'\r'))
+        .unwrap_or(row.len());
+    let row = &row[start..];
+    let mut in_quotes = false;
+    let mut at_start = true;
+    row.split(|&b| {
+        match b {
+            b'"' if in_quotes => in_quotes = false,
+            // Opens the value, or reopens it after the first half of `""`.
+            b'"' if at_start => in_quotes = true,
+            _ => {}
+        }
+        // Stays true through `""`, so the second quote reopens the value.
+        at_start = (b == b',' && !in_quotes) || b == b'"';
+        b == b',' && !in_quotes || b == b'\n' && !in_quotes
+    })
+    .nth(col)
+    .unwrap_or_default()
+}
+
 /// Splits the body into `n` chunks. Each boundary is aligned to the start of a ROW and a TRIP
 /// CHANGE: because stop_times is grouped by trip, one trip does not land in two chunks, so STM_036's
 /// ordering state (last_seq/last_stop) does not break at chunk boundaries.
@@ -2011,15 +2210,23 @@ fn split_body_at_trip_boundaries(
     trip_col: Option<usize>,
     n: usize,
 ) -> Vec<(usize, usize, u64)> {
-    let header_end = match body.iter().position(|&b| b == b'\n') {
-        Some(i) => i + 1,
-        None => return Vec::new(),
+    let Some((data_start, lines)) = data_start_after_header(body) else {
+        return Vec::new();
     };
-    split_chunk_at_trip_boundaries(body, trip_col, n, header_end, 2)
+    let mut quoted = QuotedBreaks::default();
+    if n > 1 && body.len() >= PARALLEL_SPLIT_MIN_BYTES {
+        quoted.scan(body, true);
+    }
+    split_chunk_at_trip_boundaries(body, trip_col, n, data_start, 1 + lines, &quoted.breaks)
 }
 
+/// Below this size one worker parses the whole chunk. Tiny in unit tests, so they do split.
+#[cfg(feature = "parallel")]
+const PARALLEL_SPLIT_MIN_BYTES: usize = if cfg!(test) { 64 } else { 4 * 1024 * 1024 };
+
 /// `body` may be a ZIP chunk without a header. The `data_start` and `first_line` parameters
-/// therefore split header and headerless chunks with the same logic.
+/// therefore split header and headerless chunks with the same logic. `quoted`: the line breaks
+/// of `body` that are inside quotes, ascending.
 #[cfg(feature = "parallel")]
 fn split_chunk_at_trip_boundaries(
     body: &[u8],
@@ -2027,78 +2234,85 @@ fn split_chunk_at_trip_boundaries(
     n: usize,
     data_start: usize,
     first_line: u64,
+    quoted: &[usize],
 ) -> Vec<(usize, usize, u64)> {
-    // Roughly reads the row's `trip_col`-th field (assumes no quotes; rare in trip_id).
-    // Returns None when unreadable and advances the boundary by one row—the conservative side.
-    fn trip_of(line: &[u8], col: usize) -> Option<&[u8]> {
-        line.split(|&b| b == b',').nth(col)
-    }
     let Some(tcol) = trip_col else {
         return Vec::new();
     };
     if data_start > body.len() {
         return Vec::new();
     }
-    if n <= 1 || body.len() - data_start < 4 * 1024 * 1024 {
+    if n <= 1 || body.len() - data_start < PARALLEL_SPLIT_MIN_BYTES {
         return vec![(data_start, body.len(), first_line)];
     }
 
-    // Row starts + numbers in one pass.
-    let mut starts: Vec<usize> = Vec::new();
-    starts.push(data_start);
-    for (i, &b) in body.iter().enumerate().skip(data_start) {
-        if b == b'\n' && i + 1 < body.len() {
-            starts.push(i + 1);
-        }
-    }
-    if starts.len() < n {
-        return vec![(data_start, body.len(), first_line)];
-    }
-
-    let per = starts.len() / n;
+    // Cut about every `len / n` bytes, moved on to the next trip change.
+    let per = (body.len() - data_start).div_ceil(n);
     let mut out: Vec<(usize, usize, u64)> = Vec::with_capacity(n);
-    let mut cut_idx = 0usize;
-    while cut_idx < starts.len() {
-        let mut next = (cut_idx + per).min(starts.len());
-        // Align the boundary to a trip change.
-        if next < starts.len() {
-            let line_of = |i: usize| -> &[u8] {
-                let s = starts[i];
-                let e = if i + 1 < starts.len() {
-                    starts[i + 1]
-                } else {
-                    body.len()
-                };
-                &body[s..e]
-            };
-            let prev_trip = trip_of(line_of(next.saturating_sub(1)), tcol).map(|t| t.to_vec());
-            while next < starts.len() {
-                let cur = trip_of(line_of(next), tcol).map(|t| t.to_vec());
-                if cur != prev_trip {
-                    break;
-                }
-                next += 1;
-            }
-        }
-        let byte_start = starts[cut_idx];
-        let byte_end = if next < starts.len() {
-            starts[next]
-        } else {
-            body.len()
-        };
-        out.push((byte_start, byte_end, first_line + cut_idx as u64));
-        if next >= starts.len() {
-            break;
-        }
-        cut_idx = next;
+    let mut from = data_start;
+    let mut line = first_line;
+    while from < body.len() {
+        let end = next_row_end(body, from + per, quoted)
+            .and_then(|cut| {
+                let mut align = TripAlign::new(body, from, cut, tcol, quoted);
+                align.advance(body, quoted).then_some(align.cut)
+            })
+            .unwrap_or(body.len());
+        out.push((from, end, line));
+        line += count_lines(body, from, end);
+        from = end;
     }
     out
 }
 
+/// Moves a cut at a row end forward to the next trip change, so one trip stays in one piece.
+#[cfg(feature = "parallel")]
+struct TripAlign {
+    tcol: usize,
+    prev_trip: Vec<u8>,
+    cut: usize,
+    /// Everything before this was searched for the end of the row starting at `cut`.
+    search: usize,
+}
+
+#[cfg(feature = "parallel")]
+impl TripAlign {
+    /// `from`: where the piece starts; `cut`: the end of one of its rows.
+    fn new(buf: &[u8], from: usize, cut: usize, tcol: usize, quoted: &[usize]) -> Self {
+        let mut end = cut;
+        let prev_trip = loop {
+            let start = last_row_end(&buf[..end - 1], from, quoted).unwrap_or(from);
+            if start == from || !is_blank_line(&buf[start..end]) {
+                break trip_of(&buf[start..end], tcol).to_vec();
+            }
+            end = start;
+        };
+        Self { tcol, prev_trip, cut, search: cut }
+    }
+
+    /// True when `cut` is at a trip change; false when `buf` ended first.
+    fn advance(&mut self, buf: &[u8], quoted: &[usize]) -> bool {
+        while let Some(row_end) = next_row_end(buf, self.search, quoted) {
+            let row = &buf[self.cut..row_end];
+            if !is_blank_line(row) && trip_of(row, self.tcol) != self.prev_trip {
+                return true;
+            }
+            self.cut = row_end;
+            self.search = row_end;
+        }
+        self.search = buf.len();
+        false
+    }
+}
+
+/// A bounded piece of `stop_times.txt` and the line breaks in it that are inside quotes.
+#[cfg(feature = "parallel")]
+type TripChunk = (Vec<u8>, Vec<usize>);
+
 /// Splits a compressed ZIP input into bounded chunks that close at trip boundaries. This keeps
 /// the native `parallel` path from holding the entire `stop_times.txt` body as `Vec<u8>`. If one
 /// trip exceeds the target size, that trip fits in one chunk; this controlled exception is safer
-/// than splitting a trip incorrectly.
+/// than splitting a trip incorrectly. `pending` starts at a row start on every call.
 #[cfg(feature = "parallel")]
 fn read_bounded_trip_chunk<R: Read>(
     reader: &mut R,
@@ -2107,98 +2321,127 @@ fn read_bounded_trip_chunk<R: Read>(
     trip_col: Option<usize>,
     first_chunk: bool,
     eof: &mut bool,
-) -> io::Result<Option<Vec<u8>>> {
-    // The header must be complete before the first chunk can be cut. Checked on every read: the
-    // buffer is usually empty on entry, so a check made once before the loop would read the
-    // whole file. The header ends within the first few hundred bytes, so the scan stays short.
-    while !*eof
-        && (pending.len() < target_bytes || (first_chunk && !pending.contains(&b'\n')))
-    {
+) -> io::Result<Option<TripChunk>> {
+    fn read_more<R: Read>(reader: &mut R, pending: &mut Vec<u8>, eof: &mut bool) -> io::Result<()> {
         let mut buf = [0u8; 64 * 1024];
         let n = reader.read(&mut buf)?;
-        if n == 0 {
-            *eof = true;
-            break;
-        }
+        *eof = n == 0;
         pending.extend_from_slice(&buf[..n]);
+        Ok(())
     }
-
-    if pending.is_empty() {
-        return Ok(None);
-    }
-    let data_start = if first_chunk {
-        match pending.iter().position(|&b| b == b'\n') {
-            Some(i) => i + 1,
-            None => return Ok(Some(std::mem::take(pending))),
+    let mut quoted = QuotedBreaks::default();
+    let mut target = target_bytes;
+    let (mut cut, data_start) = loop {
+        while !*eof && pending.len() < target {
+            read_more(reader, pending, eof)?;
         }
-    } else {
-        0
-    };
-
-    if *eof {
-        return Ok(Some(std::mem::take(pending)));
-    }
-
-    let Some(mut cut) = pending[..pending.len().min(target_bytes)]
-        .iter()
-        .rposition(|&b| b == b'\n')
-        .map(|i| i + 1)
-        .filter(|&i| i > data_start)
-    else {
-        // If there is no complete row at the target size, grow with the next read.
-        let mut buf = [0u8; 64 * 1024];
-        let n = reader.read(&mut buf)?;
-        if n == 0 {
-            *eof = true;
-        } else {
-            pending.extend_from_slice(&buf[..n]);
+        if pending.is_empty() {
+            return Ok(None);
         }
-        return read_bounded_trip_chunk(reader, pending, target_bytes, trip_col, first_chunk, eof);
-    };
-
-    let Some(tcol) = trip_col else {
-        let tail = pending.split_off(cut);
-        return Ok(Some(std::mem::replace(pending, tail)));
-    };
-
-    loop {
-        let prev_start = if cut == data_start {
-            data_start
+        quoted.scan(pending, *eof);
+        if *eof {
+            return Ok(Some((std::mem::take(pending), quoted.breaks)));
+        }
+        let data_start = if first_chunk {
+            data_start_after_header(pending).map_or(0, |(start, _)| start)
         } else {
-            pending[..cut.saturating_sub(1)]
-                .iter()
-                .rposition(|&b| b == b'\n')
-                .map(|i| i + 1)
-                .unwrap_or(data_start)
+            0
         };
-        let prev_trip = pending[prev_start..cut]
-            .split(|&b| b == b',')
-            .nth(tcol)
-            .unwrap_or_default();
+        let within = &pending[..pending.len().min(target)];
+        if let Some(cut) = last_row_end(within, data_start, &quoted.breaks) {
+            break (cut, data_start);
+        }
+        // No complete row after the header yet (a huge row, a quote that never closes, or a file
+        // with CR line ends only, which is read whole). Doubling keeps the
+        // repeated search linear.
+        target = pending.len().saturating_mul(2);
+    };
 
-        let Some(next_end_rel) = pending[cut..].iter().position(|&b| b == b'\n') else {
-            let mut buf = [0u8; 64 * 1024];
-            let n = reader.read(&mut buf)?;
-            if n == 0 {
-                *eof = true;
-                return Ok(Some(std::mem::take(pending)));
+    if let Some(tcol) = trip_col {
+        let mut align = TripAlign::new(pending, data_start, cut, tcol, &quoted.breaks);
+        while !align.advance(&pending[..quoted.pos], &quoted.breaks) {
+            read_more(reader, pending, eof)?;
+            quoted.scan(pending, *eof);
+            if *eof {
+                return Ok(Some((std::mem::take(pending), quoted.breaks)));
             }
-            pending.extend_from_slice(&buf[..n]);
-            continue;
-        };
-        let next_end = cut + next_end_rel + 1;
-        let next_trip = pending[cut..next_end]
-            .split(|&b| b == b',')
-            .nth(tcol)
-            .unwrap_or_default();
-        if next_trip != prev_trip {
-            break;
         }
-        cut = next_end;
+        cut = align.cut;
     }
 
     let tail = pending.split_off(cut);
-    Ok(Some(std::mem::replace(pending, tail)))
+    let mut breaks = quoted.breaks;
+    breaks.truncate(breaks.partition_point(|&b| b < cut));
+    Ok(Some((std::mem::replace(pending, tail), breaks)))
+}
+
+/// End of the first row that ends at or after `from` (the byte after its line break).
+#[cfg(feature = "parallel")]
+fn next_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
+    let mut at = from;
+    loop {
+        at += buf.get(at..)?.iter().position(|&b| b == b'\n')?;
+        if !in_quotes(quoted, at) {
+            return Some(at + 1);
+        }
+        at += 1;
+    }
+}
+
+/// End of the last row in `buf[from..]`.
+#[cfg(feature = "parallel")]
+fn last_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
+    let mut end = buf.len();
+    loop {
+        let at = from + buf.get(from..end)?.iter().rposition(|&b| b == b'\n')?;
+        if !in_quotes(quoted, at) {
+            return Some(at + 1);
+        }
+        end = at;
+    }
+}
+
+/// `STM_036` (a): the row at `line` has `seq` although the trip already had `last`.
+fn stm036_notice(
+    counter: &mut u32,
+    file: &str,
+    trip_id: &str,
+    (seq, cur_stop): (u32, &str),
+    (last, prev_stop): (u32, &str),
+    line: u64,
+) -> Notice {
+    let mut n = make_k2_notice(
+        counter,
+        "STM_036",
+        EntityType::Trip,
+        (!trip_id.is_empty()).then(|| trip_id.to_string()),
+        None,
+        file,
+        Some(line),
+        Some("stop_sequence"),
+        // Also carries observed/expected stop information: it shares STM_036's locale template
+        // with the (b) subcase, so a stop placeholder CANNOT be added—the information travels in
+        // observed/expected.
+        Some(format!("{seq} @ '{cur_stop}'")),
+        Some(format!("> {last} @ '{prev_stop}'")),
+        if seq == last {
+            format!(
+                "The stop_times rows of trip '{trip_id}' do not increase: stop '{cur_stop}' carries the SAME stop_sequence ({seq}) as the previous stop '{prev_stop}'. Values must increase along the trip."
+            )
+        } else {
+            format!(
+                "The stop_times rows of trip '{trip_id}' are out of order: stop '{cur_stop}' with stop_sequence {seq} is written after stop '{prev_stop}' with the larger stop_sequence {last}. Rows must be in ascending stop_sequence order."
+            )
+        },
+        "Order the stop_times.txt rows by ascending trip_id and stop_sequence.",
+    );
+    let mut d = std::collections::BTreeMap::new();
+    d.insert("curr_stop".to_string(), cur_stop.to_string());
+    d.insert("prev_stop".to_string(), prev_stop.to_string());
+    d.insert("curr_seq".to_string(), seq.to_string());
+    d.insert("prev_seq".to_string(), last.to_string());
+    n.details = Some(d.into());
+    n
 }
 
 impl StChunk {
@@ -2209,10 +2452,10 @@ impl StChunk {
     /// Both are translated from `other`'s tables to this chunk's tables.
     ///
     /// Because chunk boundaries are set at TRIP CHANGES, a normal feed does not split one trip.
-    /// If it does (the same trip's rows are scattered in the file), `TripAgg` fields are merged;
-    /// the file is already out of order in that case and STM_036 reports it separately.
+    /// If it does (the same trip's rows are scattered in the file), the `STM_036` order check is
+    /// redone across the boundary: the result must not depend on where the file was cut.
     #[cfg(feature = "parallel")]
-    fn merge(&mut self, other: StChunk) {
+    fn merge(&mut self, mut other: StChunk, file: &str) {
         // ARC_033: line number uses min-merge, count is summed (`Rfc4180Acc::merge`).
         self.rfc.merge(&other.rfc);
         self.unclosed |= other.unclosed;
@@ -2232,17 +2475,26 @@ impl StChunk {
         // Walk local idx order: `idx` assignment order = first-seen order.
         let mut others: Vec<(SmolStr, TripAgg)> = other.trips_agg.into_iter().collect();
         others.sort_unstable_by_key(|(_, a)| a.idx);
-        for (tid, agg) in others {
+        // Trips that go on in `other` with a stop_sequence: their order check is not finished.
+        let mut resumed: FxHashMap<u32, (SmolStr, (u32, u32, bool))> = FxHashMap::default();
+        for (tid, mut agg) in others {
             let local = agg.idx as usize;
             let next = self.trips_agg.len() as u32;
+            if let Some(&global) = stop_remap.get(agg.last_stop as usize) {
+                agg.last_stop = global;
+            }
             match self.trips_agg.get_mut(&tid) {
                 Some(cur) => {
-                    // Same trip in two chunks: `other` comes later, so its state is the final state.
                     if agg.last_seq != u32::MAX {
-                        cur.last_seq = agg.last_seq;
-                        cur.last_stop = agg.last_stop;
+                        if cur.last_seq == u32::MAX {
+                            cur.last_seq = agg.last_seq;
+                            cur.last_stop = agg.last_stop;
+                            cur.unsorted_fired = agg.unsorted_fired;
+                        } else {
+                            let state = (agg.last_seq, agg.last_stop, agg.unsorted_fired);
+                            resumed.insert(agg.idx, (tid.clone(), state));
+                        }
                     }
-                    cur.unsorted_fired |= agg.unsorted_fired;
                     cur.continuous |= agg.continuous;
                     cur.first_line = cur.first_line.min(agg.first_line);
                     if local < trip_remap.len() {
@@ -2258,6 +2510,74 @@ impl StChunk {
                     }
                 }
             }
+        }
+
+        // ── STM_036 across the boundary ─────────────────────────────────────────
+        // A trip is reported once, at its first row that does not increase. `other` started
+        // counting afresh, so only its first row has to be compared with the rows seen so far:
+        // if that one increases, its own check stands.
+        if !resumed.is_empty() {
+            let mut first_rows = Vec::new();
+            let mut dropped: FxHashSet<SmolStr> = FxHashSet::default();
+            for (row, t) in other.all_rows.iter().zip(&other.row_trip) {
+                if resumed.is_empty() {
+                    break;
+                }
+                if row.sequence == u32::MAX {
+                    continue;
+                }
+                if let Some((tid, state)) = resumed.remove(t) {
+                    let stop = stop_remap
+                        .get(row.stop_idx as usize)
+                        .map(|&i| self.stop_intern[i as usize].clone())
+                        .unwrap_or_default();
+                    first_rows.push((tid, state, row.sequence, stop, row.line as u64));
+                }
+            }
+            // Rows without a trip_id are not stored.
+            for (tid, state) in resumed.into_values() {
+                if let Some((seq, stop, line)) = other.blank_trip_first.take() {
+                    first_rows.push((tid, state, seq, stop, line));
+                }
+            }
+            let mut found = Vec::new();
+            for (tid, state, seq, stop, line) in first_rows {
+                let Some(cur) = self.trips_agg.get_mut(&tid) else {
+                    continue;
+                };
+                if cur.unsorted_fired {
+                    dropped.insert(tid);
+                } else if seq <= cur.last_seq {
+                    let prev_stop = self
+                        .stop_intern
+                        .get(cur.last_stop as usize)
+                        .cloned()
+                        .unwrap_or_default();
+                    let notice = stm036_notice(
+                        &mut self.counter,
+                        file,
+                        &tid,
+                        (seq, &stop),
+                        (cur.last_seq, &prev_stop),
+                        line,
+                    );
+                    found.push((notice, (tid.clone(), cur.last_seq, seq, line)));
+                    cur.unsorted_fired = true;
+                    dropped.insert(tid);
+                } else {
+                    (cur.last_seq, cur.last_stop, cur.unsorted_fired) = state;
+                }
+            }
+            other.notices.retain(|n| {
+                n.rule_id != "STM_036" || !dropped.contains(n.entity_id.as_deref().unwrap_or(""))
+            });
+            other.unsorted_seq_trips.retain(|(tid, ..)| !dropped.contains(tid));
+            for (notice, trip) in found {
+                other.notices.push(notice);
+                other.unsorted_seq_trips.push(trip);
+            }
+            other.unsorted_seq_trips.sort_by_key(|&(.., line)| line);
+            other.notices.sort_by_key(|n| n.line);
         }
 
         // ── move the body, translate indices ────────────────────────────────────
@@ -2608,6 +2928,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             let mut advance_last_stop = false;
             if let Some(seq) = stop_sequence {
                 let cur_stop = get_col_raw(row, cols.stop_id);
+                if trip_id.is_empty() && st.blank_trip_first.is_none() {
+                    st.blank_trip_first = Some((seq, SmolStr::new(cur_stop), line));
+                }
                 let next_idx = st.trips_agg.len() as u32;
                 let agg = st
                     .trips_agg
@@ -2640,33 +2963,10 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 .map(SmolStr::as_str)
                                 .unwrap_or("")
                                 .to_string();
-                            let mut n = make_k2_notice(
-                            &mut st.counter, "STM_036", EntityType::Trip, eid(),
-                            None, &file.name, Some(line), Some("stop_sequence"),
-                            // Also carries observed/expected stop information: it shares STM_036's locale
-                            // template with the (b) subcase, so a stop placeholder CANNOT be added—the
-                            // information travels in observed/expected.
-                            Some(format!("{seq} @ '{cur_stop}'")),
-                            Some(format!("> {last} @ '{prev_stop}'")),
-                            if seq == last {
-                                format!(
-                                    "The stop_times rows of trip '{}' do not increase: stop '{}' carries the SAME stop_sequence ({seq}) as the previous stop '{}'. Values must increase along the trip.",
-                                    trip_id, cur_stop, prev_stop
-                                )
-                            } else {
-                                format!(
-                                    "The stop_times rows of trip '{}' are out of order: stop '{}' with stop_sequence {seq} is written after stop '{}' with the larger stop_sequence {last}. Rows must be in ascending stop_sequence order.",
-                                    trip_id, cur_stop, prev_stop
-                                )
-                            },
-                            "Order the stop_times.txt rows by ascending trip_id and stop_sequence.",
-                        );
-                            let mut d = std::collections::BTreeMap::new();
-                            d.insert("curr_stop".to_string(), cur_stop.to_string());
-                            d.insert("prev_stop".to_string(), prev_stop.to_string());
-                            d.insert("curr_seq".to_string(), seq.to_string());
-                            d.insert("prev_seq".to_string(), last.to_string());
-                            n.details = Some(d.into());
+                            let n = stm036_notice(
+                                &mut st.counter, &file.name, &trip_id,
+                                (seq, cur_stop), (last, &prev_stop), line,
+                            );
                             st.notices.push(n);
                             agg.unsorted_fired = true;
                             st.unsorted_seq_trips
@@ -3598,10 +3898,10 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 }
                 st.unclosed |= scan.unclosed;
                 if let Some((k, ex, col)) = scan.rfc.take() {
-                    st.rfc.observe((data_idx + 2) as u64, k, &ex, col);
-                    st.rfc.attach_row((data_idx + 2) as u64, &buf, &file.headers, &file.name);
+                    st.rfc.observe(scan.line, k, &ex, col);
+                    st.rfc.attach_row(scan.line, &buf, &file.headers, &file.name);
                 }
-                process(&mut st, &buf, (data_idx + 2) as u64);
+                process(&mut st, &buf, scan.line);
                 data_idx += 1;
             }
             drop(_t_raw_stream);
@@ -3649,7 +3949,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                             if max_data_rows.is_none()
                                 && entry.size() > PARALLEL_BODY_STREAM_THRESHOLD
                             {
-                                const STREAM_CHUNK_BYTES: usize = 256 * 1024 * 1024;
+                                const STREAM_CHUNK_BYTES: usize =
+                                    if cfg!(test) { 1_500 } else { 256 * 1024 * 1024 };
                                 let stream_limit = stream_budget
                                     .as_ref()
                                     .map(|budget| budget.limit())
@@ -3669,9 +3970,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 let workers = std::thread::available_parallelism()
                                     .map(|v| v.get().clamp(1, 3))
                                     .unwrap_or(2);
-                                let mut next_line = 2u64;
+                                let mut next_line = 1u64;
                                 let mut chunk_no = 0usize;
-                                while let Ok(Some(chunk)) = read_bounded_trip_chunk(
+                                while let Ok(Some((chunk, quoted))) = read_bounded_trip_chunk(
                                     &mut guarded,
                                     &mut pending,
                                     STREAM_CHUNK_BYTES,
@@ -3679,22 +3980,26 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     first_chunk,
                                     &mut eof,
                                 ) {
-                                    let data_start = if first_chunk {
-                                        chunk
-                                            .iter()
-                                            .position(|&b| b == b'\n')
-                                            .map(|i| i + 1)
-                                            .unwrap_or(chunk.len())
-                                    } else {
+                                    let data_start = if !first_chunk {
                                         0
+                                    } else if let Some((start, lines)) =
+                                        data_start_after_header(&chunk)
+                                    {
+                                        next_line += lines;
+                                        first_chunk = false;
+                                        start
+                                    } else {
+                                        // Nothing but blank lines so far (or no line end at all):
+                                        // the next chunk still has to find the header.
+                                        next_line += count_lines(&chunk, 0, chunk.len());
+                                        chunk.len()
                                     };
                                     // Chunks end on line boundaries, so a multibyte
                                     // character is never split here (security review #9).
                                     if let Err(e) = std::str::from_utf8(&chunk[data_start..]) {
                                         if let Some(budget) = stream_budget.as_mut() {
-                                            let valid = &chunk[data_start..data_start + e.valid_up_to()];
-                                            let lines =
-                                                valid.iter().filter(|&&b| b == b'\n').count() as u64;
+                                            let valid_end = data_start + e.valid_up_to();
+                                            let lines = count_lines(&chunk, data_start, valid_end);
                                             budget.mark_invalid_utf8(&file.name, next_line + lines);
                                         }
                                     }
@@ -3709,6 +4014,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         workers,
                                         data_start,
                                         next_line,
+                                        &quoted,
                                     );
                                     let parts: Vec<StChunk> = ranges
                                         .par_iter()
@@ -3717,6 +4023,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                 has_booking_rules,
                                                 ..StChunk::default()
                                             };
+                                            c.rfc.piece = true;
                                             let mut rdr = ZipCsvReader::with_limits(
                                                 Cursor::new(&chunk[bs..be]),
                                                 stream_limit,
@@ -3724,11 +4031,11 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                             );
                                             let mut fields: Vec<Vec<u8>> =
                                                 Vec::with_capacity(header_count + 1);
-                                            let mut line = first_line;
                                             while rdr.next_record(&mut fields) {
                                                 if fields.len() == 1 && fields[0].is_empty() {
                                                     continue;
                                                 }
+                                                let line = first_line + rdr.line() - 1;
                                                 let row: Vec<Cow<'_, str>> = fields
                                                     .iter()
                                                     .map(|f| match std::str::from_utf8(f) {
@@ -3744,7 +4051,6 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                     c.rfc.attach_row(line, &row, &file.headers, &file.name);
                                                 }
                                                 process(&mut c, &row, line);
-                                                line += 1;
                                             }
                                             c
                                         })
@@ -3754,19 +4060,16 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     ));
                                     // The parts own their data; free the raw chunk before the
                                     // merge grows `all_rows`, so both are not alive at once.
-                                    let data_lines =
-                                        chunk[data_start..].iter().filter(|&&b| b == b'\n').count()
-                                            as u64;
+                                    let data_lines = count_lines(&chunk, data_start, chunk.len());
                                     drop(chunk);
                                     for c in parts {
-                                        st.merge(c);
+                                        st.merge(c, &file.name);
                                     }
                                     crate::timing::mem_log(&format!(
                                         "K2 st chunk {chunk_no} merged"
                                     ));
                                     st.log_mem_report(&format!("chunk {chunk_no}"));
                                     next_line += data_lines;
-                                    first_chunk = false;
                                     if eof {
                                         break;
                                     }
@@ -3806,16 +4109,19 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     crate::timing::mem_log("K2 st body read");
                                     if let Err(e) = std::str::from_utf8(&body) {
                                         if let Some(budget) = stream_budget.as_mut() {
-                                            let lines = body[..e.valid_up_to()]
-                                                .iter()
-                                                .filter(|&&b| b == b'\n')
-                                                .count() as u64;
+                                            let lines = count_lines(&body, 0, e.valid_up_to());
                                             budget.mark_invalid_utf8(&file.name, 1 + lines);
                                         }
                                     }
-                                    let n = std::thread::available_parallelism()
-                                        .map(|v| v.get())
-                                        .unwrap_or(4);
+                                    // A row limit counts from the start of the file, so it
+                                    // needs one reader.
+                                    let n = if max_data_rows.is_some() {
+                                        1
+                                    } else {
+                                        std::thread::available_parallelism()
+                                            .map(|v| v.get())
+                                            .unwrap_or(4)
+                                    };
                                     let ranges =
                                         split_body_at_trip_boundaries(&body, cols.trip_id, n);
                                     let parts: Vec<StChunk> = ranges
@@ -3825,6 +4131,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                 has_booking_rules,
                                                 ..StChunk::default()
                                             };
+                                            c.rfc.piece = true;
                                             // The flag MUST BE CARRIED INTO THE CHUNK: `StChunk::default()` is rebuilt for every chunk and
                                             // `has_booking_rules` would remain false → STM_059 would work only on single-chunk feeds.
                                             // `emit_proof` caught this.
@@ -3835,11 +4142,11 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                             );
                                             let mut fields: Vec<Vec<u8>> =
                                                 Vec::with_capacity(header_count + 1);
-                                            let mut line = first_line;
                                             while rdr.next_record(&mut fields) {
                                                 if fields.len() == 1 && fields[0].is_empty() {
                                                     continue;
                                                 }
+                                                let line = first_line + rdr.line() - 1;
                                                 let row: Vec<Cow<'_, str>> = fields
                                                     .iter()
                                                     .map(|f| match std::str::from_utf8(f) {
@@ -3855,7 +4162,6 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                     c.rfc.attach_row(line, &row, &file.headers, &file.name);
                                                 }
                                                 process(&mut c, &row, line);
-                                                line += 1;
                                             }
                                             c
                                         })
@@ -3867,13 +4173,14 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     let mut it = parts.into_iter();
                                     if let Some(first) = it.next() {
                                         st = first;
+                                        st.rfc.close_piece();
                                         // Room for all parts at once: growing by doubling kept up to
                                         // half of the list empty.
                                         st.all_rows.reserve_exact(rows - st.all_rows.len());
                                         st.row_trip.reserve_exact(rows - st.row_trip.len());
                                     }
                                     for c in it {
-                                        st.merge(c);
+                                        st.merge(c, &file.name);
                                     }
                                     crate::timing::mem_log("K2 st body merged");
                                 } else if let Some(budget) = stream_budget.as_mut() {
@@ -3900,7 +4207,6 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 max_data_rows,
                             );
                             let mut raw_fields: Vec<Vec<u8>> = Vec::with_capacity(header_count + 1);
-                            let mut zip_line: u64 = 2;
                             let mut header_skipped = false;
                             // Experiment: use one StChunk for serial streaming. This avoids splitting rows into chunks and
                             // paying the cost of `StChunk::merge` 120 times.
@@ -3914,6 +4220,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     header_skipped = true;
                                     continue;
                                 }
+                                let zip_line = csv_reader.line();
                                 let cow_row: Vec<Cow<'_, str>> = raw_fields
                                     .iter()
                                     .map(|field| match std::str::from_utf8(field) {
@@ -3929,7 +4236,6 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     st.rfc.attach_row(zip_line, &cow_row, &file.headers, &file.name);
                                 }
                                 process(&mut st, &cow_row, zip_line);
-                                zip_line += 1;
                             }
                             drop(_t_stream);
                             if let Some(budget) = stream_budget.as_mut() {
@@ -3952,7 +4258,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             for (row_idx, row) in file.rows.iter().enumerate() {
                 let cow_row: Vec<Cow<'_, str>> =
                     row.iter().map(|s| Cow::Borrowed(s.as_str())).collect();
-                process(&mut st, &cow_row, (row_idx + 2) as u64);
+                process(&mut st, &cow_row, file.line_of(row_idx));
             }
         }
     }
@@ -5023,7 +5329,7 @@ mod tests {
         let mut reader = Cursor::new(body.into_bytes());
         let mut pending = Vec::new();
         let mut eof = false;
-        let first = read_bounded_trip_chunk(&mut reader, &mut pending, 100, Some(0), true, &mut eof)
+        let (first, _) = read_bounded_trip_chunk(&mut reader, &mut pending, 100, Some(0), true, &mut eof)
             .unwrap()
             .unwrap();
         assert!(!eof, "the first chunk read the whole body");
@@ -5035,6 +5341,206 @@ mod tests {
             next_row.split(|&b| b == b',').next(),
             "a trip was split across chunks"
         );
+    }
+
+    /// However a body is cut, the pieces must read as the whole body does: same rows, same line
+    /// numbers, no trip in two pieces. Bodies mix quoted line breaks, escaped and stray quotes,
+    /// commas in quotes before trip_id, blank lines and CRLF.
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn pieces_read_like_the_whole_body() {
+        fn rows(body: &[u8], first_line: u64) -> Vec<(u64, Vec<Vec<u8>>)> {
+            let mut reader = ZipCsvReader::new(Cursor::new(body));
+            let (mut fields, mut out) = (Vec::new(), Vec::new());
+            while reader.next_record(&mut fields) {
+                if fields.len() > 1 {
+                    out.push((first_line + reader.line() - 1, fields.clone()));
+                }
+            }
+            assert!(!reader.unclosed, "a piece ends inside quotes");
+            out
+        }
+        const NOTES: [&str; 9] = [
+            "x", "", "\"a,b\"", "\"line\nT7,S1\"", "\"say \"\"hi\"\"\nT8\"", "12\" wide", "\"\"",
+            "\"\n\n\"", "\"\"\"q\"\"\"",
+        ];
+        let mut seed = 1u64;
+        let mut rnd = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        let mut cuts = 0;
+        for round in 0..400 {
+            let eol = ["\n", "\r\n"][round % 2];
+            let mut body = format!("{}note,trip_id,headsign{eol}", ["", "\n", "\r\n\n"][rnd(3)]);
+            for trip in 0..rnd(25) + 1 {
+                for _ in 0..rnd(6) + 1 {
+                    let quote = ["", "\""][trip % 2];
+                    body += &format!("{},{quote}T{trip}{quote},{}{eol}", NOTES[rnd(9)], NOTES[rnd(9)]);
+                    if rnd(8) == 0 {
+                        body += eol;
+                    }
+                }
+            }
+            if rnd(3) == 0 {
+                body.truncate(body.trim_end().len());
+            }
+            let body = body.into_bytes();
+            let (start, lines) = data_start_after_header(&body).expect("header");
+            let whole = rows(&body[start..], 1 + lines);
+
+            let check = |pieces: Vec<Vec<(u64, Vec<Vec<u8>>)>>, how: &str| {
+                for pair in pieces.windows(2) {
+                    if let (Some(a), Some(b)) = (pair[0].last(), pair[1].first()) {
+                        assert_ne!(a.1[1], b.1[1], "{how}: a trip is in two pieces");
+                    }
+                }
+                let text = String::from_utf8_lossy(&body);
+                assert_eq!(pieces.concat(), whole, "{how} differs from the whole body:\n{text}");
+            };
+            let ranges = split_body_at_trip_boundaries(&body, Some(1), 5);
+            cuts += ranges.len() - 1;
+            check(ranges.iter().map(|&(a, b, l)| rows(&body[a..b], l)).collect(), "split");
+
+            let mut reader = Cursor::new(&body);
+            let (mut pending, mut eof, mut first) = (Vec::new(), false, true);
+            let (mut pieces, mut line) = (Vec::new(), 1u64);
+            let target = rnd(120) + 1;
+            // 64 KB reads would swallow the body at once.
+            let mut slow = SlowReader(&mut reader);
+            while let Some((chunk, quoted)) =
+                read_bounded_trip_chunk(&mut slow, &mut pending, target, Some(1), first, &mut eof).unwrap()
+            {
+                let (from, skipped) = match first.then(|| data_start_after_header(&chunk)).flatten() {
+                    Some(found) => {
+                        first = false;
+                        found
+                    }
+                    None if first => (chunk.len(), count_breaks(&chunk)),
+                    None => (0, 0),
+                };
+                line += skipped;
+                for (a, b, l) in split_chunk_at_trip_boundaries(&chunk, Some(1), 3, from, line, &quoted) {
+                    pieces.push(rows(&chunk[a..b], l));
+                }
+                line += count_breaks(&chunk[from..]);
+                cuts += 1;
+                if eof {
+                    break;
+                }
+            }
+            pieces.retain(|p| !p.is_empty());
+            check(pieces, "chunks");
+        }
+        assert!(cuts > 2000, "only {cuts} cuts");
+    }
+
+    /// The findings must not depend on how many pieces the file is read in, also when the rows of
+    /// a trip are scattered over it (`STM_036`) or it has many broken values (`ARC_033`).
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn findings_do_not_depend_on_the_number_of_pieces() {
+        use std::io::Write;
+        let mut seed = 7u64;
+        let mut rnd = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        let headers = vec![
+            "trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence", "stop_headsign",
+        ];
+        let (mut scattered, mut broken) = (0, 0);
+        for round in 0..100 {
+            let mut body = headers.join(",") + ["\n", "\r"][usize::from(round % 4 > 1)];
+            let trips = rnd(30) + 2;
+            let mut seq = vec![0usize; trips + 1];
+            for _ in 0..rnd(300) + 20 {
+                let t = rnd(trips + 1);
+                for _ in 0..rnd(4) + 1 {
+                    seq[t] += rnd(12);
+                    if rnd(40) == 0 {
+                        seq[t] = 0;
+                    }
+                    let trip = if t == 0 { String::new() } else { format!("T{t}") };
+                    let time = format!("{:02}:{:02}:00", 5 + rnd(3), rnd(60));
+                    let seq = if rnd(15) == 0 { "x".to_string() } else { seq[t].to_string() };
+                    let stop = if rnd(20) == 0 { String::new() } else { format!("S{}", rnd(50)) };
+                    let sign = match rnd(6) {
+                        0 | 2 | 3 => format!("Gate \"{}\"", rnd(400)),
+                        1 => "\"two\nlines\"".to_string(),
+                        _ => "Centre".to_string(),
+                    };
+                    let eol = match round % 4 {
+                        0 | 1 => "\n",
+                        2 => "\r",
+                        _ => ["\n", "\r\n", "\r"][rnd(3)],
+                    };
+                    body += &format!("{trip},{time},{time},{stop},{seq},{sign}{eol}");
+                }
+            }
+            let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+            writer
+                .start_file("stop_times.txt", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(body.as_bytes()).unwrap();
+            let zip = writer.finish().unwrap().into_inner();
+            let mut file = make_file(headers.clone(), vec![]);
+            let run = |file: &RawFile| {
+                let (index, notices) =
+                    validate_stop_times(file, Some((&zip[..]).into()), false);
+                let mut trips: Vec<String> = index
+                    .iter_trips()
+                    .map(|(t, rows)| {
+                        let rows = rows.iter().map(|r| {
+                            let stop = index.stop_intern.get(r.stop_idx as usize);
+                            (r.line, r.sequence, r.arrival_secs, stop)
+                        });
+                        format!("{t} {:?}", rows.collect::<Vec<_>>())
+                    })
+                    .collect();
+                trips.sort();
+                let mut notices: Vec<String> = notices
+                    .iter()
+                    .map(|n| {
+                        let mut n = n.clone();
+                        n.id = Default::default();
+                        serde_json::to_string(&n).unwrap()
+                    })
+                    .collect();
+                notices.sort();
+                (trips, notices, index.unsorted_seq_trips)
+            };
+            file.bytes = body.len() as _;
+            file.raw_text = None;
+            file.zip_entry_name = Some("stop_times.txt".to_string());
+            let pieces = run(&file);
+            // A body held as text is read in one go.
+            file.zip_entry_name = None;
+            file.raw_text = Some(body);
+            let whole = run(&file);
+            scattered += whole.2.len();
+            broken += whole.1.iter().filter(|n| n.contains("ungrouped_rows")).count();
+            assert_eq!(pieces.2, whole.2, "round {round}: STM_036 trips differ");
+            assert_eq!(pieces.1, whole.1, "round {round}: findings differ");
+            assert_eq!(pieces.0, whole.0, "round {round}: rows differ");
+        }
+        assert!(scattered > 500 && broken > 20, "{scattered} trips, {broken} feeds past the group limit");
+    }
+
+    #[cfg(feature = "parallel")]
+    fn count_breaks(bytes: &[u8]) -> u64 {
+        bytes.iter().filter(|&&b| b == b'\n').count() as u64
+    }
+
+    /// Hands out a few bytes per call, so a quote and the byte after it arrive separately.
+    #[cfg(feature = "parallel")]
+    struct SlowReader<R>(R);
+    #[cfg(feature = "parallel")]
+    impl<R: Read> Read for SlowReader<R> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let n = buf.len().min(3);
+            self.0.read(&mut buf[..n])
+        }
     }
 
     /// Security review 11-12 #1: native K2 reopen is never unbounded; the shared budget
@@ -5189,6 +5695,7 @@ mod tests {
             bytes: 0,
             raw_text: Some(text),
             zip_entry_name: None,
+            skipped: Default::default(),
         }
     }
 
@@ -6572,6 +7079,7 @@ mod tests {
             raw_text: None,
             bytes: text.len() as u32,
             zip_entry_name: Some("stop_times.txt".to_string()),
+            skipped: Default::default(),
         };
         let (index, _) = validate_stop_times(&file, Some((&zip_bytes).into()), false);
         assert_eq!(index.rows.len(), n);

@@ -23,7 +23,7 @@ pub fn parse_stop_areas(file: &RawFile) -> Vec<StopAreaRecord> {
                 area_id: get_raw_field(&row_map, "area_id").unwrap_or("").to_string(),
                 stop_id: get_raw_field(&row_map, "stop_id").unwrap_or("").to_string(),
                 row: row_map,
-                line: (row_idx + 2) as u64,
+                line: file.line_of(row_idx),
             }
         })
         .collect()

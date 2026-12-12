@@ -28,7 +28,7 @@ pub fn validate_timeframes(file: &RawFile) -> (Vec<TimeframeRecord>, Vec<gtfs_co
 
     let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
-        let line = (row_idx + 2) as u64;
+        let line = file.line_of(row_idx);
         let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
         let group_id = get_raw_field(&row_map, "timeframe_group_id")
@@ -253,6 +253,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         }
     }
 

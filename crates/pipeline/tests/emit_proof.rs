@@ -2523,6 +2523,156 @@ fn row_hygiene_checks_run_on_streamed_trips_and_calendar_dates() {
 
 /// ARC_032 must run on all four streamed files. Its card used to state "streamed files are out
 /// of scope": `trip_headsign`/`stop_headsign` were never checked (2026-10-13).
+/// Blank rows and repeated headers are not stored, so a row's index is not its file line.
+/// Every fixture is run again with one such row right after each header, or a blank line before
+/// it: each finding must then point exactly one line further down.
+#[test]
+fn line_numbers_count_rows_that_are_not_stored() {
+    let lines_of = |files: &[(String, Vec<u8>)], config: &ValidatorConfig| {
+        let mut out: BTreeSet<(String, String, u64)> = BTreeSet::new();
+        for n in notices_for(files, config) {
+            // Archive rules report the inserted row itself.
+            if n.rule_id.starts_with("ARC_") {
+                continue;
+            }
+            if let (Some(file), Some(line)) = (n.file.clone(), n.line) {
+                if line >= 2 && file.ends_with(".txt") {
+                    out.insert((n.rule_id.clone(), file, line));
+                }
+            }
+        }
+        out
+    };
+    let mut compared = BTreeSet::new();
+    let mut wrong = BTreeSet::new();
+    for f in fixtures() {
+        let config = f.config.clone().unwrap_or_default();
+        let files = with_opts(&f.overrides, &f.removes, &f.raw);
+        let before = lines_of(&files, &config);
+        if before.is_empty() {
+            continue;
+        }
+        for inserted in ["blank line", "empty fields", "repeated header", "blank before header"] {
+            let shifted: Vec<(String, Vec<u8>)> = files
+                .iter()
+                .map(|(name, body)| {
+                    // One fixture ends its lines with a bare CR.
+                    let eol = if body.contains(&b'\n') { b'\n' } else { b'\r' };
+                    let Some(end) = body.iter().position(|&b| b == eol) else {
+                        return (name.clone(), body.clone());
+                    };
+                    if !name.ends_with(".txt") {
+                        return (name.clone(), body.clone());
+                    }
+                    let header = &body[..=end];
+                    let mut out = header.to_vec();
+                    match inserted {
+                        "blank line" => out.push(eol),
+                        "repeated header" => out.extend_from_slice(header),
+                        "blank before header" => {
+                            let bom = if body.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
+                            out.insert(bom, eol);
+                        }
+                        _ => out.extend(header.iter().filter(|b| matches!(b, b',' | b'\r' | b'\n'))),
+                    }
+                    out.extend_from_slice(&body[end + 1..]);
+                    (name.clone(), out)
+                })
+                .collect();
+            let after = lines_of(&shifted, &config);
+            // The real header must still be the header, not a data row (ARC_034).
+            let header_repeats = |files: &[(String, Vec<u8>)]| {
+                notices_for(files, &config).iter().filter(|n| n.rule_id == "ARC_034").count()
+            };
+            if inserted == "blank before header" && header_repeats(&shifted) > header_repeats(&files) {
+                wrong.insert(format!("header read as data (fixture {})", f.rule));
+            }
+            for (rule, file, line) in &before {
+                compared.insert(file.clone());
+                if !after.contains(&(rule.clone(), file.clone(), line + 1)) {
+                    let got: Vec<u64> = after
+                        .iter()
+                        .filter(|(r, f, _)| r == rule && f == file)
+                        .map(|(_, _, l)| *l)
+                        .collect();
+                    wrong.insert(format!("{rule} {file}:{line} {inserted:?} → {got:?} (fixture {})", f.rule));
+                }
+            }
+        }
+    }
+    assert!(compared.len() > 20, "too few files compared: {compared:?}");
+    assert!(wrong.is_empty(), "line numbers did not move with the file: {wrong:#?}");
+}
+
+/// A line break inside a quoted value makes one row span two file lines. Every fixture is run
+/// again with an extra column whose first value holds one: findings on the first row stay,
+/// those below point one line further down.
+#[test]
+fn line_numbers_count_line_breaks_inside_quotes() {
+    let lines_of = |files: &[(String, Vec<u8>)], config: &ValidatorConfig| {
+        notices_for(files, config)
+            .into_iter()
+            .filter(|n| !n.rule_id.starts_with("ARC_"))
+            .filter_map(|n| Some((n.rule_id.clone(), n.file.clone()?, n.line?)))
+            .filter(|(_, file, line)| *line >= 2 && file.ends_with(".txt"))
+            .collect::<BTreeSet<(String, String, u64)>>()
+    };
+    let mut moved = BTreeSet::new();
+    let mut wrong = BTreeSet::new();
+    // No fixture has a calendar_dates.txt finding below its first row.
+    let bad_date = fx("CLD_002", vec![(
+        "calendar_dates.txt",
+        "service_id,date,exception_type\nWKD,20260101,2\nWKD,baddate,2\n",
+    )]);
+    for f in fixtures().into_iter().chain([bad_date]) {
+        let config = f.config.clone().unwrap_or_default();
+        let files = with_opts(&f.overrides, &f.removes, &f.raw);
+        // Only plain files: every row as wide as the header, no quotes of their own.
+        let widened: Vec<(String, Vec<u8>)> = files
+            .iter()
+            .map(|(name, body)| {
+                let same = (name.clone(), body.clone());
+                let Ok(text) = std::str::from_utf8(body) else { return same };
+                let rows: Vec<&str> = text.lines().collect();
+                let commas = |r: &str| r.matches(',').count();
+                if !name.ends_with(".txt")
+                    || rows.len() < 3
+                    || text.contains(['"', '\r'])
+                    || rows.iter().any(|r| r.is_empty() || commas(r) != commas(rows[0]))
+                {
+                    return same;
+                }
+                let mut out = format!("{},x_note\n{},\"a\nb\"\n", rows[0], rows[1]);
+                for row in &rows[2..] {
+                    out.push_str(row);
+                    out.push_str(",\n");
+                }
+                (name.clone(), out.into_bytes())
+            })
+            .collect();
+        let changed: BTreeSet<&String> = files
+            .iter()
+            .zip(&widened)
+            .filter(|(a, b)| a.1 != b.1)
+            .map(|(a, _)| &a.0)
+            .collect();
+        let after = lines_of(&widened, &config);
+        for (rule, file, line) in lines_of(&files, &config) {
+            let shift = u64::from(changed.contains(&file) && line > 2);
+            if shift == 1 {
+                moved.insert(file.clone());
+            }
+            if !after.contains(&(rule.clone(), file.clone(), line + shift)) {
+                wrong.insert(format!("{rule} {file}:{line} (fixture {})", f.rule));
+            }
+        }
+    }
+    for file in ["stop_times.txt", "trips.txt", "shapes.txt", "calendar_dates.txt", "stops.txt"] {
+        assert!(moved.contains(file), "{file} has no finding below line 2: {moved:?}");
+    }
+    assert!(wrong.is_empty(), "wrong line after a quoted line break: {wrong:#?}");
+}
+
 #[test]
 fn arc032_runs_on_every_streamed_file() {
     let files = with_opts(

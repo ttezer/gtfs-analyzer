@@ -39,7 +39,7 @@ pub fn parse_fare_leg_join_rules(file: &RawFile) -> Vec<FareLegJoinRuleRecord> {
                 from_stop_id: f("from_stop_id"),
                 to_stop_id: f("to_stop_id"),
                 row: row_map,
-                line: (row_idx + 2) as u64,
+                line: file.line_of(row_idx),
             }
         })
         .collect()

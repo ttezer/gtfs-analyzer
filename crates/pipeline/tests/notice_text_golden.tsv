@@ -1601,7 +1601,7 @@ en	TRF_001	from_stop_id missing	from_stop_id is required.	Add from_stop_id to th
 en	TRF_002	to_stop_id missing	to_stop_id is required.	Add to_stop_id to the transfer record.
 en	TRF_003	from_stop_id or to_stop_id not found	from_stop_id 'NOPE' is not defined in stops.txt.	Use a valid to_leg_group_id.
 en	TRF_004	transfer_type invalid	transfer_type '9' is invalid. (id: S1|S2)	Set transfer_type to a valid GTFS enum value (0–5).
-en	TRF_005	min_transfer_time missing	In transfers.txt, min_transfer_time is missing or invalid on 2 rows.	Enter a non-negative integer for min_transfer_time.
+en	TRF_005	min_transfer_time missing	In transfers.txt, min_transfer_time is missing or invalid on 1 rows.	Enter a non-negative integer for min_transfer_time.
 en	TRF_006	from_trip_id not found	from_trip_id 'TNOPE' is not defined in trips.txt.	Use a valid trip_id from trips.txt for from_trip_id.
 en	TRF_007	to_trip_id not found	to_trip_id 'TNOPE' is not defined in trips.txt.	Use a valid trip_id from trips.txt for to_trip_id.
 en	TRF_008	from_route_id not found	from_route_id 'RNOPE' is not defined in routes.txt.	Use a valid route_id from routes.txt for from_route_id.
@@ -3229,7 +3229,7 @@ fr	TRF_001	from_stop_id manquant	Correspondance : from_stop_id est absent.	Ajo
 fr	TRF_002	to_stop_id manquant	Correspondance : to_stop_id est absent.	Ajoutez to_stop_id à l’enregistrement de correspondance.
 fr	TRF_003	from_stop_id ou to_stop_id introuvable	Correspondance : from_stop_id « NOPE » est introuvable dans stops.txt.	Utilisez un to_leg_group_id valide.
 fr	TRF_004	transfer_type invalide	Correspondance : transfer_type « 9 » est invalide.	Mettez transfer_type à une valeur d’énumération GTFS valide (0–5).
-fr	TRF_005	min_transfer_time manquant	2 lignes de transfers.txt ont un min_transfer_time absent ou invalide.	Saisissez un entier positif ou nul pour min_transfer_time.
+fr	TRF_005	min_transfer_time manquant	1 lignes de transfers.txt ont un min_transfer_time absent ou invalide.	Saisissez un entier positif ou nul pour min_transfer_time.
 fr	TRF_006	from_trip_id introuvable	Correspondance : from_trip_id «  » est introuvable dans trips.txt.	Utilisez pour from_trip_id un trip_id valide issu de trips.txt.
 fr	TRF_007	to_trip_id introuvable	Correspondance : to_trip_id «  » est introuvable dans trips.txt.	Utilisez pour to_trip_id un trip_id valide issu de trips.txt.
 fr	TRF_008	from_route_id introuvable	Correspondance : from_route_id « RNOPE » est introuvable dans routes.txt.	Utilisez pour from_route_id un route_id valide issu de routes.txt.
@@ -4835,7 +4835,7 @@ ja	TRF_001	from_stop_idが不足	乗り換え：from_stop_idがありません�
 ja	TRF_002	to_stop_idが不足	乗り換え：to_stop_idがありません。	乗換レコードにto_stop_idを追加してください。
 ja	TRF_003	指定のIDがstops.txtに存在しない	乗り換え：from_stop_id'NOPE'がstops.txtに見つかりません。	有効なto_leg_group_idを使用してください。
 ja	TRF_004	transfer_typeが無効	乗り換え：transfer_type'9'が無効です。	transfer_typeを有効なGTFS列挙値（0〜5）に設定してください。
-ja	TRF_005	min_transfer_timeが不足	transfers.txtでmin_transfer_timeがないか無効な行が2件あります。	min_transfer_timeに非負の整数を入力してください。
+ja	TRF_005	min_transfer_timeが不足	transfers.txtでmin_transfer_timeがないか無効な行が1件あります。	min_transfer_timeに非負の整数を入力してください。
 ja	TRF_006	from_trip_idがtrips.txtに存在しない	乗り換え：from_trip_id''がtrips.txtに見つかりません。	trips.txtの有効なtrip_idをfrom_trip_idとして使用してください。
 ja	TRF_007	to_trip_idがtrips.txtに存在しない	乗り換え：to_trip_id''がtrips.txtに見つかりません。	trips.txtの有効なtrip_idをto_trip_idとして使用してください。
 ja	TRF_008	from_route_idがroutes.txtに存在しない	乗り換え：from_route_id'RNOPE'がroutes.txtに見つかりません。	routes.txtの有効なroute_idをfrom_route_idとして使用してください。
@@ -6541,7 +6541,7 @@ tr	TRF_001	from_stop_id eksik	from_stop_id zorunludur.	Aktarma kaydına from_sto
 tr	TRF_002	to_stop_id eksik	to_stop_id zorunludur.	Aktarma kaydına to_stop_id ekleyin.
 tr	TRF_003	from_stop_id veya to_stop_id bulunamadı	from_stop_id 'NOPE' stops.txt'te tanımlı değil.	Geçerli bir stop_id kullanın veya eksik durağı stops.txt'e ekleyin.
 tr	TRF_004	transfer_type geçersiz	transfer_type '9' geçersiz.	transfer_type'ı geçerli bir GTFS enum değerine ayarlayın (0–5).
-tr	TRF_005	min_transfer_time eksik	transfers.txt içinde 2 satırda min_transfer_time eksik veya geçersiz.	min_transfer_time için sıfır veya pozitif bir tamsayı girin.
+tr	TRF_005	min_transfer_time eksik	transfers.txt içinde 1 satırda min_transfer_time eksik veya geçersiz.	min_transfer_time için sıfır veya pozitif bir tamsayı girin.
 tr	TRF_006	from_trip_id bulunamadı	from_trip_id 'TNOPE' trips.txt'te tanımlı değil.	Geçerli bir trip_id kullanın.
 tr	TRF_007	to_trip_id bulunamadı	to_trip_id 'TNOPE' trips.txt'te tanımlı değil.	Geçerli bir trip_id kullanın.
 tr	TRF_008	from_route_id bulunamadı	from_route_id 'RNOPE' routes.txt'te tanımlı değil.	Geçerli bir route_id kullanın.

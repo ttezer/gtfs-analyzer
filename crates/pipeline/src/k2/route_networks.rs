@@ -27,7 +27,7 @@ pub fn parse_route_networks(file: &RawFile) -> Vec<RouteNetworkRecord> {
                     .unwrap_or("")
                     .to_string(),
                 row: row_map,
-                line: (row_idx + 2) as u64,
+                line: file.line_of(row_idx),
             }
         })
         .collect()

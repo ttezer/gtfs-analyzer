@@ -39,7 +39,7 @@ pub fn validate_fare_leg_rules(file: &RawFile) -> (Vec<FareLegRuleRecord>, Vec<g
 
     let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
-        let line = (row_idx + 2) as u64;
+        let line = file.line_of(row_idx);
         let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
         let leg_group_id = get_raw_field(&row_map, "leg_group_id")

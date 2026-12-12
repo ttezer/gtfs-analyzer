@@ -10651,7 +10651,7 @@
         },
         {
           "details": {
-            "affected_rows": "4",
+            "affected_rows": "2",
             "example_transfers": "S1|S2, S2|S1",
             "from_stop_id": "S1",
             "min_transfer_time": "abc",
@@ -10664,8 +10664,8 @@
           "field": "min_transfer_time",
           "file": "transfers.txt",
           "line": null,
-          "message": "In transfers.txt, min_transfer_time is missing or invalid on 4 rows.",
-          "observed_value": "4",
+          "message": "In transfers.txt, min_transfer_time is missing or invalid on 2 rows.",
+          "observed_value": "2",
           "remediation": "Enter a non-negative integer for min_transfer_time.",
           "rule_class": "SPEC",
           "rule_id": "TRF_005",
@@ -10880,11 +10880,11 @@
             "unsupported": 0
           },
           "TRF_005": {
-            "affected_entity_count": 4,
+            "affected_entity_count": 2,
             "agency_sets": [],
             "displayed_sample_count": 1,
             "finding_count": 1,
-            "not_applicable": 4,
+            "not_applicable": 2,
             "unattributed": {},
             "unsupported": 0
           },

@@ -119,6 +119,58 @@ pub struct RawFile {
     /// in the 13th corpus run: in **all 44 of the 44** feeds triggering ARC_024, not one `STM_*`
     /// rule fired.
     pub zip_entry_name: Option<String>,
+    /// File lines that have no entry in `rows`; `line_of` needs them because `rows` is dense.
+    pub skipped: SkippedLines,
+}
+
+impl RawFile {
+    /// File line on which `rows[row_idx]` starts: header = line 1.
+    pub fn line_of(&self, row_idx: usize) -> u64 {
+        row_idx as u64 + 2 + self.skipped.before(row_idx)
+    }
+}
+
+/// File lines that start no row of a dense row list (blank lines, repeated headers, line breaks
+/// inside a quoted value), so a row index can be turned back into its file line. Runs, not single lines: a file of a million blank lines
+/// costs one entry.
+#[derive(Debug, Default, Clone)]
+pub struct SkippedLines {
+    /// (index of the next kept row, lines skipped so far), ascending.
+    runs: Vec<(u32, u32)>,
+}
+
+impl SkippedLines {
+    fn total(&self) -> u64 {
+        self.runs.last().map_or(0, |r| u64::from(r.1))
+    }
+
+    /// Records `count` skipped lines right before kept row `next_row`.
+    fn skip(&mut self, next_row: usize, count: u64) {
+        if count == 0 {
+            return;
+        }
+        let next_row = next_row as u32;
+        let total = (self.total() + count) as u32;
+        match self.runs.last_mut() {
+            Some(last) if last.0 == next_row => last.1 = total,
+            _ => self.runs.push((next_row, total)),
+        }
+    }
+
+    /// Lines skipped before kept row `row`.
+    fn before(&self, row: usize) -> u64 {
+        let n = self.runs.partition_point(|r| r.0 as usize <= row);
+        n.checked_sub(1).map_or(0, |i| u64::from(self.runs[i].1))
+    }
+
+    /// Inverse of `row + 1 + before(row)`: the kept row on file line `line`.
+    fn row_at(&self, line: u64) -> Option<usize> {
+        let n = self
+            .runs
+            .partition_point(|r| u64::from(r.0) + 1 + u64::from(r.1) <= line);
+        let skipped = n.checked_sub(1).map_or(0, |i| u64::from(self.runs[i].1));
+        line.checked_sub(1 + skipped).map(|i| i as usize)
+    }
 }
 
 pub type RawFiles = HashMap<String, RawFile>;
@@ -724,6 +776,9 @@ pub(crate) struct Rfc4180Acc {
     row_groups: Vec<(u64, usize)>,
     last_group: Option<usize>,
     last_line: u64,
+    /// This is one piece of a file read in parallel, see `ARC033_PIECE_GROUPS`.
+    #[cfg(feature = "parallel")]
+    pub piece: bool,
 }
 
 /// One distinct broken value.
@@ -752,6 +807,11 @@ fn arc033_trailing_space(cell: &str) -> bool {
 
 /// Distinct values kept per file (the card lists one row per value).
 pub(crate) const ARC033_MAX_GROUPS: usize = 100;
+/// Same limit for one piece of a file read in parallel. A piece does not know which values come
+/// first in the whole file, so it keeps many more; `merge` then keeps the first
+/// `ARC033_MAX_GROUPS` of the file and the counts do not depend on where it was cut.
+#[cfg(feature = "parallel")]
+const ARC033_PIECE_GROUPS: usize = 10_000;
 /// Line numbers kept per value (technical details only).
 pub(crate) const ARC033_GROUP_LINES: usize = 10;
 /// Record ids kept per value; enough to name every route of a repeated stop name.
@@ -844,6 +904,27 @@ pub(crate) fn rfc4180_issue_code(kind: &str) -> &'static str {
 }
 
 impl Rfc4180Acc {
+    fn max_groups(&self) -> usize {
+        #[cfg(feature = "parallel")]
+        if self.piece {
+            return ARC033_PIECE_GROUPS;
+        }
+        ARC033_MAX_GROUPS
+    }
+
+    /// Ends the piece state: only the first `ARC033_MAX_GROUPS` values stay grouped.
+    #[cfg(feature = "parallel")]
+    pub(crate) fn close_piece(&mut self) {
+        self.piece = false;
+        self.last_group = None;
+        if self.groups.len() > ARC033_MAX_GROUPS {
+            self.ungrouped_rows +=
+                self.groups.drain(ARC033_MAX_GROUPS..).map(|g| g.rows).sum::<u64>();
+            self.groups.shrink_to_fit();
+            self.group_index.retain(|_, gi| *gi < ARC033_MAX_GROUPS);
+        }
+    }
+
     pub(crate) fn observe(&mut self, line: u64, kind: &'static str, example: &str, col: usize) {
         if self.last_line != line || self.rows == 0 {
             self.last_line = line;
@@ -857,7 +938,7 @@ impl Rfc4180Acc {
             let key = (col, if trailing_space { "\0trailing_space".to_string() } else { value.clone() });
             let gi = match self.group_index.get(&key) {
                 Some(&gi) => Some(gi),
-                None if self.groups.len() < ARC033_MAX_GROUPS => {
+                None if self.groups.len() < self.max_groups() => {
                     self.groups.push(Arc033Group { col, value, trailing_space, ..Default::default() });
                     self.group_index.insert(key, self.groups.len() - 1);
                     Some(self.groups.len() - 1)
@@ -917,13 +998,19 @@ impl Rfc4180Acc {
     }
 
     /// K1: the tokenizer saw each broken row before it was complete; attach context from the
-    /// finished rows (`records[i]` is line `i + 2`).
-    pub(crate) fn attach_rows(&mut self, records: &[Vec<SmolStr>], headers: &[String], file: &str) {
+    /// finished rows (`records` excludes the header, which the tokenizer counted as record 0).
+    pub(crate) fn attach_rows(
+        &mut self,
+        records: &[Vec<SmolStr>],
+        extra_lines: &SkippedLines,
+        headers: &[String],
+        file: &str,
+    ) {
         let pending = std::mem::take(&mut self.row_groups);
         let id_col = arc033_id_index(headers, file);
         let stop_col = (file == "stop_times.txt").then(|| headers.iter().position(|h| h == "stop_id")).flatten();
         for (line, gi) in pending {
-            let Some(row) = line.checked_sub(2).and_then(|i| records.get(i as usize)) else { continue };
+            let Some(row) = extra_lines.row_at(line).and_then(|i| records.get(i.checked_sub(1)?)) else { continue };
             let id = id_col.and_then(|c| row.get(c)).map(|v| v.as_str());
             let stop = stop_col.and_then(|c| row.get(c)).map(|v| v.as_str());
             self.attach_group(gi, id, stop);
@@ -932,6 +1019,7 @@ impl Rfc4180Acc {
 
     #[cfg(feature = "parallel")]
     pub(crate) fn merge(&mut self, other: &Rfc4180Acc) {
+        self.close_piece();
         if other.rows == 0 {
             return;
         }
@@ -983,10 +1071,14 @@ impl Rfc4180Acc {
 /// return an ERROR and continues parsing as before. Deliberately: making a malformed quote make
 /// data unreadable and connecting it to `ARC_013` (FATAL for a required file) would reject
 /// near-valid feeds — the `PTH_017` asymmetry.
+/// Records (header first), truncated flag, RFC 4180 violations, lines that start no record
+/// (blank lines, line breaks inside quotes).
+type TokenizedCsv = (Vec<Vec<SmolStr>>, bool, Rfc4180Acc, SkippedLines);
+
 fn tokenize_csv(
     text: &str,
     max_data_rows: Option<usize>,
-) -> Result<(Vec<Vec<SmolStr>>, bool, Rfc4180Acc), String> {
+) -> Result<TokenizedCsv, String> {
     let mut unlimited = usize::MAX;
     let mut exceeded = false;
     tokenize_csv_budgeted(text, max_data_rows, &mut unlimited, &mut exceeded)
@@ -1008,7 +1100,7 @@ fn tokenize_csv_budgeted(
     max_data_rows: Option<usize>,
     cell_budget: &mut usize,
     exceeded: &mut bool,
-) -> Result<(Vec<Vec<SmolStr>>, bool, Rfc4180Acc), String> {
+) -> Result<TokenizedCsv, String> {
     let bytes = text.as_bytes();
     let n = bytes.len();
     let cap = max_data_rows
@@ -1019,12 +1111,14 @@ fn tokenize_csv_budgeted(
     let mut col_hint: usize = 8;
     let mut truncated = false;
     let mut rfc = Rfc4180Acc::default();
+    let mut extra_lines = SkippedLines::default();
 
     while pos < n {
-        // `records.len()` is the index of the record being built; header 0 → row 1, first data
-        // row 1 → row 2. The caller's loop uses the same convention (`row_idx + 2`).
-        let line_no = (records.len() + 1) as u64;
+        // `records.len()` is the index of the record being built; header 0 → line 1, first data
+        // row 1 → line 2, plus the lines that are not a record of their own.
+        let line_no = records.len() as u64 + 1 + extra_lines.total();
         let mut record: Vec<SmolStr> = Vec::with_capacity(col_hint);
+        let mut breaks_in_quotes = 0u64;
 
         loop {
             if bytes[pos] == b'"' {
@@ -1045,6 +1139,7 @@ fn tokenize_csv_budgeted(
                             break;
                         }
                     } else if b < 0x80 {
+                        breaks_in_quotes += u64::from(b == b'\n');
                         buf.push(b as char);
                         pos += 1;
                     } else {
@@ -1150,6 +1245,7 @@ fn tokenize_csv_budgeted(
             *cell_budget -= record.len();
             col_hint = record.len();
             records.push(record);
+            extra_lines.skip(records.len(), breaks_in_quotes);
             if let Some(max) = max_data_rows {
                 // records[0] is the header; the number of data rows is records.len()-1.
                 if records.len().saturating_sub(1) > max {
@@ -1158,10 +1254,12 @@ fn tokenize_csv_budgeted(
                     break;
                 }
             }
+        } else {
+            extra_lines.skip(records.len(), 1);
         }
     }
 
-    Ok((records, truncated, rfc))
+    Ok((records, truncated, rfc, extra_lines))
 }
 
 // ── Schema helpers ────────────────────────────────────────────────────────────
@@ -3063,7 +3161,7 @@ fn parse_archive(
             // without retaining arbitrary custom-file bodies in memory.
             let (unknown_bytes, _) = strip_bom(&raw_vec);
             if let Ok(text) = std::str::from_utf8(unknown_bytes) {
-                if let Ok((mut header_rows, _, _)) = tokenize_csv(text, Some(1)) {
+                if let Ok((mut header_rows, _, _, _)) = tokenize_csv(text, Some(1)) {
                     if let Some(row) = header_rows.pop() {
                         custom_file_headers.insert(
                             raw_name.clone(),
@@ -3200,7 +3298,7 @@ fn parse_archive(
         // the byte limit.
         let _t = crate::timing::Timer::start(format!("K1::tokenize::{raw_name}"));
         let mut cells_exceeded = false;
-        let (mut records, _, mut rfc4180) = match tokenize_csv_budgeted(
+        let (mut records, _, mut rfc4180, extra_lines) = match tokenize_csv_budgeted(
             text,
             if stream_mode { Some(0) } else { None },
             &mut cell_budget,
@@ -3427,12 +3525,14 @@ fn parse_archive(
         let mut arc032 = Arc032Acc::default();
         let mut arc037 = Arc037Acc::default();
         let mut rows: Vec<Vec<SmolStr>> = Vec::new();
+        let mut skipped = SkippedLines::default();
         let mut arc021_fired = false;
         let mut arc030_fired = false;
         // ARC_033: attach each broken row's record (trip/stop/route…) from the finished rows.
-        rfc4180.attach_rows(&records, &headers, &raw_name);
+        rfc4180.attach_rows(&records, &extra_lines, &headers, &raw_name);
         for (row_idx, row) in records.into_iter().enumerate() {
-            let line_num = (row_idx + 2) as u64;
+            // `records` starts after the header, which the tokenizer counted as record 0.
+            let line_num = row_idx as u64 + 2 + extra_lines.before(row_idx + 1);
 
             // ARC_012: inconsistent column count.
             // row < header: trailing empty optional fields omitted — valid CSV practice → INFO.
@@ -3553,6 +3653,8 @@ fn parse_archive(
             arc032.observe(line_num, row.iter().map(|v| v.as_str()), &headers);
             arc037.observe(line_num, row.iter().map(|v| v.as_str()), &headers);
 
+            let next_line = rows.len() as u64 + 2 + skipped.total();
+            skipped.skip(rows.len(), line_num - next_line);
             rows.push(row);
         }
 
@@ -3723,6 +3825,7 @@ fn parse_archive(
                 bytes: bytes_len,
                 raw_text,
                 zip_entry_name,
+                skipped,
             },
         );
     }
@@ -3899,7 +4002,7 @@ fn validate_licenses(
     let mut has_feed_license = false;
 
     for (index, row) in file.rows.iter().enumerate() {
-        let line = (index + 2) as u64;
+        let line = file.line_of(index);
         let value = |column: Option<usize>| {
             column
                 .and_then(|i| row.get(i))
@@ -5079,17 +5182,17 @@ mod tests {
         let wide = format!("{}\"unclosed", ",".repeat(1_000));
         let mut budget = 100usize;
         let mut exceeded = false;
-        let (records, _, _) = tokenize_csv_budgeted(&wide, None, &mut budget, &mut exceeded)
+        let (records, _, _, _) = tokenize_csv_budgeted(&wide, None, &mut budget, &mut exceeded)
             .expect("must stop inside the row before the unclosed quote");
         assert!(exceeded && records.is_empty() && budget == 0);
 
         let mut budget = 10usize;
         let mut exceeded = false;
-        let (records, _, _) =
+        let (records, _, _, _) =
             tokenize_csv_budgeted("a,b\n1,2\n", None, &mut budget, &mut exceeded).unwrap();
         assert!(!exceeded);
         assert_eq!((records.len(), budget), (2, 6));
-        let (_, _, _) =
+        let _ =
             tokenize_csv_budgeted("a,b,c,d\n1,2,3,4\n", None, &mut budget, &mut exceeded).unwrap();
         assert!(exceeded, "budget is shared across files");
     }
@@ -6429,10 +6532,60 @@ mod tests {
         );
     }
 
+    /// The groups of `ARC_033` are the first values of the FILE, however it was cut.
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn arc033_groups_do_not_depend_on_the_pieces() {
+        let value = |line: u64| format!("\"v{}\" x", (line * 7919) % 450);
+        let read = |acc: &mut Rfc4180Acc, lines: std::ops::Range<u64>| {
+            for line in lines {
+                acc.observe(line, RFC4180_BARE_QUOTE, &value(line), (line % 2) as usize);
+            }
+        };
+        let headers = ["trip_id".to_string(), "stop_id".to_string()];
+        let mut whole = Rfc4180Acc::default();
+        read(&mut whole, 2..2000);
+        assert!(whole.ungrouped_rows > 0);
+        for cuts in [vec![2000], vec![500, 2000], vec![90, 700, 701, 1500, 2000]] {
+            let mut from = 2;
+            let mut pieces = cuts.iter().map(|&to| {
+                let mut piece = Rfc4180Acc { piece: true, ..Default::default() };
+                read(&mut piece, from..to);
+                from = to;
+                piece
+            });
+            let mut joined = pieces.next().unwrap();
+            joined.close_piece();
+            pieces.for_each(|piece| joined.merge(&piece));
+            assert_eq!(
+                serde_json::to_string(&joined.details(&headers)).unwrap(),
+                serde_json::to_string(&whole.details(&headers)).unwrap(),
+                "cut at {cuts:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn skipped_lines_map_rows_to_file_lines_and_back() {
+        // Lines: 1 header, 2-3 blank, 4 row, 5 row, 6 blank, 7 row.
+        let (records, _, _, blank) = tokenize_csv("a,b\n\n\n1,2\n3,4\n\n5,6\n", None).unwrap();
+        let lines: Vec<u64> = (0..records.len())
+            .map(|i| i as u64 + 1 + blank.before(i))
+            .collect();
+        assert_eq!(lines, [1, 4, 5, 7]);
+        for (i, line) in lines.iter().enumerate() {
+            assert_eq!(blank.row_at(*line), Some(i));
+        }
+        // A run of blank lines is one entry, whatever its length.
+        let (_, _, _, many) = tokenize_csv(&format!("a\n{}1\n", "\n".repeat(10_000)), None).unwrap();
+        assert_eq!(many.runs.len(), 1);
+        assert_eq!(many.before(1), 10_000);
+    }
+
     #[test]
     fn tokenize_csv_quoted_field() {
         let text = "a,\"b,c\",d\n1,\"hello\nworld\",3\n";
-        let (records, _, _) = tokenize_csv(text, None).unwrap();
+        let (records, _, _, _) = tokenize_csv(text, None).unwrap();
         assert_eq!(records[0][0], "a");
         assert_eq!(records[0][1], "b,c");
         assert_eq!(records[0][2], "d");
@@ -6449,7 +6602,7 @@ mod tests {
     #[test]
     fn tokenize_csv_keeps_text_after_closing_quote_in_same_field() {
         let text = "a,b,c\n1,\"Thonon Les Arts\" A compter du 01/09,3\n";
-        let (records, _, rfc) = tokenize_csv(text, None).unwrap();
+        let (records, _, rfc, _) = tokenize_csv(text, None).unwrap();
         // The field count must match the header — NO drift.
         assert_eq!(
             records[1].len(),
@@ -6465,7 +6618,7 @@ mod tests {
     #[test]
     fn tokenize_csv_accepts_quoted_final_field_at_eof() {
         let text = "a,b\n\"1\",\"a\"\"b\"";
-        let (records, _, _) = tokenize_csv(text, None).unwrap();
+        let (records, _, _, _) = tokenize_csv(text, None).unwrap();
         assert_eq!(records[1], vec!["1", "a\"b"]);
     }
 
@@ -6479,7 +6632,7 @@ mod tests {
     fn tokenize_csv_trailing_comma_no_newline() {
         // When a file ends with a trailing comma and no newline, the empty field must not be omitted.
         let text = "a,b,c\n1,2,";
-        let (records, _, _) = tokenize_csv(text, None).unwrap();
+        let (records, _, _, _) = tokenize_csv(text, None).unwrap();
         assert_eq!(records.len(), 2);
         assert_eq!(
             records[1].len(),

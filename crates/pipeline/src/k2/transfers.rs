@@ -54,7 +54,7 @@ pub fn validate_transfers(file: &RawFile) -> (Vec<TransferRecord>, Vec<gtfs_core
 
     let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
-        let line = (row_idx + 2) as u64;
+        let line = file.line_of(row_idx);
         let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
         let from_stop_id = get_raw_field(&row_map, "from_stop_id")
@@ -151,9 +151,11 @@ pub fn validate_transfers(file: &RawFile) -> (Vec<TransferRecord>, Vec<gtfs_core
         }
 
         // TRF_005: min_transfer_time is required for transfer_type=2
+        let mut time_reported = false;
         let min_transfer_time = match parse_u32(&row_map, "min_transfer_time") {
             Ok(value) => value,
             Err(err) => {
+                time_reported = true;
                 notices.push(make_k2_notice(
                     &mut counter,
                     "TRF_005",
@@ -172,7 +174,8 @@ pub fn validate_transfers(file: &RawFile) -> (Vec<TransferRecord>, Vec<gtfs_core
             }
         };
 
-        if matches!(transfer_type, Some(2)) && min_transfer_time.is_none() {
+        // An unreadable value is already reported above; one row is one finding.
+        if matches!(transfer_type, Some(2)) && min_transfer_time.is_none() && !time_reported {
             notices.push(make_k2_notice(
                 &mut counter,
                 "TRF_005",
@@ -248,6 +251,7 @@ mod tests {
             bytes: 0,
             raw_text: None,
             zip_entry_name: None,
+            skipped: Default::default(),
         }
     }
 
@@ -390,6 +394,7 @@ mod tests {
         file.headers.push("min_transfer_time".into());
         file.rows[0].push("-1".into());
         let (_, notices) = validate_transfers(&file);
-        assert!(notices.iter().any(|n| n.rule_id == "TRF_005"));
+        // The feed summary counts notices as rows, so one row must give exactly one.
+        assert_eq!(notices.iter().filter(|n| n.rule_id == "TRF_005").count(), 1);
     }
 }

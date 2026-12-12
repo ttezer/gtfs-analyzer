@@ -39,7 +39,7 @@ pub fn validate_rider_categories(
 
     let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
-        let line = (row_idx + 2) as u64;
+        let line = file.line_of(row_idx);
         let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
         let id = get_raw_field(&row_map, "rider_category_id")
