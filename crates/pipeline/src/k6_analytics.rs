@@ -2370,14 +2370,12 @@ fn check_speed_and_duration<'a>(
         .iter()
         .map(|(trip_id, ..)| trip_id.as_str())
         .collect();
-    // (b) non-contiguous: are a trip's CSV lines consecutive in the finalized index
-    // (max-min+1 == row count) — if not, another trip intervened. Sorted by first row for determinism.
+    // (b) non-contiguous: K2 counted the runs of each trip's rows in file order; a second run means
+    // another trip intervened. Line numbers are editor lines (blank lines count), so they cannot
+    // tell this by themselves. Sorted by first row for determinism.
     let mut noncontig: Vec<(&str, u32, u32)> = Vec::new();
     for (trip_id, stops) in idx.by_trip.iter() {
-        if stm036_seen.contains(*trip_id) {
-            continue;
-        }
-        if stops.len() < 2 {
+        if stm036_seen.contains(*trip_id) || !idx.k2.scattered_trips.contains(*trip_id) {
             continue;
         }
         let (mut lo, mut hi) = (u32::MAX, 0u32);
@@ -2385,9 +2383,7 @@ fn check_speed_and_duration<'a>(
             lo = lo.min(r.line);
             hi = hi.max(r.line);
         }
-        if (hi - lo + 1) as usize != stops.len() {
-            noncontig.push((*trip_id, lo, hi));
-        }
+        noncontig.push((*trip_id, lo, hi));
     }
     noncontig.sort_by_key(|&(_, lo, _)| lo);
     for (trip_id, lo, hi) in noncontig {

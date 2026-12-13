@@ -7596,6 +7596,37 @@ fn unsorted_stop_times_summary_names_each_trips_case_and_place() {
 }
 
 #[test]
+fn blank_lines_between_rows_do_not_make_a_trip_scattered() {
+    // mdb-1806/3494/501: blank lines between the rows of a trip moved the editor line numbers, and
+    // STM_036 called a grouped trip scattered. A trip really spread over the file is still found,
+    // with its editor lines.
+    static TRIPS2: &[u8] = b"route_id,service_id,trip_id\nR1,SVC1,T1\nR1,SVC1,T2\nR1,SVC1,T3\n";
+    static BLANKS: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\r\n\r\n\
+          T1,08:00:00,08:00:00,S1,1\r\n\r\nT1,08:10:00,08:10:00,S2,2\r\n\r\n\
+          T2,07:00:00,07:00:00,S1,1\r\n\r\nT3,09:00:00,09:00:00,S1,1\r\n\r\n\
+          T2,07:10:00,07:10:00,S2,2\r\n\r\nT3,09:10:00,09:10:00,S2,2\r\n";
+    let mut files = base_files();
+    files[3] = ("trips.txt", TRIPS2);
+    files[4] = ("stop_times.txt", BLANKS);
+    let ValidateResult::Ok(vr) = run(&files) else {
+        panic!("ValidateResult::Ok beklendi");
+    };
+    let found: Vec<_> = vr
+        .notices
+        .iter()
+        .filter(|n| n.rule_id == "STM_036")
+        .collect();
+    assert_eq!(found.len(), 1, "STM_036 feed başına tek özet");
+    let d = found[0].details.as_ref().expect("özet ayrıntısı");
+    let get = |k: &str| d.get(k).map(String::as_str);
+    assert_eq!(get("affected_trips"), Some("2"), "T1 grouped; T2 and T3 scattered");
+    assert_eq!(get("example_0_trip"), Some("T2"));
+    assert_eq!(get("example_0_line_from"), Some("7"));
+    assert_eq!(get("example_0_line_to"), Some("11"));
+    assert_eq!(get("example_1_trip"), Some("T3"));
+}
+
+#[test]
 fn stm017_ignores_on_demand_zone_rows_but_keeps_missing_fixed_stops() {
     // mdb-2447: fixed stops alternate with on-demand zone rows (location_id + window, no
     // stop_id). Every fixed stop carries a distance; the zone rows carry none, as they must

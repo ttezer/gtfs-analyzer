@@ -348,6 +348,10 @@ pub struct StopTimesIndex {
     pub stop_first_line: FxHashMap<SmolStr, u64>,
     /// K6: STM_036—trips whose stop_sequence regresses in file order: (trip_id, prev_seq, curr_seq, line).
     pub unsorted_seq_trips: Vec<(SmolStr, u32, u32, u64)>,
+    /// K6: STM_036—trips whose rows form more than one run in file order (another trip's row came
+    /// between them). Counted over data rows, so blank lines and line breaks inside quoted values,
+    /// which move the editor line numbers, do not make a trip look scattered.
+    pub scattered_trips: FxHashSet<SmolStr>,
     /// K6/diagnostic: number of trips shifted from 00:xx→24:xx by normalize_service_day.
     pub midnight_wrapped_trips: u32,
     /// #38: stop_idx → stop_id (intern table). Index = stop_idx value.
@@ -933,9 +937,15 @@ impl StopTimesIndex {
             ..Self::default()
         };
         let mut by_trip: FxHashMap<SmolStr, Vec<CompactStopTime>> = FxHashMap::default();
+        let mut runs: FxHashMap<SmolStr, u32> = FxHashMap::default();
+        let mut prev_trip: Option<&SmolStr> = None;
         for st in records {
             if st.trip_id.is_empty() {
                 continue;
+            }
+            if prev_trip != Some(&st.trip_id) {
+                *runs.entry(st.trip_id.clone()).or_default() += 1;
+                prev_trip = Some(&st.trip_id);
             }
             idx.total_rows += 1;
             idx.trip_id_set.insert(st.trip_id.clone());
@@ -1025,6 +1035,11 @@ impl StopTimesIndex {
             stops.sort_unstable();
             stops.dedup();
         }
+        idx.scattered_trips = runs
+            .into_iter()
+            .filter(|&(_, r)| r > 1)
+            .map(|(tid, _)| tid)
+            .collect();
         idx
     }
 }
@@ -4691,8 +4706,16 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
     // all_rows (~2x peak); removed.
     let n_trips = st.trips_agg.len();
     let mut counts = vec![0u32; n_trips];
+    // STM_036 (b): row_trip is still in file order here, so a trip that starts a second run of
+    // rows has rows somewhere else in the file.
+    let mut runs = vec![0u8; n_trips];
+    let mut prev_trip = u32::MAX;
     for &ti in &st.row_trip {
         counts[ti as usize] += 1;
+        if ti != prev_trip {
+            runs[ti as usize] = runs[ti as usize].saturating_add(1);
+            prev_trip = ti;
+        }
     }
     // offsets[i] = start of trip i in rows; offsets[n_trips] = total.
     let mut offsets = vec![0u32; n_trips + 1];
@@ -5070,6 +5093,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             .insert(tid.clone(), agg.first_line as u64);
         if agg.continuous {
             index.continuous_trips.insert(tid.clone());
+        }
+        if runs.get(i).is_some_and(|&r| r > 1) {
+            index.scattered_trips.insert(tid.clone());
         }
         // stop_idx_set removed from TripAgg—trip_stop_set is built below.
     }
