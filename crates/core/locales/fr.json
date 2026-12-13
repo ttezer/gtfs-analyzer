@@ -4710,9 +4710,9 @@
       "action": "Rattachez-la à son quai."
     },
     "STP_022": {
-      "title": "Code d’arrêt manquant",
-      "what": "Un ou plusieurs arrêts n’ont pas de code d’arrêt affiché aux voyageurs.",
-      "action": "Complétez les codes d’arrêt nécessaires."
+      "title": "Numéro d’arrêt manquant",
+      "what": "Un ou plusieurs arrêts n’ont pas de numéro d’arrêt affiché aux voyageurs.",
+      "action": "Complétez les numéros d’arrêt nécessaires."
     },
     "STP_023": {
       "title": "Caractère invalide dans le nom vocal",
@@ -4730,9 +4730,9 @@
       "action": "Choisissez « uniquement par la gare » ou « directement depuis la rue »."
     },
     "STP_028": {
-      "title": "Code d’arrêt trop long",
-      "what": "Le code affiché aux voyageurs est trop long pour un code court.",
-      "action": "Saisissez le code court utilisé sur les poteaux et dans les applis."
+      "title": "Numéro d’arrêt trop long",
+      "what": "Le numéro affiché aux voyageurs est trop long pour un numéro court.",
+      "action": "Saisissez le numéro court utilisé sur les poteaux et dans les applis."
     },
     "STP_029": {
       "title": "Arrêt loin de sa gare",
@@ -4785,9 +4785,9 @@
       "action": "Indiquez « accessible » ou « non accessible » pour les arrêts."
     },
     "STP_039": {
-      "title": "Même code d’arrêt sur plusieurs arrêts",
-      "what": "Le même code affiché aux voyageurs est utilisé sur plusieurs arrêts.",
-      "action": "Si les codes doivent être uniques, donnez-en un à chaque arrêt ; si le partage est voulu, c’est normal."
+      "title": "Même numéro d’arrêt sur plusieurs arrêts",
+      "what": "Le même numéro affiché aux voyageurs est utilisé sur plusieurs arrêts.",
+      "action": "Si les numéros doivent être uniques, donnez-en un à chaque arrêt ; si le partage est voulu, c’est normal."
     },
     "STP_040": {
       "title": "Mot « arrêt/gare » superflu dans le nom",

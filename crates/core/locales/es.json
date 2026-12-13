@@ -2641,9 +2641,9 @@
       "action": "Vincule la zona de embarque a su andén."
     },
     "STP_022": {
-      "title": "Falta el código de parada",
-      "what": "Una o más paradas no tienen código de parada visible para los pasajeros.",
-      "action": "Complete los códigos de parada obligatorios."
+      "title": "Falta el número de parada",
+      "what": "Una o más paradas no tienen número de parada visible para los pasajeros.",
+      "action": "Complete los números de parada obligatorios."
     },
     "STP_023": {
       "title": "Carácter no válido en el nombre hablado de la parada",
@@ -2661,9 +2661,9 @@
       "action": "Elija \"solo a través de la estación\" o \"directamente desde la calle\"."
     },
     "STP_028": {
-      "title": "Código de parada demasiado largo",
-      "what": "El código de parada visible para los pasajeros es demasiado largo para ser un código corto.",
-      "action": "Introduzca el código corto de la parada que se usa en los postes y en las aplicaciones."
+      "title": "Número de parada demasiado largo",
+      "what": "El número de parada visible para los pasajeros es demasiado largo para ser un número corto.",
+      "action": "Introduzca el número corto de la parada que se usa en los postes y en las aplicaciones."
     },
     "STP_029": {
       "title": "Parada lejos de su estación",
@@ -2716,9 +2716,9 @@
       "action": "Indique la accesibilidad de las paradas como \"accesible\" o \"no accesible\"."
     },
     "STP_039": {
-      "title": "Mismo código de parada en varias paradas",
-      "what": "El mismo código de parada visible para los pasajeros se usa en más de una parada.",
-      "action": "Si los códigos deben ser únicos por parada, dé a cada parada su propio código; si el código compartido es intencionado, es correcto."
+      "title": "Mismo número de parada en varias paradas",
+      "what": "El mismo número de parada visible para los pasajeros se usa en más de una parada.",
+      "action": "Si los números deben ser únicos por parada, dé a cada parada su propio número; si el número compartido es intencionado, es correcto."
     },
     "STP_040": {
       "title": "Palabra \"parada/estación\" innecesaria en el nombre de la parada",

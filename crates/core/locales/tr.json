@@ -6568,9 +6568,9 @@
       "action": "Biniş alanını ait olduğu perona bağlayın."
     },
     "STP_022": {
-      "title": "Durak kodu eksik",
-      "what": "Bir veya daha fazla durakta kullanıcıya açık durak kodu bulunmuyor.",
-      "action": "Gerekli durak kodlarını tamamlayın."
+      "title": "Durak numarası eksik",
+      "what": "Bir veya daha fazla durakta yolcuya gösterilen durak numarası bulunmuyor.",
+      "action": "Gerekli durak numaralarını tamamlayın."
     },
     "STP_023": {
       "title": "Sesli durak adında geçersiz karakter",
@@ -6588,9 +6588,9 @@
       "action": "Erişim değerini \"yalnız istasyon üzerinden\" veya \"doğrudan sokaktan\" olarak seçin."
     },
     "STP_028": {
-      "title": "Durak kodu çok uzun",
-      "what": "Yolcuya gösterilen durak kodu kısa bir kod olmaktan çıkmış, çok uzun.",
-      "action": "Tabelada ve uygulamada kullanılan kısa durak kodunu girin."
+      "title": "Durak numarası çok uzun",
+      "what": "Yolcuya gösterilen durak numarası kısa bir numara olmaktan çıkmış, çok uzun.",
+      "action": "Tabelada ve uygulamada kullanılan kısa durak numarasını girin."
     },
     "STP_029": {
       "title": "Durak bağlı olduğu istasyondan çok uzakta",
@@ -6643,9 +6643,9 @@
       "action": "Durakların erişilebilirliğini \"erişilebilir\" veya \"erişilemez\" olarak girin."
     },
     "STP_039": {
-      "title": "Aynı durak kodu birden fazla durakta",
-      "what": "Yolcuya gösterilen aynı durak kodu birden fazla durakta kullanılmış.",
-      "action": "Kodun durağa özel olması gerekiyorsa her durağa ayrı kod verin; aynı kod bilinçliyse sorun yok."
+      "title": "Aynı durak numarası birden fazla durakta",
+      "what": "Yolcuya gösterilen aynı durak numarası birden fazla durakta kullanılmış.",
+      "action": "Numaranın durağa özel olması gerekiyorsa her durağa ayrı numara verin; aynı numara bilinçliyse sorun yok."
     },
     "STP_040": {
       "title": "Durak adında gereksiz \"durak/istasyon\" sözcüğü",

@@ -5321,9 +5321,9 @@
       "action": "Link the boarding area to its platform."
     },
     "STP_022": {
-      "title": "Stop code missing",
-      "what": "One or more stops have no rider-facing stop code.",
-      "action": "Fill in the required stop codes."
+      "title": "Stop number missing",
+      "what": "One or more stops have no stop number shown to riders.",
+      "action": "Fill in the required stop numbers."
     },
     "STP_023": {
       "title": "Invalid character in spoken stop name",
@@ -5341,9 +5341,9 @@
       "action": "Choose \"only through the station\" or \"directly from the street\"."
     },
     "STP_028": {
-      "title": "Stop code too long",
-      "what": "The rider-facing stop code is too long to be a short code.",
-      "action": "Enter the short stop code used on signs and in apps."
+      "title": "Stop number too long",
+      "what": "The stop number shown to riders is too long to be a short number.",
+      "action": "Enter the short stop number used on signs and in apps."
     },
     "STP_029": {
       "title": "Stop far from its station",
@@ -5396,9 +5396,9 @@
       "action": "Set stop accessibility to \"accessible\" or \"not accessible\"."
     },
     "STP_039": {
-      "title": "Same stop code on several stops",
-      "what": "The same rider-facing stop code is used on more than one stop.",
-      "action": "If codes must be unique per stop, give each stop its own code; if the shared code is deliberate this is fine."
+      "title": "Same stop number on several stops",
+      "what": "The same stop number shown to riders is used on more than one stop.",
+      "action": "If numbers must be unique per stop, give each stop its own number; if the shared number is deliberate this is fine."
     },
     "STP_040": {
       "title": "Unnecessary \"stop/station\" word in the stop name",

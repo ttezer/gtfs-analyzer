@@ -6906,6 +6906,13 @@ function entityColumns(g: RuleGroup, result: ValidationResult): { head: string[]
           },
         };
       }
+      // STP_039: the shared rider-facing number (stop_code) beside stop_id, else the two look alike.
+      if (g.ruleId === 'STP_039') {
+        return {
+          head: [t('producer.col.stop'), t('producer.col.stop_code'), t('producer.col.shared_stop_number')],
+          row: n => [dash(n.entity_id ? ni.stops?.[n.entity_id] : null), dash(n.entity_id), dash(n.observed_value)],
+        };
+      }
       return {
         head: [t('producer.col.stop'), t('producer.col.stop_code')],
         row: n => [dash(n.entity_id ? ni.stops?.[n.entity_id] : null), dash(n.entity_id)],
