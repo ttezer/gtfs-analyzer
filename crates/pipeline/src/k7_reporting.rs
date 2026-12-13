@@ -1719,6 +1719,33 @@ fn build_r5(notices: &[Notice]) -> R5Report {
     }
 }
 
+/// Files whose repeated primary key a dedicated Spec rule already reports.
+const DQ021_KEY_RULES: [(&str, &str); 3] = [
+    ("stops.txt", "STP_001"),
+    ("routes.txt", "RTS_001"),
+    ("trips.txt", "TRP_001"),
+];
+
+/// DQ_021 on stops/routes/trips.txt measures the same repeated id as STP_001/RTS_001/TRP_001;
+/// with that rule present it stays visible but leaves the R5 score, so one fault is not charged
+/// twice. Dropped per notice (not a zero rule weight): the rule weight comes from a rule's first
+/// notice, and a DQ_021 on another file must still count.
+fn shadowed_in_score(notice: &Notice, key_rules: &[&str]) -> bool {
+    notice.rule_id == "DQ_021"
+        && DQ021_KEY_RULES.iter().any(|(file, rule)| {
+            notice.file.as_deref() == Some(*file) && key_rules.contains(rule)
+        })
+}
+
+/// The DQ021_KEY_RULES rules present among `notices`.
+fn present_key_rules(notices: &[Notice]) -> Vec<&'static str> {
+    DQ021_KEY_RULES
+        .iter()
+        .map(|(_, rule)| *rule)
+        .filter(|rule| notices.iter().any(|n| n.rule_id == *rule))
+        .collect()
+}
+
 fn notice_score_weight(notice: &Notice, has_opr011: bool, has_stm033: bool) -> f64 {
     if notice.rule_id == "TRP_026" && has_opr011 {
         return 0.0;
@@ -1741,7 +1768,8 @@ struct R5RulePenalty {
 
 fn r5_rule_penalties(notices: &[Notice]) -> HashMap<&str, R5RulePenalty> {
     let mut rules: HashMap<&str, R5RulePenalty> = HashMap::new();
-    for n in notices {
+    let key_rules = present_key_rules(notices);
+    for n in notices.iter().filter(|n| !shadowed_in_score(n, &key_rules)) {
         rules
             .entry(n.rule_id.as_str())
             .or_insert_with(|| R5RulePenalty {
@@ -1796,7 +1824,11 @@ fn class_score(notices: &[Notice], class: RuleClass) -> f64 {
     let mut per_rule: HashMap<&str, (f64, u32)> = HashMap::new();
     let has_opr011 = notices.iter().any(|n| n.rule_id == "OPR_011");
     let has_stm033 = notices.iter().any(|n| n.rule_id == "STM_033");
-    for n in notices.iter().filter(|n| n.rule_class == class) {
+    let key_rules = present_key_rules(notices);
+    for n in notices
+        .iter()
+        .filter(|n| n.rule_class == class && !shadowed_in_score(n, &key_rules))
+    {
         let e = per_rule.entry(n.rule_id.as_str()).or_insert_with(|| {
             (
                 n.severity.weight() * notice_score_weight(n, has_opr011, has_stm033),
@@ -2095,6 +2127,43 @@ mod tests {
             service_id: None,
             agency_distribution: None,
         }
+    }
+
+    #[test]
+    fn dq021_is_not_scored_twice_with_its_key_rule() {
+        let file = |mut n: Notice, f: &str| {
+            n.file = Some(f.to_string());
+            n
+        };
+        let stp001 = file(notice("s", "STP_001", Severity::Kritik, RuleClass::Spec), "stops.txt");
+        let dq_stops = file(notice("d1", "DQ_021", Severity::Yuksek, RuleClass::Spec), "stops.txt");
+        let dq_routes = file(notice("d2", "DQ_021", Severity::Yuksek, RuleClass::Spec), "routes.txt");
+        let spec = |ns: &[Notice]| class_score(ns, RuleClass::Spec);
+        let overall = |ns: &[Notice]| r5_overall(&r5_rule_penalties(ns), &HashMap::new());
+
+        // STP_001 + DQ_021(stops): only STP_001 counts (penalty 4).
+        let pair = vec![stp001.clone(), dq_stops.clone()];
+        assert_eq!(spec(&pair), spec(std::slice::from_ref(&stp001)));
+        assert!((overall(&pair) - overall(std::slice::from_ref(&stp001))).abs() < 1e-9);
+        // Without STP_001, DQ_021 on stops.txt still counts.
+        assert!(spec(std::slice::from_ref(&dq_stops)) < 100.0);
+        // DQ_021 on another file still counts even when its stops.txt notice comes first.
+        let mixed = vec![stp001.clone(), dq_stops, dq_routes.clone()];
+        assert_eq!(spec(&mixed), spec(&[stp001.clone(), dq_routes.clone()]));
+        assert!(spec(&mixed) < spec(&[stp001]));
+        // r5_overall stays equal to build_r5's unrounded score.
+        assert!((overall(&mixed) - build_r5_unrounded(&mixed)).abs() < 1e-9);
+
+        // routes.txt with RTS_001 and trips.txt with TRP_001 likewise; each only by its own rule.
+        let rts001 = file(notice("r", "RTS_001", Severity::Kritik, RuleClass::Spec), "routes.txt");
+        let trp001 = file(notice("t", "TRP_001", Severity::Kritik, RuleClass::Spec), "trips.txt");
+        let dq_trips = file(notice("d3", "DQ_021", Severity::Yuksek, RuleClass::Spec), "trips.txt");
+        assert_eq!(spec(&[rts001.clone(), dq_routes.clone()]), spec(std::slice::from_ref(&rts001)));
+        assert_eq!(spec(&[trp001.clone(), dq_trips.clone()]), spec(std::slice::from_ref(&trp001)));
+        // RTS_001 does not hide a DQ_021 on trips.txt.
+        assert!(spec(&[rts001.clone(), dq_trips.clone()]) < spec(std::slice::from_ref(&rts001)));
+        let all = vec![rts001, trp001, dq_routes, dq_trips];
+        assert!((overall(&all) - build_r5_unrounded(&all)).abs() < 1e-9);
     }
 
     #[test]
