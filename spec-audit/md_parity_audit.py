@@ -184,6 +184,10 @@ MAP = {
     "platform_without_parent_station":["STP_032", "STP_045"],  # STP_045 platform_code+parent absent (feed summary); STP_032 pathway platform
     # First seen in corpus run 48328651473: tld-4470 STP_011=3 <-> MD 3, all location_type=2 entrances (EXACT).
     "location_without_parent_station": ["STP_011"],
+    # First seen in corpus run 49158786323: tdg-82715 MD 2 <-> STP_010 2, the same two stops
+    # (parent_station points at a stop with location_type 0). Boarding areas whose parent is not a
+    # platform are STP_021.
+    "wrong_parent_location_type":      ["STP_010", "STP_021"],
     # ── 20-feed second-round mappings (our rule EXISTS, MAP was missing) ──
     "route_color_contrast":           ["RTS_008"],     # over: ours 132 vs MD 3 (contrast-threshold difference)
     # FIXED 2026-07-17: our TWO rules split MD's one code by stop COUNT:
@@ -371,6 +375,11 @@ AGG_RULES = {
     "DQ_021", "TRP_003",
     "CLD_003", "FRQ_007", "PTH_007", "STM_022", "STP_004", "STP_005",
     "STP_042", "TRF_005",
+    # 2026-12-13 (6cc0cc567): one finding per TRIP, or one file summary when the field is broken on
+    # every row; the row count is in details.instance_count. MD counts per row, so our count is
+    # now far lower: corpus run 49158786323 showed false `md_mapped_under` on mdb-2727, mdb-3398,
+    # mdb-3401 and ntd-60167. The EIGHTH repeat of the same omission (see STM_014 above).
+    "STM_003", "STM_004",
 }
 
 # Aggregation labels are explanatory, not a scoring override.
