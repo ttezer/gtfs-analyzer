@@ -472,6 +472,26 @@ fn extract_first(
     (first, extracted)
 }
 
+/// Like [`extract_first`], with every match's position in the list before extraction.
+fn extract_positions(
+    notices: &mut Vec<gtfs_core::Notice>,
+    mut pred: impl FnMut(&gtfs_core::Notice) -> bool,
+) -> (Vec<usize>, Vec<gtfs_core::Notice>) {
+    let count = notices.iter().filter(|notice| pred(notice)).count();
+    let mut positions = Vec::with_capacity(count);
+    let mut extracted = Vec::with_capacity(count);
+    let mut position = 0usize;
+    extracted.extend(notices.extract_if(.., |notice| {
+        let matches = pred(notice);
+        if matches {
+            positions.push(position);
+        }
+        position += 1;
+        matches
+    }));
+    (positions, extracted)
+}
+
 /// Report-scope filtering shared by every orchestration (native
 /// `validate_bytes` and both WASM paths). Runs after K6 and before K7 so that
 /// removed notices cannot affect scores, report views, or the R9 queue.
@@ -762,29 +782,56 @@ fn aggregate_arc012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 fn aggregate_cld003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     use std::collections::BTreeMap;
 
-    let mut first_positions: BTreeMap<String, usize> = BTreeMap::new();
-    let mut grouped: BTreeMap<String, Vec<gtfs_core::Notice>> = BTreeMap::new();
-    let mut retained = std::mem::take(notices);
-    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "CLD_003") {
-        let file = notice
-            .file
-            .clone()
-            .unwrap_or_else(|| "calendar_dates.txt".to_string());
-        first_positions.entry(file.clone()).or_insert(index);
-        grouped.entry(file).or_default().push(notice);
+    /// A file's rows, read from the extracted list in place: moving 116,387 findings into a
+    /// second, growing list held both lists (mdb-2727, +60 MB).
+    struct Group {
+        position: usize,
+        first: usize,
+        rows: usize,
+        lines: Vec<u64>,
+        derived: bool,
+        candidate: bool,
+        distribution: gtfs_core::agency::AgencyDistribution,
     }
-    if grouped.is_empty() {
+    let mut retained = std::mem::take(notices);
+    let (positions, extracted) = extract_positions(&mut retained, |n| n.rule_id == "CLD_003");
+    if extracted.is_empty() {
         *notices = retained;
         return;
     }
+    let file_of = |n: &gtfs_core::Notice| n.file.clone().unwrap_or_else(|| "calendar_dates.txt".to_string());
+    let mut groups: BTreeMap<String, Group> = BTreeMap::new();
+    for (i, notice) in extracted.iter().enumerate() {
+        let group = groups.entry(file_of(notice)).or_insert_with(|| Group {
+            position: positions[i],
+            first: i,
+            rows: 0,
+            lines: Vec::new(),
+            derived: true,
+            candidate: true,
+            distribution: Default::default(),
+        });
+        group.rows += 1;
+        group.lines.extend(notice.line);
+        group.derived &= notice.whitespace_derived;
+        group.candidate &= notice.whitespace_candidate;
+        *group.distribution.entry(resolver.attribute_member(notice)).or_default() += 1;
+    }
+    let firsts: Vec<usize> = groups.values().map(|g| g.first).collect();
+    let mut representatives: Vec<gtfs_core::Notice> = extracted
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| firsts.contains(i))
+        .map(|(_, notice)| notice)
+        .collect();
 
-    let mut aggregates = Vec::with_capacity(grouped.len());
-    for (file, mut matches) in grouped {
-        let mut aggregate = take_representative(&mut matches, resolver);
-        let affected_rows = matches.len() + 1;
-        let mut lines: Vec<u64> = aggregate.line.into_iter()
-            .chain(matches.iter().filter_map(|notice| notice.line))
-            .collect();
+    let mut aggregates = Vec::with_capacity(groups.len());
+    for (file, group) in groups {
+        let at = representatives.iter().position(|n| file_of(n) == file).expect("a group has a first row");
+        let mut aggregate = representatives.swap_remove(at);
+        aggregate.agency_distribution = Some(Box::new(group.distribution));
+        let affected_rows = group.rows;
+        let mut lines = group.lines;
         lines.sort_unstable();
         lines.dedup();
         lines.truncate(5);
@@ -812,20 +859,14 @@ fn aggregate_cld003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
             details.into()
         });
         aggregate.service_id = None;
-        aggregate.whitespace_derived = matches.iter().all(|n| n.whitespace_derived)
-            && aggregate.whitespace_derived;
-        aggregate.whitespace_candidate = matches.iter().all(|n| n.whitespace_candidate)
-            && aggregate.whitespace_candidate;
-        aggregates.push((file, aggregate));
+        aggregate.whitespace_derived = group.derived;
+        aggregate.whitespace_candidate = group.candidate;
+        aggregates.push((group.position, aggregate));
     }
 
-    aggregates.sort_by(|(left, _), (right, _)| left.cmp(right));
-    for (file, aggregate) in aggregates.into_iter().rev() {
-        let insert_at = first_positions
-            .get(&file)
-            .copied()
-            .unwrap_or(retained.len())
-            .min(retained.len());
+    // Files in name order, each where its first row was (as before: inserted from the last).
+    for (position, aggregate) in aggregates.into_iter().rev() {
+        let insert_at = position.min(retained.len());
         retained.insert(insert_at, aggregate);
     }
     *notices = retained;
@@ -1217,40 +1258,76 @@ fn aggregate_trp003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 fn aggregate_trp026(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     use std::collections::HashMap;
 
-    let mut retained = std::mem::take(notices);
-    let mut order: Vec<(usize, Vec<gtfs_core::Notice>)> = Vec::new();
-    let mut slot: HashMap<String, usize> = HashMap::new();
-    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "TRP_026") {
-        let service = notice.observed_value.clone().unwrap_or_default();
-        let at = *slot.entry(service).or_insert_with(|| {
-            order.push((index, Vec::new()));
-            order.len() - 1
-        });
-        order[at].1.push(notice);
+    /// A calendar's trips, read from the extracted list in place: moving 116,387 findings into
+    /// per-calendar lists held both copies (mdb-2727).
+    struct Group {
+        first: usize,
+        trips: usize,
+        examples: Vec<String>,
+        derived: bool,
+        candidate: bool,
+        joined: bool,
+        distribution: gtfs_core::agency::AgencyDistribution,
     }
-    if order.is_empty() {
+    let mut retained = std::mem::take(notices);
+    let (first_position, extracted) = extract_first(&mut retained, |n| n.rule_id == "TRP_026");
+    let Some(first_position) = first_position else {
         *notices = retained;
         return;
-    }
+    };
     let joined = |n: &gtfs_core::Notice| {
         n.details.as_ref().and_then(|d| d.get("whitespace_join_file")).is_some()
     };
+    let mut groups: Vec<Group> = Vec::new();
+    let mut slot: HashMap<&str, usize> = HashMap::new();
+    let mut group_of: Vec<u32> = Vec::with_capacity(extracted.len());
+    for (i, notice) in extracted.iter().enumerate() {
+        let service = notice.observed_value.as_deref().unwrap_or_default();
+        let at = *slot.entry(service).or_insert_with(|| {
+            groups.push(Group {
+                first: i,
+                trips: 0,
+                examples: Vec::new(),
+                derived: true,
+                candidate: true,
+                joined: false,
+                distribution: Default::default(),
+            });
+            groups.len() - 1
+        });
+        group_of.push(at as u32);
+        let group = &mut groups[at];
+        group.trips += 1;
+        if group.examples.len() < 10 {
+            group.examples.extend(notice.entity_id.clone());
+        }
+        group.derived &= notice.whitespace_derived;
+        group.candidate &= notice.whitespace_candidate;
+        group.joined |= joined(notice);
+        *group.distribution.entry(resolver.attribute_member(notice)).or_default() += 1;
+    }
+    drop(slot);
+    // A calendar with a whitespace-join trip keeps all its findings; others keep the first.
+    let mut kept: Vec<Vec<gtfs_core::Notice>> = groups.iter().map(|_| Vec::new()).collect();
+    for (i, notice) in extracted.into_iter().enumerate() {
+        let at = group_of[i] as usize;
+        if groups[at].joined || groups[at].first == i {
+            kept[at].push(notice);
+        }
+    }
     // K6 emits TRP_026 in one loop, so the findings sit together: the summaries go back as one
     // block where the first one was.
-    let at = order[0].0.min(retained.len());
-    let mut out: Vec<gtfs_core::Notice> = Vec::with_capacity(order.len());
-    for (_, mut group) in order {
-        if group.iter().any(joined) {
-            out.append(&mut group);
+    let at = first_position.min(retained.len());
+    let mut out: Vec<gtfs_core::Notice> = Vec::with_capacity(groups.len());
+    for (group, mut members) in groups.into_iter().zip(kept) {
+        if group.joined {
+            out.append(&mut members);
             continue;
         }
-        let trips = group.len();
-        let examples: Vec<String> =
-            group.iter().filter_map(|n| n.entity_id.clone()).take(10).collect();
-        let derived = group.iter().all(|n| n.whitespace_derived);
-        let candidate = group.iter().all(|n| n.whitespace_candidate);
-        // `take_representative` takes the first notice: the calendar's first trip.
-        let mut aggregate = take_representative(&mut group, resolver);
+        let trips = group.trips;
+        // The calendar's first trip.
+        let mut aggregate = members.pop().expect("a group has a first trip");
+        aggregate.agency_distribution = Some(Box::new(group.distribution));
         if trips > 1 {
             let service = aggregate.observed_value.clone().unwrap_or_default();
             let first = aggregate.entity_id.clone().unwrap_or_default();
@@ -1260,12 +1337,12 @@ fn aggregate_trp026(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
         }
         let details = aggregate.details.get_or_insert_with(Default::default);
         details.insert("affected_trips", trips.to_string());
-        details.insert("example_trips", examples.join(","));
+        details.insert("example_trips", group.examples.join(","));
         if trips > 1 {
             details.insert("instance_count", trips.to_string());
         }
-        aggregate.whitespace_derived = derived;
-        aggregate.whitespace_candidate = candidate;
+        aggregate.whitespace_derived = group.derived;
+        aggregate.whitespace_candidate = group.candidate;
         out.push(aggregate);
     }
     retained.splice(at..at, out);
@@ -2373,7 +2450,12 @@ fn validate_bytes_inspected_with_name_index(
         return_free_memory();
     }
 
-    let mut all = Vec::new();
+    // Sized up front: growing it while K6's list was still alive held three buffers at once,
+    // 158 MB over the live memory on a feed with 260,000 findings (mdb-2727).
+    let mut all = Vec::with_capacity(
+        k1.notices.len() + k2.notices.len() + k3_notices.len() + k4.notices.len()
+            + k5.notices.len() + k6.notices.len(),
+    );
     // `skipped_checks` explains reduced coverage; an ordinary complete feed may
     // legitimately omit optional files and must not become PARTIAL merely because
     // those optional checks have no input. K1's recovery marker is the authority
