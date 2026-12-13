@@ -416,12 +416,12 @@ fn format_gtfs_time(secs: u32) -> String {
 }
 
 /// Time text for the row and its neighbors in a malformed-time notice (STM_003/004): empty field
-/// is "", and an unparsable value is the raw text from its own STM_003/004 notice (otherwise "?").
-fn row_time_label(secs: u32, raw: Option<&String>) -> String {
+/// is "", and an unparsable value is its raw text kept by `TimeGroups` (otherwise "?").
+fn row_time_label(secs: u32, raw: Option<&str>) -> String {
     if secs == u32::MAX {
         String::new()
     } else if secs == TIME_MALFORMED {
-        raw.cloned().unwrap_or_else(|| "?".to_string())
+        raw.unwrap_or("?").to_string()
     } else {
         format_gtfs_time(secs)
     }
@@ -431,26 +431,19 @@ impl StopTimesIndex {
     /// STM_003/004: let the planner see which stop has the malformed time and the times of the previous
     /// and next stops. Neighboring rows are unknown while streaming, so they are found by line number
     /// and added after the ordered index is built.
-    fn add_malformed_time_context(&self, notices: &mut [Notice]) {
-        // The stream does not retain raw time text, but each malformed field produced its own notice with
-        // the raw value. Row → (arrival, departure) raw text is collected from there.
-        let mut raw: FxHashMap<u64, (Option<String>, Option<String>)> = FxHashMap::default();
-        for n in notices.iter() {
-            let (Some(line), Some(value)) = (n.line, n.observed_value.as_ref()) else {
-                continue;
-            };
-            match n.rule_id.as_str() {
-                "STM_003" => raw.entry(line).or_default().0 = Some(value.clone()),
-                "STM_004" => raw.entry(line).or_default().1 = Some(value.clone()),
-                _ => {}
-            }
-        }
+    /// `raw`: the raw text of malformed times by line (`TimeGroups::raw`), as the stream keeps
+    /// no raw text.
+    fn add_malformed_time_context(
+        &self,
+        notices: &mut [Notice],
+        raw: &FxHashMap<u64, (Option<SmolStr>, Option<SmolStr>)>,
+    ) {
         let label = |row: &CompactStopTime, arrival: bool| {
             let entry = raw.get(&row.line_u64());
             if arrival {
-                row_time_label(row.arrival_secs, entry.and_then(|e| e.0.as_ref()))
+                row_time_label(row.arrival_secs, entry.and_then(|e| e.0.as_deref()))
             } else {
-                row_time_label(row.departure_secs, entry.and_then(|e| e.1.as_ref()))
+                row_time_label(row.departure_secs, entry.and_then(|e| e.1.as_deref()))
             }
         };
         for n in notices
@@ -1524,6 +1517,169 @@ pub(super) fn next_csv_record<'a>(
     true
 }
 
+/// STM_003/004 are reported once per trip and rule, at the trip's first malformed row; the
+/// notice carries the number of malformed rows in `details.instance_count`, which the score
+/// reads, so scores and `blocks` (scoped by trip) are the same as with one notice per row.
+/// mdb-3401 had 296,343 such row notices. A group is one run of rows of the trip in the file;
+/// a trip whose rows are scattered over the file gets one notice per run.
+#[derive(Default)]
+struct TimeGroups {
+    /// Per rule (arrival, departure): trip, index in `notices`, malformed rows so far.
+    open: [Option<(SmolStr, usize, u32)>; 2],
+    /// Closed groups with more than one row: (index in `notices`, rows).
+    counts: Vec<(usize, u32)>,
+    /// Raw text of the first two malformed rows of every group, by line: the card shows the
+    /// row after the first one too, and its time cannot be parsed.
+    raw: FxHashMap<u64, (Option<SmolStr>, Option<SmolStr>)>,
+    /// Rows whose times were read, and per rule the malformed ones: when they are equal the
+    /// whole file is written that way (`take_whole_file`).
+    rows: u64,
+    bad: [u64; 2],
+}
+
+/// STM_003/004 when the field is malformed on EVERY row of the file (mdb-2727: all 465,548 times
+/// written `HH:MM`): one finding for the file instead of one per trip. Every trip is then broken,
+/// so its feed-wide scope holds back exactly what the per-trip findings held back.
+struct WholeFileTimes {
+    which: usize,
+    rows: u64,
+    trips: usize,
+    /// The first trip groups, in file order; they become the summary's examples.
+    examples: Vec<Notice>,
+    whitespace_derived: bool,
+}
+
+/// Examples a whole-file STM_003/004 summary keeps.
+const WHOLE_FILE_EXAMPLES: usize = 10;
+
+impl TimeGroups {
+    /// Every row: a row of another trip ends the open groups, so a group is one run of rows
+    /// in the file and does not depend on where the file is cut for parallel reading.
+    fn row(&mut self, trip: &SmolStr) {
+        self.rows += 1;
+        for open in &mut self.open {
+            if open.as_ref().is_some_and(|(open_trip, ..)| open_trip != trip) {
+                if let Some((_, index, rows)) = open.take() {
+                    if rows > 1 {
+                        self.counts.push((index, rows));
+                    }
+                }
+            }
+        }
+    }
+
+    /// A malformed row of rule `which` (0 arrival, 1 departure): true when it starts a group,
+    /// so the caller builds its notice, which will sit at `next_index`.
+    fn add(&mut self, which: usize, trip: &SmolStr, next_index: usize, line: u64, raw: &str) -> bool {
+        self.bad[which] += 1;
+        let rows = match &mut self.open[which] {
+            Some((open_trip, _, rows)) if open_trip == trip => {
+                *rows += 1;
+                *rows
+            }
+            open => {
+                if let Some((_, index, rows)) = open.take() {
+                    if rows > 1 {
+                        self.counts.push((index, rows));
+                    }
+                }
+                *open = Some((trip.clone(), next_index, 1));
+                1
+            }
+        };
+        if rows <= 2 {
+            let entry = self.raw.entry(line).or_default();
+            let slot = if which == 0 { &mut entry.0 } else { &mut entry.1 };
+            *slot = Some(SmolStr::new(raw));
+        }
+        rows == 1
+    }
+
+    /// Writes the row counts into the notices. Must run before `notices` is reordered.
+    fn close(&mut self, notices: &mut [Notice]) {
+        for open in &mut self.open {
+            if let Some((_, index, rows)) = open.take() {
+                if rows > 1 {
+                    self.counts.push((index, rows));
+                }
+            }
+        }
+        for (index, rows) in self.counts.drain(..) {
+            notices[index]
+                .details
+                .get_or_insert_with(Default::default)
+                .insert("instance_count", rows.to_string());
+        }
+    }
+
+    /// After `close`: takes out the STM_003/004 findings of a field malformed on every row, when
+    /// there is more than one (a single trip keeps its finding).
+    fn take_whole_file(&self, notices: &mut Vec<Notice>) -> Vec<WholeFileTimes> {
+        let mut out = Vec::new();
+        for (which, rule) in ["STM_003", "STM_004"].into_iter().enumerate() {
+            let rows = self.bad[which];
+            if rows == 0 || rows != self.rows {
+                continue;
+            }
+            if notices.iter().filter(|n| n.rule_id == rule).nth(1).is_none() {
+                continue;
+            }
+            let taken: Vec<Notice> = notices.extract_if(.., |n| n.rule_id == rule).collect();
+            let trips = taken
+                .iter()
+                .filter_map(|n| n.entity_id.as_deref())
+                .collect::<FxHashSet<_>>()
+                .len();
+            let whitespace_derived = taken.iter().all(|n| n.whitespace_derived);
+            let mut examples = taken;
+            examples.truncate(WHOLE_FILE_EXAMPLES);
+            out.push(WholeFileTimes { which, rows, trips, examples, whitespace_derived });
+        }
+        out
+    }
+}
+
+impl WholeFileTimes {
+    /// The file finding: the first example's row, then every example's row details as
+    /// `example_<i>_*` (the planner card opens them into rows).
+    fn into_notice(self) -> Notice {
+        let WholeFileTimes { which, rows, trips, examples, whitespace_derived } = self;
+        let field = ["arrival_time", "departure_time"][which];
+        let mut details = std::collections::BTreeMap::new();
+        details.insert("affected_rows".to_string(), rows.to_string());
+        details.insert("instance_count".to_string(), rows.to_string());
+        details.insert("trip_count".to_string(), trips.to_string());
+        for (i, example) in examples.iter().enumerate() {
+            let at = |key: &str| format!("example_{i}_{key}");
+            details.insert(at("trip"), example.entity_id.clone().unwrap_or_default());
+            if let Some(line) = example.line {
+                details.insert(at("line"), line.to_string());
+            }
+            if let Some(observed) = &example.observed_value {
+                details.insert(at("observed"), observed.clone());
+            }
+            if let Some(d) = &example.details {
+                for (key, value) in d.iter() {
+                    if key != "instance_count" {
+                        details.insert(at(key), value.to_string());
+                    }
+                }
+            }
+        }
+        let mut notice = examples.into_iter().next().expect("a summary has examples");
+        let observed = notice.observed_value.clone().unwrap_or_default();
+        let trip = notice.entity_id.take().unwrap_or_default();
+        notice.entity_type = EntityType::Feed;
+        notice.scope_key = None;
+        notice.message = format!(
+            "{field} is not in HH:MM:SS format on any of the {rows} rows of stop_times.txt ({trips} trips), e.g. '{observed}' on trip '{trip}'."
+        );
+        notice.details = Some(details.into());
+        notice.whitespace_derived = whitespace_derived;
+        notice
+    }
+}
+
 // ── Per-trip collection: ALL trip_id-keyed state in one struct (reduces hashmap churn) ──
 // #38: seen_seq (FxHashSet<u32>) and stop_set (FxHashSet<SmolStr>) removed:
 //   seen_seq → moved to STM_032 post-finalize (adjacent equal seq in sorted rows = duplicate)
@@ -1927,6 +2083,8 @@ const STM050_EXAMPLES: usize = 50;
 ///   must also be compared (STM_036)
 #[derive(Default)]
 struct StChunk {
+    /// STM_003/004: one notice per trip, see `TimeGroups`.
+    time_groups: TimeGroups,
     /// ARC_033 accumulation—collected with `merge` while chunks are combined.
     rfc: crate::k1_parse::Rfc4180Acc,
     /// issue #84: whether an unclosed quote was seen in this chunk (`ARC_013`).
@@ -2045,9 +2203,10 @@ fn data_start_after_header(body: &[u8]) -> Option<(usize, u64)> {
     }
 }
 
-/// Lines that end in `body[from..to]`: CRLF, LF or a lone CR.
+/// Lines that end in `body[from..to]`: CRLF, LF or a lone CR, counted as the readers count
+/// them: a lone CR inside quotes (`quoted`) does not count.
 #[cfg(feature = "parallel")]
-fn count_lines(body: &[u8], from: usize, to: usize) -> u64 {
+fn count_lines(body: &[u8], from: usize, to: usize, quoted: &[usize]) -> u64 {
     use rayon::prelude::*;
     const PART: usize = 1024 * 1024;
     (from..to)
@@ -2063,9 +2222,13 @@ fn count_lines(body: &[u8], from: usize, to: usize) -> u64 {
             lf + cr + usize::from(last)
         })
         .sum::<usize>() as u64
+        - quoted[quoted.partition_point(|&q| q < from)..quoted.partition_point(|&q| q < to)]
+            .iter()
+            .filter(|&&q| body[q] == b'\r' && body.get(q + 1) != Some(&b'\n'))
+            .count() as u64
 }
 
-/// Line breaks inside quoted values. They do not end a row, so a body must not be cut there:
+/// Line breaks (LF and CR) inside quoted values. They do not end a row, so a body must not be cut there:
 /// the rest of the value would be read as a row of its own (false ARC_013 and STM_003, depending
 /// on the number of cores). Same quote rule as `ZipCsvReader`: a quote opens only at the start
 /// of a field, `""` inside it is an escaped quote. `scan` can be called again after `buf` grew.
@@ -2137,7 +2300,7 @@ impl QuotedBreaks {
                     buf[i..end]
                         .iter()
                         .enumerate()
-                        .filter(|(_, &b)| b == b'\n')
+                        .filter(|(_, &b)| matches!(b, b'\n' | b'\r'))
                         .map(|(k, _)| i + k),
                 );
             }
@@ -2175,7 +2338,8 @@ fn is_blank_line(line: &[u8]) -> bool {
 }
 
 /// The `col`-th field of a row as written, only compared with that of a neighbouring row.
-/// Leading blank lines are ignored; a missing field reads as empty.
+/// Leading blank lines are ignored, the line end is not part of the field (CR, LF and CRLF rows
+/// compare alike); a missing field reads as empty.
 #[cfg(feature = "parallel")]
 fn trip_of(row: &[u8], col: usize) -> &[u8] {
     let start = row
@@ -2194,7 +2358,7 @@ fn trip_of(row: &[u8], col: usize) -> &[u8] {
         }
         // Stays true through `""`, so the second quote reopens the value.
         at_start = (b == b',' && !in_quotes) || b == b'"';
-        b == b',' && !in_quotes || b == b'\n' && !in_quotes
+        !in_quotes && matches!(b, b',' | b'\n' | b'\r')
     })
     .nth(col)
     .unwrap_or_default()
@@ -2259,7 +2423,7 @@ fn split_chunk_at_trip_boundaries(
             })
             .unwrap_or(body.len());
         out.push((from, end, line));
-        line += count_lines(body, from, end);
+        line += count_lines(body, from, end, quoted);
         from = end;
     }
     out
@@ -2375,13 +2539,25 @@ fn read_bounded_trip_chunk<R: Read>(
     Ok(Some((std::mem::replace(pending, tail), breaks)))
 }
 
+/// Does a row end at `buf[at]`? An LF, or a CR that is not the first half of CRLF (the readers
+/// end a row there too). A CR at the very end of `buf` is undecided: CRLF may be split.
+#[cfg(feature = "parallel")]
+fn ends_row(buf: &[u8], at: usize, quoted: &[usize]) -> bool {
+    let ends = match buf[at] {
+        b'\n' => true,
+        b'\r' => buf.get(at + 1).is_some_and(|&next| next != b'\n'),
+        _ => false,
+    };
+    ends && !in_quotes(quoted, at)
+}
+
 /// End of the first row that ends at or after `from` (the byte after its line break).
 #[cfg(feature = "parallel")]
 fn next_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
     let mut at = from;
     loop {
-        at += buf.get(at..)?.iter().position(|&b| b == b'\n')?;
-        if !in_quotes(quoted, at) {
+        at += buf.get(at..)?.iter().position(|b| matches!(b, b'\n' | b'\r'))?;
+        if ends_row(buf, at, quoted) {
             return Some(at + 1);
         }
         at += 1;
@@ -2393,8 +2569,8 @@ fn next_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
 fn last_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
     let mut end = buf.len();
     loop {
-        let at = from + buf.get(from..end)?.iter().rposition(|&b| b == b'\n')?;
-        if !in_quotes(quoted, at) {
+        let at = from + buf.get(from..end)?.iter().rposition(|b| matches!(b, b'\n' | b'\r'))?;
+        if ends_row(buf, at, quoted) {
             return Some(at + 1);
         }
         end = at;
@@ -2456,6 +2632,12 @@ impl StChunk {
     /// redone across the boundary: the result must not depend on where the file was cut.
     #[cfg(feature = "parallel")]
     fn merge(&mut self, mut other: StChunk, file: &str) {
+        self.time_groups.close(&mut self.notices);
+        other.time_groups.close(&mut other.notices);
+        self.time_groups.raw.extend(std::mem::take(&mut other.time_groups.raw));
+        self.time_groups.rows += other.time_groups.rows;
+        self.time_groups.bad[0] += other.time_groups.bad[0];
+        self.time_groups.bad[1] += other.time_groups.bad[1];
         // ARC_033: line number uses min-merge, count is summed (`Rfc4180Acc::merge`).
         self.rfc.merge(&other.rfc);
         self.unclosed |= other.unclosed;
@@ -3032,6 +3214,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             }
 
             // arrival_time
+            st.time_groups.row(&trip_id);
             let arr_raw = get_col(row, cols.arrival_time);
             // `arr_malformed`: field PRESENT but could not be parsed. If placed in the same bucket
             // as `None`, rules claiming "value absent" (STM_015/016) would speak about a populated
@@ -3040,7 +3223,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             let arrival_time = match parse_gtfs_time_raw(arr_raw, "arrival_time") {
                 Ok(v) => v,
                 Err(err) => {
-                    st.notices.push(make_k2_notice(
+                    let first = st.time_groups.add(0, &trip_id, st.notices.len(), line, arr_raw);
+                    if first { st.notices.push(make_k2_notice(
                         &mut st.counter,
                         "STM_003",
                         EntityType::Trip,
@@ -3053,7 +3237,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                         Some("HH:MM:SS".to_string()),
                         err,
                         "Enter arrival_time in HH:MM:SS format.",
-                    ));
+                    )); }
                     arr_malformed = true;
                     None
                 }
@@ -3065,7 +3249,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             let departure_time = match parse_gtfs_time_raw(dep_raw, "departure_time") {
                 Ok(v) => v,
                 Err(err) => {
-                    st.notices.push(make_k2_notice(
+                    let first = st.time_groups.add(1, &trip_id, st.notices.len(), line, dep_raw);
+                    if first { st.notices.push(make_k2_notice(
                         &mut st.counter,
                         "STM_004",
                         EntityType::Trip,
@@ -3078,7 +3263,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                         Some("HH:MM:SS".to_string()),
                         err,
                         "Enter departure_time in HH:MM:SS format.",
-                    ));
+                    )); }
                     dep_malformed = true;
                     None
                 }
@@ -3991,7 +4176,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     } else {
                                         // Nothing but blank lines so far (or no line end at all):
                                         // the next chunk still has to find the header.
-                                        next_line += count_lines(&chunk, 0, chunk.len());
+                                        next_line += count_lines(&chunk, 0, chunk.len(), &quoted);
                                         chunk.len()
                                     };
                                     // Chunks end on line boundaries, so a multibyte
@@ -3999,7 +4184,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     if let Err(e) = std::str::from_utf8(&chunk[data_start..]) {
                                         if let Some(budget) = stream_budget.as_mut() {
                                             let valid_end = data_start + e.valid_up_to();
-                                            let lines = count_lines(&chunk, data_start, valid_end);
+                                            let lines = count_lines(&chunk, data_start, valid_end, &quoted);
                                             budget.mark_invalid_utf8(&file.name, next_line + lines);
                                         }
                                     }
@@ -4060,7 +4245,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     ));
                                     // The parts own their data; free the raw chunk before the
                                     // merge grows `all_rows`, so both are not alive at once.
-                                    let data_lines = count_lines(&chunk, data_start, chunk.len());
+                                    let data_lines = count_lines(&chunk, data_start, chunk.len(), &quoted);
                                     drop(chunk);
                                     for c in parts {
                                         st.merge(c, &file.name);
@@ -4109,7 +4294,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     crate::timing::mem_log("K2 st body read");
                                     if let Err(e) = std::str::from_utf8(&body) {
                                         if let Some(budget) = stream_budget.as_mut() {
-                                            let lines = count_lines(&body, 0, e.valid_up_to());
+                                            let lines = count_lines(&body, 0, e.valid_up_to(), &[]);
                                             budget.mark_invalid_utf8(&file.name, 1 + lines);
                                         }
                                     }
@@ -4329,6 +4514,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
         n.details = st.dq016.evidence_details().map(Into::into);
         st.notices.push(n);
     }
+
+    st.time_groups.close(&mut st.notices);
+    let whole_file_times = st.time_groups.take_whole_file(&mut st.notices);
 
     // ARC_032: HTML marker—ONE summary per FILE (same as K1). It did not run in streamed files until
     // 2026-10-13 (trip_headsign/stop_headsign were not checked).
@@ -4950,7 +5138,11 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
         st.notices.push(notice);
     }
 
-    index.add_malformed_time_context(&mut st.notices);
+    index.add_malformed_time_context(&mut st.notices, &st.time_groups.raw);
+    for mut summary in whole_file_times {
+        index.add_malformed_time_context(&mut summary.examples, &st.time_groups.raw);
+        st.notices.push(summary.into_notice());
+    }
     index.add_midnight_context(&mut st.notices);
     index.add_missing_stop_time_context(&mut st.notices);
     index.add_continuous_service_context(&mut st.notices);
@@ -5449,8 +5641,10 @@ mod tests {
         let headers = vec![
             "trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence", "stop_headsign",
         ];
-        let (mut scattered, mut broken) = (0, 0);
+        let (mut scattered, mut broken, mut grouped, mut whole_file) = (0, 0, 0, 0);
         for round in 0..100 {
+            // Every tenth feed writes every time `HH:MM`: one STM_003/004 for the file.
+            let all_bad = round % 10 == 9;
             let mut body = headers.join(",") + ["\n", "\r"][usize::from(round % 4 > 1)];
             let trips = rnd(30) + 2;
             let mut seq = vec![0usize; trips + 1];
@@ -5462,12 +5656,16 @@ mod tests {
                         seq[t] = 0;
                     }
                     let trip = if t == 0 { String::new() } else { format!("T{t}") };
-                    let time = format!("{:02}:{:02}:00", 5 + rnd(3), rnd(60));
+                    let time = match rnd(8) {
+                        _ if all_bad => format!("{:02}:{:02}", 5 + rnd(3), rnd(60)),
+                        0 => format!("{:02}:{:02}", 5 + rnd(3), rnd(60)),
+                        _ => format!("{:02}:{:02}:00", 5 + rnd(3), rnd(60)),
+                    };
                     let seq = if rnd(15) == 0 { "x".to_string() } else { seq[t].to_string() };
                     let stop = if rnd(20) == 0 { String::new() } else { format!("S{}", rnd(50)) };
                     let sign = match rnd(6) {
                         0 | 2 | 3 => format!("Gate \"{}\"", rnd(400)),
-                        1 => "\"two\nlines\"".to_string(),
+                        1 => ["\"two\nlines\"", "\"two\rlines\""][rnd(2)].to_string(),
                         _ => "Centre".to_string(),
                     };
                     let eol = match round % 4 {
@@ -5520,11 +5718,28 @@ mod tests {
             let whole = run(&file);
             scattered += whole.2.len();
             broken += whole.1.iter().filter(|n| n.contains("ungrouped_rows")).count();
+            grouped += whole.1.iter().filter(|n| n.contains("instance_count")).count();
+            whole_file += whole.1.iter().filter(|n| n.contains("\"affected_rows\"") && n.contains("STM_00")).count();
             assert_eq!(pieces.2, whole.2, "round {round}: STM_036 trips differ");
             assert_eq!(pieces.1, whole.1, "round {round}: findings differ");
             assert_eq!(pieces.0, whole.0, "round {round}: rows differ");
         }
-        assert!(scattered > 500 && broken > 20, "{scattered} trips, {broken} feeds past the group limit");
+        assert!(
+            scattered > 500 && broken > 20 && grouped > 500 && whole_file == 20,
+            "{scattered} trips, {broken} feeds past the group limit, {grouped} grouped times, \
+             {whole_file} whole-file times"
+        );
+    }
+
+    /// A row's line end is not part of its last field: a trip_id in the last column compares
+    /// alike in LF, CRLF and CR rows.
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn trip_of_ignores_the_line_end() {
+        for row in ["S1,T5\n", "S1,T5\r\n", "S1,T5\r", "\nS1,T5\r\n"] {
+            assert_eq!(trip_of(row.as_bytes(), 1), b"T5", "{row:?}");
+        }
+        assert_eq!(trip_of(b"S1,\"T\r5\"\n", 1), b"\"T\r5\"");
     }
 
     #[cfg(feature = "parallel")]
@@ -7307,6 +7522,81 @@ mod tests {
             !notices.iter().any(|n| n.rule_id == "STM_056"),
             "eksik değerde STM_056 olmamalı"
         );
+    }
+
+    /// STM_003/004 malformed on every row: one feed-wide finding per field with the row and trip
+    /// counts and the first trips as examples; one good time keeps the per-trip findings.
+    #[test]
+    fn a_field_malformed_on_every_row_is_one_file_finding() {
+        let rows = |arrival: &'static str| {
+            vec![
+                vec!["T1", "07:00", "07:00", "S1", "1"],
+                vec!["T1", "07:10", "07:10", "S2", "2"],
+                vec!["T2", "08:00", "08:00", "S1", "1"],
+                vec!["T2", arrival, "08:10", "S2", "2"],
+                vec!["T3", "09:00", "09:00", "S1", "1"],
+            ]
+        };
+        let headers = vec!["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"];
+        let (_, notices) = validate_stop_times(&make_file(headers.clone(), rows("08:10")), None, false);
+        for (rule, field) in [("STM_003", "arrival_time"), ("STM_004", "departure_time")] {
+            let found: Vec<&Notice> = notices.iter().filter(|n| n.rule_id == rule).collect();
+            assert_eq!(found.len(), 1, "{rule}");
+            let n = found[0];
+            assert_eq!((n.entity_type, n.entity_id.as_deref(), n.scope_key.as_deref()), (EntityType::Feed, None, None));
+            assert_eq!((n.line, n.field.as_deref()), (Some(2), Some(field)));
+            let d = n.details.as_ref().unwrap();
+            let get = |k: &str| d.get(k).map(String::as_str);
+            assert_eq!((get("affected_rows"), get("instance_count"), get("trip_count")), (Some("5"), Some("5"), Some("3")));
+            assert_eq!((get("example_0_trip"), get("example_0_line"), get("example_0_observed")), (Some("T1"), Some("2"), Some("07:00")));
+            assert_eq!((get("example_0_next_arrival"), get("example_2_trip")), (Some("07:10"), Some("T3")));
+            assert_eq!(get("example_3_trip"), None);
+            assert!(n.message.contains("on any of the 5 rows"), "{}", n.message);
+        }
+        // One readable arrival: STM_003 stays per trip, STM_004 (all bad) is one file finding.
+        let (_, notices) = validate_stop_times(&make_file(headers, rows("08:10:00")), None, false);
+        let count = |rule: &str| notices.iter().filter(|n| n.rule_id == rule).count();
+        assert_eq!((count("STM_003"), count("STM_004")), (3, 1));
+    }
+
+    /// STM_003/004: one notice per trip at its first malformed row, with the row count for the
+    /// score; the neighbour columns still show the raw text of the next malformed row.
+    #[test]
+    fn malformed_times_are_reported_once_per_trip() {
+        let file = make_file(
+            vec!["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"],
+            vec![
+                vec!["T1", "07:00", "07:00", "S1", "1"],
+                vec!["T1", "07:10", "07:10:00", "S2", "2"],
+                vec!["T1", "07:20", "07:20:00", "S3", "3"],
+                vec!["T2", "08:00:00", "08:00:00", "S1", "1"],
+                vec!["T2", "8h10", "08:10:00", "S2", "2"],
+                vec!["T3", "09:00:00", "09:00:00", "S1", "1"],
+                vec!["T1", "07:30", "07:30:00", "S4", "4"],
+                vec!["T1", "07:40", "07:40:00", "S5", "5"],
+            ],
+        );
+        let (_, notices) = validate_stop_times(&file, None, false);
+        let rows = |rule: &str| -> Vec<(Option<&str>, Option<u64>, Option<&str>)> {
+            notices
+                .iter()
+                .filter(|n| n.rule_id == rule)
+                .map(|n| {
+                    let count = n.details.as_ref().and_then(|d| d.get("instance_count"));
+                    (n.entity_id.as_deref(), n.line, count.map(String::as_str))
+                })
+                .collect()
+        };
+        // T1's last rows come after other trips: a run of their own, closed at the end of the file.
+        assert_eq!(
+            rows("STM_003"),
+            vec![(Some("T1"), Some(2), Some("3")), (Some("T2"), Some(6), None), (Some("T1"), Some(8), Some("2"))]
+        );
+        assert_eq!(rows("STM_004"), vec![(Some("T1"), Some(2), None)]);
+        let first = notices.iter().find(|n| n.rule_id == "STM_003").unwrap();
+        let d = first.details.as_ref().unwrap();
+        assert_eq!(d.get("arrival").map(String::as_str), Some("07:00"));
+        assert_eq!(d.get("next_arrival").map(String::as_str), Some("07:10"));
     }
 
     #[test]

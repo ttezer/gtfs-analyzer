@@ -137,3 +137,31 @@ fn breakdown_separates_findings_from_affected_entities_per_agency() {
     assert_eq!((dq003.finding_count, dq003.affected_entity_count), (2, 2));
     assert_eq!(per_agency("DQ_003"), [("A".to_string(), 1), ("B".to_string(), 1)]);
 }
+
+/// STM_003 comes once per trip with the trip's malformed rows in `instance_count`: the breakdown
+/// still counts the rows, under the trip's agency (A: 3 rows of T1, B: 1 row of T2).
+#[test]
+fn breakdown_counts_the_rows_of_a_per_trip_time_finding() {
+    let files: serde_json::Map<String, Value> = [
+        ("agency.txt", "agency_id,agency_name,agency_url,agency_timezone\nA,Alpha,http://a.example,UTC\nB,Beta,http://b.example,UTC\n"),
+        ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,One,41.0,29.0\nS2,Two,41.1,29.1\nS3,Three,41.2,29.2\n"),
+        ("routes.txt", "route_id,agency_id,route_short_name,route_type\nR1,A,1,3\nR2,B,2,3\n"),
+        ("trips.txt", "route_id,service_id,trip_id\nR1,SVC,T1\nR2,SVC,T2\n"),
+        ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00,08:00:00,S1,1\nT1,08:10,08:10:00,S2,2\nT1,08:20,08:20:00,S3,3\nT2,09:00,09:00:00,S1,1\nT2,09:10:00,09:10:00,S2,2\n"),
+        ("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC,1,1,1,1,1,0,0,20250101,20271231\n"),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_string(), Value::String(v.to_string())))
+    .collect();
+    let result = run(&files, 20_260_930);
+    assert_contract("per-trip-time", &result);
+    let breakdown = &result.agency_breakdown;
+    let stm003 = &breakdown.rules["STM_003"];
+    assert_eq!((stm003.finding_count, stm003.affected_entity_count), (2, 4));
+    let per_agency: Vec<(String, u64)> = stm003
+        .by_attribution
+        .iter()
+        .map(|(a, n)| (breakdown.agencies[a.agency().expect("resolved").0 as usize].clone(), *n))
+        .collect();
+    assert_eq!(per_agency, [("A".to_string(), 3), ("B".to_string(), 1)]);
+}

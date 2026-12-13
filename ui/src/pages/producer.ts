@@ -5448,6 +5448,8 @@ function unitOf(g: RuleGroup): string {
   // If the summary carries a row count (affected_rows), or the same trip occurs multiple times, the count is
   // rows rather than trips (STM_003: every malformed stop time in a trip; STM_007 summary: 60,010 stop times).
   if (n.details?.affected_rows && n.file === 'stop_times.txt') return t('producer.unit.stop_time');
+  // STM_003/004 come once per trip with the trip's malformed rows in instance_count.
+  if ((n.rule_id === 'STM_003' || n.rule_id === 'STM_004') && g.notices.some(item => item.details?.instance_count)) return t('producer.unit.stop_time');
   const trips = g.notices.filter(item => item.entity_type === 'Trip').map(item => item.entity_id);
   if (n.entity_type === 'Trip' && new Set(trips).size < trips.length) {
     return t(n.file === 'stop_times.txt' ? 'producer.unit.stop_time' : 'producer.card.affected_short');
@@ -7303,8 +7305,8 @@ function exampleRows(n: Notice): Notice[] | null {
   for (let i = 0; d[`example_${i}_trip`]; i++) {
     const at = (key: string) => d[`example_${i}_${key}`];
     const details: Record<string, string> = { ...summary };
-    if (n.rule_id === 'STM_056' || n.rule_id === 'STM_024' || n.rule_id === 'STM_036') {
-      // STM_056 / STM_024 / STM_036 examples carry the pinpoint row's details verbatim (prev2…next2 stops, times,
+    if (['STM_003', 'STM_004', 'STM_056', 'STM_024', 'STM_036'].includes(n.rule_id)) {
+      // STM_003/004 (whole-file summary) / STM_056 / STM_024 / STM_036 examples carry the pinpoint row's details verbatim (prev2…next2 stops, times,
       // distances); copy them as-is so the card, time table and map read the same keys.
       const prefix = `example_${i}_`;
       for (const [key, value] of Object.entries(d)) {
@@ -7376,20 +7378,31 @@ function expandExamples(g: RuleGroup): void {
   if (expanded) g.count = Math.max(g.count, total);
 }
 
+/** Findings that stand for several records (`instance_count`): STM_003/004 a trip's malformed
+ *  rows, TRP_026 a calendar's trips. */
+const GROUPED_RULES = new Set(['STM_003', 'STM_004', 'TRP_026']);
+
+/** Records behind the findings: each counts its `instance_count`, else 1. */
+function timeRows(notices: Notice[]): number {
+  return notices.reduce((sum, n) => sum + (Number(n.details?.instance_count) || 1), 0);
+}
+
 /** Aynı satırda varış da kalkış da bozuksa planlamacı tek konu görsün: STM_003 kartının saat
  *  tablosu iki saati birlikte gösterir; STM_004'te yalnız varışı sağlam satırlar kalır. */
 function foldDepartureIntoArrival(m: ReturnType<typeof buildProducerModel>): void {
   const arrival = [...m.blockers, ...m.improvements, ...m.infos].find(g => g.ruleId === 'STM_003');
   if (!arrival) return;
-  const rows = new Set(arrival.notices.map(n => `${n.entity_id}\u0000${n.line}`));
+  // One notice per trip run: the departure notice folds only if it covers the same rows.
+  const key = (n: Notice) => `${n.entity_id}\u0000${n.line}\u0000${n.details?.instance_count ?? '1'}`;
+  const rows = new Set(arrival.notices.map(key));
   for (const list of [m.blockers, m.improvements, m.infos]) {
     const i = list.findIndex(g => g.ruleId === 'STM_004');
     if (i < 0) continue;
     const g = list[i];
-    const rest = g.notices.filter(n => !rows.has(`${n.entity_id}\u0000${n.line}`));
+    const rest = g.notices.filter(n => !rows.has(key(n)));
     if (rest.length === g.notices.length) continue;
     if (rest.length === 0) list.splice(i, 1);
-    else { g.notices = rest; g.count = rest.length; }
+    else { g.notices = rest; g.count = timeRows(rest); }
   }
 }
 
@@ -7401,7 +7414,9 @@ export function renderProducer(root: HTMLElement, fullResult: ValidationResult):
   const result: ValidationResult = filtered ? { ...fullResult, notices: filtered } : fullResult;
   const m = buildProducerModel(result);
   if (filtered) {
-    for (const g of [...m.blockers, ...m.improvements, ...m.infos]) g.count = g.notices.length;
+    for (const g of [...m.blockers, ...m.improvements, ...m.infos]) {
+      g.count = GROUPED_RULES.has(g.ruleId) ? timeRows(g.notices) : g.notices.length;
+    }
   }
   foldDepartureIntoArrival(m);
   const ordered = [...m.blockers, ...m.improvements, ...m.infos];

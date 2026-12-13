@@ -7174,6 +7174,12 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   'STM_002': {
     'Stop \'{a0}\' is not defined in stops.txt.': '\'{a0}\' durağı stops.txt\'te tanımlı değil.',
   },
+  'STM_003': {
+    'arrival_time is not in HH:MM:SS format on any of the {a0} rows of stop_times.txt ({a1} trips), e.g. \'{a2}\' on trip \'{a3}\'.': 'stop_times.txt\'nin {a0} satırının hiçbirinde arrival_time HH:MM:SS biçiminde değil ({a1} sefer); örn. \'{a3}\' seferinde \'{a2}\'.',
+  },
+  'STM_004': {
+    'departure_time is not in HH:MM:SS format on any of the {a0} rows of stop_times.txt ({a1} trips), e.g. \'{a2}\' on trip \'{a3}\'.': 'stop_times.txt\'nin {a0} satırının hiçbirinde departure_time HH:MM:SS biçiminde değil ({a1} sefer); örn. \'{a3}\' seferinde \'{a2}\'.',
+  },
   'STM_007': {
     'In {n} stop_times rows departure_time is before arrival_time — the same in-row time violation repeats at high volume.': '{n} stop_times satırında departure_time arrival_time değerinden önce — aynı satır-içi zaman ihlali yüksek hacimde tekrarlanıyor.',
     'Route \'{route_label}\' trip \'{trip_id}\'{f_dep_suffix}: at {name} (sequence {seq}) departure {a0} < arrival {a1} — departure is before arrival. (direction {dir_sd})': '\'{route_label}\' hattı \'{trip_id}\'{f_dep_suffix} seferi: {name} durağında (sıra {seq}) kalkış {a0} < varış {a1} — kalkış varıştan önce. (yön {dir_sd})',
@@ -7630,6 +7636,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'TRP_026': {
     'service_id \'{a0}\' has no valid service date; trip \'{a1}\' will never run.': 'service_id \'{a0}\' için geçerli hizmet tarihi yok; \'{a1}\' seferi hiçbir zaman çalışmayacak.',
+    'service_id \'{a0}\' has no valid service date; its {n} trips will never run, the first in trips.txt \'{a1}\'.': 'service_id \'{a0}\' için geçerli hizmet tarihi yok; bu takvimin {n} seferi hiçbir zaman çalışmayacak, trips.txt\'teki ilki \'{a1}\'.',
   },
   'TRP_028': {
     'wheelchair_accessible is missing on {unset} of {total} trips ({a0}%).': '{total} seferin {unset} tanesinde wheelchair_accessible bilgisi eksik ({a0}%).',

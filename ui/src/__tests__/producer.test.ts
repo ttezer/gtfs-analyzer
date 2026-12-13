@@ -3245,6 +3245,45 @@ describe('Hatalı yer sütunu', () => {
     expect(el.innerHTML).toContain('<strong>1</strong><span>sefer</span>');
   });
 
+  it('sefer başına STM_003/004 bildiriminde satır sayısını instance_count ile katar', () => {
+    const bad = (id: string, rule: string, rows: number) =>
+      notice(id, rule, 'CRITICAL', {
+        entity_type: 'Trip', entity_id: 'T1', file: 'stop_times.txt', line: 10, observed_value: '07:00',
+        details: { instance_count: String(rows) },
+      });
+    const el = () => ({ innerHTML: '', querySelectorAll: () => [], querySelector: () => null }) as unknown as HTMLElement;
+    // Same rows: the departure notice folds into the arrival card.
+    const same = el();
+    renderProducer(same, result([bad('a', 'STM_003', 2), bad('b', 'STM_004', 2)], ['a', 'b'], [['STM_003', 4, 2], ['STM_004', 4, 2]], true, ni));
+    expect(same.innerHTML).toContain('<strong>2</strong><span>durak saati</span>');
+    expect(same.innerHTML).not.toContain('data-rule="STM_004"');
+    // The departure run has a row more: it stays, counted in stop times.
+    const more = el();
+    renderProducer(more, result([bad('a', 'STM_003', 2), bad('b', 'STM_004', 3)], ['a', 'b'], [['STM_003', 4, 2], ['STM_004', 4, 3]], true, ni));
+    expect(more.innerHTML).toContain('data-rule="STM_004"');
+    expect(more.innerHTML).toContain('<strong>3</strong><span>durak saati</span>');
+  });
+
+  it('dosya düzeyindeki STM_003 özetini örnek seferlere açar, durak saati sayar', () => {
+    const r = result([notice('a', 'STM_003', 'CRITICAL', {
+      entity_type: 'Feed', entity_id: null, file: 'stop_times.txt', line: 2, field: 'arrival_time', observed_value: '07:00',
+      details: {
+        affected_rows: '5', instance_count: '5', trip_count: '3',
+        example_0_trip: 'T1', example_0_line: '2', example_0_observed: '07:00', example_0_stop_id: 'S2',
+        example_0_arrival: '07:00', example_0_departure: '07:05',
+        example_1_trip: 'T2', example_1_line: '4', example_1_observed: '08:00', example_1_stop_id: 'S3',
+        example_1_arrival: '08:00', example_1_departure: '08:00',
+      },
+    })], ['a'], [['STM_003', 4, 5]], true, ni);
+    const el = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+    renderProducer(el, r);
+    expect(el.innerHTML).toContain('<strong>5</strong><span>durak saati</span>');
+    expect(el.innerHTML).toContain('<td>Çarşı · varış 07:00</td>');
+    expect(el.innerHTML).toContain('<td>Liman · varış 08:00</td>');
+    // The time table reads the row's own departure, copied from the example as is.
+    expect(el.innerHTML).toContain('<td>07:00</td><td>07:05</td>');
+  });
+
   it('teknik ayrıntıda kayıt kodunu türüyle adlandırır, motorun iç anahtarlarını dökmez', () => {
     const html = render(notice('a', 'STM_003', 'CRITICAL', {
       entity_type: 'Trip', entity_id: '203536-0', file: 'stop_times.txt', line: 1232681, field: 'arrival_time',

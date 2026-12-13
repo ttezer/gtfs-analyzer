@@ -1208,6 +1208,70 @@ fn aggregate_trp003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     *notices = retained;
 }
 
+/// TRP_026: one finding per calendar (`observed_value`, the raw service_id) instead of one per
+/// trip. Every trip of an undated calendar is concerned, so the calendar is the thing to fix
+/// (mdb-2727: 116,387 trips on 6,077 calendars). The finding stays on the calendar's first trip
+/// in trips.txt (entity, scope, line); `affected_trips` and `instance_count` carry the trips for
+/// the score, the agency distribution the trips' agencies. A calendar with a whitespace-join
+/// trip keeps its trip findings: K7 declares those per trip.
+fn aggregate_trp026(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
+    use std::collections::HashMap;
+
+    let mut retained = std::mem::take(notices);
+    let mut order: Vec<(usize, Vec<gtfs_core::Notice>)> = Vec::new();
+    let mut slot: HashMap<String, usize> = HashMap::new();
+    for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "TRP_026") {
+        let service = notice.observed_value.clone().unwrap_or_default();
+        let at = *slot.entry(service).or_insert_with(|| {
+            order.push((index, Vec::new()));
+            order.len() - 1
+        });
+        order[at].1.push(notice);
+    }
+    if order.is_empty() {
+        *notices = retained;
+        return;
+    }
+    let joined = |n: &gtfs_core::Notice| {
+        n.details.as_ref().and_then(|d| d.get("whitespace_join_file")).is_some()
+    };
+    // K6 emits TRP_026 in one loop, so the findings sit together: the summaries go back as one
+    // block where the first one was.
+    let at = order[0].0.min(retained.len());
+    let mut out: Vec<gtfs_core::Notice> = Vec::with_capacity(order.len());
+    for (_, mut group) in order {
+        if group.iter().any(joined) {
+            out.append(&mut group);
+            continue;
+        }
+        let trips = group.len();
+        let examples: Vec<String> =
+            group.iter().filter_map(|n| n.entity_id.clone()).take(10).collect();
+        let derived = group.iter().all(|n| n.whitespace_derived);
+        let candidate = group.iter().all(|n| n.whitespace_candidate);
+        // `take_representative` takes the first notice: the calendar's first trip.
+        let mut aggregate = take_representative(&mut group, resolver);
+        if trips > 1 {
+            let service = aggregate.observed_value.clone().unwrap_or_default();
+            let first = aggregate.entity_id.clone().unwrap_or_default();
+            aggregate.message = format!(
+                "service_id '{service}' has no valid service date; its {trips} trips will never run, the first in trips.txt '{first}'."
+            );
+        }
+        let details = aggregate.details.get_or_insert_with(Default::default);
+        details.insert("affected_trips", trips.to_string());
+        details.insert("example_trips", examples.join(","));
+        if trips > 1 {
+            details.insert("instance_count", trips.to_string());
+        }
+        aggregate.whitespace_derived = derived;
+        aggregate.whitespace_candidate = candidate;
+        out.push(aggregate);
+    }
+    retained.splice(at..at, out);
+    *notices = retained;
+}
+
 fn aggregate_trn001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     let mut retained = std::mem::take(notices);
     let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "TRN_001");
@@ -2410,6 +2474,23 @@ fn take_representative(
 /// MUST call the same function before `apply_report_scope`: the registry defines these rules at
 /// `Feed` dedup level, and locale text reads `observed_value` as the affected-record count. If
 /// aggregation is skipped, deduplication selects one raw-row notice and the count is lost.
+/// STM_003/004 come once per trip with the trip's malformed rows in `instance_count` (K2). All
+/// rows belong to that trip, so the agency breakdown counts them under its agency, as it counted
+/// the notice of each row before.
+fn weigh_time_groups(all: &mut [gtfs_core::Notice], resolver: &AgencyResolver) {
+    for notice in all.iter_mut().filter(|n| n.rule_id == "STM_003" || n.rule_id == "STM_004") {
+        let rows = notice
+            .details
+            .as_ref()
+            .and_then(|d| d.get("instance_count"))
+            .and_then(|v| v.parse::<u64>().ok());
+        if let Some(rows) = rows.filter(|&rows| rows > 1) {
+            let attribution = resolver.attribute_member(notice);
+            notice.agency_distribution = Some(Box::new([(attribution, rows)].into_iter().collect()));
+        }
+    }
+}
+
 pub fn aggregate_feed_level_notices(
     all: &mut Vec<gtfs_core::Notice>,
     records: &EntityRecords,
@@ -2437,6 +2518,9 @@ pub fn aggregate_feed_level_notices(
             }
         }};
     }
+    if present.contains("STM_003") || present.contains("STM_004") {
+        weigh_time_groups(all, &resolver);
+    }
     timed_aggregate!("STM_036", aggregate_stm036);
     timed_aggregate!("DQ_021", aggregate_dq021);
     timed_aggregate!("ARC_012", aggregate_arc012);
@@ -2446,6 +2530,7 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("STM_047", aggregate_stm047);
     timed_aggregate!("PTH_007", aggregate_pth007);
     timed_aggregate!("TRP_003", aggregate_trp003);
+    timed_aggregate!("TRP_026", aggregate_trp026);
     timed_aggregate!("TRN_001", aggregate_trn001);
     timed_aggregate!("STP_004", aggregate_stp004);
     timed_aggregate!("STP_005", aggregate_stp005);

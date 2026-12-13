@@ -12277,6 +12277,60 @@
         },
         {
           "details": {
+            "affected_trips": "1",
+            "example_trip_id": "T1",
+            "example_trips": "T1",
+            "route_0_example_trip_id": "T1",
+            "route_0_route_id": "R1",
+            "route_0_trips": "1",
+            "route_count": "1",
+            "trip_count": "1"
+          },
+          "entity_id": "T1",
+          "entity_type": "Trip",
+          "expected_value": null,
+          "field": "service_id",
+          "file": "trips.txt",
+          "line": 2,
+          "message": "service_id 'SVCX' has no valid service date; trip 'T1' will never run.",
+          "observed_value": "SVCX",
+          "remediation": "Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.",
+          "rule_class": "ANALYTICS",
+          "rule_id": "TRP_026",
+          "scope_key": "T1",
+          "service_id": "SVCX",
+          "severity": "MEDIUM",
+          "title": "Trip with empty active-date set"
+        },
+        {
+          "details": {
+            "affected_trips": "1",
+            "example_trip_id": "T2",
+            "example_trips": "T2",
+            "route_0_example_trip_id": "T2",
+            "route_0_route_id": "R1",
+            "route_0_trips": "1",
+            "route_count": "1",
+            "trip_count": "1"
+          },
+          "entity_id": "T2",
+          "entity_type": "Trip",
+          "expected_value": null,
+          "field": "service_id",
+          "file": "trips.txt",
+          "line": 3,
+          "message": "service_id 'SVCY' has no valid service date; trip 'T2' will never run.",
+          "observed_value": "SVCY",
+          "remediation": "Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.",
+          "rule_class": "ANALYTICS",
+          "rule_id": "TRP_026",
+          "scope_key": "T2",
+          "service_id": "SVCY",
+          "severity": "MEDIUM",
+          "title": "Trip with empty active-date set"
+        },
+        {
+          "details": {
             "affected_trips": "2",
             "example_service_ids": "SVCX, SVCY",
             "example_trips": "T1, T2"
@@ -12430,31 +12484,6 @@
         {
           "details": {
             "example_trip_id": "T1",
-            "route_0_example_trip_id": "T1",
-            "route_0_route_id": "R1",
-            "route_0_trips": "1",
-            "route_count": "1",
-            "trip_count": "1"
-          },
-          "entity_id": "T1",
-          "entity_type": "Trip",
-          "expected_value": null,
-          "field": "service_id",
-          "file": "trips.txt",
-          "line": 2,
-          "message": "service_id 'SVCX' has no valid service date; trip 'T1' will never run.",
-          "observed_value": "SVCX",
-          "remediation": "Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.",
-          "rule_class": "ANALYTICS",
-          "rule_id": "TRP_026",
-          "scope_key": "T1",
-          "service_id": "SVCX",
-          "severity": "MEDIUM",
-          "title": "Trip with empty active-date set"
-        },
-        {
-          "details": {
-            "example_trip_id": "T1",
             "services": "SVCX,SVCY",
             "trip_count": "2"
           },
@@ -12544,31 +12573,6 @@
           "service_id": null,
           "severity": "INFO",
           "title": "Calendar inactive in the next 7 days"
-        },
-        {
-          "details": {
-            "example_trip_id": "T2",
-            "route_0_example_trip_id": "T2",
-            "route_0_route_id": "R1",
-            "route_0_trips": "1",
-            "route_count": "1",
-            "trip_count": "1"
-          },
-          "entity_id": "T2",
-          "entity_type": "Trip",
-          "expected_value": null,
-          "field": "service_id",
-          "file": "trips.txt",
-          "line": 3,
-          "message": "service_id 'SVCY' has no valid service date; trip 'T2' will never run.",
-          "observed_value": "SVCY",
-          "remediation": "Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.",
-          "rule_class": "ANALYTICS",
-          "rule_id": "TRP_026",
-          "scope_key": "T2",
-          "service_id": "SVCY",
-          "severity": "MEDIUM",
-          "title": "Trip with empty active-date set"
         },
         {
           "details": {
