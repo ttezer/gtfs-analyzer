@@ -2477,18 +2477,50 @@ fn take_representative(
 /// STM_003/004 come once per trip with the trip's malformed rows in `instance_count` (K2). All
 /// rows belong to that trip, so the agency breakdown counts them under its agency, as it counted
 /// the notice of each row before.
-fn weigh_time_groups(all: &mut [gtfs_core::Notice], resolver: &AgencyResolver) {
+fn weigh_time_groups(all: &mut [gtfs_core::Notice], records: &EntityRecords, resolver: &AgencyResolver) {
     for notice in all.iter_mut().filter(|n| n.rule_id == "STM_003" || n.rule_id == "STM_004") {
         let rows = notice
             .details
             .as_ref()
             .and_then(|d| d.get("instance_count"))
             .and_then(|v| v.parse::<u64>().ok());
-        if let Some(rows) = rows.filter(|&rows| rows > 1) {
+        let Some(rows) = rows.filter(|&rows| rows > 1) else { continue };
+        if notice.entity_type == gtfs_core::EntityType::Feed {
+            // The whole-file summary stands for every stop_times row: weigh each trip's rows by
+            // its agency, so the summary is listed under every agency it concerns.
+            notice.agency_distribution = Some(Box::new(whole_file_distribution(records, resolver, rows)));
+        } else {
             let attribution = resolver.attribute_member(notice);
             notice.agency_distribution = Some(Box::new([(attribution, rows)].into_iter().collect()));
         }
     }
+}
+
+/// Agency distribution of a finding on every stop_times row; rows the index does not hold
+/// (none expected) stay feed-level, so the total remains `rows`.
+fn whole_file_distribution(
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+    rows: u64,
+) -> gtfs_core::agency::AgencyDistribution {
+    let mut distribution = gtfs_core::agency::AgencyDistribution::default();
+    let mut counted = 0u64;
+    for (trip_id, trip_rows) in records.stop_times_index.iter_trips() {
+        let n = (trip_rows.len() as u64).min(rows - counted);
+        if n == 0 {
+            break;
+        }
+        *distribution.entry(resolver.attribute_trip(trip_id)).or_default() += n;
+        counted += n;
+    }
+    if counted < rows {
+        *distribution
+            .entry(gtfs_core::agency::AgencyAttribution::Unattributed(
+                gtfs_core::agency::UnattributedReason::FeedLevelSummary,
+            ))
+            .or_default() += rows - counted;
+    }
+    distribution
 }
 
 pub fn aggregate_feed_level_notices(
@@ -2519,7 +2551,7 @@ pub fn aggregate_feed_level_notices(
         }};
     }
     if present.contains("STM_003") || present.contains("STM_004") {
-        weigh_time_groups(all, &resolver);
+        weigh_time_groups(all, records, &resolver);
     }
     timed_aggregate!("STM_036", aggregate_stm036);
     timed_aggregate!("DQ_021", aggregate_dq021);

@@ -1522,19 +1522,32 @@ pub(super) fn next_csv_record<'a>(
 /// reads, so scores and `blocks` (scoped by trip) are the same as with one notice per row.
 /// mdb-3401 had 296,343 such row notices. A group is one run of rows of the trip in the file;
 /// a trip whose rows are scattered over the file gets one notice per run.
+///
+/// While the file is read a group is a small record; its notice (about ten times larger) is
+/// built in `finish`, and not at all when the whole file is summarized: building them as the
+/// rows were read held 190 MB on mdb-2727 (116,387 trips × 2 rules).
 #[derive(Default)]
 struct TimeGroups {
-    /// Per rule (arrival, departure): trip, index in `notices`, malformed rows so far.
-    open: [Option<(SmolStr, usize, u32)>; 2],
-    /// Closed groups with more than one row: (index in `notices`, rows).
-    counts: Vec<(usize, u32)>,
+    /// Per rule (arrival, departure): the open group, as an index in `groups`.
+    open: [Option<usize>; 2],
+    /// Groups in file order.
+    groups: Vec<TimeGroup>,
     /// Raw text of the first two malformed rows of every group, by line: the card shows the
     /// row after the first one too, and its time cannot be parsed.
     raw: FxHashMap<u64, (Option<SmolStr>, Option<SmolStr>)>,
     /// Rows whose times were read, and per rule the malformed ones: when they are equal the
-    /// whole file is written that way (`take_whole_file`).
+    /// whole file is written that way (`finish`).
     rows: u64,
     bad: [u64; 2],
+}
+
+/// One group: its first malformed row and the number of malformed rows.
+struct TimeGroup {
+    trip: SmolStr,
+    line: u64,
+    raw: SmolStr,
+    rows: u32,
+    which: u8,
 }
 
 /// STM_003/004 when the field is malformed on EVERY row of the file (mdb-2727: all 465,548 times
@@ -1558,32 +1571,29 @@ impl TimeGroups {
     fn row(&mut self, trip: &SmolStr) {
         self.rows += 1;
         for open in &mut self.open {
-            if open.as_ref().is_some_and(|(open_trip, ..)| open_trip != trip) {
-                if let Some((_, index, rows)) = open.take() {
-                    if rows > 1 {
-                        self.counts.push((index, rows));
-                    }
-                }
+            if open.is_some_and(|i| self.groups[i].trip != *trip) {
+                *open = None;
             }
         }
     }
 
-    /// A malformed row of rule `which` (0 arrival, 1 departure): true when it starts a group,
-    /// so the caller builds its notice, which will sit at `next_index`.
-    fn add(&mut self, which: usize, trip: &SmolStr, next_index: usize, line: u64, raw: &str) -> bool {
+    /// A malformed row of rule `which` (0 arrival, 1 departure).
+    fn add(&mut self, which: usize, trip: &SmolStr, line: u64, raw: &str) {
         self.bad[which] += 1;
-        let rows = match &mut self.open[which] {
-            Some((open_trip, _, rows)) if open_trip == trip => {
-                *rows += 1;
-                *rows
+        let rows = match self.open[which] {
+            Some(i) if self.groups[i].trip == *trip => {
+                self.groups[i].rows += 1;
+                self.groups[i].rows
             }
-            open => {
-                if let Some((_, index, rows)) = open.take() {
-                    if rows > 1 {
-                        self.counts.push((index, rows));
-                    }
-                }
-                *open = Some((trip.clone(), next_index, 1));
+            _ => {
+                self.open[which] = Some(self.groups.len());
+                self.groups.push(TimeGroup {
+                    trip: trip.clone(),
+                    line,
+                    raw: SmolStr::new(raw),
+                    rows: 1,
+                    which: which as u8,
+                });
                 1
             }
         };
@@ -1592,51 +1602,69 @@ impl TimeGroups {
             let slot = if which == 0 { &mut entry.0 } else { &mut entry.1 };
             *slot = Some(SmolStr::new(raw));
         }
-        rows == 1
     }
 
-    /// Writes the row counts into the notices. Must run before `notices` is reordered.
-    fn close(&mut self, notices: &mut [Notice]) {
-        for open in &mut self.open {
-            if let Some((_, index, rows)) = open.take() {
-                if rows > 1 {
-                    self.counts.push((index, rows));
-                }
-            }
-        }
-        for (index, rows) in self.counts.drain(..) {
-            notices[index]
-                .details
-                .get_or_insert_with(Default::default)
-                .insert("instance_count", rows.to_string());
-        }
+    /// Appends the groups of `other`, which comes LATER in the file.
+    #[cfg(feature = "parallel")]
+    fn merge(&mut self, mut other: TimeGroups) {
+        self.open = [None; 2];
+        self.groups.append(&mut other.groups);
+        self.raw.extend(other.raw);
+        self.rows += other.rows;
+        self.bad[0] += other.bad[0];
+        self.bad[1] += other.bad[1];
     }
 
-    /// After `close`: takes out the STM_003/004 findings of a field malformed on every row, when
-    /// there is more than one (a single trip keeps its finding).
-    fn take_whole_file(&self, notices: &mut Vec<Notice>) -> Vec<WholeFileTimes> {
+    /// Builds the notices: one per group, or, for a field malformed on every row with more
+    /// than one group (a single trip keeps its finding), the file summary's examples only.
+    fn finish(&mut self, counter: &mut u32, file: &str, notices: &mut Vec<Notice>) -> Vec<WholeFileTimes> {
+        self.open = [None; 2];
+        let groups = std::mem::take(&mut self.groups);
         let mut out = Vec::new();
-        for (which, rule) in ["STM_003", "STM_004"].into_iter().enumerate() {
+        for which in 0..2 {
+            let mine = || groups.iter().filter(|g| g.which as usize == which);
             let rows = self.bad[which];
-            if rows == 0 || rows != self.rows {
-                continue;
+            let whole = rows > 0 && rows == self.rows && mine().nth(1).is_some();
+            let mut build = |g: &TimeGroup| time_group_notice(counter, file, g);
+            if whole {
+                let trips = mine().map(|g| g.trip.as_str()).collect::<FxHashSet<_>>().len();
+                let examples: Vec<Notice> = mine().take(WHOLE_FILE_EXAMPLES).map(&mut build).collect();
+                let whitespace_derived = examples.iter().all(|n| n.whitespace_derived);
+                out.push(WholeFileTimes { which, rows, trips, examples, whitespace_derived });
+            } else {
+                notices.extend(mine().map(&mut build));
             }
-            if notices.iter().filter(|n| n.rule_id == rule).nth(1).is_none() {
-                continue;
-            }
-            let taken: Vec<Notice> = notices.extract_if(.., |n| n.rule_id == rule).collect();
-            let trips = taken
-                .iter()
-                .filter_map(|n| n.entity_id.as_deref())
-                .collect::<FxHashSet<_>>()
-                .len();
-            let whitespace_derived = taken.iter().all(|n| n.whitespace_derived);
-            let mut examples = taken;
-            examples.truncate(WHOLE_FILE_EXAMPLES);
-            out.push(WholeFileTimes { which, rows, trips, examples, whitespace_derived });
         }
         out
     }
+}
+
+/// The STM_003/004 notice of a group, as it was built when the row was read.
+fn time_group_notice(counter: &mut u32, file: &str, group: &TimeGroup) -> Notice {
+    let (rule, field, remediation) = if group.which == 0 {
+        ("STM_003", "arrival_time", "Enter arrival_time in HH:MM:SS format.")
+    } else {
+        ("STM_004", "departure_time", "Enter departure_time in HH:MM:SS format.")
+    };
+    let err = parse_gtfs_time_raw(&group.raw, field).expect_err("a group starts at a malformed time");
+    let mut notice = make_k2_notice(
+        counter,
+        rule,
+        EntityType::Trip,
+        (!group.trip.is_empty()).then(|| group.trip.to_string()),
+        None,
+        file,
+        Some(group.line),
+        Some(field),
+        Some(group.raw.to_string()),
+        Some("HH:MM:SS".to_string()),
+        err,
+        remediation,
+    );
+    if group.rows > 1 {
+        notice.details.get_or_insert_with(Default::default).insert("instance_count", group.rows.to_string());
+    }
+    notice
 }
 
 impl WholeFileTimes {
@@ -2632,12 +2660,7 @@ impl StChunk {
     /// redone across the boundary: the result must not depend on where the file was cut.
     #[cfg(feature = "parallel")]
     fn merge(&mut self, mut other: StChunk, file: &str) {
-        self.time_groups.close(&mut self.notices);
-        other.time_groups.close(&mut other.notices);
-        self.time_groups.raw.extend(std::mem::take(&mut other.time_groups.raw));
-        self.time_groups.rows += other.time_groups.rows;
-        self.time_groups.bad[0] += other.time_groups.bad[0];
-        self.time_groups.bad[1] += other.time_groups.bad[1];
+        self.time_groups.merge(std::mem::take(&mut other.time_groups));
         // ARC_033: line number uses min-merge, count is summed (`Rfc4180Acc::merge`).
         self.rfc.merge(&other.rfc);
         self.unclosed |= other.unclosed;
@@ -3222,22 +3245,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             let mut arr_malformed = false;
             let arrival_time = match parse_gtfs_time_raw(arr_raw, "arrival_time") {
                 Ok(v) => v,
-                Err(err) => {
-                    let first = st.time_groups.add(0, &trip_id, st.notices.len(), line, arr_raw);
-                    if first { st.notices.push(make_k2_notice(
-                        &mut st.counter,
-                        "STM_003",
-                        EntityType::Trip,
-                        eid(),
-                        None,
-                        &file.name,
-                        Some(line),
-                        Some("arrival_time"),
-                        Some(arr_raw.to_string()),
-                        Some("HH:MM:SS".to_string()),
-                        err,
-                        "Enter arrival_time in HH:MM:SS format.",
-                    )); }
+                Err(_) => {
+                    st.time_groups.add(0, &trip_id, line, arr_raw);
                     arr_malformed = true;
                     None
                 }
@@ -3248,22 +3257,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             let mut dep_malformed = false;
             let departure_time = match parse_gtfs_time_raw(dep_raw, "departure_time") {
                 Ok(v) => v,
-                Err(err) => {
-                    let first = st.time_groups.add(1, &trip_id, st.notices.len(), line, dep_raw);
-                    if first { st.notices.push(make_k2_notice(
-                        &mut st.counter,
-                        "STM_004",
-                        EntityType::Trip,
-                        eid(),
-                        None,
-                        &file.name,
-                        Some(line),
-                        Some("departure_time"),
-                        Some(dep_raw.to_string()),
-                        Some("HH:MM:SS".to_string()),
-                        err,
-                        "Enter departure_time in HH:MM:SS format.",
-                    )); }
+                Err(_) => {
+                    st.time_groups.add(1, &trip_id, line, dep_raw);
                     dep_malformed = true;
                     None
                 }
@@ -4515,8 +4510,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
         st.notices.push(n);
     }
 
-    st.time_groups.close(&mut st.notices);
-    let whole_file_times = st.time_groups.take_whole_file(&mut st.notices);
+    let whole_file_times = st.time_groups.finish(&mut st.counter, &file.name, &mut st.notices);
 
     // ARC_032: HTML marker—ONE summary per FILE (same as K1). It did not run in streamed files until
     // 2026-10-13 (trip_headsign/stop_headsign were not checked).

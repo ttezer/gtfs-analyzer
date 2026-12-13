@@ -227,6 +227,11 @@ impl<'a> AgencyResolver<'a> {
         }
     }
 
+    /// [`AgencyResolver::attribute_member`] of a raw per-trip finding, without building it.
+    pub(crate) fn attribute_trip(&self, trip_id: &str) -> AgencyAttribution {
+        self.attribute_scoped(gtfs_core::EntityType::Trip, "trip_id", Some(trip_id))
+    }
+
     /// [`AgencyResolver::attribute_member`] of a raw fare finding, without building it.
     pub(crate) fn attribute_fare(&self, fare_id: &str) -> AgencyAttribution {
         self.attribute_scoped(gtfs_core::EntityType::Fare, "fare_id", Some(fare_id))

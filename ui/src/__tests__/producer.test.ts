@@ -5,7 +5,9 @@ import type { FacetCard, FacetFilter } from '../pages/producer';
 import type { ValidationResult, Notice, NameIndex } from '../types';
 import { tMsgForLocale } from '../i18n';
 
-vi.mock('../state', () => ({ setPage: vi.fn(), getState: () => ({ agencyFilter: [] }), setAgencyFilter: vi.fn() }));
+// The agency filter is empty unless a test sets it (and resets it in `finally`).
+const mockState = vi.hoisted(() => ({ agencyFilter: [] as string[] }));
+vi.mock('../state', () => ({ setPage: vi.fn(), getState: () => mockState, setAgencyFilter: vi.fn() }));
 vi.mock('../hidden-rules', () => ({
   renderHiddenRulesBar: () => '',
   attachHiddenRuleListeners: () => undefined,
@@ -3282,6 +3284,34 @@ describe('Hatalı yer sütunu', () => {
     expect(el.innerHTML).toContain('<td>Liman · varış 08:00</td>');
     // The time table reads the row's own departure, copied from the example as is.
     expect(el.innerHTML).toContain('<td>07:00</td><td>07:05</td>');
+  });
+
+  it('şube süzgeci açıkken STM_003/004 ve TRP_026 kartı kalan bulguların satır ve sefer sayısını yazar', () => {
+    const grouped = (id: string, rule: string, trip: string, n: number) => notice(id, rule, 'CRITICAL', {
+      entity_type: 'Trip', entity_id: trip, file: rule === 'TRP_026' ? 'trips.txt' : 'stop_times.txt', line: 2,
+      observed_value: rule === 'TRP_026' ? 'SVC' : '07:00', details: { instance_count: String(n) },
+    });
+    const r = result([
+      grouped('a', 'STM_003', 'T1', 3), grouped('b', 'STM_003', 'T2', 5),
+      grouped('c', 'TRP_026', 'T1', 4), grouped('d', 'TRP_026', 'T2', 6),
+    ], ['a', 'b'], [['STM_003', 4, 8], ['TRP_026', 2, 10]], true, ni);
+    r.agency_breakdown = {
+      complete: true, rules: {},
+      agencies: [
+        { agency_id: 'A', notice_indices: [0, 2] }, { agency_id: 'B', notice_indices: [1, 3] },
+      ],
+    } as unknown as ValidationResult['agency_breakdown'];
+    const el = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+    mockState.agencyFilter = ['A'];
+    try {
+      renderProducer(el, r);
+    } finally {
+      mockState.agencyFilter = [];
+    }
+    // Agency A only: T1's 3 malformed stop times (not 1 finding) and 4 trips (not 1 calendar).
+    expect(el.innerHTML).toContain('<strong>3</strong><span>durak saati</span>');
+    expect(el.innerHTML).toContain('<strong>4</strong><span>sefer</span>');
+    expect(el.innerHTML).not.toContain('<strong>8</strong>');
   });
 
   it('teknik ayrıntıda kayıt kodunu türüyle adlandırır, motorun iç anahtarlarını dökmez', () => {
