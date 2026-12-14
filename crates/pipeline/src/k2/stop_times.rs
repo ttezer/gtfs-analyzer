@@ -2257,12 +2257,12 @@ fn count_lines(body: &[u8], from: usize, to: usize, quoted: &[usize]) -> u64 {
         .step_by(PART)
         .map(|at| {
             let end = (at + PART).min(to);
+            // One branch-free pass over (byte, next byte), so the compiler can vectorise it: an LF,
+            // or a CR not followed by an LF, ends a line. The part's last byte looks past `end`.
+            let ends = |a: u8, b: u8| usize::from(a == b'\n') + usize::from((a == b'\r') & (b != b'\n'));
             let part = &body[at..end];
-            let lf = part.iter().filter(|&&b| b == b'\n').count();
-            let lone_cr = |a: &u8, b: &u8| *a == b'\r' && *b != b'\n';
-            let cr = part.iter().zip(&part[1..]).filter(|(a, b)| lone_cr(a, b)).count();
-            let last = lone_cr(&body[end - 1], body.get(end).unwrap_or(&0));
-            lf + cr + usize::from(last)
+            let inner: usize = part.iter().zip(&part[1..]).map(|(&a, &b)| ends(a, b)).sum();
+            inner + ends(body[end - 1], *body.get(end).unwrap_or(&0))
         })
         .sum::<usize>() as u64
         - quoted[quoted.partition_point(|&q| q < from)..quoted.partition_point(|&q| q < to)]
@@ -2424,7 +2424,7 @@ fn split_body_at_trip_boundaries(
     if n > 1 && body.len() >= PARALLEL_SPLIT_MIN_BYTES {
         quoted.scan(body, true);
     }
-    split_chunk_at_trip_boundaries(body, trip_col, n, data_start, 1 + lines, &quoted.breaks)
+    split_chunk_at_trip_boundaries(body, trip_col, n, data_start, 1 + lines, &quoted.breaks).0
 }
 
 /// Below this size one worker parses the whole chunk. Tiny in unit tests, so they do split.
@@ -2442,15 +2442,16 @@ fn split_chunk_at_trip_boundaries(
     data_start: usize,
     first_line: u64,
     quoted: &[usize],
-) -> Vec<(usize, usize, u64)> {
+) -> (Vec<(usize, usize, u64)>, u64) {
+    let whole = |from: usize| first_line + count_lines(body, from, body.len(), quoted);
     let Some(tcol) = trip_col else {
-        return Vec::new();
+        return (Vec::new(), whole(data_start.min(body.len())));
     };
     if data_start > body.len() {
-        return Vec::new();
+        return (Vec::new(), first_line);
     }
     if n <= 1 || body.len() - data_start < PARALLEL_SPLIT_MIN_BYTES {
-        return vec![(data_start, body.len(), first_line)];
+        return (vec![(data_start, body.len(), first_line)], whole(data_start));
     }
 
     // Cut about every `len / n` bytes, moved on to the next trip change.
@@ -2469,7 +2470,7 @@ fn split_chunk_at_trip_boundaries(
         line += count_lines(body, from, end, quoted);
         from = end;
     }
-    out
+    (out, line)
 }
 
 /// Moves a cut at a row end forward to the next trip change, so one trip stays in one piece.
@@ -4203,7 +4204,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         "K2 st chunk {chunk_no} read ({} MB)",
                                         chunk.len() >> 20
                                     ));
-                                    let ranges = split_chunk_at_trip_boundaries(
+                                    // The split counts the chunk's lines as it cuts; they give
+                                    // the next chunk's first line, so the chunk is read once.
+                                    let (ranges, after) = split_chunk_at_trip_boundaries(
                                         &chunk,
                                         cols.trip_id,
                                         workers,
@@ -4255,7 +4258,6 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     ));
                                     // The parts own their data; free the raw chunk before the
                                     // merge grows `all_rows`, so both are not alive at once.
-                                    let data_lines = count_lines(&chunk, data_start, chunk.len(), &quoted);
                                     drop(chunk);
                                     for c in parts {
                                         st.merge(c, &file.name);
@@ -4264,7 +4266,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         "K2 st chunk {chunk_no} merged"
                                     ));
                                     st.log_mem_report(&format!("chunk {chunk_no}"));
-                                    next_line += data_lines;
+                                    next_line = after;
                                     if eof {
                                         break;
                                     }
@@ -5632,7 +5634,7 @@ mod tests {
                     None => (0, 0),
                 };
                 line += skipped;
-                for (a, b, l) in split_chunk_at_trip_boundaries(&chunk, Some(1), 3, from, line, &quoted) {
+                for (a, b, l) in split_chunk_at_trip_boundaries(&chunk, Some(1), 3, from, line, &quoted).0 {
                     pieces.push(rows(&chunk[a..b], l));
                 }
                 line += count_breaks(&chunk[from..]);
