@@ -10069,6 +10069,45 @@ P,https://example.com,en,20271231,20250101\n";
     );
 }
 
+/// DQ_021's calendar_dates summary names the dates written as both added and removed for one
+/// service (the day's service is undefined); a feed with only identical repeats keeps the plain
+/// count. The summary used to drop the conflict the per-service notices carried (2026-12-16).
+#[test]
+fn dq_021_summary_names_conflicting_calendar_dates() {
+    let summary = |cd: &'static [u8]| {
+        let mut files = base_files();
+        files.retain(|(n, _)| *n != "calendar_dates.txt");
+        files.push(("calendar_dates.txt", cd));
+        let ValidateResult::Ok(vr) = run(&files) else {
+            panic!("fatal")
+        };
+        vr.notices
+            .iter()
+            .find(|n| n.rule_id == "DQ_021" && n.file.as_deref() == Some("calendar_dates.txt"))
+            .expect("DQ_021 on calendar_dates.txt")
+            .clone()
+    };
+    static CONFLICT: &[u8] = b"service_id,date,exception_type\nSVC1,20260601,1\nSVC1,20260601,2\nSVC1,20260602,1\nSVC1,20260602,1\n";
+    let n = summary(CONFLICT);
+    assert_eq!(
+        n.message,
+        "calendar_dates.txt has 1 primary key duplicates; on 1 dates the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
+    );
+    assert_eq!(n.details.as_ref().and_then(|d| d.get("conflicting_dates")).map(String::as_str), Some("1"));
+    let tr = gtfs_core::i18n::Translator::new(gtfs_core::i18n::Lang::Tr).unwrap().unwrap();
+    let mut turkish = n;
+    tr.translate(&mut turkish);
+    assert!(
+        turkish.message.starts_with("calendar_dates.txt içinde 1 birincil anahtar yinelenmesi var; 1 tarihte"),
+        "{}",
+        turkish.message
+    );
+    static SAME: &[u8] = b"service_id,date,exception_type\nSVC1,20260602,1\nSVC1,20260602,1\n";
+    let plain = summary(SAME);
+    assert_eq!(plain.message, "1 primary key duplicates were found in calendar_dates.txt.");
+    assert!(plain.details.as_ref().and_then(|d| d.get("conflicting_dates")).is_none());
+}
+
 /// DQ_018 keeps every all-caps stop_headsign row and both all-caps fields of one route; with
 /// Entity dedup the rows (no entity id) collapsed into one finding (2026-11-18).
 #[test]

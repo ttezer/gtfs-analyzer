@@ -8782,7 +8782,7 @@ fn check_data_quality(
                         conflicting.len()
                     )
                 };
-                notices.push(k6_notice(ctr, "DQ_021", EntityType::Service,
+                let mut n = k6_notice(ctr, "DQ_021", EntityType::Service,
                     Some(sid.to_string()), Some(sid.to_string()),
                     "calendar_dates.txt", None, Some("service_id|date"),
                     Some(format!("{}{}", sample.join(", "), more)), None,
@@ -8790,7 +8790,15 @@ fn check_data_quality(
                         "service_id '{sid}' has {} dates written more than once in calendar_dates.txt.{conflict_note}",
                         dates.len()
                     ),
-                    "Each (service_id, date) pair must appear only once in calendar_dates.txt."));
+                    "Each (service_id, date) pair must appear only once in calendar_dates.txt.");
+                // Carried to the file summary (`aggregate_dq021`), whose message would otherwise
+                // hide the conflicting dates among harmless repeats (2026-12-16).
+                if !conflicting.is_empty() {
+                    n.details
+                        .get_or_insert_with(Default::default)
+                        .insert("conflicting_dates", conflicting.len().to_string());
+                }
+                notices.push(n);
             }
         }
     }

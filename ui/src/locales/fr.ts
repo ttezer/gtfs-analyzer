@@ -4633,7 +4633,7 @@ const fr: LocaleShape = {
     'DQ_019': 'Mettez une majuscule au nom de l’arrêt (par exemple « Gare Centrale »).',
     'DQ_019.summary': 'Écrivez le texte avec des majuscules initiales ; tout le champ est en minuscules, corrigez-le à la source.',
     'DQ_020': 'Ajoutez une colonne trip_headsign dans trips.txt.',
-    'DQ_021': 'Utilisez des valeurs stop_id uniques dans stops.txt.',
+    'DQ_021': 'Rendez chaque clé primaire unique dans le fichier : supprimez les lignes répétées ou donnez à chaque ligne sa propre clé.',
     'DQ_022': 'Attribuez à chaque arrêt un stop_name unique et descriptif.',
     // FRQ
     'FRQ_006': 'Réduisez l’écart entre les courses ou ajoutez des passages supplémentaires.',

@@ -760,9 +760,9 @@ en	DQ_020	Recommended field missing or empty	The recommended trip_headsign field
 en	DQ_020	Recommended field missing or empty	The recommended trip_headsign field is empty on 50/50 rows of trips.txt — filling it is recommended for passenger information systems.	Add a trip_headsign column to trips.txt.
 en	DQ_020	Recommended field missing or empty	The recommended trip_headsign field is empty on 51/51 rows of trips.txt — filling it is recommended for passenger information systems.	Add a trip_headsign column to trips.txt.
 en	DQ_020	Recommended field missing or empty	The recommended trip_headsign field is empty on 6/6 rows of trips.txt — filling it is recommended for passenger information systems.	Add a trip_headsign column to trips.txt.
-en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in attributions.txt.	Use unique stop_id values in stops.txt.
-en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in routes.txt.	Use unique stop_id values in stops.txt.
-en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in stops.txt.	Use unique stop_id values in stops.txt.
+en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in attributions.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
+en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in routes.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
+en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in stops.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
 en	DQ_022	More than 80% of stops share the same stop_name	5/5 stops are named 'Stop' — it may be placeholder or test data.	Assign unique, descriptive stop_name values to each stop.
 en	FAR_001	Duplicate fare_id	Fare 'F1' repeats (first seen: line 2).	Assign a unique fare_id to each fare record.
 en	FAR_002	price missing or invalid	price cannot be negative. (id: F1)	Enter a valid numeric price that is zero or positive.
@@ -2500,9 +2500,9 @@ fr	DQ_020	Champ recommandé manquant ou vide	Le champ recommandé « trip_head
 fr	DQ_020	Champ recommandé manquant ou vide	Le champ recommandé « trip_headsign » est absent ou vide dans « trips.txt » (50/50 lignes).	Ajoutez une colonne trip_headsign dans trips.txt.
 fr	DQ_020	Champ recommandé manquant ou vide	Le champ recommandé « trip_headsign » est absent ou vide dans « trips.txt » (51/51 lignes).	Ajoutez une colonne trip_headsign dans trips.txt.
 fr	DQ_020	Champ recommandé manquant ou vide	Le champ recommandé « trip_headsign » est absent ou vide dans « trips.txt » (6/6 lignes).	Ajoutez une colonne trip_headsign dans trips.txt.
-fr	DQ_021	Clé primaire en double (duplicate_key)	Doublons de clé primaire dans « attributions.txt » : 1.	Utilisez des valeurs stop_id uniques dans stops.txt.
-fr	DQ_021	Clé primaire en double (duplicate_key)	Doublons de clé primaire dans « routes.txt » : 1.	Utilisez des valeurs stop_id uniques dans stops.txt.
-fr	DQ_021	Clé primaire en double (duplicate_key)	Doublons de clé primaire dans « stops.txt » : 1.	Utilisez des valeurs stop_id uniques dans stops.txt.
+fr	DQ_021	Clé primaire en double (duplicate_key)	Doublons de clé primaire dans « attributions.txt » : 1.	Rendez chaque clé primaire unique dans le fichier : supprimez les lignes répétées ou donnez à chaque ligne sa propre clé.
+fr	DQ_021	Clé primaire en double (duplicate_key)	Doublons de clé primaire dans « routes.txt » : 1.	Rendez chaque clé primaire unique dans le fichier : supprimez les lignes répétées ou donnez à chaque ligne sa propre clé.
+fr	DQ_021	Clé primaire en double (duplicate_key)	Doublons de clé primaire dans « stops.txt » : 1.	Rendez chaque clé primaire unique dans le fichier : supprimez les lignes répétées ou donnez à chaque ligne sa propre clé.
 fr	DQ_022	Plus de 80 % des arrêts partagent le même stop_name	100% des arrêts partagent le même stop_name — données de remplissage ou de test possibles.	Attribuez à chaque arrêt un stop_name unique et descriptif.
 fr	FAR_001	fare_id en double	fare_id en double : « F1 ».	Attribuez un fare_id unique à chaque enregistrement tarifaire.
 fr	FAR_002	price manquant ou invalide	Tarif « F1 » : price est absent ou invalide.	Saisissez une valeur numérique valide pour price, égale ou supérieure à zéro.
@@ -4109,9 +4109,9 @@ ja	DQ_020	推奨フィールドが不足または空	'trips.txt'の推奨フィ�
 ja	DQ_020	推奨フィールドが不足または空	'trips.txt'の推奨フィールド'trip_headsign'がないか空です（50/50行）。	trips.txtにtrip_headsign列を追加してください。
 ja	DQ_020	推奨フィールドが不足または空	'trips.txt'の推奨フィールド'trip_headsign'がないか空です（51/51行）。	trips.txtにtrip_headsign列を追加してください。
 ja	DQ_020	推奨フィールドが不足または空	'trips.txt'の推奨フィールド'trip_headsign'がないか空です（6/6行）。	trips.txtにtrip_headsign列を追加してください。
-ja	DQ_021	主キーが重複	attributions.txtで主キーの重複が1件あります。	stops.txtで一意のstop_id値を使用してください。
-ja	DQ_021	主キーが重複	routes.txtで主キーの重複が1件あります。	stops.txtで一意のstop_id値を使用してください。
-ja	DQ_021	主キーが重複	stops.txtで主キーの重複が1件あります。	stops.txtで一意のstop_id値を使用してください。
+ja	DQ_021	主キーが重複	attributions.txtで主キーの重複が1件あります。	ファイル内の主キーを一意にしてください。重複した行を削除するか、各行に固有のキーを付けてください。
+ja	DQ_021	主キーが重複	routes.txtで主キーの重複が1件あります。	ファイル内の主キーを一意にしてください。重複した行を削除するか、各行に固有のキーを付けてください。
+ja	DQ_021	主キーが重複	stops.txtで主キーの重複が1件あります。	ファイル内の主キーを一意にしてください。重複した行を削除するか、各行に固有のキーを付けてください。
 ja	DQ_022	停留所の80%以上が同じstop_name値を共有	停留所の100%が同じstop_name値を共有しています — プレースホルダー/テストデータの可能性があります。	各停留所に実際の場所を反映した固有のstop_name値を割り当ててください。
 ja	FAR_001	fare_idが重複	fare_idが重複しています：'F1'。	各運賃レコードに一意のfare_idを割り当ててください。
 ja	FAR_002	運賃が不足または無効	運賃'F1'：priceがないか無効です。	priceにはゼロ以上の有効な数値を入力してください。

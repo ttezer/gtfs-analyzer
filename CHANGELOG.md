@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `DQ_021` summary for `calendar_dates.txt` now says how many dates are written as both added (`exception_type` 1) and removed (2) for the same service, and carries `details.conflicting_dates`. The per-service findings had this note, but the file summary dropped it, so a real conflict looked like a harmless repeated row. Severity is unchanged (High).
+- `DQ_021` remediation in English, French and Japanese said "Use unique stop_id values in stops.txt" for every file; it is now a general instruction for the affected file.
 - `FIN_012` message is now English in the engine and CLI (`feed_start_date (…) is after feed_end_date (…).`); it had been written in Turkish, so every language showed Turkish. The Turkish translation comes from the locale.
 - `FIN_020` no longer fires on an inverted feed window (end before start). It reported it as "only 0 days"; that case is `FIN_012`'s finding.
 - `STM_035` (same stop twice in a row) no longer needs travel times or coordinates. A repeat whose two rows share one time, rows without times and stops without coordinates were skipped before; feeds with such repeats now get more `STM_035` findings. Severity and score weight are unchanged (Info, no score).

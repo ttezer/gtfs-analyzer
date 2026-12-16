@@ -584,6 +584,13 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
             })
             .collect();
         let affected_duplicates = matches.len() + 1;
+        // calendar_dates: dates written as both added (1) and removed (2) for one service. Unlike
+        // a repeated identical row this leaves the day's service undefined, so the summary names
+        // it (the per-service notices carried it; the summary used to drop it, 2026-12-16).
+        let conflicting_dates: usize = std::iter::once(&aggregate)
+            .chain(matches.iter())
+            .filter_map(|n| n.details.as_ref()?.get("conflicting_dates")?.parse::<usize>().ok())
+            .sum();
     let mut examples: Vec<String> = aggregate.observed_value.clone().into_iter()
             .chain(matches.iter().filter_map(|notice| notice.observed_value.clone()))
             .collect();
@@ -599,9 +606,13 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
         aggregate.field = None;
         aggregate.observed_value = Some(affected_duplicates.to_string());
         aggregate.expected_value = Some("file-level aggregate".to_string());
-        aggregate.message = format!(
-            "{affected_duplicates} primary key duplicates were found in {file}."
-        );
+        aggregate.message = if conflicting_dates > 0 {
+            format!(
+                "{file} has {affected_duplicates} primary key duplicates; on {conflicting_dates} dates the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
+            )
+        } else {
+            format!("{affected_duplicates} primary key duplicates were found in {file}.")
+        };
         aggregate.details = Some({
             let mut details = BTreeMap::new();
             details.insert(
@@ -610,6 +621,9 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
             );
             if !examples.is_empty() {
                 details.insert("example_keys".to_string(), examples.join(" | "));
+            }
+            if conflicting_dates > 0 {
+                details.insert("conflicting_dates".to_string(), conflicting_dates.to_string());
             }
             // Planner context: each example key with the file lines that carry it (when known).
             for (i, key) in examples.iter().enumerate() {

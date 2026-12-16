@@ -6502,6 +6502,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'stop_id \'{dup_id}\' is defined more than once in stops.txt.': 'stop_id \'{dup_id}\' stops.txt\'de birden fazla kez tanımlanmış.',
     'trip_id \'{dup_id}\' is defined more than once in trips.txt.': 'trip_id \'{dup_id}\' trips.txt\'de birden fazla kez tanımlanmış.',
     '{affected_duplicates} primary key duplicates were found in {file}.': '{file} içinde {affected_duplicates} birincil anahtar yinelenmesi tespit edildi.',
+    '{file} has {affected_duplicates} primary key duplicates; on {conflicting_dates} dates the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined.': '{file} içinde {affected_duplicates} birincil anahtar yinelenmesi var; {conflicting_dates} tarihte aynı hizmet hem eklenmiş (exception_type 1) hem kaldırılmış (2) olarak yazılmış; o gün sefer olup olmadığı belirsiz.',
   },
   'DQ_022': {
     '{most_count}/{total_named} stops are named \'{most_common_name}\' — it may be placeholder or test data.': 'Durakların {most_count}/{total_named} tanesinin adı \'{most_common_name}\' — yer tutucu veya test verisi olabilir.',

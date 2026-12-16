@@ -4631,7 +4631,7 @@ const en: LocaleShape = {
     'DQ_019': "Capitalize the stop name (e.g., 'Central Station').",
     'DQ_019.summary': 'Write the text in title case; the whole field uses lower case, so fix it at the source.',
     'DQ_020': 'Add a trip_headsign column to trips.txt.',
-    'DQ_021': 'Use unique stop_id values in stops.txt.',
+    'DQ_021': 'Make each primary key unique in the file: remove the repeated rows or give each row its own key.',
     'DQ_022': 'Assign unique, descriptive stop_name values to each stop.',
     // FRQ
     'FRQ_006': 'Reduce the gap between trips or add extra runs.',
