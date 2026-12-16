@@ -6527,6 +6527,9 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   'FIN_010': {
     'The feed\'s validity ended on {y}-{m}-{d}; the current data is out of date.': 'Feed\'in geçerlilik süresi {y}-{m}-{d} tarihinde dolmuş; mevcut veriler güncel değil.',
   },
+  'FIN_012': {
+    'feed_start_date ({a0}) is after feed_end_date ({a1}).': 'feed_start_date ({a0}) feed_end_date ({a1}) tarihinden sonra.',
+  },
   'FIN_013': {
     'agency_id is missing on {missing} fare records; it is recommended with a single agency.': '{missing} ücret tarifesinde agency_id eksik; tek kuruluşta önerilir.',
   },

@@ -10036,6 +10036,39 @@ T2,09:00:00,09:00:00,S1,1,0\nT2,09:10:00,09:10:00,S2,2,1.5\nT2,09:20:00,09:20:00
     );
 }
 
+/// FIN_012 speaks English in the engine (it was written in Turkish there, so every UI language
+/// and the CLI showed Turkish) and is translated by template; an inverted window is FIN_012's
+/// finding alone and no longer also an "only 0 days" FIN_020 (2026-12-16).
+#[test]
+fn fin_012_english_message_and_no_fin_020_on_inverted_window() {
+    static FI: &[u8] = b"feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date\n\
+P,https://example.com,en,20271231,20250101\n";
+    let mut files = base_files();
+    files.retain(|(n, _)| *n != "feed_info.txt");
+    files.push(("feed_info.txt", FI));
+    let ValidateResult::Ok(vr) = run(&files) else {
+        panic!("fatal")
+    };
+    let n = vr
+        .notices
+        .iter()
+        .find(|n| n.rule_id == "FIN_012")
+        .expect("FIN_012")
+        .clone();
+    assert_eq!(n.message, "feed_start_date (2027-12-31) is after feed_end_date (2025-01-01).");
+    assert!(
+        !vr.notices.iter().any(|n| n.rule_id == "FIN_020"),
+        "FIN_020 must not repeat an inverted window"
+    );
+    let tr = gtfs_core::i18n::Translator::new(gtfs_core::i18n::Lang::Tr).unwrap().unwrap();
+    let mut turkish = n;
+    tr.translate(&mut turkish);
+    assert_eq!(
+        turkish.message,
+        "feed_start_date (2027-12-31) feed_end_date (2025-01-01) tarihinden sonra."
+    );
+}
+
 /// DQ_018 keeps every all-caps stop_headsign row and both all-caps fields of one route; with
 /// Entity dedup the rows (no entity id) collapsed into one finding (2026-11-18).
 #[test]

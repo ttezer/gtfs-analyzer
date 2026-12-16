@@ -8200,7 +8200,8 @@ fn check_data_quality(
         }
     }
 
-    // FIN_020: feed validity window < 7 days.
+    // FIN_020: feed validity window < 7 days. An inverted window (end before start) is FIN_012's
+    // finding; it used to come out here too as "only 0 days" (saturating_sub), so it is skipped.
     if feed_info_usable {
         if let Some(fi) = records.feed_info.first() {
             if let (Some((sy, sm, sd)), Some((ey, em, ed))) = (fi.feed_start_date, fi.feed_end_date)
@@ -8208,7 +8209,7 @@ fn check_data_quality(
                 let start_jdn = yyyymmdd_to_jdn(sy * 10000 + sm * 100 + sd);
                 let end_jdn = yyyymmdd_to_jdn(ey * 10000 + em * 100 + ed);
                 let span_days = end_jdn.saturating_sub(start_jdn);
-                if span_days < 7 {
+                if end_jdn >= start_jdn && span_days < 7 {
                     notices.push(k6_notice(
                         ctr, "FIN_020", EntityType::Feed,
                         None, None, "feed_info.txt", None, None,

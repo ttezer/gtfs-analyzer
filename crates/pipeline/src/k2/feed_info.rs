@@ -166,7 +166,7 @@ pub fn validate_feed_info(file: &RawFile) -> (Vec<FeedInfoRecord>, Vec<gtfs_core
                     Some("feed_start_date"),
                     Some(format!("{}-{:02}-{:02}", start.0, start.1, start.2)),
                     Some(format!("≤ {}-{:02}-{:02}", end.0, end.1, end.2)),
-                    format!("feed_start_date ({}-{:02}-{:02}) feed_end_date ({}-{:02}-{:02})'den sonra.",
+                    format!("feed_start_date ({}-{:02}-{:02}) is after feed_end_date ({}-{:02}-{:02}).",
                         start.0, start.1, start.2, end.0, end.1, end.2),
                     "Set feed_start_date to be equal to or before feed_end_date.",
                 ));

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `FIN_012` message is now English in the engine and CLI (`feed_start_date (…) is after feed_end_date (…).`); it had been written in Turkish, so every language showed Turkish. The Turkish translation comes from the locale.
+- `FIN_020` no longer fires on an inverted feed window (end before start). It reported it as "only 0 days"; that case is `FIN_012`'s finding.
 - `STM_035` (same stop twice in a row) no longer needs travel times or coordinates. A repeat whose two rows share one time, rows without times and stops without coordinates were skipped before; feeds with such repeats now get more `STM_035` findings. Severity and score weight are unchanged (Info, no score).
 
 - **`line` is now the line an editor shows, in every file.** Findings counted only the stored rows, so a finding below a blank line, a row of empty fields or a repeated header pointed one line too high for each of them, and the same for each line break inside a quoted value above it. The number is now the file line on which the row starts. Counts and scores are unchanged; `line` values change only in feeds with such lines.
