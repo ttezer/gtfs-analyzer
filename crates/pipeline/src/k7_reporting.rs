@@ -2191,6 +2191,17 @@ mod tests {
         assert_eq!(dedup(vec![n1, n2]).len(), 1);
     }
 
+    // AGN_011 → File dedup: it reports routes.txt and fare_attributes.txt separately. Under Feed
+    // dedup the routes.txt finding was dropped whenever both files lacked agency_id (2026-12-16).
+    #[test]
+    fn agn011_keeps_routes_and_fare_attributes_findings() {
+        let mut n1 = notice("n1", "AGN_011", Severity::Kritik, RuleClass::Spec);
+        let mut n2 = notice("n2", "AGN_011", Severity::Kritik, RuleClass::Spec);
+        n1.file = Some("routes.txt".into());
+        n2.file = Some("fare_attributes.txt".into());
+        assert_eq!(dedup(vec![n1, n2]).len(), 2);
+    }
+
     // ARC_002 → File dedup: different files → two notices
     #[test]
     fn dedup_file_level_different_files() {

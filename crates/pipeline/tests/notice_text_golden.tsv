@@ -8,6 +8,7 @@ en	AGN_008	agency_fare_url invalid	agency_fare_url is not a valid URL. (id: 1)	U
 en	AGN_009	agency_email invalid	agency_email is not a valid email address. (id: 1)	Use a valid e-mail address for agency_email.
 en	AGN_010	Duplicate agency_id	agency_id '1' repeats (first seen: line 2).	Assign a unique agency_id to each agency.
 en	AGN_011	Multiple agencies with no agency_id	The feed has 2 agencies; 1 fare records have no agency_id — it cannot be told whose fare they are.	Fill in agency_id for all routes and fare records when multiple agencies are present.
+en	AGN_011	Multiple agencies with no agency_id	The feed has 2 agencies; 1 routes have no agency_id — it cannot be told which agency runs them.	Fill in agency_id for all routes and fare records when multiple agencies are present.
 en	AGN_011	Multiple agencies with no agency_id	The feed has 6 agencies; 1 routes have no agency_id — it cannot be told which agency runs them.	Fill in agency_id for all routes and fare records when multiple agencies are present.
 en	AGN_012	cemv_support invalid (agency)	cemv_support must be 0, 1 or 2.	Set cemv_support to 0 (no info), 1 (supported) or 2 (not supported).
 en	AGN_013	Feed language and agency language mismatch	agency_lang 'en' does not match feed_lang 'ja' in feed_info.txt. (id: 1)	Align the feed_lang value in feed_info.txt with the agency_lang value in agency.txt.
@@ -4995,6 +4996,7 @@ tr	AGN_007	agency_phone geçersiz	agency_phone '12' geçerli bir telefon numaras
 tr	AGN_008	agency_fare_url geçersiz	agency_fare_url geçerli bir URL değil.	agency_fare_url için geçerli bir http/https URL'si kullanın.
 tr	AGN_009	agency_email geçersiz	agency_email geçerli bir e-posta adresi değil.	agency_email için geçerli bir e-posta adresi kullanın.
 tr	AGN_010	agency_id yineleniyor	agency_id '1' tekrarlanıyor (ilk görünüm: satır 2).	Her işleticiye benzersiz bir agency_id atayın.
+tr	AGN_011	Birden fazla kuruluşta agency_id yok	Feed'de 2 işletici var; 1 hatta agency_id belirtilmemiş — hangi işleticinin çalıştırdığı belirlenemiyor.	Birden fazla kuruluş olduğunda tüm hatların agency_id alanını doldurun.
 tr	AGN_011	Birden fazla kuruluşta agency_id yok	Feed'de 2 işletici var; 1 ücret kaydında agency_id belirtilmemiş — hangi işleticinin ücreti olduğu belirlenemiyor.	Birden fazla kuruluş olduğunda tüm fare_attributes kayıtlarının agency_id alanını doldurun.
 tr	AGN_011	Birden fazla kuruluşta agency_id yok	Feed'de 6 işletici var; 1 hatta agency_id belirtilmemiş — hangi işleticinin çalıştırdığı belirlenemiyor.	Birden fazla kuruluş olduğunda tüm hatların agency_id alanını doldurun.
 tr	AGN_012	cemv_support geçersiz (agency)	cemv_support 0, 1 veya 2 olmalıdır.	cemv_support alanını 0 (bilgi yok), 1 (destekleniyor) veya 2 (desteklenmiyor) olarak ayarlayın.

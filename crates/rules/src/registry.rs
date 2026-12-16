@@ -331,7 +331,9 @@ pub static RULES: &[RuleMeta] = &[
         "agency_email invalid"),
     r!("AGN_010", Kritik, Spec, 1, &[], Some("agency_id"), VS_K, Entity,
         "Duplicate agency_id"),
-    r!("AGN_011", Kritik, Spec, 1, &[], None, VS_K, Feed,
+    // AGN_011 is File-level: it reports routes.txt and fare_attributes.txt separately. Feed
+    // dedup kept one and dropped the other when both lacked agency_id (2026-12-16).
+    r!("AGN_011", Kritik, Spec, 1, &[], None, VS_K, File,
         "Multiple agencies with no agency_id"),
     // Spec defines the `Enum` type normatively: "An option from a set of predefined constants
     // defined in the Description column." An out-of-set value is a spec violation → class Quality→Spec
