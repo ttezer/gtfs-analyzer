@@ -385,7 +385,9 @@ fn build_trips(
 ) {
     for (idx, rec) in records.trips.iter().enumerate() {
         let tid = &rec.trip_id;
-        if tid.is_empty() {
+        // Trimmed like K2's TRP_001: a whitespace-only id is missing (reported per row in K2), not
+        // a repeated code, and must not enter the trip map (2026-12-17).
+        if tid.trim().is_empty() {
             continue;
         }
         if let Some(&prev_idx) = map.trips.get(tid.as_str()) {
@@ -1018,6 +1020,35 @@ mod tests {
         records.trips = vec![base.clone(), TripRecord { line: 3, ..base }];
         let result = build(&records);
         assert!(result.notices.iter().any(|n| n.rule_id == "TRP_001"));
+    }
+
+    /// A whitespace-only trip_id is a missing id (K2 TRP_001 per row), not a repeated one: two
+    /// such rows must not add a K3 "trip code ' ' repeats" finding, nor enter the trip map.
+    #[test]
+    fn whitespace_only_trip_ids_are_not_a_duplicate() {
+        let mut records = empty_records();
+        let base = TripRecord {
+            trip_id: " ".into(),
+            route_idx: 0,
+            service_idx: 0,
+            shape_idx: 0,
+            headsign_idx: 0,
+            short_name_idx: 0,
+            block_idx: 0,
+            jp_office_idx: 0,
+            jp_pattern_idx: 0,
+            direction_id: None,
+            wheelchair_accessible: None,
+            bikes_allowed: None,
+            cars_allowed: None,
+            safe_duration_factor: None,
+            safe_duration_offset: None,
+            line: 2,
+        };
+        records.trips = vec![base.clone(), TripRecord { line: 3, ..base }];
+        let result = build(&records);
+        assert!(!result.notices.iter().any(|n| n.rule_id == "TRP_001"));
+        assert!(result.entity_map.trips.is_empty());
     }
 
     // ── CAL_001 ────────────────────────────────────────────────────────────────

@@ -7208,7 +7208,8 @@ fn check_xfl(
     // XFL_002: every trip has a stop_times record.
     {
         for rec in &records.trips {
-            if rec.trip_id.is_empty() {
+            // A whitespace-only id is a missing id (TRP_001), not a trip without times (2026-12-17).
+            if rec.trip_id.trim().is_empty() {
                 continue;
             }
             if !trips_in_stm.contains(rec.trip_id.as_str()) {
@@ -10572,6 +10573,17 @@ mod tests {
             .and_then(|n| n.details.as_ref())
             .and_then(|d| d.get("service_id").cloned());
         assert!(service.is_some_and(|s| !s.is_empty()));
+    }
+
+    /// A whitespace-only trip_id is TRP_001's (missing id), not a trip without times.
+    #[test]
+    fn whitespace_only_trip_id_is_not_xfl_002() {
+        let (mut recs, map) = empty();
+        let mut ti = TripInternTable::new();
+        recs.trips = vec![trip(&mut ti, " ", "R1", "SVC1")];
+        recs.trip_interns = ti;
+        let result = check(&recs, &map, 20260515);
+        assert!(!result.notices.iter().any(|n| n.rule_id == "XFL_002"));
     }
 
     // ── XFL_008 ───────────────────────────────────────────────────────────────
