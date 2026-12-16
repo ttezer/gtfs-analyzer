@@ -65,7 +65,7 @@ pub fn validate_fare_rules(file: &RawFile) -> Vec<gtfs_core::Notice> {
     let mut lines: Vec<u64> = Vec::new();
     let mut affected: u64 = 0;
     for (row_idx, row) in file.rows.iter().enumerate() {
-        if row.get(col).map_or(true, |v| v.trim().is_empty()) {
+        if row.get(col).is_none_or(|v| v.trim().is_empty()) {
             affected += 1;
             if lines.len() < EMPTY_ID_EXAMPLES {
                 lines.push(file.line_of(row_idx));
