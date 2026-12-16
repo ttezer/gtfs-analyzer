@@ -631,7 +631,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | FIN_008 | feed_contact_email invalide | FAIBLE | Spec |
 | FIN_009 | feed_contact_url invalide | FAIBLE | Spec |
 | FIN_010 | Validité du jeu de données expirée | ÉLEVÉE | Analytics |
-| FIN_012 | feed_start_date postérieure à feed_end_date | FAIBLE | Spec |
+| FIN_012 | feed_start_date postérieure à feed_end_date | ÉLEVÉE | Spec |
 | FIN_013 | fare_attributes.agency_id recommandé mais manquant | INFO | Quality |
 | FIN_014 | Dates de validité du jeu de données (feed_start_date/feed_end_date) manquantes | FAIBLE | Quality |
 | FIN_015 | Plusieurs enregistrements feed_info | MOYENNE | Quality |

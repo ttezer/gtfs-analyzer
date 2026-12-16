@@ -1604,7 +1604,11 @@ pub static RULES: &[RuleMeta] = &[
     // this rule measured a strict Spec requirement, but was not in the Spec class; Spec-filtering
     // users could not see the violation. Severity UNCHANGED → the R1 gate (`Spec ∧ Kritik`) is unchanged.
     // Ruling: P3e2e5c05.
-    r!("FIN_012", Dusuk,  Spec, 1, &[], None, VS, Feed,
+    // SEVERITY CHANGED (2026-12-16): Low → High. MD reports it as start_and_end_range_out_of_order
+    // ERROR (CAL_005 in calendar.txt is Critical). Not Critical: feed_info dates are optional and do
+    // not decide service days, so an inverted window should not block publication. run41: 2 feeds,
+    // both already not publishable for other reasons.
+    r!("FIN_012", Yuksek, Spec, 1, &[], None, VS, Feed,
         "feed_start_date is after feed_end_date"),
     r!("FIN_013", Bilgi,  Quality, 1, &[], None, VS, Feed,
         "fare_attributes.agency_id recommended but missing"),

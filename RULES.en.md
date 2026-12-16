@@ -631,7 +631,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | FIN_008 | feed_contact_email invalid | LOW | Spec |
 | FIN_009 | feed_contact_url invalid | LOW | Spec |
 | FIN_010 | Feed validity expired | HIGH | Analytics |
-| FIN_012 | feed_start_date is after feed_end_date | LOW | Spec |
+| FIN_012 | feed_start_date is after feed_end_date | HIGH | Spec |
 | FIN_013 | fare_attributes.agency_id recommended but missing | INFO | Quality |
 | FIN_014 | Feed validity dates (feed_start_date/feed_end_date) missing | LOW | Quality |
 | FIN_015 | Multiple feed_info records | MEDIUM | Quality |

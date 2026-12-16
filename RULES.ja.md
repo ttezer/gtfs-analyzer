@@ -631,7 +631,7 @@
 | FIN_008 | feed_contact_emailが無効 | 低 | 仕様 |
 | FIN_009 | feed_contact_urlが無効 | 低 | 仕様 |
 | FIN_010 | フィードの有効期限が切れている | 高 | 分析 |
-| FIN_012 | feed_start_dateがfeed_end_dateより後 | 低 | 仕様 |
+| FIN_012 | feed_start_dateがfeed_end_dateより後 | 高 | 仕様 |
 | FIN_013 | fare_attributes.agency_idを推奨するが不足 | 情報 | 品質 |
 | FIN_014 | feed_start_date・feed_end_dateの両方が不足 | 低 | 品質 |
 | FIN_015 | feed_info.txtのレコードが複数 | 中 | 品質 |

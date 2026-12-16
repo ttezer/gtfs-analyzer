@@ -631,7 +631,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | FIN_008 | feed_contact_email geçersiz | DÜŞÜK | Spec |
 | FIN_009 | feed_contact_url geçersiz | DÜŞÜK | Spec |
 | FIN_010 | Feed geçerlilik süresi dolmuş | YÜKSEK | Analytics |
-| FIN_012 | feed_start_date feed_end_date'den sonra | DÜŞÜK | Spec |
+| FIN_012 | feed_start_date feed_end_date'den sonra | YÜKSEK | Spec |
 | FIN_013 | fare_attributes.agency_id önerilen ama eksik | BİLGİ | Quality |
 | FIN_014 | Feed geçerlilik tarihleri (feed_start_date/feed_end_date) eksik | DÜŞÜK | Quality |
 | FIN_015 | Birden fazla feed_info kaydı | ORTA | Quality |
