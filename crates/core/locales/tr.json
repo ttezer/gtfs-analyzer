@@ -1970,6 +1970,7 @@
       "service_id '{sid}' has {a0} dates written more than once in calendar_dates.txt.{f_conflict_note}": "service_id '{sid}' için {a0} tarih calendar_dates.txt'te birden fazla kez yazılmış.{f_conflict_note}",
       "stop_id '{dup_id}' is defined more than once in stops.txt.": "stop_id '{dup_id}' stops.txt'de birden fazla kez tanımlanmış.",
       "trip_id '{dup_id}' is defined more than once in trips.txt.": "trip_id '{dup_id}' trips.txt'de birden fazla kez tanımlanmış.",
+      "1 primary key duplicate was found in {file}.": "{file} içinde 1 birincil anahtar yinelenmesi tespit edildi.",
       "{affected_duplicates} primary key duplicates were found in {file}.": "{file} içinde {affected_duplicates} birincil anahtar yinelenmesi tespit edildi.",
       "{file} has 1 primary key duplicate; on 1 date the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined.": "{file} içinde 1 birincil anahtar yinelenmesi var; 1 tarihte aynı hizmet hem eklenmiş (exception_type 1) hem kaldırılmış (2) olarak yazılmış; o gün sefer olup olmadığı belirsiz.",
       "{file} has 1 primary key duplicate; on {conflicting_dates} dates the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined.": "{file} içinde 1 birincil anahtar yinelenmesi var; {conflicting_dates} tarihte aynı hizmet hem eklenmiş (exception_type 1) hem kaldırılmış (2) olarak yazılmış; o gün sefer olup olmadığı belirsiz.",

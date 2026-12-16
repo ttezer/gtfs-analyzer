@@ -10104,7 +10104,7 @@ fn dq_021_summary_names_conflicting_calendar_dates() {
     );
     static SAME: &[u8] = b"service_id,date,exception_type\nSVC1,20260602,1\nSVC1,20260602,1\n";
     let plain = summary(SAME);
-    assert_eq!(plain.message, "1 primary key duplicates were found in calendar_dates.txt.");
+    assert_eq!(plain.message, "1 primary key duplicate was found in calendar_dates.txt.");
     assert!(plain.details.as_ref().and_then(|d| d.get("conflicting_dates")).is_none());
 }
 

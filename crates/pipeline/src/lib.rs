@@ -621,7 +621,11 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
                 "{file} has {dups}; on {dates} the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
             )
         } else {
-            format!("{affected_duplicates} primary key duplicates were found in {file}.")
+            if affected_duplicates == 1 {
+                format!("1 primary key duplicate was found in {file}.")
+            } else {
+                format!("{affected_duplicates} primary key duplicates were found in {file}.")
+            }
         };
         aggregate.details = Some({
             let mut details = BTreeMap::new();

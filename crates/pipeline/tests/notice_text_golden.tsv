@@ -761,9 +761,9 @@ en	DQ_020	Recommended field missing or empty	The recommended trip_headsign field
 en	DQ_020	Recommended field missing or empty	The recommended trip_headsign field is empty on 50/50 rows of trips.txt — filling it is recommended for passenger information systems.	Add a trip_headsign column to trips.txt.
 en	DQ_020	Recommended field missing or empty	The recommended trip_headsign field is empty on 51/51 rows of trips.txt — filling it is recommended for passenger information systems.	Add a trip_headsign column to trips.txt.
 en	DQ_020	Recommended field missing or empty	The recommended trip_headsign field is empty on 6/6 rows of trips.txt — filling it is recommended for passenger information systems.	Add a trip_headsign column to trips.txt.
-en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in attributions.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
-en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in routes.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
-en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicates were found in stops.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
+en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicate was found in attributions.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
+en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicate was found in routes.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
+en	DQ_021	Primary key duplicate (duplicate_key)	1 primary key duplicate was found in stops.txt.	Make each primary key unique in the file: remove the repeated rows or give each row its own key.
 en	DQ_022	More than 80% of stops share the same stop_name	5/5 stops are named 'Stop' — it may be placeholder or test data.	Assign unique, descriptive stop_name values to each stop.
 en	FAR_001	Duplicate fare_id	Fare 'F1' repeats (first seen: line 2).	Assign a unique fare_id to each fare record.
 en	FAR_002	price missing or invalid	price cannot be negative. (id: F1)	Enter a valid numeric price that is zero or positive.
