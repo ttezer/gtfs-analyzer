@@ -8570,7 +8570,7 @@ fn check_data_quality(
                 Some(format!("fare_leg_rules.txt: {dup}")), None,
                 "fare_leg_rules.txt", None, Some("network_id|from_area_id|to_area_id|from_timeframe_group_id|to_timeframe_group_id|fare_product_id"),
                 Some(dup.clone()), None,
-                format!("fare_leg_rules.txt'de birincil anahtar yineleniyor: ({dup})."),
+                format!("The primary key repeats in fare_leg_rules.txt: ({dup})."),
                 "Make the composite primary key (network_id, from_area_id, to_area_id, from_timeframe_group_id, to_timeframe_group_id, fare_product_id) unique on every row."));
         }
 
@@ -8595,7 +8595,7 @@ fn check_data_quality(
                 "fare_leg_join_rules.txt", None,
                 Some("from_network_id|to_network_id|from_stop_id|to_stop_id"),
                 Some(dup.clone()), None,
-                format!("fare_leg_join_rules.txt'de birincil anahtar yineleniyor: ({dup})."),
+                format!("The primary key repeats in fare_leg_join_rules.txt: ({dup})."),
                 "Make the composite primary key (from_network_id, to_network_id, from_stop_id, to_stop_id) unique on every row."));
         }
 
@@ -8618,7 +8618,7 @@ fn check_data_quality(
                 Some(format!("fare_transfer_rules.txt: {dup}")), None,
                 "fare_transfer_rules.txt", None, Some("from_leg_group_id|to_leg_group_id|fare_product_id|transfer_count|duration_limit"),
                 Some(dup.clone()), None,
-                format!("fare_transfer_rules.txt'de birincil anahtar yineleniyor: ({dup})."),
+                format!("The primary key repeats in fare_transfer_rules.txt: ({dup})."),
                 "Make the composite primary key (from_leg_group_id, to_leg_group_id, fare_product_id, transfer_count, duration_limit) unique on every row."));
         }
 
@@ -8698,7 +8698,7 @@ fn check_data_quality(
                 Some(format!("fare_rules.txt: {dup}")), None,
                 "fare_rules.txt", None, Some("fare_id|route_id|origin_id|destination_id|contains_id"),
                 Some(dup.clone()), None,
-                format!("fare_rules.txt'de birincil anahtar yineleniyor: ({dup})."),
+                format!("The primary key repeats in fare_rules.txt: ({dup})."),
                 "Do not write the same fare rule twice; a repeated row is counted twice in fare matching."));
         }
 
