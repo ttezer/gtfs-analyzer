@@ -2577,6 +2577,9 @@ const tr = {
     'producer.card.TRP_036.action': "Kopyaları kaldırın; farklı seferlerse takvimini veya saatlerini düzeltin.",
     'producer.card.TRP_036.what_detail': "{n} fazla sefer başka bir seferin birebir aynısı ({groups} kopya grubu). Örneğin {trip} aynı durak ve saatlerle {count} kez yazılmış; kopyalar {days} gün birlikte çalışıyor.",
     'producer.card.TRP_036.what_single_day': "Bu grupların {n} tanesinde kopyalar yalnız tek bir günde çakışıyor; çoğu zaman normal takvimin üstüne eklenmiş bir özel gün takvimidir.",
+    'producer.card.TRP_037.title': "Yolcu taşıyamayan sefer",
+    'producer.card.TRP_037.what': "Bazı seferlerde binilebilen bir duraktan sonra inilebilen bir durak yok; bu seferlerle kimse yolculuk yapamaz. Tarifede kalmış bir boş (konumlandırma) sefer ya da kopyalanmış bir pickup_type / drop_off_type değeri olabilir.",
+    'producer.card.TRP_037.action': "Binme ve inme değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.",
     'producer.card.STP_049.title': "Durak saat dilimi yok sayılıyor",
     'producer.card.STP_049.what': "Bazı duraklara kendi saat dilimi yazılmış, ama GTFS bu duraklarda istasyonun saat dilimini kullanır; saatleri başka bir saat diliminde okunur.",
     'producer.card.STP_049.action': "Saat dilimini istasyona yazın ya da duraktan kaldırın.",
@@ -4341,6 +4344,7 @@ const tr = {
     'TRP_034': 'safe_duration alanlarını ondalık sayı olarak girin.',
     'TRP_035': 'Her sefere calendar.txt veya calendar_dates.txt\'te tanımlı bir service_id atayın.',
     'TRP_036': "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
+    'TRP_037': "pickup_type ve drop_off_type değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.",
     'STP_049': "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
     'STP_050': "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
     'CAL_026': "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
@@ -4437,6 +4441,7 @@ const tr = {
     'TFR_008': "timeframes'te service_id boş",
     'TRP_035': "trips.txt'te service_id boş",
     'TRP_036': "Kopya seferler (aynı gün, duraklar ve saatler)",
+    'TRP_037': "Yolcu taşıyamayan sefer",
     'STP_049': "Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor)",
     'STP_050': "Durakta ne binilebiliyor ne inilebiliyor",
     'CAL_026': "Feed geçerlilik dönemi servis penceresini aşıyor",
@@ -5156,6 +5161,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'STP_050': {
     "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.": "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
+  },
+  'TRP_037': {
+    "Correct pickup_type and drop_off_type so riders can board at one stop and alight at a later one, or remove trips that carry no passengers.": "pickup_type ve drop_off_type değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.",
   },
   'CAL_026': {
     "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
@@ -6114,7 +6122,11 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'STP_050': {
     "{rows} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1) at {stop_count} stops on {trips} trips; most affected: stop '{top}' ({top_rows} visits).": "{rows} durak ziyaretinde yolcu ne binebiliyor ne inebiliyor (pickup_type=1 ve drop_off_type=1); {stop_count} durak, {trips} sefer; en çok etkilenen: '{top}' durağı ({top_rows} ziyaret).",
+  },  'TRP_037': {
+    "1 trip cannot carry any rider: no stop allows boarding before a later stop that allows alighting (pickup_type / drop_off_type); first: trip '{first}'.": "1 seferde hiçbir yolcu yolculuk yapamıyor: binişe açık bir duraktan sonra inişe açık durak yok (pickup_type / drop_off_type); ilk: '{first}' seferi.",
+    "{count} trips cannot carry any rider: no stop allows boarding before a later stop that allows alighting (pickup_type / drop_off_type); first: trip '{first}'.": "{count} seferde hiçbir yolcu yolculuk yapamıyor: binişe açık bir duraktan sonra inişe açık durak yok (pickup_type / drop_off_type); ilk: '{first}' seferi.",
   },
+
   'CAL_026': {
     "The feed_info period ({fs_s}–{fe_s}) extends beyond the service window ({first}–{last}) by more than {CAL026_TOLERANCE_DAYS} days: {before} days before, {after} days after.": "feed_info dönemi ({fs_s}–{fe_s}) servis penceresini ({first}–{last}) {CAL026_TOLERANCE_DAYS} günden fazla aşıyor: {before} gün önce, {after} gün sonra.",
   },

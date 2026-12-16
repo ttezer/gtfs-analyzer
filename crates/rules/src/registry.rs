@@ -694,6 +694,8 @@ pub static RULES: &[RuleMeta] = &[
     // trips duplicate only when their windows overlap — project definition); one feed summary.
     r!("TRP_036", Dusuk, Quality, 2, &[], None, VS, Feed,
         "Duplicate trips (same service, stops and times)"),
+    r!("TRP_037", Dusuk, Quality, 1, &[], None, VS, Feed,
+        "Trip no rider can travel on"),
 
     // ── STM: Stop Times ────────────────────────────────────────────────────────
     r!("STM_001", Kritik, Spec, 1,
@@ -2674,6 +2676,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("TRF_018", ProjectQuality),
     ("TRF_019", MobilitydataParity),
     ("TRP_036", ProjectQuality),
+    ("TRP_037", ProjectQuality),
     ("TRF_020", ProjectQuality),
     ("TRN_001", GtfsSpec),
     ("TRN_002", GtfsSpec),

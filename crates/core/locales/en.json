@@ -695,6 +695,7 @@
     "TRN_017": "A stop_times translation sets record_id but omits record_sub_id, so the row it belongs to is ambiguous.",
     "TRP_035": "service_id is required; a trip left empty is attached to no calendar.",
     "TRP_036": "{observed_value} trips repeat another trip with the same stops and times on a shared service day.",
+    "TRP_037": "{observed_value} trips cannot carry any rider: no stop allows boarding before a later stop that allows alighting (pickup_type / drop_off_type).",
     "STP_049": "{observed_value} stops set a stop_timezone that is ignored because they inherit another timezone from their parent station.",
     "STP_050": "{observed_value} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1).",
     "CAL_026": "The feed_info period ({observed_value}) extends more than 14 days beyond the service window.",
@@ -1292,6 +1293,7 @@
     "TRP_031",
     "TRP_032",
     "TRP_034",
+    "TRP_037",
     "VAT_001",
     "VAT_002",
     "VAT_003",
@@ -1992,6 +1994,7 @@
     "TRN_017": "Enter the matching stop_sequence value in record_sub_id.",
     "TRP_035": "Assign every trip a service_id defined in calendar.txt or calendar_dates.txt.",
     "TRP_036": "Remove the duplicate trips, or correct their calendar or times if they are distinct services.",
+    "TRP_037": "Correct pickup_type and drop_off_type so riders can board at one stop and alight at a later one, or remove trips that carry no passengers.",
     "STP_049": "Set the timezone on the parent station, or remove the stop's own stop_timezone.",
     "STP_050": "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.",
     "CAL_026": "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.",
@@ -2060,6 +2063,7 @@
     "TFR_008": "timeframes has an empty service_id",
     "TRP_035": "trips.txt has an empty service_id",
     "TRP_036": "Duplicate trips (same day, stops and times)",
+    "TRP_037": "Trip no rider can travel on",
     "STP_049": "Stop timezone ignored (inherits a different station timezone)",
     "STP_050": "Stop visit allows neither boarding nor alighting",
     "CAL_026": "Feed validity period extends beyond the service window",
@@ -5842,6 +5846,11 @@
       "title": "Duplicate trips",
       "what": "Some trips repeat another trip exactly: on the same day, same stops, same times.",
       "action": "Remove the copies, or correct the calendar or times if they are different services."
+    },
+    "TRP_037": {
+      "title": "Trip no rider can travel on",
+      "what": "Some trips have no stop where riders can board followed by a later stop where they can alight, so nobody can travel on them. This may be a positioning run left in the timetable or a copied pickup_type / drop_off_type value.",
+      "action": "Correct the boarding and alighting values so riders can get on at one stop and off at a later one, or remove trips that carry no passengers."
     },
     "VAT_001": {
       "title": "Two routes on almost the same path",

@@ -3155,6 +3155,11 @@
       "what": "Algunos viajes repiten exactamente otro viaje: el mismo día, mismas paradas, mismos horarios.",
       "action": "Elimine las copias o corrija el calendario o los horarios si son servicios distintos."
     },
+    "TRP_037": {
+      "title": "Viaje que ningún pasajero puede usar",
+      "what": "Algunos viajes no tienen ninguna parada donde subir seguida de una parada posterior donde bajar, así que nadie puede viajar en ellos. Puede ser un trayecto de posicionamiento que quedó en el horario o un valor pickup_type / drop_off_type copiado.",
+      "action": "Corrija los valores de subida y bajada para que se pueda subir en una parada y bajar en otra posterior, o quite los viajes que no llevan pasajeros."
+    },
     "VAT_001": {
       "title": "Dos líneas con casi el mismo recorrido",
       "what": "Dos líneas del mismo tipo sirven en gran parte las mismas paradas; pueden ser dos copias de la misma línea.",

@@ -9175,6 +9175,123 @@ fn cal_026_feed_period_beyond_service(
 /// STP_050 stops listed in the feed summary.
 const STP050_EXAMPLES: usize = 5;
 
+/// TRP_037 — a trip no rider can travel on: in stop_sequence order there is no stop that allows
+/// boarding (`pickup_type` ≠ 1) followed by a later stop that allows alighting (`drop_off_type` ≠ 1).
+/// Covers "no boarding anywhere", "no alighting anywhere" and boarding only after the last
+/// alighting. Trips with continuous pickup/drop-off (route or stop_times) and Flex trips are left
+/// out: riders board or alight along the line or in a zone. Single-stop trips are STM_033's.
+/// Local measurement 2026-12-16: 5 of 1.05 M trips in 782 feeds (Amtrak, two-stop trips), so it is
+/// LOW and ONE feed summary.
+fn trp_037_untravellable_trips(records: &EntityRecords, ctr: &mut u32) -> Option<Notice> {
+    use crate::k2::stop_times::{NO_DROP_OFF, NO_PICKUP};
+    let idx = &records.stop_times_index;
+    if idx.boarding_restrictions.is_empty() {
+        return None;
+    }
+    let ti = &records.trip_interns;
+    let continuous_routes: HashSet<&str> = records
+        .routes
+        .iter()
+        .filter(|r| {
+            matches!(r.continuous_pickup, Some(0) | Some(2) | Some(3))
+                || matches!(r.continuous_drop_off, Some(0) | Some(2) | Some(3))
+        })
+        .map(|r| r.route_id.as_str())
+        .collect();
+    let (mut no_boarding, mut no_alighting, mut order) = (0usize, 0usize, 0usize);
+    let mut hits: Vec<(&str, String)> = Vec::new();
+    for t in records.trips.iter() {
+        let Some(&(s, e)) = idx.trip_ranges.get(&t.trip_id) else { continue };
+        let slice = &idx.rows[s as usize..e as usize];
+        if slice.len() < 2
+            || idx.continuous_trips.contains(&t.trip_id)
+            || continuous_routes.contains(ti.route_id(t))
+        {
+            continue;
+        }
+        let (mut seen_pickup, mut usable, mut any_pickup, mut any_drop_off) = (false, false, false, false);
+        let mut flex = false;
+        for st in slice {
+            flex |= idx.flex_of(st).is_some();
+            let b = idx.boarding_restriction_of(st);
+            let (pickup, drop_off) = (b & NO_PICKUP == 0, b & NO_DROP_OFF == 0);
+            if drop_off && seen_pickup {
+                usable = true;
+                break;
+            }
+            seen_pickup |= pickup;
+            any_pickup |= pickup;
+            any_drop_off |= drop_off;
+        }
+        if usable || flex {
+            continue;
+        }
+        if !any_pickup {
+            no_boarding += 1;
+        } else if !any_drop_off {
+            no_alighting += 1;
+        } else {
+            order += 1;
+        }
+        // B = board and alight, b = board only, i = alight only, x = neither.
+        let pattern: String = slice
+            .iter()
+            .map(|st| {
+                let b = idx.boarding_restriction_of(st);
+                match (b & NO_PICKUP != 0, b & NO_DROP_OFF != 0) {
+                    (false, false) => 'B',
+                    (false, true) => 'b',
+                    (true, false) => 'i',
+                    (true, true) => 'x',
+                }
+            })
+            .collect();
+        hits.push((t.trip_id.as_str(), pattern));
+    }
+    if hits.is_empty() {
+        return None;
+    }
+    hits.sort_unstable_by(|a, b| a.0.cmp(b.0));
+    let count = hits.len();
+    let first = hits[0].0;
+    let mut n = k6_notice(
+        ctr,
+        "TRP_037",
+        EntityType::Feed,
+        None,
+        None,
+        "stop_times.txt",
+        None,
+        Some("pickup_type"),
+        Some(count.to_string()),
+        None,
+        format!(
+            "{} cannot carry any rider: no stop allows boarding before a later stop that allows alighting (pickup_type / drop_off_type); first: trip '{first}'.",
+            if count == 1 { "1 trip".to_string() } else { format!("{count} trips") }
+        ),
+        "Correct pickup_type and drop_off_type so riders can board at one stop and alight at a later one, or remove trips that carry no passengers.",
+    );
+    let mut d = std::collections::BTreeMap::new();
+    d.insert("affected_trips".to_string(), count.to_string());
+    d.insert("trips_no_boarding".to_string(), no_boarding.to_string());
+    d.insert("trips_no_alighting".to_string(), no_alighting.to_string());
+    d.insert("trips_boarding_after_alighting".to_string(), order.to_string());
+    for (i, (tid, pattern)) in hits.iter().take(TRP037_EXAMPLES).enumerate() {
+        d.insert(format!("example_{i}_trip_id"), tid.to_string());
+        let p = if pattern.chars().count() > 40 {
+            let c: Vec<char> = pattern.chars().collect();
+            format!("{}…{}", c[..20].iter().collect::<String>(), c[c.len() - 20..].iter().collect::<String>())
+        } else {
+            pattern.clone()
+        };
+        d.insert(format!("example_{i}_pattern"), p);
+    }
+    n.details = Some(d.into());
+    Some(n)
+}
+
+const TRP037_EXAMPLES: usize = 5;
+
 /// STP_050 — unusable stop visits: a stop_times row with `pickup_type=1` AND `drop_off_type=1`
 /// (empty = 0), so riders can neither board nor alight there (MobilityData PR #2255 definition;
 /// no `timepoint` condition). Mostly a deliberate producer choice — rail stations passed without
@@ -11303,6 +11420,14 @@ fn check_remaining_analytics<'a>(
     {
         let _t50 = Timer::start("K6::rem::stp_050");
         if let Some(n) = stp_050_unusable_stop_visits(records, ctr) {
+            notices.push(n);
+        }
+    }
+
+    // ── TRP_037: trips no rider can travel on (boarding/alighting order) ─────
+    {
+        let _t37 = Timer::start("K6::rem::trp_037");
+        if let Some(n) = trp_037_untravellable_trips(records, ctr) {
             notices.push(n);
         }
     }
@@ -22089,6 +22214,53 @@ mod tests {
         assert_eq!(g("stops_unusable_on_some_visits"), Some("1"));
         assert_eq!(g("example_0_stop_id"), Some("C"));
         assert_eq!(g("example_1_total_visits"), Some("2"));
+    }
+
+    #[test]
+    fn trp_037_reports_trips_no_rider_can_travel_on() {
+        let row = |trip: &str, seq: u32, stop_id: &str, pu: Option<u32>, dof: Option<u32>| {
+            let base = match trip { "ok" => 1, "nopu" => 11, "nodo" => 21, "order" => 31, _ => 41 };
+            let mut r = stoptime(trip, seq, stop_id, (8, seq, 0), (8, seq, 0), u64::from(seq) + base);
+            r.pickup_type = pu;
+            r.drop_off_type = dof;
+            r
+        };
+        let stops = || vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.01), stop("C", 41.02, 29.02)];
+        let trips = |ids: &[&str]| ids.iter().map(|t| trip_with_service(t, "R1", "S")).collect::<Vec<_>>();
+        // Board at A, alight at B (C closed both ways) → usable; nothing to report.
+        let st = vec![
+            row("ok", 1, "A", None, Some(1)), row("ok", 2, "B", Some(1), None), row("ok", 3, "C", Some(1), Some(1)),
+        ];
+        let records = records_with(stops(), vec![route("R1", 3)], trips(&["ok"]), st);
+        assert!(trp_037_untravellable_trips(&records, &mut 0).is_none());
+        // No boarding anywhere; no alighting anywhere; boarding only after the last alighting.
+        let st = vec![
+            row("ok", 1, "A", None, Some(1)), row("ok", 2, "B", Some(1), None),
+            row("nopu", 1, "A", Some(1), None), row("nopu", 2, "B", Some(1), None),
+            row("nodo", 1, "A", None, Some(1)), row("nodo", 2, "B", None, Some(1)),
+            row("order", 1, "A", Some(1), None), row("order", 2, "B", Some(1), None), row("order", 3, "C", None, Some(1)),
+        ];
+        let records = records_with(stops(), vec![route("R1", 3)], trips(&["ok", "nopu", "nodo", "order"]), st);
+        let n = trp_037_untravellable_trips(&records, &mut 0).expect("TRP_037");
+        assert_eq!(n.rule_id, "TRP_037");
+        assert_eq!(n.observed_value.as_deref(), Some("3"));
+        let d = n.details.as_ref().unwrap();
+        let g = |k: &str| d.get(k).map(String::as_str);
+        assert_eq!(g("affected_trips"), Some("3"));
+        assert_eq!(g("trips_no_boarding"), Some("1"));
+        assert_eq!(g("trips_no_alighting"), Some("1"));
+        assert_eq!(g("trips_boarding_after_alighting"), Some("1"));
+        // Examples sorted by trip_id; the pattern reads B=both, b=board only, i=alight only, x=neither.
+        assert_eq!(g("example_0_trip_id"), Some("nodo"));
+        assert_eq!(g("example_0_pattern"), Some("bb"));
+        assert_eq!(g("example_2_trip_id"), Some("order"));
+        assert_eq!(g("example_2_pattern"), Some("iib"));
+        // A trip with continuous pickup/drop-off on its route is left out (riders use the line itself).
+        let mut r = route("R1", 3);
+        r.continuous_pickup = Some(0);
+        let st = vec![row("nopu", 1, "A", Some(1), None), row("nopu", 2, "B", Some(1), None)];
+        let records = records_with(stops(), vec![r], trips(&["nopu"]), st);
+        assert!(trp_037_untravellable_trips(&records, &mut 0).is_none());
     }
 
     #[test]

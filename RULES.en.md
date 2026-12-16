@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-660 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+661 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -250,6 +250,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRP_034 | safe_duration field is not a number | MEDIUM | Spec |
 | TRP_035 | trips.txt has an empty service_id | CRITICAL | Spec |
 | TRP_036 | Duplicate trips (same day, stops and times) | LOW | Quality |
+| TRP_037 | Trip no rider can travel on | LOW | Quality |
 
 ## STM — Stop Times
 

@@ -2136,6 +2136,11 @@ fn fixtures() -> Vec<Fixture> {
         fx("STP_049", vec![("stops.txt", "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,stop_timezone\nST,Station,41.0,29.0,1,,\nS1,Stop1,41.0,29.0,0,ST,Europe/Berlin\nS2,Stop2,41.1,29.1,0,,\n")]),
         // STP_050: T1 passes S2 with neither pickup nor drop-off.
         fx("STP_050", vec![("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nT1,08:00:00,08:00:00,S1,1,,\nT1,08:10:00,08:10:00,S2,2,1,1\n")]),
+        // TRP_037: T1 boards only at the last stop, so no rider can travel on it.
+        fx("TRP_037", vec![
+            ("trips.txt", "route_id,service_id,trip_id\nR1,SVC1,T1\n"),
+            ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nT1,08:00:00,08:00:00,S1,1,1,0\nT1,08:10:00,08:10:00,S2,2,0,1\n"),
+        ]),
         fx("TRP_036", vec![
             ("trips.txt", "route_id,service_id,trip_id\nR1,SVC1,DUP1\nR1,SVC1,DUP2\n"),
             ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nDUP1,07:15:00,07:15:00,S1,1\nDUP1,07:25:00,07:25:00,S2,2\nDUP2,07:15:00,07:15:00,S1,1\nDUP2,07:25:00,07:25:00,S2,2\n"),
