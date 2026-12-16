@@ -9992,6 +9992,50 @@ T1,08:00:00,08:00:00,S1,1,0\nT1,08:10:00,08:10:00,S2,2,3300\nT1,08:20:00,08:20:0
     );
 }
 
+/// STM_056 names the cause when the same stop is entered twice in a row: the repeat is what the
+/// producer must fix, not the distance (a producer feed, 2026-12-16). A drop between two different
+/// stops keeps the distance message. The Turkish template must match the new text.
+#[test]
+fn stm_056_says_when_the_same_stop_is_repeated() {
+    static ST_REP: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
+T1,08:00:00,08:00:00,S1,1,0\nT1,08:10:00,08:10:00,S2,2,1.5\nT1,08:10:10,08:10:20,S2,3,1.5\nT1,08:20:00,08:20:00,S3,4,3\n\
+T2,09:00:00,09:00:00,S1,1,0\nT2,09:10:00,09:10:00,S2,2,1.5\nT2,09:20:00,09:20:00,S3,3,1.5\n";
+    static TRIPS2: &[u8] = b"route_id,service_id,trip_id\nR1,SVC1,T1\nR1,SVC1,T2\n";
+    let mut files = base_files();
+    files.retain(|(n, _)| !matches!(*n, "trips.txt" | "stop_times.txt"));
+    files.extend([("trips.txt", TRIPS2), ("stop_times.txt", ST_REP)]);
+    let ValidateResult::Ok(vr) = run(&files) else {
+        panic!("fatal")
+    };
+    let of = |trip: &str| {
+        vr.notices
+            .iter()
+            .find(|n| n.rule_id == "STM_056" && n.entity_id.as_deref() == Some(trip))
+            .unwrap_or_else(|| panic!("STM_056 on {trip}"))
+            .clone()
+    };
+    let repeated = of("T1");
+    assert!(
+        repeated.message.contains("stop 'S2' is listed twice in a row (stop #3 right after #2)"),
+        "{}",
+        repeated.message
+    );
+    let other = of("T2");
+    assert!(
+        other.message.contains("the shape distance does not increase at stop #3"),
+        "{}",
+        other.message
+    );
+    let tr = gtfs_core::i18n::Translator::new(gtfs_core::i18n::Lang::Tr).unwrap().unwrap();
+    let mut turkish = repeated;
+    tr.translate(&mut turkish);
+    assert!(
+        turkish.message.starts_with("'T1' seferinde 'S2' durağı art arda iki kez yazılmış"),
+        "{}",
+        turkish.message
+    );
+}
+
 /// DQ_018 keeps every all-caps stop_headsign row and both all-caps fields of one route; with
 /// Entity dedup the rows (no entity id) collapsed into one finding (2026-11-18).
 #[test]

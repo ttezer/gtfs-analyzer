@@ -4920,14 +4920,23 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                     };
                     let previous_stop_id = stop_id(a);
                     let current_stop_id = stop_id(b);
+                    // The same stop entered twice in a row cannot gain distance; the repeat, not the
+                    // distance, is what the producer has to fix, so say that.
+                    let message = match (&previous_stop_id, &current_stop_id) {
+                        (Some(p), Some(c)) if p == c => format!(
+                            "On trip '{}' stop '{}' is listed twice in a row (stop #{} right after #{}), so the shape distance cannot increase there ({}). Remove the repeated row; if the vehicle waits at the stop, keep one row with the arrival of the first and the departure of the last.",
+                            tid, c, b.sequence, a.sequence, b.dist_f32
+                        ),
+                        _ => format!(
+                            "On trip '{}' the shape distance does not increase at stop #{}: previous stop #{} has {}, this stop has {}. The cumulative distance from the shape start must increase.",
+                            tid, b.sequence, a.sequence, a.dist_f32, b.dist_f32
+                        ),
+                    };
                     let mut n056 = make_k2_notice(
                         &mut st.counter, "STM_056", EntityType::Trip, Some(tid.to_string()),
                         None, &file.name, Some(b.line as u64), Some("shape_dist_traveled"),
                         Some(format!("{}", b.dist_f32)), Some(format!("> {}", a.dist_f32)),
-                        format!(
-                            "On trip '{}' the shape distance does not increase at stop #{}: previous stop #{} has {}, this stop has {}. The cumulative distance from the shape start must increase.",
-                            tid, b.sequence, a.sequence, a.dist_f32, b.dist_f32
-                        ),
+                        message,
                         "Correct shape_dist_traveled in stop_times.txt so the values increase along stop_sequence.",
                     );
                     let d = n056.details.get_or_insert_with(Default::default);
