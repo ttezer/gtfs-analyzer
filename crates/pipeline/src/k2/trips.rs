@@ -420,8 +420,9 @@ pub fn validate_trips_with_limits(
         let trip_id = SmolStr::new(get_col_raw(row, cols.trip_id));
         let entity_id = (!trip_id.is_empty()).then(|| trip_id.to_string());
 
-        // TRP_001: trip_id required
-        if trip_id.is_empty() && has_trip_id_col {
+        // TRP_001: trip_id required. Trimmed: a whitespace-only id is as missing as an empty one
+        // (MobilityData missing_required_field); it used to pass as an id (2026-12-17).
+        if trip_id.trim().is_empty() && has_trip_id_col {
             let mut n = make_k2_notice(
                 &mut counter,
                 "TRP_001",
@@ -1131,6 +1132,22 @@ mod tests {
         assert_eq!(hit.file.as_deref(), Some("trips.txt"));
         assert_eq!(hit.line, Some(3));
         assert_eq!(hit.severity, gtfs_core::Severity::Kritik);
+    }
+
+    /// A whitespace-only trip_id is as missing as an empty one (MobilityData:
+    /// missing_required_field). It used to pass, leaving only DQ_016 and an XFL_002 symptom.
+    #[test]
+    fn trp001_reports_a_whitespace_only_trip_id() {
+        for file in [
+            make_file(vec!["route_id", "service_id", "trip_id"], vec![vec!["R1", "S1", " "], vec!["R1", "S1", "T2"]]),
+            make_file_streaming(vec!["route_id", "service_id", "trip_id"], vec![vec!["R1", "S1", " "], vec!["R1", "S1", "T2"]]),
+        ] {
+            let (_records, _ti, notices) = validate_trips(&file, None);
+            let hits: Vec<_> = notices.iter().filter(|n| n.rule_id == "TRP_001").collect();
+            assert_eq!(hits.len(), 1, "{:?}", notices.iter().map(|n| &n.rule_id).collect::<Vec<_>>());
+            assert_eq!(hits[0].field.as_deref(), Some("trip_id"));
+            assert_eq!(hits[0].line, Some(2));
+        }
     }
 
     /// A missing trailing field is valid CSV practice → Info, NOT Critical.
