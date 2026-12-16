@@ -103,7 +103,9 @@ pub fn validate_booking_rules(file: &RawFile) -> (Vec<BookingRuleRecord>, Vec<gt
 
         // BKR_019: booking_rule_id is missing (empty) or duplicated.
         // If the column is absent from the header, ARC_025 takes over (RTS_004 pattern) → stay silent here.
-        if id.is_empty() {
+        // A whitespace-only value is empty too (MobilityData: missing_required_field); testing the
+        // untrimmed id sent " " to the duplicate branch below, where it produced nothing.
+        if id.trim().is_empty() {
             if get_raw_field(&row_map, "booking_rule_id").map(str::trim) == Some("") {
                 notices.push(make_k2_notice(
                     &mut ctr,
@@ -1169,5 +1171,21 @@ mod tests {
         let hits: Vec<_> = notices.iter().filter(|n| n.rule_id == "BKR_024").collect();
         assert_eq!(hits.len(), 1, "yalnız B1: {hits:?}");
         assert_eq!(hits[0].entity_id.as_deref(), Some("B1"));
+    }
+
+    /// A whitespace-only booking_rule_id is empty (MobilityData: missing_required_field). The
+    /// outer check used to test the untrimmed value, so " " fell into the duplicate branch and
+    /// produced nothing.
+    #[test]
+    fn bkr019_reports_a_whitespace_only_booking_rule_id() {
+        let file = make_file(
+            vec!["booking_rule_id", "booking_type"],
+            vec![vec![" ", "0"], vec!["B2", "0"]],
+        );
+        let (_, notices) = validate_booking_rules(&file);
+        let hits: Vec<_> = notices.iter().filter(|n| n.rule_id == "BKR_019").collect();
+        assert_eq!(hits.len(), 1, "{:?}", notices.iter().map(|n| &n.rule_id).collect::<Vec<_>>());
+        assert_eq!(hits[0].field.as_deref(), Some("booking_rule_id"));
+        assert_eq!(hits[0].line, Some(2));
     }
 }

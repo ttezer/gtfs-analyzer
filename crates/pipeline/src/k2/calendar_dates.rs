@@ -239,8 +239,9 @@ pub fn validate_calendar_dates_with_limits(
         };
         let entity_id = (!service_id.is_empty()).then(|| service_id.to_string());
 
-        // CLD_001: service_id required
-        if service_id.is_empty() && has_service_id_col {
+        // CLD_001: service_id required; a whitespace-only value is empty too
+        // (MobilityData: missing_required_field).
+        if service_id.trim().is_empty() && has_service_id_col {
             notices.push(make_k2_notice(
                 &mut counter,
                 "CLD_001",
@@ -915,5 +916,19 @@ mod tests {
             2,
             "first_line ilk satır (2) olmalı"
         );
+    }
+
+    /// A whitespace-only service_id is empty (MobilityData: missing_required_field), on both
+    /// the row path and the streaming path.
+    #[test]
+    fn cld001_reports_a_whitespace_only_service_id() {
+        let headers = vec!["service_id", "date", "exception_type"];
+        let rows = vec![vec![" ", "20260101", "1"], vec!["SVC2", "20260102", "1"]];
+        for file in [make_file(headers.clone(), rows.clone()), make_file_streaming(headers.clone(), rows.clone())] {
+            let (_idx, notices) = validate_calendar_dates(&file, None);
+            let hits: Vec<_> = notices.iter().filter(|n| n.rule_id == "CLD_001").collect();
+            assert_eq!(hits.len(), 1, "{:?}", notices.iter().map(|n| &n.rule_id).collect::<Vec<_>>());
+            assert_eq!(hits[0].line, Some(2));
+        }
     }
 }

@@ -555,8 +555,9 @@ pub fn validate_shapes_with_limits(
             // entity_id is needed only when producing a notice; it used to be cloned on EVERY row.
             let entity_id = || (!shape_id.is_empty()).then(|| shape_id.to_string());
 
-            // SHP_001: shape_id required (if the column is absent, ARC_025 takes over → skip)
-            if shape_id.is_empty() && file.headers.iter().any(|h| h == "shape_id") {
+            // SHP_001: shape_id required (if the column is absent, ARC_025 takes over → skip);
+            // a whitespace-only value is empty too (MobilityData: missing_required_field).
+            if shape_id.trim().is_empty() && file.headers.iter().any(|h| h == "shape_id") {
                 notices.push(make_k2_notice(
                     &mut counter,
                     "SHP_001",
@@ -1349,5 +1350,18 @@ mod tests {
             records.capacity(),
             records.len()
         );
+    }
+
+    /// A whitespace-only shape_id is empty (MobilityData: missing_required_field).
+    #[test]
+    fn shp001_reports_a_whitespace_only_shape_id() {
+        let file = make_file(
+            vec!["shape_id", "shape_pt_lat", "shape_pt_lon", "shape_pt_sequence"],
+            vec![vec![" ", "41.0", "29.0", "1"], vec!["SH1", "41.0", "29.0", "1"], vec!["SH1", "41.01", "29.01", "2"]],
+        );
+        let (_, _, notices) = validate_shapes(&file, None);
+        let hits: Vec<_> = notices.iter().filter(|n| n.rule_id == "SHP_001").collect();
+        assert_eq!(hits.len(), 1, "{:?}", notices.iter().map(|n| &n.rule_id).collect::<Vec<_>>());
+        assert_eq!(hits[0].line, Some(2));
     }
 }
