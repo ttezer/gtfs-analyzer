@@ -607,8 +607,18 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
         aggregate.observed_value = Some(affected_duplicates.to_string());
         aggregate.expected_value = Some("file-level aggregate".to_string());
         aggregate.message = if conflicting_dates > 0 {
+            let dups = if affected_duplicates == 1 {
+                "1 primary key duplicate".to_string()
+            } else {
+                format!("{affected_duplicates} primary key duplicates")
+            };
+            let dates = if conflicting_dates == 1 {
+                "1 date".to_string()
+            } else {
+                format!("{conflicting_dates} dates")
+            };
             format!(
-                "{file} has {affected_duplicates} primary key duplicates; on {conflicting_dates} dates the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
+                "{file} has {dups}; on {dates} the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
             )
         } else {
             format!("{affected_duplicates} primary key duplicates were found in {file}.")

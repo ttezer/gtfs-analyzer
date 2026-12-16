@@ -10091,7 +10091,7 @@ fn dq_021_summary_names_conflicting_calendar_dates() {
     let n = summary(CONFLICT);
     assert_eq!(
         n.message,
-        "calendar_dates.txt has 1 primary key duplicates; on 1 dates the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
+        "calendar_dates.txt has 1 primary key duplicate; on 1 date the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
     );
     assert_eq!(n.details.as_ref().and_then(|d| d.get("conflicting_dates")).map(String::as_str), Some("1"));
     let tr = gtfs_core::i18n::Translator::new(gtfs_core::i18n::Lang::Tr).unwrap().unwrap();
