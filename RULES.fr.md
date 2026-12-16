@@ -281,7 +281,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STM_028 | Durée de course trop longue | ÉLEVÉE | Analytics |
 | STM_029 | Durée de course trop courte | MOYENNE | Analytics |
 | STM_030 | shape_dist_traveled négatif ou non numérique | FAIBLE | Spec |
-| STM_032 | stop_sequence en double au sein d’une course | FAIBLE | Spec |
+| STM_032 | stop_sequence en double au sein d’une course | CRITIQUE | Spec |
 | STM_033 | Course à un seul arrêt (inutilisable) | ÉLEVÉE | Interop |
 | STM_034 | Une seule des heures d’arrivée ou de départ est définie | MOYENNE | Interop |
 | STM_035 | Même arrêt desservi deux fois consécutivement (terminus ou boucle) | INFO | Analytics |

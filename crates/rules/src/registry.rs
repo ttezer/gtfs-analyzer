@@ -782,10 +782,11 @@ pub static RULES: &[RuleMeta] = &[
     // appears in TWO places: the `stop_sequence` field definition *"The values must increase along the trip but do
     // not need to be consecutive"*, and the `stop_times.txt` heading *"Primary key (trip_id,
     // stop_sequence)"*. `DQ_021`, measuring the same fact in other files, is already Spec.
-    // ⚠️ SEVERITY UNCHANGED (Low): the R1 gate is `Spec ∧ Kritik`, so publish behavior is unchanged.
-    // The asymmetry with DQ_021 being HIGH was intentionally left as a SEPARATE task—changing severity
-    // would affect the R5 score of 3 corpus feeds and requires measurement.
-    r!("STM_032", Dusuk,  Spec, 1, &[], Some("trip_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-16): Low → Critical. MD reports this key (`duplicate_key`) as ERROR,
+    // and our other primary-key duplicates are Critical (STP_001, TRP_001, SHP_008 for
+    // (shape_id, shape_pt_sequence), …). Measured on the 17 run41 feeds with STM_032: 7 turn from
+    // publishable to not publishable (R1 gate `Spec ∧ Kritik`), the other 10 already were.
+    r!("STM_032", Kritik, Spec, 1, &[], Some("trip_id"), VS_K, Row,
         "Duplicate stop_sequence within trip"),
     r!("STM_033", Yuksek, Interop, 2, &[], Some("trip_id"), VI, Entity,
         "Single-stop trip (unusable)"),
