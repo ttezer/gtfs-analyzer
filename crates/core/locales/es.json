@@ -980,6 +980,11 @@
       "what": "El precio del producto no está escrito con el número de decimales de la moneda (p. ej., 2 para EUR).",
       "action": "Escriba el precio con los decimales de la moneda (p. ej., 17.50)."
     },
+    "FPD_008": {
+      "title": "Código de producto tarifario vacío",
+      "what": "Un producto tarifario tiene el código vacío; ninguna tarifa puede referirse a él.",
+      "action": "Asigne un código a cada producto tarifario o elimine la fila."
+    },
     "FRL_001": {
       "title": "No se encuentra la tarifa de la regla tarifaria",
       "what": "Una regla tarifaria está vinculada a una tarifa que no está definida.",
@@ -1024,6 +1029,11 @@
       "title": "Algunos pares de zonas no tienen tarifa",
       "what": "En las líneas por zonas, no hay tarifa definida para algunos pares de zonas de origen y destino.",
       "action": "Añada reglas tarifarias para los pares de zonas que faltan o defina una sola tarifa por línea."
+    },
+    "FRL_010": {
+      "title": "La regla tarifaria no tiene código de tarifa",
+      "what": "Una fila de regla tarifaria tiene el código de tarifa vacío; no se aplica a ninguna tarifa.",
+      "action": "Rellene el código de tarifa de la regla o elimine la fila."
     },
     "FRQ_001": {
       "title": "No se encuentra el viaje de la definición de frecuencia",

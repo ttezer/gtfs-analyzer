@@ -366,6 +366,7 @@
     "FRL_007": "Incohérence logique de règle tarifaire pour « {entity_id} ».",
     "FRL_008": "Aucun tarif défini pour l’ensemble des lignes.",
     "FRL_009": "La couverture tarifaire est absente pour certaines paires origine/destination desservies.",
+    "FRL_010": "fare_rules.txt contient {observed_value} ligne(s) avec un fare_id vide ; ces règles ne s’appliquent à aucun tarif.",
     "RCT_001": "rider_category_id en double : « {entity_id} ».",
     "RCT_002": "Catégorie de voyageur « {entity_id} » : rider_category_name est absent.",
     "RCT_003": "Catégorie de voyageur « {entity_id} » : is_default_fare_category « {observed_value} » est invalide.",
@@ -668,6 +669,7 @@
     "FAR_013": "{observed_value} dans fare_attributes.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu {expected_value}).",
     "FMD_004": "fare_media_id est obligatoire.",
     "FPD_007": "{observed_value} dans fare_products.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu {expected_value}).",
+    "FPD_008": "fare_products.txt contient {observed_value} ligne(s) avec un fare_product_id vide ; aucun segment tarifaire ne peut s’y référer.",
     "FRQ_012": "Avec exact_times=1, end_time (« {observed_value} ») se situe à un intervalle complet du dernier départ, ce qui rend la dernière course ambiguë.",
     "LOC_011": "Un polygone de « {file} » est invalide au sens de OpenGIS Simple Features 6.1.11.",
     "LOC_012": "« {file} » n’est pas une FeatureCollection GeoJSON valide.",
@@ -1304,6 +1306,7 @@
     "FRL_007": "Revoyez la logique de la règle tarifaire ; assurez-vous que la combinaison de zones est cohérente et non contradictoire.",
     "FRL_008": "Ajoutez des règles tarifaires couvrant toutes les lignes, ou définissez un tarif par défaut.",
     "FRL_009": "Ajoutez des entrées fare_rules.txt pour chaque paire origine/destination desservie, ou modélisez le tarif comme uniforme par ligne ou global.",
+    "FRL_010": "Renseignez fare_id avec un tarif défini dans fare_attributes.txt, ou supprimez la ligne.",
     "LOC_001": "Assurez-vous que locations.geojson ne contient que des géométries Polygon ou MultiPolygon.",
     "LOC_002": "Ajoutez une géométrie Polygon ou MultiPolygon valide à chaque objet Feature de locations.geojson.",
     "LOC_003": "Ajoutez à chaque objet Feature une propriété « id » unique correspondant au location_id référencé dans stop_times.txt.",
@@ -1350,6 +1353,7 @@
     "FAR_013": "Écrivez les montants avec le nombre de décimales de leur devise (par exemple 0,90 pour EUR, 150 pour JPY).",
     "FMD_004": "Donnez à chaque support tarifaire un fare_media_id unique.",
     "FPD_007": "Écrivez les montants avec le nombre de décimales de leur devise (par exemple 0,90 pour EUR, 150 pour JPY).",
+    "FPD_008": "Donnez un fare_product_id à chaque produit tarifaire, ou supprimez la ligne.",
     "FRQ_012": "Placez end_time après le dernier départ mais AVANT le suivant.",
     "LOC_011": "Corrigez les anneaux du polygone pour qu’ils ne s’auto-intersectent pas, et gardez les trous à l’intérieur de l’anneau extérieur.",
     "LOC_012": "Régénérez locations.geojson sous la forme d’un document FeatureCollection GeoJSON valide.",
@@ -1776,6 +1780,7 @@
     "FRL_007": "Incohérence logique dans une règle tarifaire",
     "FRL_008": "Aucun tarif défini pour l’ensemble des lignes",
     "FRL_009": "Couverture tarifaire origine/destination incomplète",
+    "FRL_010": "fare_id vide dans fare_rules.txt",
     "RCT_001": "rider_category_id en double",
     "RCT_002": "rider_category_name manquant",
     "RCT_003": "is_default_fare_category invalide",
@@ -1791,6 +1796,7 @@
     "FPD_004": "fare_media_id introuvable",
     "FPD_005": "rider_category_id introuvable",
     "FPD_007": "amount ne respecte pas le nombre de décimales ISO 4217 de la devise",
+    "FPD_008": "fare_product_id vide dans fare_products.txt",
     "FLG_001": "fare_product_id introuvable",
     "FLG_002": "network_id introuvable",
     "FLG_003": "from_area_id introuvable",
@@ -3049,6 +3055,11 @@
       "what": "Le prix n’est pas écrit avec le nombre de décimales de la devise (ex. 2 pour EUR).",
       "action": "Écrivez le prix avec les décimales de la devise (ex. 17.50)."
     },
+    "FPD_008": {
+      "title": "Code de produit tarifaire vide",
+      "what": "Un produit tarifaire a un code vide ; aucun tarif ne peut s’y référer.",
+      "action": "Donnez un code à chaque produit tarifaire, ou supprimez la ligne."
+    },
     "FRL_001": {
       "title": "Tarif de la règle introuvable",
       "what": "Une règle tarifaire est liée à un tarif non défini.",
@@ -3093,6 +3104,11 @@
       "title": "Certaines paires de zones n’ont pas de tarif",
       "what": "Sur les lignes à tarif zonal, certaines paires origine–destination n’ont pas de tarif.",
       "action": "Ajoutez des règles pour les paires manquantes, ou définissez un tarif unique par ligne."
+    },
+    "FRL_010": {
+      "title": "Règle tarifaire sans code de tarif",
+      "what": "Une ligne de règle tarifaire a un code de tarif vide ; elle ne s’applique à aucun tarif.",
+      "action": "Renseignez le code de tarif de la règle, ou supprimez la ligne."
     },
     "FRQ_001": {
       "title": "Course de la fréquence introuvable",

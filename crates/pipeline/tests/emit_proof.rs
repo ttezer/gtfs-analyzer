@@ -1627,6 +1627,8 @@ fn fixtures() -> Vec<Fixture> {
         // FPD_005: rider_category_id is absent from rider_categories.txt (k4).
         fx("FPD_005", vec![("fare_products.txt", "fare_product_id,amount,currency,rider_category_id\nP1,2.5,USD,RCNOPE\n")]),
         fx("FPD_007", vec![("fare_products.txt","fare_product_id,fare_product_name,amount,currency\nP1,Bilet,0.9,EUR\n")]),
+        // FPD_008: an empty fare_product_id (column present) → one file summary.
+        fx("FPD_008", vec![("fare_products.txt", "fare_product_id,amount,currency\n,2.50,USD\n")]),
 
         // ── FTR group (fare_transfer_rules) ────────────────────────────────────
         fx("FTR_002", vec![("fare_transfer_rules.txt", "from_leg_group_id,fare_transfer_type\nLGNOPE,0\n")]),
@@ -2190,6 +2192,8 @@ fn fixtures() -> Vec<Fixture> {
         // ── FRL group (fare_rules cross-ref k4) ────────────────────────────────
         // FRL_001: fare_id is absent from fare_attributes.txt.
         fx("FRL_001", vec![("fare_rules.txt", "fare_id,route_id\nFNOPE,R1\n")]),
+        // FRL_010: an empty fare_id (column present) → one file summary.
+        fx("FRL_010", vec![("fare_rules.txt", "fare_id,route_id\n,R1\n")]),
         // FRL_002: route_id is absent from routes.txt.
         fx("FRL_002", vec![
             ("fare_attributes.txt", "fare_id,price,currency_type,payment_method\nF1,2.5,USD,0\n"),

@@ -1258,6 +1258,11 @@ pub static RULES: &[RuleMeta] = &[
         "No fare defined for all routes"),
     r!("FRL_009", Orta,   Quality, 3, &[], None, VS, Feed,
         "Origin/destination fare coverage incomplete"),
+    // FRL_010 (2026-12-16): fare_id is Required; an empty or whitespace-only value attached the
+    // rule to no fare and every fare check skipped it silently (MobilityData:
+    // missing_required_field). K2, one summary per file (fare_rules has 1.1M rows in mdb-2837).
+    r!("FRL_010", Kritik, Spec, 1, &[], None, VS_K, File,
+        "fare_rules.txt has an empty fare_id"),
 
     // ── RCT: Rider Categories (Fares v2) ──────────────────────────────────────
     r!("RCT_001", Kritik, Spec, 1, &[],
@@ -1322,6 +1327,10 @@ pub static RULES: &[RuleMeta] = &[
     // Class remains `Spec`: the requirement is explicit in the spec, not a recommendation.
     r!("FPD_007", Dusuk, Spec, 1, &[], None, VS, File,
         "amount does not carry the currency's ISO 4217 decimal places"),
+    // FPD_008 (2026-12-16): fare_product_id is Required (MobilityData: missing_required_field).
+    // Before it only FLG_001 on a referencing fare_leg_rules row showed the lost product.
+    r!("FPD_008", Kritik, Spec, 1, &[], None, VS_K, File,
+        "fare_products.txt has an empty fare_product_id"),
     // FPD_006 REMOVED (2026-08-09): an empty rider_category_id is not "default";
     // it means the product is suitable for any rider category. Repetition of the same triple
     // (fare_product_id, rider_category_id, fare_media_id) belongs to FPD_001;
@@ -2269,6 +2278,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("FPD_004", GtfsSpec),
     ("FPD_005", GtfsSpec),
     ("FPD_007", GtfsSpec),
+    ("FPD_008", GtfsSpec),
     ("FRL_001", GtfsSpec),
     ("FRL_002", GtfsSpec),
     ("FRL_003", GtfsSpec),
@@ -2278,6 +2288,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("FRL_007", ProjectQuality),
     ("FRL_008", ProjectQuality),
     ("FRL_009", ProjectQuality),
+    ("FRL_010", GtfsSpec),
     ("FRQ_001", GtfsSpec),
     ("FRQ_002", GtfsSpec),
     ("FRQ_003", GtfsSpec),

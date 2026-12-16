@@ -366,6 +366,7 @@
     "FRL_007": "Fare rule logical inconsistency for '{entity_id}'.",
     "FRL_008": "No fare defined for all routes.",
     "FRL_009": "Fare coverage is missing for some served origin/destination zone pairs.",
+    "FRL_010": "fare_rules.txt has {observed_value} row(s) with an empty fare_id; these rules apply to no fare.",
     "RCT_001": "Duplicate rider_category_id: '{entity_id}'.",
     "RCT_002": "Rider category '{entity_id}': rider_category_name is missing.",
     "RCT_003": "Rider category '{entity_id}': is_default_fare_category '{observed_value}' is invalid.",
@@ -668,6 +669,7 @@
     "FAR_013": "{observed_value} in fare_attributes.txt do not carry the ISO 4217 decimal places of their currency (expected {expected_value}).",
     "FMD_004": "fare_media_id is required.",
     "FPD_007": "{observed_value} in fare_products.txt do not carry the ISO 4217 decimal places of their currency (expected {expected_value}).",
+    "FPD_008": "fare_products.txt has {observed_value} row(s) with an empty fare_product_id; no fare leg can refer to them.",
     "FRQ_012": "With exact_times=1, end_time ('{observed_value}') sits a full headway away from the last departure, leaving the final trip ambiguous.",
     "LOC_011": "A polygon in '{file}' is invalid under OpenGIS Simple Features 6.1.11.",
     "LOC_012": "'{file}' is not a valid GeoJSON FeatureCollection.",
@@ -883,6 +885,7 @@
     "FPD_004",
     "FPD_005",
     "FPD_007",
+    "FPD_008",
     "FRL_001",
     "FRL_002",
     "FRL_003",
@@ -892,6 +895,7 @@
     "FRL_007",
     "FRL_008",
     "FRL_009",
+    "FRL_010",
     "FRQ_001",
     "FRQ_002",
     "FRQ_003",
@@ -1915,6 +1919,7 @@
     "FRL_007": "Review fare rule logic; ensure the zone combination is consistent and non-contradictory.",
     "FRL_008": "Add fare rules covering all routes or define a catch-all fare.",
     "FRL_009": "Add fare_rules.txt entries for every served origin/destination zone pair, or model the fare as a route-uniform or catch-all fare.",
+    "FRL_010": "Fill in fare_id with a fare defined in fare_attributes.txt, or remove the row.",
     "LOC_001": "Ensure locations.geojson contains only Polygon or MultiPolygon feature geometries.",
     "LOC_002": "Add a valid Polygon or MultiPolygon geometry to each feature in locations.geojson.",
     "LOC_003": "Add a unique \"id\" property to each feature that matches the location_id referenced in stop_times.txt.",
@@ -1961,6 +1966,7 @@
     "FAR_013": "Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).",
     "FMD_004": "Give every fare media a unique fare_media_id.",
     "FPD_007": "Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).",
+    "FPD_008": "Give every fare product a fare_product_id, or remove the row.",
     "FRQ_012": "Set end_time after the last departure but BEFORE the next one.",
     "LOC_011": "Fix the polygon rings so they do not self-intersect, and keep holes inside the outer ring.",
     "LOC_012": "Regenerate locations.geojson as a valid GeoJSON FeatureCollection document.",
@@ -2387,6 +2393,7 @@
     "FRL_007": "Fare rule logical inconsistency",
     "FRL_008": "No fare defined for all routes",
     "FRL_009": "Origin/destination fare coverage incomplete",
+    "FRL_010": "fare_rules.txt has an empty fare_id",
     "RCT_001": "Duplicate rider_category_id",
     "RCT_002": "rider_category_name missing",
     "RCT_003": "is_default_fare_category invalid",
@@ -2402,6 +2409,7 @@
     "FPD_004": "fare_media_id not found",
     "FPD_005": "rider_category_id not found",
     "FPD_007": "amount does not carry the currency's ISO 4217 decimal places",
+    "FPD_008": "fare_products.txt has an empty fare_product_id",
     "FLG_001": "fare_product_id not found",
     "FLG_002": "network_id not found",
     "FLG_003": "from_area_id not found",
@@ -3660,6 +3668,11 @@
       "what": "The product price is not written with the currency’s number of decimals (e.g. 2 for EUR).",
       "action": "Write the price with the currency’s decimals (e.g. 17.50)."
     },
+    "FPD_008": {
+      "title": "Fare product code is empty",
+      "what": "A fare product has an empty code, so no fare can point to it.",
+      "action": "Give each fare product a code, or delete the row."
+    },
     "FRL_001": {
       "title": "Fare rule’s fare not found",
       "what": "A fare rule is linked to a fare that is not defined.",
@@ -3704,6 +3717,11 @@
       "title": "Some zone pairs have no fare",
       "what": "On zone-based routes, no fare is defined for some origin–destination zone pairs.",
       "action": "Add fare rules for the missing zone pairs, or define a single fare per route."
+    },
+    "FRL_010": {
+      "title": "Fare rule has no fare code",
+      "what": "A fare rule row has an empty fare code, so it applies to no fare.",
+      "action": "Fill in the fare code of the rule, or delete the row."
     },
     "FRQ_001": {
       "title": "Frequency definition’s trip not found",

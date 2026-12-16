@@ -36,6 +36,11 @@ pub fn validate_fare_products(file: &RawFile) -> (Vec<FareProductRecord>, Vec<gt
     let mut iso_bad: u64 = 0;
     let mut iso_first: Option<(u64, String, String)> = None;
 
+    // FPD_008: ONE summary per file (FPD_007 pattern); ARC_025 owns an absent column.
+    let has_id_col = file.headers.iter().any(|h| h == "fare_product_id");
+    let mut empty_id_rows: u64 = 0;
+    let mut empty_id_lines: Vec<u64> = Vec::new();
+
     let columns = shared_columns(&file.headers);
     for (row_idx, row) in file.rows.iter().enumerate() {
         let line = file.line_of(row_idx);
@@ -45,6 +50,16 @@ pub fn validate_fare_products(file: &RawFile) -> (Vec<FareProductRecord>, Vec<gt
             .unwrap_or("")
             .to_string();
         let entity_id = (!id.is_empty()).then_some(id.clone());
+
+        // FPD_008: fare_product_id is Required (MobilityData missing_required_field); a
+        // whitespace-only value is empty too. Before this, only FLG_001 on a referencing
+        // fare_leg_rules row showed the lost product.
+        if has_id_col && id.trim().is_empty() {
+            empty_id_rows += 1;
+            if empty_id_lines.len() < super::fare_rules::EMPTY_ID_EXAMPLES {
+                empty_id_lines.push(line);
+            }
+        }
 
         // FPD_007: the amount must use the currency's ISO 4217 number of decimal places.
         {
@@ -144,6 +159,28 @@ pub fn validate_fare_products(file: &RawFile) -> (Vec<FareProductRecord>, Vec<gt
         });
     }
 
+    if let Some(&first) = empty_id_lines.first() {
+        notices.push(make_k2_notice(
+            &mut counter, "FPD_008", EntityType::File, None, None,
+            &file.name, Some(first), Some("fare_product_id"),
+            Some(empty_id_rows.to_string()), None,
+            format!(
+                "fare_products.txt has {} with an empty fare_product_id (first: line {first}); \
+                 no fare leg can refer to them.",
+                super::fare_rules::rows_phrase(empty_id_rows)
+            ),
+            "Give every fare product a fare_product_id, or remove the row.",
+        ));
+        if let Some(last) = notices.last_mut() {
+            let d = last.details.get_or_insert_with(Default::default);
+            d.insert("affected_rows".to_string(), empty_id_rows.to_string());
+            d.insert(
+                "example_lines".to_string(),
+                empty_id_lines.iter().map(u64::to_string).collect::<Vec<_>>().join(", "),
+            );
+        }
+    }
+
     // FPD_007: one summary per FILE (DQ_016/ARC_032 pattern). Per-row emission meant
     // 2 million notices in the measurement, with 99.7% coming from two feeds.
     if let Some((line, amount, currency)) = iso_first {
@@ -228,5 +265,34 @@ mod tests {
             n2.iter().any(|n| n.rule_id == "FPD_002"),
             "sayısal olmayan tutar FPD_002 üretmeli"
         );
+    }
+
+    /// fare_products.fare_product_id is Required; MobilityData reports an empty or
+    /// whitespace-only value as missing_required_field. Before FPD_008 only a symptom showed:
+    /// FLG_001 on the fare_leg_rules row that pointed at the lost product.
+    #[test]
+    fn fpd008_summarises_empty_and_whitespace_product_ids_once() {
+        let (_, notices) = validate_fare_products(&raw(&[",1.00,USD", "P2,1.00,USD", " ,2.00,USD"]));
+        let hits: Vec<_> = notices.iter().filter(|n| n.rule_id == "FPD_008").collect();
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert_eq!(hits[0].line, Some(2));
+        assert_eq!(hits[0].field.as_deref(), Some("fare_product_id"));
+        let d = hits[0].details.as_ref().expect("details");
+        assert_eq!(d.get("affected_rows").map(String::as_str), Some("2"));
+        assert_eq!(d.get("example_lines").map(String::as_str), Some("2, 4"));
+    }
+
+    #[test]
+    fn fpd008_is_silent_when_ids_are_filled_or_the_column_is_absent() {
+        let (_, notices) = validate_fare_products(&raw(&["P1,1.00,USD"]));
+        assert!(!notices.iter().any(|n| n.rule_id == "FPD_008"));
+        let file = RawFile {
+            name: "fare_products.txt".to_string(),
+            headers: vec!["amount".into(), "currency".into()],
+            rows: vec![vec!["1.00".into(), "USD".into()]],
+            ..Default::default()
+        };
+        let (_, notices) = validate_fare_products(&file);
+        assert!(!notices.iter().any(|n| n.rule_id == "FPD_008"));
     }
 }

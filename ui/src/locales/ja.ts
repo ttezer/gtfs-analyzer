@@ -857,6 +857,9 @@ const ja: LocaleShape = {
     'producer.card.FPD_007.title': "商品価格の小数桁が不適切",
     'producer.card.FPD_007.what': "商品価格が通貨の小数桁数で書かれていません（例: JPYは0桁）。",
     'producer.card.FPD_007.action': "通貨に合った桁数で価格を書いてください。",
+    'producer.card.FPD_008.title': "運賃商品のコードが空です",
+    'producer.card.FPD_008.what': "運賃商品のコードが空のため、どの運賃からも参照できません。",
+    'producer.card.FPD_008.action': "運賃商品ごとにコードを付けるか、行を削除してください。",
     'producer.card.FRL.rule': "ルール: {rule}。",
     'producer.card.FRL.fare': "運賃「{fare}」",
     'producer.card.FRL.fare_price': "運賃「{fare}」（{price} {currency}）",
@@ -898,6 +901,9 @@ const ja: LocaleShape = {
     'producer.card.FRL_009.action': "不足する組合せのルールを追加するか、路線ごとの均一運賃を定義してください。",
     'producer.card.FRL_009.what_detail': "便が結ぶ {count} 組の出発・到着ゾーンに運賃ルールがありません。最初の例: {examples}。",
     'producer.card.FRL_009.example': "路線 {route} の {origin} → {destination}",
+    'producer.card.FRL_010.title': "運賃ルールの運賃コードが空です",
+    'producer.card.FRL_010.what': "運賃ルールの行で運賃コードが空のため、どの運賃にも結び付きません。",
+    'producer.card.FRL_010.action': "ルールの運賃コードを入力するか、行を削除してください。",
     'producer.card.FRQ.unknown_trip': "便コード「{code}」",
     'producer.card.FRQ.period': "期間: {start} – {end}、{headway}ごと。",
     'producer.card.FRQ_001.title': "運行間隔定義の便が見つかりません",
@@ -4215,6 +4221,7 @@ const ja: LocaleShape = {
     'FRL_008': 'すべての路線に対して運賃が定義されていません。',
     'FRL_009': '運行される発地・着地区間の一部に運賃ルールがありません。',
     // RCT
+    'FRL_010': "fare_rules.txt：{observed_value}行でfare_idが空です。これらのルールはどの運賃にも適用されません。",
     'RCT_001': "rider_category_idが重複しています：'{entity_id}'。",
     'RCT_002': "乗客カテゴリ'{entity_id}'：rider_category_nameがありません。",
     'RCT_003': "乗客カテゴリ'{entity_id}'：is_default_fare_category'{observed_value}'が無効です。",
@@ -4232,6 +4239,7 @@ const ja: LocaleShape = {
     'FPD_004': "運賃商品'{entity_id}'：fare_media_id'{observed_value}'が見つかりません。",
     'FPD_005': "運賃商品'{entity_id}'：rider_category_id'{observed_value}'が見つかりません。",
     // FLG
+    'FPD_008': "fare_products.txt：{observed_value}行でfare_product_idが空です。どの運賃区間からも参照できません。",
     'FLG_001': "運賃区間ルール：fare_product_id'{entity_id}'が見つかりません。",
     'FLG_002': "運賃区間ルール：network_id'{entity_id}'が見つかりません。",
     'FLG_003': "運賃区間ルール：from_area_id'{entity_id}'が見つかりません。",
@@ -4765,6 +4773,7 @@ const ja: LocaleShape = {
     'FPD_004': '有効なfare_media_idを使用してください。',
     'FPD_005': '有効なrider_category_idを使用してください。',
     // FRL
+    'FPD_008': "各運賃商品にfare_product_idを付与するか、行を削除してください。",
     'FRL_001': '有効なfare_idを使用してください。',
     'FRL_002': '有効なroute_idを使用してください。',
     'FRL_003': 'origin_idに有効なzone_idを使用してください。',
@@ -4775,6 +4784,7 @@ const ja: LocaleShape = {
     'FRL_008': 'すべての路線をカバーする運賃ルールを追加するか、包括的な運賃を定義してください。',
     'FRL_009': '運行されるすべての発地・着地区間にfare_rules.txtの運賃ルールを追加するか、路線均一運賃または包括的な運賃として定義してください。',
     // FRQ
+    'FRL_010': "fare_idにfare_attributes.txtで定義された運賃を入力するか、行を削除してください。",
     'FRQ_001': 'trip_idフィールドを入力してください。',
     'FRQ_002': 'start_timeをHH:MM:SS形式で入力してください。',
     'FRQ_003': 'end_timeをHH:MM:SS形式で入力してください。',
@@ -5627,6 +5637,7 @@ const ja: LocaleShape = {
     'FRL_008': 'すべての路線をカバーする運賃が未定義',
     'FRL_009': '発地・着地の運賃範囲が不完全',
     // RCT
+    'FRL_010': "fare_rules.txtのfare_idが空",
     'RCT_001': 'rider_category_idが重複',
     'RCT_002': 'rider_category_nameが不足',
     'RCT_003': 'is_default_fare_categoryが無効',
@@ -5645,6 +5656,7 @@ const ja: LocaleShape = {
     'FPD_005': 'rider_category_idが存在しない',
     'FPD_007': 'amountが通貨のISO 4217小数桁数と一致しません',
     // FLG
+    'FPD_008': "fare_products.txtのfare_product_idが空",
     'FLG_001': 'fare_product_idが存在しない',
     'FLG_002': 'network_idが存在しない',
     'FLG_003': 'from_area_idが存在しない',

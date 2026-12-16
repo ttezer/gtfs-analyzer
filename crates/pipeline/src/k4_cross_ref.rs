@@ -3070,7 +3070,8 @@ fn check_fare_rules(
         // fare_attributes.txt was ABSENT and fare_rules had 1,128,840 rows → row-level
         // emission produced 1.1M notices for one root cause. STM_002 already aggregates
         // the same FK violation per distinct stop_id; the FRL family does the same.
-        if !rec.fare_id.is_empty() && !map.fare_attrs.contains_key(rec.fare_id.as_str()) {
+        // An empty or whitespace-only fare_id is FRL_010's finding (K2), not an undefined fare.
+        if !rec.fare_id.trim().is_empty() && !map.fare_attrs.contains_key(rec.fare_id.as_str()) {
             frl001_bad
                 .entry(rec.fare_id.as_str())
                 .or_insert((rec.line, 0))
@@ -10419,6 +10420,22 @@ mod tests {
         }];
         let result = check(&recs, &map, 20260515);
         assert!(result.notices.iter().any(|n| n.rule_id == "FRL_001"));
+    }
+
+    /// A whitespace-only fare_id is FRL_010's missing value (K2), not an undefined fare.
+    #[test]
+    fn whitespace_only_fare_id_is_not_frl_001() {
+        let (mut recs, map) = empty();
+        recs.fare_rules = vec![FareRuleRecord {
+            fare_id: " ".into(),
+            route_id: None,
+            origin_id: None,
+            destination_id: None,
+            contains_id: None,
+            line: 2,
+        }];
+        let result = check(&recs, &map, 20260515);
+        assert!(!result.notices.iter().any(|n| n.rule_id == "FRL_001"));
     }
 
     /// ONE notice per DISTINCT ID even when the same undefined fare_id appears hundreds of times.

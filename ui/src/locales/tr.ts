@@ -856,6 +856,9 @@ const tr = {
     'producer.card.FPD_007.title': "Bilet fiyatının kuruş hanesi uyumsuz",
     'producer.card.FPD_007.what': "Bilet fiyatı, para biriminin kuruş basamak sayısıyla yazılmamış (ör. TRY için 2 basamak).",
     'producer.card.FPD_007.action': "Fiyatı para birimine uygun basamakla yazın (ör. 17.50).",
+    'producer.card.FPD_008.title': "Ücret ürününün kodu boş",
+    'producer.card.FPD_008.what': "Bir ücret ürününün kodu boş; hiçbir ücret ona başvuramaz.",
+    'producer.card.FPD_008.action': "Her ücret ürününe bir kod verin ya da satırı silin.",
     'producer.card.FRL.rule': "Kural: {rule}.",
     'producer.card.FRL.fare': "„{fare}“ tarifesi",
     'producer.card.FRL.fare_price': "„{fare}“ tarifesi ({price} {currency})",
@@ -897,6 +900,9 @@ const tr = {
     'producer.card.FRL_009.action': "Eksik bölge çiftleri için ücret kuralı ekleyin ya da hat bazlı tek ücret tanımlayın.",
     'producer.card.FRL_009.what_detail': "Seferlerin bağladığı {count} başlangıç-varış bölgesi çifti için ücret kuralı yok. İlk örnekler: {examples}.",
     'producer.card.FRL_009.example': "{route} hattında {origin} → {destination}",
+    'producer.card.FRL_010.title': "Ücret kuralının ücret kodu boş",
+    'producer.card.FRL_010.what': "Bir ücret kuralı satırında ücret kodu boş; kural hiçbir ücrete bağlanmıyor.",
+    'producer.card.FRL_010.action': "Kuralın ücret kodunu doldurun ya da satırı silin.",
     'producer.card.FRQ.unknown_trip': "„{code}“ sefer kodu",
     'producer.card.FRQ.period': "Dönem: {start} – {end}, {headway} arayla.",
     'producer.card.FRQ_001.title': "Sıklık tanımının seferi bulunamadı",
@@ -4001,6 +4007,7 @@ const tr = {
     'FPD_004': 'Gecerli bir fare_media_id kullanin.',
     'FPD_005': 'Gecerli bir rider_category_id kullanin.',
     'FPD_007': 'Tutarları para biriminin ondalık basamak sayısıyla yazın (ör. EUR için 0.90, JPY için 150).',
+    'FPD_008': "Her ücret ürününe bir fare_product_id verin ya da satırı silin.",
     'FRL_001': 'Geçerli bir fare_id kullanın ya da fare_attributes.txt\'e tanımını ekleyin.',
     'FRL_002': 'Geçerli bir route_id kullanın.',
     'FRL_003': 'Geçerli bir zone_id kullanın.',
@@ -4010,6 +4017,7 @@ const tr = {
     'FRL_007': 'En az bir ayrıştırıcı kriter (route_id, origin_id, destination_id veya contains_id) belirtin.',
     'FRL_008': 'Tüm hatlar için fare_rules.txt\'e kapsayan kurallar ekleyin veya zone tabanlı ücretlendirmeye geçin.',
     'FRL_009': 'Her kalkış-varış bölge çifti için fare_rules.txt satırı ekleyin ya da ücreti hat bazında tek fiyat veya tüm seferleri kapsayan ücret olarak tanımlayın.',
+    'FRL_010': "fare_id alanına fare_attributes.txt'te tanımlı bir ücret yazın ya da satırı silin.",
     'FRQ_002': 'HH:MM:SS formatında start_time girin.',
     'FRQ_003': 'HH:MM:SS formatında end_time girin.',
     'FRQ_004': 'headway_secs pozitif bir tam sayı olarak girin.',
@@ -4782,6 +4790,7 @@ const tr = {
     'FRL_008': 'Tüm hatlar için ücret tanımlı değil',
     'FRL_009': 'Bazı kalkış-varış bölge çiftleri için ücret eksik',
     // RCT
+    'FRL_010': "fare_rules.txt'te fare_id boş",
     'RCT_001': 'rider_category_id yineleniyor',
     'RCT_002': 'rider_category_name eksik',
     'RCT_003': 'is_default_fare_category geçersiz',
@@ -4800,6 +4809,7 @@ const tr = {
     'FPD_005': 'rider_category_id bulunamadı',
     'FPD_007': 'amount para biriminin ISO 4217 ondalık basamak sayısını taşımıyor',
     // FLG
+    'FPD_008': "fare_products.txt'te fare_product_id boş",
     'FLG_001': 'fare_product_id bulunamadı',
     'FLG_002': 'network_id bulunamadı',
     'FLG_003': 'from_area_id bulunamadı',
@@ -6614,6 +6624,10 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'fare_products.txt has {n} amounts without the ISO 4217 decimal places of their currency (e.g. line {line}: amount {amount} in {currency} — decimal places undefined).': 'fare_products.txt dosyasında {n} tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır {line}: {currency} {amount} — tanımsız basamak beklenir).',
     'fare_products.txt has {n} amounts without the ISO 4217 decimal places of their currency (e.g. line {line}: amount {amount} in {currency} — {want} decimal places expected).': 'fare_products.txt dosyasında {n} tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır {line}: {currency} {amount} — {want} basamak beklenir).',
   },
+  'FPD_008': {
+    "fare_products.txt has 1 row with an empty fare_product_id (first: line {line}); no fare leg can refer to them.": "fare_products.txt dosyasında 1 satırda fare_product_id boş (ilk: satır {line}); hiçbir ücret ayağı bunlara başvuramaz.",
+    "fare_products.txt has {n} rows with an empty fare_product_id (first: line {line}); no fare leg can refer to them.": "fare_products.txt dosyasında {n} satırda fare_product_id boş (ilk: satır {line}); hiçbir ücret ayağı bunlara başvuramaz.",
+  },
   'FRL_001': {
     'Fare \'{fare_id}\' is not defined in fare_attributes.txt (used in {rows} fare_rules rows).': '\'{fare_id}\' ücret tarifesi fare_attributes.txt\'te tanımlı değil ({rows} fare_rules satırında kullanılıyor).',
   },
@@ -6640,6 +6654,10 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'FRL_009': {
     'There is no fare rule for {a0} origin-destination zone pairs that trips really connect (examples: {examples}).': 'Seferlerin gerçekten bağladığı {a0} kalkış-varış bölge çifti için ücret kuralı yok (örnekler: {examples}).',
+  },
+  'FRL_010': {
+    "fare_rules.txt has 1 row with an empty fare_id (first: line {line}); these rules apply to no fare.": "fare_rules.txt dosyasında 1 satırda fare_id boş (ilk: satır {line}); bu kurallar hiçbir ücrete bağlanmıyor.",
+    "fare_rules.txt has {n} rows with an empty fare_id (first: line {line}); these rules apply to no fare.": "fare_rules.txt dosyasında {n} satırda fare_id boş (ilk: satır {line}); bu kurallar hiçbir ücrete bağlanmıyor.",
   },
   'FRQ_001': {
     'Trip code \'{a0}\' is not defined in trips.txt.': '\'{a0}\' sefer kodu trips.txt\'te tanımlı değil.',

@@ -173,6 +173,7 @@ en	ARC_011	File size (info)	'fare_media.txt' size: 35 bytes.	Informational notic
 en	ARC_011	File size (info)	'fare_media.txt' size: 40 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_media.txt' size: 54 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_media.txt' size: 58 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'fare_products.txt' size: 42 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_products.txt' size: 43 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_products.txt' size: 60 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_products.txt' size: 63 bytes.	Informational notice; no action required.
@@ -181,6 +182,7 @@ en	ARC_011	File size (info)	'fare_products.txt' size: 68 bytes.	Informational no
 en	ARC_011	File size (info)	'fare_products.txt' size: 78 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_products.txt' size: 80 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_rules.txt' size: 11 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'fare_rules.txt' size: 21 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_rules.txt' size: 23 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_rules.txt' size: 26 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_rules.txt' size: 27 bytes.	Informational notice; no action required.
@@ -829,6 +831,7 @@ en	FPD_005	rider_category_id not found	Rider category 'RCNOPE' is not defined in
 en	FPD_007	amount does not carry the currency's ISO 4217 decimal places	fare_products.txt has 1 amounts without the ISO 4217 decimal places of their currency (e.g. line 2: amount 0.9 in EUR — 2 decimal places expected).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
 en	FPD_007	amount does not carry the currency's ISO 4217 decimal places	fare_products.txt has 1 amounts without the ISO 4217 decimal places of their currency (e.g. line 2: amount 2.5 in USD — 2 decimal places expected).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
 en	FPD_007	amount does not carry the currency's ISO 4217 decimal places	fare_products.txt has 2 amounts without the ISO 4217 decimal places of their currency (e.g. line 2: amount 2.5 in USD — 2 decimal places expected).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
+en	FPD_008	fare_products.txt has an empty fare_product_id	fare_products.txt has 1 row with an empty fare_product_id (first: line 2); no fare leg can refer to them.	Give every fare product a fare_product_id, or remove the row.
 en	FRL_001	fare_id not found	Fare 'F1' is not defined in fare_attributes.txt (used in 1 fare_rules rows).	Use a valid fare_id.
 en	FRL_001	fare_id not found	Fare 'F2' is not defined in fare_attributes.txt (used in 1 fare_rules rows).	Use a valid fare_id.
 en	FRL_001	fare_id not found	Fare 'FNOPE' is not defined in fare_attributes.txt (used in 1 fare_rules rows).	Use a valid fare_id.
@@ -844,6 +847,7 @@ en	FRL_007	Fare rule logical inconsistency	Fare rule 'F1' has route_id, origin_i
 en	FRL_008	No fare defined for all routes	fare_rules.txt has no fare rule for these routes: R1.	Add fare rules covering all routes or define a catch-all fare.
 en	FRL_008	No fare defined for all routes	fare_rules.txt has no fare rule for these routes: R2.	Add fare rules covering all routes or define a catch-all fare.
 en	FRL_009	Origin/destination fare coverage incomplete	There is no fare rule for 1 origin-destination zone pairs that trips really connect (examples: route_id=R1, origin_id=Z1, destination_id=Z2).	Add fare_rules.txt entries for every served origin/destination zone pair, or model the fare as a route-uniform or catch-all fare.
+en	FRL_010	fare_rules.txt has an empty fare_id	fare_rules.txt has 1 row with an empty fare_id (first: line 2); these rules apply to no fare.	Fill in fare_id with a fare defined in fare_attributes.txt, or remove the row.
 en	FRQ_001	trip_id not found	trip_id is required.	Fill in the trip_id field.
 en	FRQ_002	start_time invalid	start_time is required. (id: T1)	Enter start_time in HH:MM:SS format.
 en	FRQ_003	end_time invalid	end_time is required. (id: T1)	Enter end_time in HH:MM:SS format.
@@ -1936,6 +1940,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « fare_media.txt » : 35 byte
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_media.txt » : 40 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_media.txt » : 54 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_media.txt » : 58 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 42 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 43 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 60 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 63 bytes.	Signalement informatif ; aucune action requise.
@@ -1944,6 +1949,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 68 b
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 78 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 80 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 11 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 21 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 23 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 26 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 27 bytes.	Signalement informatif ; aucune action requise.
@@ -2560,6 +2566,7 @@ fr	FPD_004	fare_media_id introuvable	Produit tarifaire « P1 » : fare_med
 fr	FPD_005	rider_category_id introuvable	Produit tarifaire « P1 » : rider_category_id « RCNOPE » est introuvable.	Utilisez un rider_category_id valide.
 fr	FPD_007	amount ne respecte pas le nombre de décimales ISO 4217 de la devise	1 rows dans fare_products.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu 2 decimal places).	Écrivez les montants avec le nombre de décimales de leur devise (par exemple 0,90 pour EUR, 150 pour JPY).
 fr	FPD_007	amount ne respecte pas le nombre de décimales ISO 4217 de la devise	2 rows dans fare_products.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu 2 decimal places).	Écrivez les montants avec le nombre de décimales de leur devise (par exemple 0,90 pour EUR, 150 pour JPY).
+fr	FPD_008	fare_product_id vide dans fare_products.txt	fare_products.txt contient 1 ligne(s) avec un fare_product_id vide ; aucun segment tarifaire ne peut s’y référer.	Donnez un fare_product_id à chaque produit tarifaire, ou supprimez la ligne.
 fr	FRL_001	fare_id introuvable	Règle tarifaire : fare_id « F1 » est introuvable.	Utilisez un fare_id valide.
 fr	FRL_001	fare_id introuvable	Règle tarifaire : fare_id « F2 » est introuvable.	Utilisez un fare_id valide.
 fr	FRL_001	fare_id introuvable	Règle tarifaire : fare_id « FNOPE » est introuvable.	Utilisez un fare_id valide.
@@ -2573,6 +2580,7 @@ fr	FRL_006	Aucune règle tarifaire définie	Aucune règle tarifaire n’est déf
 fr	FRL_007	Incohérence logique dans une règle tarifaire	Incohérence logique de règle tarifaire pour « F1 ».	Revoyez la logique de la règle tarifaire ; assurez-vous que la combinaison de zones est cohérente et non contradictoire.
 fr	FRL_008	Aucun tarif défini pour l’ensemble des lignes	Aucun tarif défini pour l’ensemble des lignes.	Ajoutez des règles tarifaires couvrant toutes les lignes, ou définissez un tarif par défaut.
 fr	FRL_009	Couverture tarifaire origine/destination incomplète	La couverture tarifaire est absente pour certaines paires origine/destination desservies.	Ajoutez des entrées fare_rules.txt pour chaque paire origine/destination desservie, ou modélisez le tarif comme uniforme par ligne ou global.
+fr	FRL_010	fare_id vide dans fare_rules.txt	fare_rules.txt contient 1 ligne(s) avec un fare_id vide ; ces règles ne s’appliquent à aucun tarif.	Renseignez fare_id avec un tarif défini dans fare_attributes.txt, ou supprimez la ligne.
 fr	FRQ_001	trip_id introuvable	Le trip_id de fréquence «  » est introuvable dans trips.txt.	Renseignez le champ trip_id.
 fr	FRQ_002	start_time invalide	Fréquence « T1 » : start_time «  » est invalide.	Saisissez start_time au format HH:MM:SS.
 fr	FRQ_003	end_time invalide	Fréquence « T1 » : end_time «  » est invalide.	Saisissez end_time au format HH:MM:SS.
@@ -3541,6 +3549,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_media.txt'：35 b
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_media.txt'：40 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_media.txt'：54 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_media.txt'：58 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：42 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：43 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：60 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：63 bytes。	情報通知のため対応不要です。
@@ -3549,6 +3558,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：6
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：78 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：80 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：11 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：21 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：23 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：26 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：27 bytes。	情報通知のため対応不要です。
@@ -4165,6 +4175,7 @@ ja	FPD_004	fare_media_idが存在しない	運賃商品'P1'：fare_media_id'MNOP
 ja	FPD_005	rider_category_idが存在しない	運賃商品'P1'：rider_category_id'RCNOPE'が見つかりません。	有効なrider_category_idを使用してください。
 ja	FPD_007	amountが通貨のISO 4217小数桁数と一致しません	1 rows in fare_products.txt do not carry the ISO 4217 decimal places of their currency (expected 2 decimal places).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
 ja	FPD_007	amountが通貨のISO 4217小数桁数と一致しません	2 rows in fare_products.txt do not carry the ISO 4217 decimal places of their currency (expected 2 decimal places).	Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).
+ja	FPD_008	fare_products.txtのfare_product_idが空	fare_products.txt：1行でfare_product_idが空です。どの運賃区間からも参照できません。	各運賃商品にfare_product_idを付与するか、行を削除してください。
 ja	FRL_001	fare_idがfares.txtに存在しない	運賃ルール：fare_id'F1'が見つかりません。	有効なfare_idを使用してください。
 ja	FRL_001	fare_idがfares.txtに存在しない	運賃ルール：fare_id'F2'が見つかりません。	有効なfare_idを使用してください。
 ja	FRL_001	fare_idがfares.txtに存在しない	運賃ルール：fare_id'FNOPE'が見つかりません。	有効なfare_idを使用してください。
@@ -4178,6 +4189,7 @@ ja	FRL_006	運賃ルールが定義されていない	運賃ルールが定義�
 ja	FRL_007	運賃ルールの論理的不整合	運賃ルール'F1'の論理的矛盾。	運賃ルールのロジックを見直してください。ゾーンの組み合わせが一貫していることを確認してください。
 ja	FRL_008	すべての路線をカバーする運賃が未定義	すべての路線に対して運賃が定義されていません。	すべての路線をカバーする運賃ルールを追加するか、包括的な運賃を定義してください。
 ja	FRL_009	発地・着地の運賃範囲が不完全	運行される発地・着地区間の一部に運賃ルールがありません。	運行されるすべての発地・着地区間にfare_rules.txtの運賃ルールを追加するか、路線均一運賃または包括的な運賃として定義してください。
+ja	FRL_010	fare_rules.txtのfare_idが空	fare_rules.txt：1行でfare_idが空です。これらのルールはどの運賃にも適用されません。	fare_idにfare_attributes.txtで定義された運賃を入力するか、行を削除してください。
 ja	FRQ_001	trip_idがtrips.txtに存在しない	頻度のtrip_id''がtrips.txtに見つかりません。	trip_idフィールドを入力してください。
 ja	FRQ_002	start_timeが無効	頻度'T1'：start_time''が無効です。	start_timeをHH:MM:SS形式で入力してください。
 ja	FRQ_003	end_timeが無効	頻度'T1'：end_time''が無効です。	end_timeをHH:MM:SS形式で入力してください。
@@ -5157,6 +5169,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'fare_media.txt' boyutu: 35 bayt.	Bilgi amaçlı
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_media.txt' boyutu: 40 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_media.txt' boyutu: 54 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_media.txt' boyutu: 58 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 42 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 43 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 60 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 63 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5165,6 +5178,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 68 bayt.	Bilgi amaç
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 78 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 80 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 11 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 21 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 23 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 26 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 27 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5803,6 +5817,7 @@ tr	FPD_005	rider_category_id bulunamadı	'RCNOPE' yolcu kategorisi rider_categor
 tr	FPD_007	amount para biriminin ISO 4217 ondalık basamak sayısını taşımıyor	fare_products.txt dosyasında 1 tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır 2: EUR 0.9 — 2 basamak beklenir).	Tutarları para biriminin ondalık basamak sayısıyla yazın (ör. EUR için 0.90, JPY için 150).
 tr	FPD_007	amount para biriminin ISO 4217 ondalık basamak sayısını taşımıyor	fare_products.txt dosyasında 1 tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır 2: USD 2.5 — 2 basamak beklenir).	Tutarları para biriminin ondalık basamak sayısıyla yazın (ör. EUR için 0.90, JPY için 150).
 tr	FPD_007	amount para biriminin ISO 4217 ondalık basamak sayısını taşımıyor	fare_products.txt dosyasında 2 tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır 2: USD 2.5 — 2 basamak beklenir).	Tutarları para biriminin ondalık basamak sayısıyla yazın (ör. EUR için 0.90, JPY için 150).
+tr	FPD_008	fare_products.txt'te fare_product_id boş	fare_products.txt dosyasında 1 satırda fare_product_id boş (ilk: satır 2); hiçbir ücret ayağı bunlara başvuramaz.	Her ücret ürününe bir fare_product_id verin ya da satırı silin.
 tr	FRL_001	fare_id bulunamadı	'F1' ücret tarifesi fare_attributes.txt'te tanımlı değil (1 fare_rules satırında kullanılıyor).	Geçerli bir fare_id kullanın ya da fare_attributes.txt'e tanımını ekleyin.
 tr	FRL_001	fare_id bulunamadı	'F2' ücret tarifesi fare_attributes.txt'te tanımlı değil (1 fare_rules satırında kullanılıyor).	Geçerli bir fare_id kullanın ya da fare_attributes.txt'e tanımını ekleyin.
 tr	FRL_001	fare_id bulunamadı	'FNOPE' ücret tarifesi fare_attributes.txt'te tanımlı değil (1 fare_rules satırında kullanılıyor).	Geçerli bir fare_id kullanın ya da fare_attributes.txt'e tanımını ekleyin.
@@ -5818,6 +5833,7 @@ tr	FRL_007	Ücret kuralı mantıksal tutarsızlık	'F1' ücret kuralı için rou
 tr	FRL_008	Tüm hatlar için ücret tanımlı değil	Şu hatlar için fare_rules.txt'te ücret kuralı tanımlı değil: R1.	Tüm hatlar için fare_rules.txt'e kapsayan kurallar ekleyin veya zone tabanlı ücretlendirmeye geçin.
 tr	FRL_008	Tüm hatlar için ücret tanımlı değil	Şu hatlar için fare_rules.txt'te ücret kuralı tanımlı değil: R2.	Tüm hatlar için fare_rules.txt'e kapsayan kurallar ekleyin veya zone tabanlı ücretlendirmeye geçin.
 tr	FRL_009	Bazı kalkış-varış bölge çiftleri için ücret eksik	Seferlerin gerçekten bağladığı 1 kalkış-varış bölge çifti için ücret kuralı yok (örnekler: route_id=R1, origin_id=Z1, destination_id=Z2).	Her kalkış-varış bölge çifti için fare_rules.txt satırı ekleyin ya da ücreti hat bazında tek fiyat veya tüm seferleri kapsayan ücret olarak tanımlayın.
+tr	FRL_010	fare_rules.txt'te fare_id boş	fare_rules.txt dosyasında 1 satırda fare_id boş (ilk: satır 2); bu kurallar hiçbir ücrete bağlanmıyor.	fare_id alanına fare_attributes.txt'te tanımlı bir ücret yazın ya da satırı silin.
 tr	FRQ_001	trip_id bulunamadı	trip_id zorunludur.	trip_id alanını doldurun.
 tr	FRQ_002	start_time geçersiz	start_time zorunludur.	HH:MM:SS formatında start_time girin.
 tr	FRQ_003	end_time geçersiz	end_time zorunludur.	HH:MM:SS formatında end_time girin.

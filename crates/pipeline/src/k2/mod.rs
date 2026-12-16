@@ -55,7 +55,7 @@ use fare_leg_join_rules::{parse_fare_leg_join_rules, FareLegJoinRuleRecord};
 use fare_leg_rules::{validate_fare_leg_rules, FareLegRuleRecord};
 use fare_media::{validate_fare_media, FareMediaRecord};
 use fare_products::{validate_fare_products, FareProductRecord};
-use fare_rules::{parse_fare_rules, FareRuleRecord};
+use fare_rules::{parse_fare_rules, validate_fare_rules, FareRuleRecord};
 use fare_transfer_rules::{validate_fare_transfer_rules, FareTransferRuleRecord};
 use feed_info::{validate_feed_info, FeedInfoRecord};
 use frequencies::{validate_frequencies, FrequencyRecord};
@@ -455,6 +455,7 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     if let Some(file) = files.get("fare_rules.txt") {
         let _t = Timer::start("K2::fare_rules");
         records.fare_rules = parse_fare_rules(file);
+        notices.extend(validate_fare_rules(file));
     }
 
     if let Some(file) = files.get("frequencies.txt") {

@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-658 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+660 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -458,6 +458,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | FRL_007 | Incohérence logique dans une règle tarifaire | MOYENNE | Quality |
 | FRL_008 | Aucun tarif défini pour l’ensemble des lignes | INFO | Quality |
 | FRL_009 | Couverture tarifaire origine/destination incomplète | MOYENNE | Quality |
+| FRL_010 | fare_id vide dans fare_rules.txt | CRITIQUE | Spec |
 
 ## RCT — Catégories de voyageurs (Tarifs v2)
 
@@ -491,6 +492,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | FPD_004 | fare_media_id introuvable | CRITIQUE | Spec |
 | FPD_005 | rider_category_id introuvable | CRITIQUE | Spec |
 | FPD_007 | amount ne respecte pas le nombre de décimales ISO 4217 de la devise | FAIBLE | Spec |
+| FPD_008 | fare_product_id vide dans fare_products.txt | CRITIQUE | Spec |
 
 ## FLG — Règles de trajet tarifaire (Tarifs v2)
 

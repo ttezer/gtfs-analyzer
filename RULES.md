@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-658 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+660 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -458,6 +458,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | FRL_007 | Ücret kuralı mantıksal tutarsızlık | ORTA | Quality |
 | FRL_008 | Tüm hatlar için ücret tanımlı değil | BİLGİ | Quality |
 | FRL_009 | Bazı kalkış-varış bölge çiftleri için ücret eksik | ORTA | Quality |
+| FRL_010 | fare_rules.txt'te fare_id boş | KRİTİK | Spec |
 
 ## RCT — Rider Categories (Yolcu Kategorileri, Fares v2)
 
@@ -491,6 +492,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | FPD_004 | fare_media_id bulunamadı | KRİTİK | Spec |
 | FPD_005 | rider_category_id bulunamadı | KRİTİK | Spec |
 | FPD_007 | amount para biriminin ISO 4217 ondalık basamak sayısını taşımıyor | DÜŞÜK | Spec |
+| FPD_008 | fare_products.txt'te fare_product_id boş | KRİTİK | Spec |
 
 ## FLG — Fare Leg Rules (Fares v2)
 
