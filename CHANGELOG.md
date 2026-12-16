@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `STM_035` (same stop twice in a row) no longer needs travel times or coordinates. A repeat whose two rows share one time, rows without times and stops without coordinates were skipped before; feeds with such repeats now get more `STM_035` findings. Severity and score weight are unchanged (Info, no score).
 
 - **`line` is now the line an editor shows, in every file.** Findings counted only the stored rows, so a finding below a blank line, a row of empty fields or a repeated header pointed one line too high for each of them, and the same for each line break inside a quoted value above it. The number is now the file line on which the row starts. Counts and scores are unchanged; `line` values change only in feeds with such lines.
 - **A blank line before the header of `stop_times.txt`** made the CLI read the header as a data row and report a false `ARC_034`.

@@ -2946,6 +2946,36 @@ fn check_speed_and_duration<'a>(
                 let a = &stimes[i];
                 let b = &stimes[i + 1];
 
+                // STM_035: the same stop twice in a row. Checked before the time and coordinate
+                // guards below: it needs neither, and a repeat whose two rows share one time
+                // (zero travel time) used to stop at the STM_020 branch and never reach it
+                // (a producer feed, 2026-12-16). A pair with no distance and no time adds nothing
+                // to the speed checks after it, so the loop moves on.
+                if !idx.stop_id_of(a).is_empty() && idx.stop_id_of(a) == idx.stop_id_of(b) {
+                    let mut n035 = k6_notice(
+                        ctr, "STM_035", EntityType::Trip,
+                        Some(trip_id.to_string()), Some(trip_id.to_string()),
+                        "stop_times.txt", Some(b.line as u64), Some("stop_id"),
+                        Some(idx.stop_id_of(a).to_string()),
+                        None,
+                        format!("trip_id '{trip_id}'{dep_suffix} stop_sequence {}-{}: the same stop ({}) is visited twice in a row.",
+                            a.stop_sequence().unwrap_or(0), b.stop_sequence().unwrap_or(0), idx.stop_id_of(a)),
+                        "Expected for terminal or loop routes. Otherwise, remove the duplicate row in stop_times.txt.",
+                    );
+                    // Planner context: the two rows of the repeated stop with their sequence and
+                    // times, and the stops before and after them.
+                    let mut d = BTreeMap::new();
+                    d.insert("stop_id".to_string(), idx.stop_id_of(a).to_string());
+                    // Grouping key with stop_id: the route whose stop pattern repeats the stop.
+                    if let Some(route_id) = sd_trips.route(trip_id) {
+                        d.insert("route_id".to_string(), route_id.to_string());
+                    }
+                    add_segment_context(&mut d, idx, stimes, i);
+                    n035.details = Some(d.into());
+                    notices.push(n035);
+                    continue;
+                }
+
                 let dep_a = a.departure_time().map(hms_to_secs);
                 let arr_b = b.arrival_time().map(hms_to_secs);
 
@@ -3067,30 +3097,9 @@ fn check_speed_and_duration<'a>(
                     .unwrap_or(haver_km);
 
                 if dist_km < 1e-6 {
-                    if idx.stop_id_of(a) == idx.stop_id_of(b) {
-                        // STM_035: the same stop appears twice consecutively (terminal/circular route).
-                        let mut n035 = k6_notice(
-                        ctr, "STM_035", EntityType::Trip,
-                        Some(trip_id.to_string()), Some(trip_id.to_string()),
-                        "stop_times.txt", Some(b.line as u64), Some("stop_id"),
-                        Some(idx.stop_id_of(a).to_string()),
-                        None,
-                        format!("trip_id '{trip_id}'{dep_suffix} stop_sequence {}-{}: the same stop ({}) is visited twice in a row.",
-                            a.stop_sequence().unwrap_or(0), b.stop_sequence().unwrap_or(0), idx.stop_id_of(a)),
-                        "Expected for terminal or loop routes. Otherwise, remove the duplicate row in stop_times.txt.",
-                    );
-                        // Planner context: the two rows of the repeated stop with their sequence and
-                        // times, and the stops before and after them.
-                        let mut d = BTreeMap::new();
-                        d.insert("stop_id".to_string(), idx.stop_id_of(a).to_string());
-                        // Grouping key with stop_id: the route whose stop pattern repeats the stop.
-                        if let Some(route_id) = sd_trips.route(trip_id) {
-                            d.insert("route_id".to_string(), route_id.to_string());
-                        }
-                        add_segment_context(&mut d, idx, stimes, i);
-                        n035.details = Some(d.into());
-                        notices.push(n035);
-                    } else {
+                    // Same stop_id was handled above as STM_035; a zero distance here is two
+                    // different stops at one coordinate.
+                    {
                         // STM_021: different stop_ids at the same coordinates — a real data error.
                         let mut n = k6_notice(
                         ctr, "STM_021", EntityType::Trip,
@@ -17471,6 +17480,52 @@ mod tests {
         assert!(
             !result.notices.iter().any(|n| n.rule_id == "STM_020"),
             "aynı durak STM_020 üretmemeli"
+        );
+    }
+
+    /// STM_035 needs neither a travel time nor coordinates: a repeat whose two rows share one
+    /// time (a producer feed, 2026-12-16), a repeat with no times and a stop with no coordinates
+    /// are all reported. Before, the zero-time and coordinate guards skipped them.
+    #[test]
+    fn stm_035_fires_without_travel_time_or_coordinates() {
+        let fires = |stoptimes: Vec<StopTimeRecord>, stops: Vec<StopRecord>| {
+            let records = records_with(stops, vec![route("R1", 3)], vec![trip("T1", "R1")], stoptimes);
+            analyze(&records, &empty_derived(), &default_config(), 20260514)
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == "STM_035")
+                .count()
+        };
+        let same_time = vec![
+            stoptime("T1", 1, "A", (8, 0, 0), (8, 0, 10), 2),
+            stoptime("T1", 2, "A", (8, 0, 10), (8, 0, 20), 3),
+        ];
+        assert_eq!(fires(same_time, vec![stop("A", 41.0, 29.0)]), 1, "same time");
+        let untimed = vec![
+            stoptime("T1", 1, "B", (8, 0, 0), (8, 0, 0), 2),
+            StopTimeRecord { arrival_time: None, departure_time: None, ..stoptime("T1", 2, "A", (0, 0, 0), (0, 0, 0), 3) },
+            StopTimeRecord { arrival_time: None, departure_time: None, ..stoptime("T1", 3, "A", (0, 0, 0), (0, 0, 0), 4) },
+            stoptime("T1", 4, "B", (8, 9, 0), (8, 9, 0), 5),
+        ];
+        assert_eq!(
+            fires(untimed, vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.0)]),
+            1,
+            "no times"
+        );
+        let no_coords = vec![
+            stoptime("T1", 1, "A", (8, 0, 0), (8, 0, 0), 2),
+            stoptime("T1", 2, "A", (8, 2, 0), (8, 2, 0), 3),
+        ];
+        let bare = StopRecord { stop_lat: None, stop_lon: None, ..stop("A", 0.0, 0.0) };
+        assert_eq!(fires(no_coords, vec![bare]), 1, "no coordinates");
+        let different = vec![
+            stoptime("T1", 1, "A", (8, 0, 0), (8, 0, 0), 2),
+            stoptime("T1", 2, "B", (8, 0, 0), (8, 0, 0), 3),
+        ];
+        assert_eq!(
+            fires(different, vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.0)]),
+            0,
+            "different stops"
         );
     }
 
