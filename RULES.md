@@ -76,8 +76,8 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | BKR_020 | booking_url geçersiz | ORTA | Spec |
 | BKR_021 | info_url geçersiz | DÜŞÜK | Spec |
 | BKR_022 | phone_number geçersiz | DÜŞÜK | Quality |
-| BKR_023 | prior_notice sayı alanı tam sayı değil | ORTA | Spec |
-| BKR_025 | prior_notice zaman alanı geçerli saat değil | ORTA | Spec |
+| BKR_023 | prior_notice sayı alanı tam sayı değil | KRİTİK | Spec |
+| BKR_025 | prior_notice zaman alanı geçerli saat değil | KRİTİK | Spec |
 
 ## AGN — Agency (İşletici)
 

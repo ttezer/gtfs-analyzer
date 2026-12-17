@@ -76,8 +76,8 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | BKR_020 | booking_url is invalid | MEDIUM | Spec |
 | BKR_021 | info_url is invalid | LOW | Spec |
 | BKR_022 | phone_number is invalid | LOW | Quality |
-| BKR_023 | prior_notice numeric field is not an integer | MEDIUM | Spec |
-| BKR_025 | prior_notice time field is not a valid time | MEDIUM | Spec |
+| BKR_023 | prior_notice numeric field is not an integer | CRITICAL | Spec |
+| BKR_025 | prior_notice time field is not a valid time | CRITICAL | Spec |
 
 ## AGN — Agency
 

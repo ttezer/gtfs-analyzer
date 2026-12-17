@@ -296,9 +296,13 @@ pub static RULES: &[RuleMeta] = &[
     // used to be SILENTLY dropped by `opt_int`'s `.parse().ok()`. Reusing BKR_001/002/004/005
     // would have been WRONG: those are CONTEXT rules ("valid only with booking_type=1"),
     // not type rules—`emit_identity` caught this attempt.
-    r!("BKR_023", Orta,   Spec, 1, &[], Some("booking_rule_id"), VS, Entity,
+    // SEVERITY CHANGED (2026-12-17): Medium → Critical. MD invalid_integer ERROR; our other type rules
+    // (FRQ_002/003/004, CLD_002) are Critical. 0 of 28 local feeds with booking_rules.txt affected.
+    r!("BKR_023", Kritik, Spec, 1, &[], Some("booking_rule_id"), VS_K, Entity,
         "prior_notice numeric field is not an integer"),
-    r!("BKR_025", Orta,   Spec, 1, &[], Some("booking_rule_id"), VS, Entity,
+    // SEVERITY CHANGED (2026-12-17): Medium → Critical. MD invalid_time ERROR; our other type rules
+    // (FRQ_002/003/004, CLD_002) are Critical. 0 of 28 local feeds with booking_rules.txt affected.
+    r!("BKR_025", Kritik, Spec, 1, &[], Some("booking_rule_id"), VS_K, Entity,
         "prior_notice time field is not a valid time"),
 
     // ── AGN: Agency ────────────────────────────────────────────────────────────

@@ -76,8 +76,8 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | BKR_020 | booking_url invalide | MOYENNE | Spec |
 | BKR_021 | info_url invalide | FAIBLE | Spec |
 | BKR_022 | phone_number invalide | FAIBLE | Quality |
-| BKR_023 | Le champ numérique prior_notice n’est pas un entier | MOYENNE | Spec |
-| BKR_025 | Le champ horaire prior_notice n’est pas une heure valide | MOYENNE | Spec |
+| BKR_023 | Le champ numérique prior_notice n’est pas un entier | CRITIQUE | Spec |
+| BKR_025 | Le champ horaire prior_notice n’est pas une heure valide | CRITIQUE | Spec |
 
 ## AGN — Agence
 

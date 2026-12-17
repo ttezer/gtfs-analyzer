@@ -76,8 +76,8 @@
 | BKR_020 | booking_urlが無効 | 中 | 仕様 |
 | BKR_021 | info_urlが無効 | 低 | 仕様 |
 | BKR_022 | phone_numberが無効 | 低 | 品質 |
-| BKR_023 | prior_notice数値項目が整数でない | 中 | 仕様 |
-| BKR_025 | prior_notice時刻項目が有効な時刻でない | 中 | 仕様 |
+| BKR_023 | prior_notice数値項目が整数でない | 致命的 | 仕様 |
+| BKR_025 | prior_notice時刻項目が有効な時刻でない | 致命的 | 仕様 |
 
 ## AGN — 事業者（Agency）
 
