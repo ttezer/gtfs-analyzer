@@ -206,7 +206,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | RTS_018 | continuous_drop_off geçersiz | DÜŞÜK | Spec |
 | RTS_019 | Yinelenen hat adı | ORTA | Quality |
 | RTS_020 | Hat ve acente aynı URL'yi paylaşıyor | BİLGİ | Quality |
-| RTS_021 | Kısa hat adı Google Transit eşiğini (6 karakter) aşıyor | DÜŞÜK | Quality |
+| RTS_021 | Kısa hat adı Google Transit eşiğini (6 karakter) aşıyor | DÜŞÜK | Interop |
 | RTS_022 | Uzun hat adı kısa adı içeriyor | DÜŞÜK | Quality |
 | RTS_023 | Hat açıklaması hat adının kopyası | BİLGİ | Quality |
 | RTS_024 | cemv_support geçersiz (route) | DÜŞÜK | Spec |

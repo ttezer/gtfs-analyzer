@@ -206,7 +206,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | RTS_018 | continuous_drop_off invalide | FAIBLE | Spec |
 | RTS_019 | Nom de ligne en double | MOYENNE | Quality |
 | RTS_020 | La ligne et l’agence partagent la même URL | INFO | Quality |
-| RTS_021 | route_short_name dépasse la limite Google Transit (6 caractères) | FAIBLE | Quality |
+| RTS_021 | route_short_name dépasse la limite Google Transit (6 caractères) | FAIBLE | Interop |
 | RTS_022 | route_long_name contient route_short_name | FAIBLE | Quality |
 | RTS_023 | route_desc reprend un nom de ligne | INFO | Quality |
 | RTS_024 | cemv_support invalide (ligne) | FAIBLE | Spec |

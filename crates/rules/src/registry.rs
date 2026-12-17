@@ -558,7 +558,9 @@ pub static RULES: &[RuleMeta] = &[
         "Duplicate route name"),
     r!("RTS_020", Bilgi,  Quality, 1, &[], Some("route_id"), VS, Entity,
         "Route and agency share the same URL"),
-    r!("RTS_021", Dusuk, Quality, 1, &[], Some("route_id"), VS, Entity,
+    // Interop, not Quality (2026-12-17): the 6-character limit is Google Transit's alone; the
+    // Reference only says 12 (RTS_010). Same class and view as the other Google rules (GGL_001/002, STM_042).
+    r!("RTS_021", Dusuk, Interop, 1, &[], Some("route_id"), VI, Entity,
         "route_short_name exceeds Google Transit limit (6 characters)"),
     r!("RTS_022", Dusuk,  Quality, 1, &[], Some("route_id"), VS, Entity,
         "route_long_name contains route_short_name"),
@@ -2493,7 +2495,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("RTS_018", GtfsSpec),
     ("RTS_019", ProjectQuality),
     ("RTS_020", ProjectQuality),
-    ("RTS_021", ProjectQuality),
+    ("RTS_021", GoogleTransitInterop),
     ("RTS_022", GtfsBestPractice),
     ("RTS_023", ProjectQuality),
     ("RTS_024", GtfsSpec),

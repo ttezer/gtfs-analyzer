@@ -206,7 +206,7 @@
 | RTS_018 | continuous_drop_offが無効 | 低 | 仕様 |
 | RTS_019 | 路線名が重複 | 中 | 品質 |
 | RTS_020 | 路線URLと事業者URLが同一 | 情報 | 品質 |
-| RTS_021 | route_short_nameがGoogleトランジットの上限（6文字）を超過 | 低 | 品質 |
+| RTS_021 | route_short_nameがGoogleトランジットの上限（6文字）を超過 | 低 | 相互運用 |
 | RTS_022 | route_long_nameにroute_short_nameが含まれている | 低 | 品質 |
 | RTS_023 | route_descが路線名の繰り返し | 情報 | 品質 |
 | RTS_024 | cemv_supportが無効（路線） | 低 | 仕様 |
