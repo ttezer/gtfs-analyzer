@@ -39,10 +39,14 @@ const optTmp = `${bgWasm}.opt`;
 const optArgs = ['-O', '--enable-memory64', bgWasm, '-o', optTmp];
 // Prefer the binaryen devDependency (node-wrapped wasm-opt) → everyone, including CI,
 // gets the same version with `npm ci`. Otherwise try the standalone wasm-opt on PATH.
+// WASM_OPT (opt-in, as in sdk/scripts/build-wasm.mjs) points at a native binaryen: the
+// Node build took 40 s on this binary, native v130 5.5 s, byte-identical output.
 const localWasmOpt = resolve(uiDir, 'node_modules/binaryen/bin/wasm-opt');
-const [optCmd, optCmdArgs] = existsSync(localWasmOpt)
-  ? [process.execPath, [localWasmOpt, ...optArgs]]
-  : ['wasm-opt', optArgs];
+const [optCmd, optCmdArgs] = process.env.WASM_OPT
+  ? [process.env.WASM_OPT, optArgs]
+  : existsSync(localWasmOpt)
+    ? [process.execPath, [localWasmOpt, ...optArgs]]
+    : ['wasm-opt', optArgs];
 const opt = spawnSync(optCmd, optCmdArgs, { cwd: repoDir, stdio: 'inherit' });
 if (!opt.error && opt.status === 0 && existsSync(optTmp)) {
   renameSync(optTmp, bgWasm);
