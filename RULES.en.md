@@ -237,7 +237,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRP_014 | trip_short_name too long | INFO | Quality |
 | TRP_015 | block_id groups no trips | LOW | Quality |
 | TRP_017 | Frequency-based trip missing from stop_times | MEDIUM | Quality |
-| TRP_019 | shape_id missing with continuous service active | HIGH | Spec |
+| TRP_019 | shape_id missing with continuous service active | CRITICAL | Spec |
 | TRP_020 | trip_headsign matches intermediate stop name | INFO | Analytics |
 | TRP_021 | Bicycle allowance (bikes_allowed) not specified | INFO | Quality |
 | TRP_022 | Overlapping trip times within block | HIGH | Interop |
@@ -664,7 +664,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRN_013 | Identity field cannot be used in feed_info translation | HIGH | Spec |
 | TRN_014 | record_sub_id only valid for stop_times | HIGH | Spec |
 | TRN_017 | stop_times translation missing record_sub_id — the row is ambiguous | MEDIUM | Spec |
-| TRN_015 | record_id and field_value are both empty | HIGH | Spec |
+| TRN_015 | record_id and field_value are both empty | CRITICAL | Spec |
 | TRN_016 | field_value matches no record — the translation is never applied | MEDIUM | Spec |
 
 ## LIC — Licensing

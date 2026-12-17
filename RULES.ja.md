@@ -237,7 +237,7 @@
 | TRP_014 | trip_short_nameが長すぎる | 情報 | 品質 |
 | TRP_015 | block_idが便をまとめていない | 低 | 品質 |
 | TRP_017 | 頻度ベースの便にstop_timesなし | 中 | 品質 |
-| TRP_019 | 連続サービス中にshape_idが必須 | 高 | 仕様 |
+| TRP_019 | 連続サービス中にshape_idが必須 | 致命的 | 仕様 |
 | TRP_020 | trip_headsignが中間停留所名と一致 | 情報 | 分析 |
 | TRP_021 | bikes_allowed（自転車可否）が未設定 | 情報 | 品質 |
 | TRP_022 | block内での便時刻の重複 | 高 | 相互運用 |
@@ -664,7 +664,7 @@
 | TRN_013 | feed_info翻訳でIDフィールドを使用不可 | 高 | 仕様 |
 | TRN_014 | record_sub_idはstop_timesのみ有効 | 高 | 仕様 |
 | TRN_017 | stop_times翻訳にrecord_sub_idがありません（対象行が特定できません） | 中 | 仕様 |
-| TRN_015 | record_idとfield_valueが両方空 | 高 | 仕様 |
+| TRN_015 | record_idとfield_valueが両方空 | 致命的 | 仕様 |
 | TRN_016 | field_valueがどのレコードとも一致しません（翻訳が適用されません） | 中 | 仕様 |
 
 ## LIC — ライセンス

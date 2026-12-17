@@ -676,7 +676,9 @@ pub static RULES: &[RuleMeta] = &[
     // "Conditionally Required: Required if the trip has a continuous pickup or drop-off
     // behavior defined either in routes.txt or in stop_times.txt"—this is a NORM, not a preference.
     // (ARC_020 had the opposite error: a norm was reported as a recommendation.)
-    r!("TRP_019", Yuksek, Spec, 1, &[], Some("trip_id"), VS, Entity,
+    // SEVERITY CHANGED (2026-12-17): High → Critical, a missing conditionally required field
+    // (as BKR_010, TRN_015). MD missing_required_field ERROR. 0 local feeds affected.
+    r!("TRP_019", Kritik, Spec, 1, &[], Some("trip_id"), VS_K, Entity,
         "shape_id missing with continuous service active"),
     r!("TRP_020", Bilgi,  Analytics, 1, &[], Some("trip_id"), VA, Entity,
         "trip_headsign matches intermediate stop name"),
@@ -1719,7 +1721,10 @@ pub static RULES: &[RuleMeta] = &[
     // ⚠️ NO corpus example (no feed translates stop_times) → synthetic fixture.
     r!("TRN_017", Orta, Spec, 1, &[], Some("record_id"), VS, Row,
         "stop_times translation missing record_sub_id — the row is ambiguous"),
-    r!("TRN_015", Yuksek, Spec, 1, &[], Some("record_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-17): High → Critical. field_value is "Required if record_id is
+    // empty": a missing conditionally required field is Critical (BKR_007/008/009/010). MD
+    // missing_required_field ERROR. 0 of 1,230 local feeds with translations.txt.
+    r!("TRN_015", Kritik, Spec, 1, &[], Some("record_id"), VS_K, Row,
         "record_id and field_value are both empty"),
     // TRN_016: `field_value` matching is based only on the VALUE—the spec says: "The field must have
     // exactly the value defined in field_value." If no row matches, the translation is SILENTLY inert:

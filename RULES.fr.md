@@ -237,7 +237,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRP_014 | trip_short_name trop long | INFO | Quality |
 | TRP_015 | block_id ne regroupe aucune course | FAIBLE | Quality |
 | TRP_017 | Course basée sur la fréquence absente de stop_times | MOYENNE | Quality |
-| TRP_019 | shape_id manquant alors que le service continu est actif | ÉLEVÉE | Spec |
+| TRP_019 | shape_id manquant alors que le service continu est actif | CRITIQUE | Spec |
 | TRP_020 | trip_headsign correspond au nom d’un arrêt intermédiaire | INFO | Analytics |
 | TRP_021 | Transport des vélos (bikes_allowed) non précisé | INFO | Quality |
 | TRP_022 | Chevauchement des horaires de courses au sein d’un enchaînement | ÉLEVÉE | Interop |
@@ -664,7 +664,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRN_013 | Un champ d’identité ne peut pas être utilisé dans une traduction de feed_info | ÉLEVÉE | Spec |
 | TRN_014 | record_sub_id valide uniquement pour stop_times | ÉLEVÉE | Spec |
 | TRN_017 | Traduction de stop_times sans record_sub_id — l’enregistrement est ambigu | MOYENNE | Spec |
-| TRN_015 | record_id et field_value sont tous deux vides | ÉLEVÉE | Spec |
+| TRN_015 | record_id et field_value sont tous deux vides | CRITIQUE | Spec |
 | TRN_016 | field_value ne correspond à aucun enregistrement — la traduction n’est jamais appliquée | MOYENNE | Spec |
 
 ## LIC — Licences

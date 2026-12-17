@@ -237,7 +237,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRP_014 | trip_short_name çok uzun | BİLGİ | Quality |
 | TRP_015 | block_id hiçbir seferi gruplamıyor | DÜŞÜK | Quality |
 | TRP_017 | Frekans tabanlı sefer stop_times'ta eksik | ORTA | Quality |
-| TRP_019 | Continuous servis aktifken shape_id eksik | YÜKSEK | Spec |
+| TRP_019 | Continuous servis aktifken shape_id eksik | KRİTİK | Spec |
 | TRP_020 | trip_headsign ara durak adıyla eşleşiyor | BİLGİ | Analytics |
 | TRP_021 | Bisiklet izni (bikes_allowed) belirtilmemiş | BİLGİ | Quality |
 | TRP_022 | Block içinde çakışan sefer saatleri | YÜKSEK | Interop |
@@ -664,7 +664,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRN_013 | feed_info çevirisinde kimlik alanı kullanılamaz | YÜKSEK | Spec |
 | TRN_014 | record_sub_id yalnızca stop_times için geçerli | YÜKSEK | Spec |
 | TRN_017 | stop_times çevirisinde record_sub_id eksik — hangi satır olduğu belirsiz | ORTA | Spec |
-| TRN_015 | record_id ve field_value ikisi de boş | YÜKSEK | Spec |
+| TRN_015 | record_id ve field_value ikisi de boş | KRİTİK | Spec |
 | TRN_016 | field_value hiçbir kayıtla eşleşmiyor — çeviri uygulanmıyor | ORTA | Spec |
 
 ## LIC — Lisanslama
