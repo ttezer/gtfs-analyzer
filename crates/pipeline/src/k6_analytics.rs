@@ -2352,9 +2352,9 @@ fn check_speed_and_duration<'a>(
                             continue;
                         };
                         let key = (*shape, st.stop_idx, sdt.to_bits());
-                        if !sdt_cache.contains_key(&key) {
+                        if let std::collections::hash_map::Entry::Vacant(e) = sdt_cache.entry(key) {
                             if let Some(km) = ruler.km_at(pts, sdt, lat, lon) {
-                                sdt_cache.insert(key, km);
+                                e.insert(km);
                             }
                         }
                     }
