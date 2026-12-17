@@ -6,7 +6,8 @@
 //! Scope:
 //!  1. Every registry rule has a card file (and there are no orphan cards).
 //!  2. R9 "Rule message" == registry `title` (the TEMPLATE rule).
-//!  3. Metadata severity/class == registry severity/rule_class.
+//!  3. Metadata severity/class == registry severity/rule_class; the optional `Otorite kaynağı`
+//!     row == registry authority source.
 //!  4. Every `crates/...rs` link in a card points to an existing file, and at least one linked
 //!     file contains the rule ID (where it is emitted). References carry no line numbers (`#Lnnn`): line numbers drifted
 //!     on every code change and forced unrelated card edits (2026-11-02).
@@ -18,6 +19,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "../examples/support/locale_titles.rs"]
 mod locale_titles;
+#[path = "../examples/support/authority_label.rs"]
+mod authority_label;
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -154,6 +157,18 @@ fn every_rule_has_card_with_matching_metadata() {
                 rule.id, v, exp_cls
             )),
             None => problems.push(format!("{}: künye 'Sınıf' satırı yok", rule.id)),
+        }
+
+        // Authority row is optional, but when a card has one it must match the registry:
+        // nothing checked it before and four cards carried a stale value (2026-12-17).
+        if let Some(v) = kunye_value(&text, "Otorite kaynağı") {
+            let exp = authority_label::authority_label(rule.authority_source());
+            if v != exp {
+                problems.push(format!(
+                    "{}: Otorite kaynağı uyuşmuyor (kart '{}', registry '{}')",
+                    rule.id, v, exp
+                ));
+            }
         }
     }
 

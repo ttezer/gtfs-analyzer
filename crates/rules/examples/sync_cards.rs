@@ -1,7 +1,8 @@
 //! Synchronizes rule cards with the registry and source (one-time maintenance tool).
 //!
 //! - Makes the R9 "Rule message:" line equal to the rule's Turkish title (`ui/src/locales/tr.ts`; cards are Turkish).
-//! - Makes the metadata `Önem`/`Sınıf` values equal to the registry severity/rule_class.
+//! - Makes the metadata `Önem`/`Sınıf` values equal to the registry severity/rule_class, and the
+//!   `Otorite kaynağı` row (where a card has one) equal to the registry authority source.
 //!
 //! Code references in cards link files without line numbers (since 2026-11-02), so there is
 //! no line drift to fix; `card_consistency` checks that the linked files exist and emit the rule.
@@ -104,6 +105,8 @@ fn severity_display(dbg: &str) -> &str {
 
 #[path = "support/locale_titles.rs"]
 mod locale_titles;
+#[path = "support/authority_label.rs"]
+mod authority_label;
 
 fn main() {
     let tr_titles =
@@ -146,6 +149,15 @@ fn main() {
             } else if line.trim_start().starts_with("| Sınıf |") {
                 let want = format!("{:?}", rule.rule_class);
                 let rebuilt = format!("| Sınıf | {want} |");
+                if line.trim() != rebuilt {
+                    new_line = rebuilt;
+                    meta_fix += 1;
+                }
+            } else if line.trim_start().starts_with("| Otorite kaynağı |") {
+                // Optional row (not every card has it); when present it is machine data and
+                // must follow the registry, like Önem/Sınıf (it went stale on four cards).
+                let want = authority_label::authority_label(rule.authority_source());
+                let rebuilt = format!("| Otorite kaynağı | {want} |");
                 if line.trim() != rebuilt {
                     new_line = rebuilt;
                     meta_fix += 1;
@@ -215,5 +227,5 @@ fn main() {
     }
 
     println!("R9 fixes: {r9_fix}");
-    println!("Metadata (Önem/Sınıf) fixes: {meta_fix}");
+    println!("Metadata (Önem/Sınıf/Otorite kaynağı) fixes: {meta_fix}");
 }
