@@ -630,8 +630,8 @@
 | FIN_002 | feed_publisher_urlが不足または無効 | 致命的 | 仕様 |
 | FIN_003 | feed_langが不足 | 致命的 | 仕様 |
 | FIN_004 | default_langが無効 | 中 | 仕様 |
-| FIN_005 | feed_start_dateが無効 | 中 | 仕様 |
-| FIN_006 | feed_end_dateが無効または過去の日付 | 高 | 仕様 |
+| FIN_005 | feed_start_dateが無効 | 致命的 | 仕様 |
+| FIN_006 | feed_end_dateが無効 | 致命的 | 仕様 |
 | FIN_007 | feed_versionが不足 | 低 | 品質 |
 | FIN_008 | feed_contact_emailが無効 | 低 | 仕様 |
 | FIN_009 | feed_contact_urlが無効 | 低 | 仕様 |

@@ -1627,10 +1627,13 @@ pub static RULES: &[RuleMeta] = &[
         "feed_lang missing"),
     r!("FIN_004", Orta,   Spec, 1, &[], None, VS, Feed,
         "default_lang invalid"),
-    r!("FIN_005", Orta,   Spec, 1, &[], None, VS, Feed,
+    // FIN_005/006 SEVERITY CHANGED (2026-12-17): Medium/High → Critical. Both run the same
+    // parse_date_field; MD reports both as invalid_date ERROR; CLD_002 (date format) is Critical.
+    // Local corpus: 1 of 1,360 feeds with feed_info.txt (mdb-1158), already unpublishable.
+    r!("FIN_005", Kritik, Spec, 1, &[], None, VS_K, Feed,
         "feed_start_date invalid"),
-    r!("FIN_006", Yuksek, Spec, 2, &[], None, VS, Feed,
-        "feed_end_date invalid or past"),
+    r!("FIN_006", Kritik, Spec, 2, &[], None, VS_K, Feed,
+        "feed_end_date invalid"),
     r!("FIN_007", Dusuk,  Quality, 1, &[], None, VS, Feed,
         "feed_version missing"),
     r!("FIN_008", Dusuk,  Spec, 1, &[], None, VS, Feed,

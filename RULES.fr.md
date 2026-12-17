@@ -630,8 +630,8 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | FIN_002 | feed_publisher_url manquant ou invalide | CRITIQUE | Spec |
 | FIN_003 | feed_lang manquant | CRITIQUE | Spec |
 | FIN_004 | default_lang invalide | MOYENNE | Spec |
-| FIN_005 | feed_start_date invalide | MOYENNE | Spec |
-| FIN_006 | feed_end_date invalide ou passée | ÉLEVÉE | Spec |
+| FIN_005 | feed_start_date invalide | CRITIQUE | Spec |
+| FIN_006 | feed_end_date invalide | CRITIQUE | Spec |
 | FIN_007 | feed_version manquant | FAIBLE | Quality |
 | FIN_008 | feed_contact_email invalide | FAIBLE | Spec |
 | FIN_009 | feed_contact_url invalide | FAIBLE | Spec |

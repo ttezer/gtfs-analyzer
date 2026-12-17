@@ -630,8 +630,8 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | FIN_002 | feed_publisher_url missing or invalid | CRITICAL | Spec |
 | FIN_003 | feed_lang missing | CRITICAL | Spec |
 | FIN_004 | default_lang invalid | MEDIUM | Spec |
-| FIN_005 | feed_start_date invalid | MEDIUM | Spec |
-| FIN_006 | feed_end_date invalid or past | HIGH | Spec |
+| FIN_005 | feed_start_date invalid | CRITICAL | Spec |
+| FIN_006 | feed_end_date invalid | CRITICAL | Spec |
 | FIN_007 | feed_version missing | LOW | Quality |
 | FIN_008 | feed_contact_email invalid | LOW | Spec |
 | FIN_009 | feed_contact_url invalid | LOW | Spec |

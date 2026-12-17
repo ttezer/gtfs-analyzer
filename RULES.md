@@ -630,8 +630,8 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | FIN_002 | feed_publisher_url eksik veya geçersiz | KRİTİK | Spec |
 | FIN_003 | feed_lang eksik | KRİTİK | Spec |
 | FIN_004 | default_lang geçersiz | ORTA | Spec |
-| FIN_005 | feed_start_date geçersiz | ORTA | Spec |
-| FIN_006 | feed_end_date geçersiz format (geçmiş tarih için FIN_010 kullanın) | YÜKSEK | Spec |
+| FIN_005 | feed_start_date geçersiz | KRİTİK | Spec |
+| FIN_006 | feed_end_date geçersiz format (geçmiş tarih için FIN_010 kullanın) | KRİTİK | Spec |
 | FIN_007 | feed_version eksik | DÜŞÜK | Quality |
 | FIN_008 | feed_contact_email geçersiz | DÜŞÜK | Spec |
 | FIN_009 | feed_contact_url geçersiz | DÜŞÜK | Spec |

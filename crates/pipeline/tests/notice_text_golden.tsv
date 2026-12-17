@@ -805,7 +805,7 @@ en	FIN_002	feed_publisher_url missing or invalid	feed_publisher_url is missing o
 en	FIN_003	feed_lang missing	feed_lang is missing or invalid.	Enter a valid IETF BCP 47 language tag for feed_lang.
 en	FIN_004	default_lang invalid	default_lang is not a valid BCP 47 language tag.	Enter a valid IETF BCP 47 language tag for default_lang.
 en	FIN_005	feed_start_date invalid	expected YYYYMMDD for 'feed_start_date', got: notadate	Set the field to a valid GTFS service date format (YYYYMMDD).
-en	FIN_006	feed_end_date invalid or past	expected YYYYMMDD for 'feed_end_date', got: notadate	Set the field to a valid GTFS service date format (YYYYMMDD).
+en	FIN_006	feed_end_date invalid	expected YYYYMMDD for 'feed_end_date', got: notadate	Set the field to a valid GTFS service date format (YYYYMMDD).
 en	FIN_007	feed_version missing	feed_version is recommended but missing.	Fill in feed_version for version tracking.
 en	FIN_008	feed_contact_email invalid	feed_contact_email is not a valid email address.	Use a valid e-mail address for feed_contact_email, with no leading or trailing spaces.
 en	FIN_009	feed_contact_url invalid	feed_contact_url is not a valid URL.	Use a valid http/https URL for feed_contact_url.
@@ -2558,7 +2558,7 @@ fr	FIN_002	feed_publisher_url manquant ou invalide	feed_info.txt : feed_publis
 fr	FIN_003	feed_lang manquant	feed_info.txt : feed_lang est absent.	Saisissez une étiquette de langue IETF BCP 47 valide pour feed_lang.
 fr	FIN_004	default_lang invalide	feed_info.txt : default_lang « !!bad » est invalide.	Saisissez une étiquette de langue IETF BCP 47 valide pour default_lang.
 fr	FIN_005	feed_start_date invalide	feed_info.txt : feed_start_date « notadate » est invalide.	Mettez le champ à un format de date de service GTFS valide (AAAAMMJJ).
-fr	FIN_006	feed_end_date invalide ou passée	feed_info.txt : feed_end_date « notadate » est invalide ou passée.	Mettez le champ à un format de date de service GTFS valide (AAAAMMJJ).
+fr	FIN_006	feed_end_date invalide	feed_info.txt : feed_end_date « notadate » est invalide.	Mettez le champ à un format de date de service GTFS valide (AAAAMMJJ).
 fr	FIN_007	feed_version manquant	feed_info.txt : feed_version est absent.	Renseignez feed_version pour le suivi des versions.
 fr	FIN_008	feed_contact_email invalide	feed_info.txt : feed_contact_email « notanemail » est invalide.	Utilisez une adresse e-mail valide pour feed_contact_email, sans espace en début ni en fin.
 fr	FIN_009	feed_contact_url invalide	feed_info.txt : feed_contact_url « notaurl » est invalide.	Utilisez une URL http/https valide pour feed_contact_url.
@@ -4183,7 +4183,7 @@ ja	FIN_002	feed_publisher_urlが不足または無効	feed_info.txt：feed_publi
 ja	FIN_003	feed_langが不足	feed_info.txt：feed_langがありません。	feed_langに有効なIETF BCP 47言語タグを入力してください。
 ja	FIN_004	default_langが無効	feed_info.txt：default_lang'!!bad'が無効です。	default_langに有効なIETF BCP 47言語タグを入力してください。
 ja	FIN_005	feed_start_dateが無効	feed_info.txt：feed_start_date'notadate'が無効です。	フィールドを有効なGTFSサービス日付形式（YYYYMMDD）に設定してください。
-ja	FIN_006	feed_end_dateが無効または過去の日付	feed_info.txt：feed_end_date'notadate'が無効か過去の日付です。	フィールドを有効なGTFSサービス日付形式（YYYYMMDD）に設定してください。
+ja	FIN_006	feed_end_dateが無効	feed_info.txt：feed_end_date'notadate'が無効です。	フィールドを有効なGTFSサービス日付形式（YYYYMMDD）に設定してください。
 ja	FIN_007	feed_versionが不足	feed_info.txt：feed_versionがありません。	バージョン管理のためfeed_versionを入力してください。
 ja	FIN_008	feed_contact_emailが無効	feed_info.txt：feed_contact_email'notanemail'が無効です。	feed_contact_emailに有効なメールアドレスを、前後に空白を入れずに使用してください。
 ja	FIN_009	feed_contact_urlが無効	feed_info.txt：feed_contact_url'notaurl'が無効です。	feed_contact_urlに有効なhttp/https URLを使用してください。
