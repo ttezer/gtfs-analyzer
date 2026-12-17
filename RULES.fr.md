@@ -62,7 +62,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | BKR_007 | prior_notice_duration_min obligatoire pour booking_type=1 | CRITIQUE | Spec |
 | BKR_008 | prior_notice_last_day obligatoire pour booking_type=2 | CRITIQUE | Spec |
 | BKR_009 | prior_notice_last_time obligatoire pour booking_type=2 | CRITIQUE | Spec |
-| BKR_010 | prior_notice_start_time obligatoire lorsque prior_notice_start_day est défini | ÉLEVÉE | Spec |
+| BKR_010 | prior_notice_start_time obligatoire lorsque prior_notice_start_day est défini | CRITIQUE | Spec |
 | BKR_011 | prior_notice_last_day > prior_notice_start_day : fenêtre de réservation invalide | ÉLEVÉE | Interop |
 | BKR_012 | prior_notice_duration_min interdit avec booking_type=2 | MOYENNE | Spec |
 | BKR_013 | prior_notice_last_time valide uniquement avec prior_notice_last_day | ÉLEVÉE | Spec |

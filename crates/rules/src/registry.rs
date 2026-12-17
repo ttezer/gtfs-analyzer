@@ -252,7 +252,11 @@ pub static RULES: &[RuleMeta] = &[
         "prior_notice_last_day required for booking_type=2"),
     r!("BKR_009", Kritik, Spec, 1, &[], Some("booking_rule_id"), VS_K, Entity,
         "prior_notice_last_time required for booking_type=2"),
-    r!("BKR_010", Yuksek, Spec, 1, &[], Some("booking_rule_id"), VS, Entity,
+    // SEVERITY CHANGED (2026-12-17): High → Critical, like its conditionally-required siblings
+    // BKR_007/008/009. MD missing_prior_notice_start_time ERROR. 0 of 28 local feeds affected.
+    // The "forbidden field" siblings (BKR_001/003/004/005/012/013/014) stay below Critical
+    // (user decision): an extra field does not break a consumer, a missing or broken one does.
+    r!("BKR_010", Kritik, Spec, 1, &[], Some("booking_rule_id"), VS_K, Entity,
         "prior_notice_start_time required when prior_notice_start_day is set"),
     r!("BKR_011", Yuksek, Interop, 1, &[], Some("booking_rule_id"), VI, Entity,
         "prior_notice_last_day > prior_notice_start_day: invalid booking window"),

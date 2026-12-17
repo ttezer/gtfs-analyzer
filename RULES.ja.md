@@ -62,7 +62,7 @@
 | BKR_007 | booking_type=1でprior_notice_duration_minが必須 | 致命的 | 仕様 |
 | BKR_008 | booking_type=2でprior_notice_last_dayが必須 | 致命的 | 仕様 |
 | BKR_009 | booking_type=2でprior_notice_last_timeが必須 | 致命的 | 仕様 |
-| BKR_010 | prior_notice_start_day設定時にprior_notice_start_timeが必須 | 高 | 仕様 |
+| BKR_010 | prior_notice_start_day設定時にprior_notice_start_timeが必須 | 致命的 | 仕様 |
 | BKR_011 | prior_notice_start_day > prior_notice_last_day（無効な予約ウィンドウ） | 高 | 相互運用 |
 | BKR_012 | booking_type=2でprior_notice_duration_min禁止 | 中 | 仕様 |
 | BKR_013 | prior_notice_last_timeにprior_notice_last_dayが必要 | 高 | 仕様 |

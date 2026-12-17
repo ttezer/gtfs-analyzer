@@ -62,7 +62,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | BKR_007 | prior_notice_duration_min required for booking_type=1 | CRITICAL | Spec |
 | BKR_008 | prior_notice_last_day required for booking_type=2 | CRITICAL | Spec |
 | BKR_009 | prior_notice_last_time required for booking_type=2 | CRITICAL | Spec |
-| BKR_010 | prior_notice_start_time required when prior_notice_start_day is set | HIGH | Spec |
+| BKR_010 | prior_notice_start_time required when prior_notice_start_day is set | CRITICAL | Spec |
 | BKR_011 | prior_notice_last_day > prior_notice_start_day: invalid booking window | HIGH | Interop |
 | BKR_012 | prior_notice_duration_min forbidden with booking_type=2 | MEDIUM | Spec |
 | BKR_013 | prior_notice_last_time only valid with prior_notice_last_day | HIGH | Spec |

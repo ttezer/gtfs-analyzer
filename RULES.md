@@ -62,7 +62,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | BKR_007 | booking_type=1 için prior_notice_duration_min zorunlu | KRİTİK | Spec |
 | BKR_008 | booking_type=2 için prior_notice_last_day zorunlu | KRİTİK | Spec |
 | BKR_009 | booking_type=2 için prior_notice_last_time zorunlu | KRİTİK | Spec |
-| BKR_010 | prior_notice_start_day belirtilmişse prior_notice_start_time zorunlu | YÜKSEK | Spec |
+| BKR_010 | prior_notice_start_day belirtilmişse prior_notice_start_time zorunlu | KRİTİK | Spec |
 | BKR_011 | prior_notice_last_day > prior_notice_start_day: rezervasyon penceresi geçersiz | YÜKSEK | Interop |
 | BKR_012 | booking_type=2 iken prior_notice_duration_min yasak | ORTA | Spec |
 | BKR_013 | prior_notice_last_time yalnızca prior_notice_last_day ile kullanılabilir | YÜKSEK | Spec |
