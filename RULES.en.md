@@ -394,7 +394,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | FRQ_008 | headway_secs is zero (invalid frequency) | CRITICAL | Spec |
 | FRQ_009 | Frequency interval too short | MEDIUM | Quality |
 | FRQ_010 | Very high frequency (bunching risk) | INFO | Analytics |
-| FRQ_011 | Overlapping frequency periods | HIGH | Spec |
+| FRQ_011 | Overlapping frequency periods | CRITICAL | Spec |
 | FRQ_012 | exact_times=1 with end_time on a headway boundary | LOW | Spec |
 
 ## TRF — Transfers

@@ -394,7 +394,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | FRQ_008 | headway_secs sıfır (geçersiz frekans) | KRİTİK | Spec |
 | FRQ_009 | Frekans aralığı çok kısa | ORTA | Quality |
 | FRQ_010 | Çok sık frekans (sıkışma riski) | BİLGİ | Analytics |
-| FRQ_011 | Frequencies dönemleri zaman aralığı çakışıyor | YÜKSEK | Spec |
+| FRQ_011 | Frequencies dönemleri zaman aralığı çakışıyor | KRİTİK | Spec |
 | FRQ_012 | exact_times=1 iken end_time headway sınırına denk geliyor | DÜŞÜK | Spec |
 
 ## TRF — Transfers (Aktarmalar)

@@ -1113,7 +1113,10 @@ pub static RULES: &[RuleMeta] = &[
     // this rule measured a strict Spec requirement, but the rule was not in the Spec class;
     // users filtering for Spec could not see the violation. Severity UNCHANGED → the R1 gate (`Spec ∧ Kritik`) is unchanged.
     // Ruling: Pec6b6920.
-    r!("FRQ_011", Yuksek, Spec, 2, &[], Some("trip_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-17): High → Critical. Spec: headways for one trip "must not
+    // overlap"; MD reports overlapping_frequency / duplicate_key ERROR. Local corpus (1,455 feeds):
+    // 3 feeds, only mdb-1076 had no other Critical finding and becomes unpublishable.
+    r!("FRQ_011", Kritik, Spec, 2, &[], Some("trip_id"), VS_K, Row,
         "Overlapping frequency periods"),
     // FRQ_012: for `exact_times=1` the spec says "the end_time value must be greater than the last
     // desired trip start_time but less than the last desired trip start_time + headway_secs"

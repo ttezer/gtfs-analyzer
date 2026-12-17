@@ -394,7 +394,7 @@
 | FRQ_008 | headway_secsがゼロ（無効な頻度） | 致命的 | 仕様 |
 | FRQ_009 | 頻度間隔が短すぎる | 中 | 品質 |
 | FRQ_010 | 運行頻度が非常に高い（詰まりリスク） | 情報 | 分析 |
-| FRQ_011 | frequencies 期間の重複 | 高 | 仕様 |
+| FRQ_011 | frequencies 期間の重複 | 致命的 | 仕様 |
 | FRQ_012 | exact_times=1 で end_time が headway の境界と一致 | 低 | 仕様 |
 
 ## TRF — 乗換（Transfers）

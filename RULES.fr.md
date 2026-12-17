@@ -394,7 +394,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | FRQ_008 | headway_secs nul (fréquence invalide) | CRITIQUE | Spec |
 | FRQ_009 | Intervalle de fréquence trop court | MOYENNE | Quality |
 | FRQ_010 | Fréquence très élevée (risque d’effet accordéon) | INFO | Analytics |
-| FRQ_011 | Périodes de fréquence qui se chevauchent | ÉLEVÉE | Spec |
+| FRQ_011 | Périodes de fréquence qui se chevauchent | CRITIQUE | Spec |
 | FRQ_012 | exact_times=1 avec end_time sur une limite d’intervalle | FAIBLE | Spec |
 
 ## TRF — Correspondances
