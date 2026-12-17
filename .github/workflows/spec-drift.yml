@@ -14,7 +14,7 @@ name: Spec drift
 # 🔴 CI compares the UPSTREAM COMMIT, not the rendered page. Measured on 2026-08-07: the
 # first run got HTTP 403 — gtfs.org is behind Cloudflare and blocks hosted runners even
 # with a browser user-agent. So the catalogue-level comparison (which needs the page) runs
-# on a workstation, and CI watches `gtfs/spec/en/reference.md` in google/transit instead.
+# on a workstation, and CI watches `gtfs/spec/en/reference.md` in MobilityData/gtfs (formerly google/transit) instead.
 # That is the more direct signal anyway: it is the source the page is rendered from.
 # `--mode upstream` makes the limit explicit rather than letting `auto` silently degrade.
 

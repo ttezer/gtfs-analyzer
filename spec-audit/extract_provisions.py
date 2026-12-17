@@ -114,7 +114,7 @@ FILE_HEADER = re.compile(r"^File:\s*(Required|Optional|Conditionally (Required|F
 
 
 # SOURCE FROM WHICH THE SPEC IS GENERATED: gtfs.org renders this markdown.
-UPSTREAM_REPO = "google/transit"
+UPSTREAM_REPO = "MobilityData/gtfs"
 UPSTREAM_PATH = "gtfs/spec/en/reference.md"
 UPSTREAM_API = (
     f"https://api.github.com/repos/{UPSTREAM_REPO}/commits"
@@ -127,7 +127,7 @@ def upstream_commit() -> dict:
 
     ⚠️ This does NOT REPLACE `sha256` — the two pin DIFFERENT things:
       · `sha256`          → the bytes WE PARSED (rendered HTML)
-      · `upstream_commit` → the SOURCE revision of that text (markdown, google/transit)
+      · `upstream_commit` → the SOURCE revision of that text (markdown, MobilityData/gtfs, formerly google/transit)
     The catalog is generated from HTML, not markdown; the commit answers "which spec revision",
     NOT "which bytes". Both remain in the record; neither makes the other unnecessary.
 
@@ -472,7 +472,7 @@ def main() -> int:
                          "`_source.provisions_sha256` kataloğun DOĞRULANABİLİR çapasıdır; tutmuyorsa "
                          "yüzde başka bir metne aittir. (`sha256` yeniden ÜRETİLEMEZ — sayfa her "
                          "yanıtta Cloudflare satırları yüzünden değişir; o alan yalnız kayıttır.) "
-                         "`_source.upstream_commit` ise o metnin KAYNAK sürümünü (google/transit "
+                         "`_source.upstream_commit` ise o metnin KAYNAK sürümünü (MobilityData/gtfs "
                          "reference.md) sabitler — sha256'nın yerine geçmez, farklı soruyu "
                          "yanıtlar: 'hangi spec sürümü' vs 'hangi baytlar'.",
                 "provisions": rows,
