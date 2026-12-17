@@ -531,9 +531,9 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | FTR_006 | duration_limit invalid | MEDIUM | Spec |
 | FTR_007 | duration_limit_type defined without duration_limit | MEDIUM | Spec |
 | FTR_008 | transfer_count invalid | MEDIUM | Spec |
-| FTR_009 | transfer_count required when leg groups equal | MEDIUM | Spec |
+| FTR_009 | transfer_count required when leg groups equal | CRITICAL | Spec |
 | FTR_010 | transfer_count forbidden when leg groups differ | MEDIUM | Spec |
-| FTR_011 | duration_limit set but duration_limit_type missing | MEDIUM | Spec |
+| FTR_011 | duration_limit set but duration_limit_type missing | CRITICAL | Spec |
 
 ## ARS — Areas (Fares v2)
 
@@ -568,7 +568,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TFR_002 | service_id not found | CRITICAL | Spec |
 | TFR_003 | start_time or end_time format error | CRITICAL | Spec |
 | TFR_004 | end_time less than start_time | MEDIUM | Quality |
-| TFR_005 | Overlapping time ranges within same group and service_id | MEDIUM | Spec |
+| TFR_005 | Overlapping time ranges within same group and service_id | CRITICAL | Spec |
 | TFR_006 | start_time or end_time greater than 24:00:00 | CRITICAL | Spec |
 | TFR_007 | Only one of start_time and end_time is specified | CRITICAL | Spec |
 | TFR_008 | timeframes has an empty service_id | CRITICAL | Spec |
@@ -652,7 +652,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 |---|---|---|---|
 | TRN_001 | table_name invalid value | CRITICAL | Spec |
 | TRN_002 | field_name invalid for this table | CRITICAL | Spec |
-| TRN_003 | language invalid | MEDIUM | Spec |
+| TRN_003 | language invalid | CRITICAL | Spec |
 | TRN_004 | record_id not found | HIGH | Spec |
 | TRN_005 | Duplicate translation | CRITICAL | Spec |
 | TRN_006 | Translation record conflicting | CRITICAL | Spec |
@@ -663,7 +663,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRN_011 | field_name is not translatable | HIGH | Spec |
 | TRN_013 | Identity field cannot be used in feed_info translation | HIGH | Spec |
 | TRN_014 | record_sub_id only valid for stop_times | HIGH | Spec |
-| TRN_017 | stop_times translation missing record_sub_id — the row is ambiguous | MEDIUM | Spec |
+| TRN_017 | stop_times translation missing record_sub_id — the row is ambiguous | CRITICAL | Spec |
 | TRN_015 | record_id and field_value are both empty | CRITICAL | Spec |
 | TRN_016 | field_value matches no record — the translation is never applied | MEDIUM | Spec |
 

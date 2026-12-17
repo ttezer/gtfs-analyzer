@@ -1425,11 +1425,15 @@ pub static RULES: &[RuleMeta] = &[
         "duration_limit_type defined without duration_limit"),
     r!("FTR_008", Orta,   Spec, 1, &[], Some("from_leg_group_id"), VS, Row,
         "transfer_count invalid"),
-    r!("FTR_009", Orta,   Spec, 1, &[], Some("from_leg_group_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-17): Medium → Critical. transfer_count is required when the leg groups are equal: a missing conditionally
+    // required field is Critical. run41: 5 feeds, all already unpublishable.
+    r!("FTR_009", Kritik, Spec, 1, &[], Some("from_leg_group_id"), VS_K, Row,
         "transfer_count required when leg groups equal"),
     r!("FTR_010", Orta,   Spec, 1, &[], Some("from_leg_group_id"), VS, Row,
         "transfer_count forbidden when leg groups differ"),
-    r!("FTR_011", Orta,   Spec, 1, &[], Some("from_leg_group_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-17): Medium → Critical. duration_limit_type is Conditionally Required when duration_limit is set. run41: 1 feed,
+    // already unpublishable.
+    r!("FTR_011", Kritik, Spec, 1, &[], Some("from_leg_group_id"), VS_K, Row,
         "duration_limit set but duration_limit_type missing"),
 
     // ── ARS: Areas (Fares v2) ─────────────────────────────────────────────────
@@ -1487,7 +1491,9 @@ pub static RULES: &[RuleMeta] = &[
     // this rule measured a strict Spec requirement, but was not in the Spec class; Spec-filtering
     // users could not see the violation. Severity UNCHANGED → the R1 gate (`Spec ∧ Kritik`) is unchanged.
     // Ruling: Pa586fe5b.
-    r!("TFR_005", Orta,   Spec, 1, &[], Some("timeframe_group_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-17): Medium → Critical. spec: "There must not be overlapping time intervals for the same timeframe_group_id
+    // and service_id" (as FRQ_011). run41: 0 feeds.
+    r!("TFR_005", Kritik, Spec, 1, &[], Some("timeframe_group_id"), VS_K, Row,
         "Overlapping time ranges within same group and service_id"),
     r!("TFR_006", Kritik, Spec, 1, &[], Some("timeframe_group_id"), VS_K, Row,
         "start_time or end_time greater than 24:00:00"),
@@ -1681,7 +1687,9 @@ pub static RULES: &[RuleMeta] = &[
         "table_name invalid value"),
     r!("TRN_002", Kritik, Spec, 1, &[], None, VS_K, Row,
         "field_name invalid for this table"),
-    r!("TRN_003", Orta,   Spec, 1, &[], None, VS, Row,
+    // SEVERITY CHANGED (2026-12-17): Medium → Critical. translations.language is Required; an empty or invalid value is Critical. 1 of 4,574 run41 feeds
+    // (jbda-nikkocity: 200 rows with empty language) becomes unpublishable.
+    r!("TRN_003", Kritik, Spec, 1, &[], None, VS_K, Row,
         "language invalid"),
     r!("TRN_004", Yuksek, Spec, 1, &[], Some("record_id"), VS, Row,
         "record_id not found"),
@@ -1719,7 +1727,9 @@ pub static RULES: &[RuleMeta] = &[
     // only the first. Without the second, the translation cannot identify which ROW it belongs to—
     // the reference is not dangling but AMBIGUOUS, so XFL_014 also does not see it.
     // ⚠️ NO corpus example (no feed translates stop_times) → synthetic fixture.
-    r!("TRN_017", Orta, Spec, 1, &[], Some("record_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-17): Medium → Critical. record_sub_id is Conditionally Required for stop_times translations by record_id.
+    // run41: 0 feeds.
+    r!("TRN_017", Kritik, Spec, 1, &[], Some("record_id"), VS_K, Row,
         "stop_times translation missing record_sub_id — the row is ambiguous"),
     // SEVERITY CHANGED (2026-12-17): High → Critical. field_value is "Required if record_id is
     // empty": a missing conditionally required field is Critical (BKR_007/008/009/010). MD

@@ -531,9 +531,9 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | FTR_006 | duration_limit geçersiz | ORTA | Spec |
 | FTR_007 | duration_limit_type duration_limit olmadan tanımlı | ORTA | Spec |
 | FTR_008 | transfer_count geçersiz | ORTA | Spec |
-| FTR_009 | leg grupları aynıyken transfer_count zorunlu | ORTA | Spec |
+| FTR_009 | leg grupları aynıyken transfer_count zorunlu | KRİTİK | Spec |
 | FTR_010 | leg grupları farklıyken transfer_count tanımlanamaz | ORTA | Spec |
-| FTR_011 | duration_limit tanımlı ama duration_limit_type eksik | ORTA | Spec |
+| FTR_011 | duration_limit tanımlı ama duration_limit_type eksik | KRİTİK | Spec |
 
 ## ARS — Areas (Bölgeler, Fares v2)
 
@@ -568,7 +568,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TFR_002 | service_id bulunamadı | KRİTİK | Spec |
 | TFR_003 | start_time veya end_time format hatası | KRİTİK | Spec |
 | TFR_004 | end_time start_time'dan küçük | ORTA | Quality |
-| TFR_005 | Aynı grup ve service_id içinde örtüşen zaman aralıkları | ORTA | Spec |
+| TFR_005 | Aynı grup ve service_id içinde örtüşen zaman aralıkları | KRİTİK | Spec |
 | TFR_006 | start_time veya end_time 24:00:00'dan büyük | KRİTİK | Spec |
 | TFR_007 | start_time ve end_time yalnızca biri tanımlı | KRİTİK | Spec |
 | TFR_008 | timeframes'te service_id boş | KRİTİK | Spec |
@@ -652,7 +652,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 |---|---|---|---|
 | TRN_001 | table_name geçersiz değer | KRİTİK | Spec |
 | TRN_002 | field_name bu tablo için geçersiz | KRİTİK | Spec |
-| TRN_003 | language geçersiz | ORTA | Spec |
+| TRN_003 | language geçersiz | KRİTİK | Spec |
 | TRN_004 | record_id bulunamadı | YÜKSEK | Spec |
 | TRN_005 | Çeviri yineleniyor | KRİTİK | Spec |
 | TRN_006 | Çeviri kaydı çelişkili | KRİTİK | Spec |
@@ -663,7 +663,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRN_011 | field_name çevrilebilir değil | YÜKSEK | Spec |
 | TRN_013 | feed_info çevirisinde kimlik alanı kullanılamaz | YÜKSEK | Spec |
 | TRN_014 | record_sub_id yalnızca stop_times için geçerli | YÜKSEK | Spec |
-| TRN_017 | stop_times çevirisinde record_sub_id eksik — hangi satır olduğu belirsiz | ORTA | Spec |
+| TRN_017 | stop_times çevirisinde record_sub_id eksik — hangi satır olduğu belirsiz | KRİTİK | Spec |
 | TRN_015 | record_id ve field_value ikisi de boş | KRİTİK | Spec |
 | TRN_016 | field_value hiçbir kayıtla eşleşmiyor — çeviri uygulanmıyor | ORTA | Spec |
 

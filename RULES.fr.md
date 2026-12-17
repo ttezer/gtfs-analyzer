@@ -531,9 +531,9 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | FTR_006 | duration_limit invalide | MOYENNE | Spec |
 | FTR_007 | duration_limit_type défini sans duration_limit | MOYENNE | Spec |
 | FTR_008 | transfer_count invalide | MOYENNE | Spec |
-| FTR_009 | transfer_count obligatoire lorsque les groupes de trajets sont identiques | MOYENNE | Spec |
+| FTR_009 | transfer_count obligatoire lorsque les groupes de trajets sont identiques | CRITIQUE | Spec |
 | FTR_010 | transfer_count interdit lorsque les groupes de trajets diffèrent | MOYENNE | Spec |
-| FTR_011 | duration_limit défini mais duration_limit_type manquant | MOYENNE | Spec |
+| FTR_011 | duration_limit défini mais duration_limit_type manquant | CRITIQUE | Spec |
 
 ## ARS — Zones (Tarifs v2)
 
@@ -568,7 +568,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TFR_002 | service_id introuvable | CRITIQUE | Spec |
 | TFR_003 | Erreur de format sur start_time ou end_time | CRITIQUE | Spec |
 | TFR_004 | end_time inférieure à start_time | MOYENNE | Quality |
-| TFR_005 | Plages horaires qui se chevauchent au sein d’un même groupe et service_id | MOYENNE | Spec |
+| TFR_005 | Plages horaires qui se chevauchent au sein d’un même groupe et service_id | CRITIQUE | Spec |
 | TFR_006 | start_time ou end_time supérieure à 24:00:00 | CRITIQUE | Spec |
 | TFR_007 | Une seule des valeurs start_time et end_time est renseignée | CRITIQUE | Spec |
 | TFR_008 | timeframes contient un service_id vide | CRITIQUE | Spec |
@@ -652,7 +652,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 |---|---|---|---|
 | TRN_001 | Valeur table_name invalide | CRITIQUE | Spec |
 | TRN_002 | field_name invalide pour cette table | CRITIQUE | Spec |
-| TRN_003 | language invalide | MOYENNE | Spec |
+| TRN_003 | language invalide | CRITIQUE | Spec |
 | TRN_004 | record_id introuvable | ÉLEVÉE | Spec |
 | TRN_005 | Traduction en double | CRITIQUE | Spec |
 | TRN_006 | Enregistrement de traduction contradictoire | CRITIQUE | Spec |
@@ -663,7 +663,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRN_011 | field_name n’est pas traduisible | ÉLEVÉE | Spec |
 | TRN_013 | Un champ d’identité ne peut pas être utilisé dans une traduction de feed_info | ÉLEVÉE | Spec |
 | TRN_014 | record_sub_id valide uniquement pour stop_times | ÉLEVÉE | Spec |
-| TRN_017 | Traduction de stop_times sans record_sub_id — l’enregistrement est ambigu | MOYENNE | Spec |
+| TRN_017 | Traduction de stop_times sans record_sub_id — l’enregistrement est ambigu | CRITIQUE | Spec |
 | TRN_015 | record_id et field_value sont tous deux vides | CRITIQUE | Spec |
 | TRN_016 | field_value ne correspond à aucun enregistrement — la traduction n’est jamais appliquée | MOYENNE | Spec |
 

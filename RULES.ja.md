@@ -531,9 +531,9 @@
 | FTR_006 | duration_limitが無効 | 中 | 仕様 |
 | FTR_007 | duration_limitなしでduration_limit_typeが設定されている | 中 | 仕様 |
 | FTR_008 | transfer_countが無効 | 中 | 仕様 |
-| FTR_009 | leg groupが同じ場合transfer_count必須 | 中 | 仕様 |
+| FTR_009 | leg groupが同じ場合transfer_count必須 | 致命的 | 仕様 |
 | FTR_010 | leg groupが異なる場合transfer_count禁止 | 中 | 仕様 |
-| FTR_011 | duration_limit定義済みだがduration_limit_type欠如 | 中 | 仕様 |
+| FTR_011 | duration_limit定義済みだがduration_limit_type欠如 | 致命的 | 仕様 |
 
 ## ARS — エリア（Areas, Fares v2）
 
@@ -568,7 +568,7 @@
 | TFR_002 | service_idが存在しない | 致命的 | 仕様 |
 | TFR_003 | start_timeまたはend_timeの形式が無効 | 致命的 | 仕様 |
 | TFR_004 | end_timeがstart_timeより前 | 中 | 品質 |
-| TFR_005 | 同一グループ・service_id内で時間範囲が重複 | 中 | 仕様 |
+| TFR_005 | 同一グループ・service_id内で時間範囲が重複 | 致命的 | 仕様 |
 | TFR_006 | start_timeまたはend_timeが24:00:00超 | 致命的 | 仕様 |
 | TFR_007 | start_timeとend_timeの一方のみ指定 | 致命的 | 仕様 |
 | TFR_008 | timeframesのservice_idが空 | 致命的 | 仕様 |
@@ -652,7 +652,7 @@
 |---|---|---|---|
 | TRN_001 | table_nameが無効な値 | 致命的 | 仕様 |
 | TRN_002 | field_nameがこのテーブルで無効 | 致命的 | 仕様 |
-| TRN_003 | languageが無効 | 中 | 仕様 |
+| TRN_003 | languageが無効 | 致命的 | 仕様 |
 | TRN_004 | record_idが存在しない | 高 | 仕様 |
 | TRN_005 | 翻訳が重複 | 致命的 | 仕様 |
 | TRN_006 | 翻訳レコードが競合 | 致命的 | 仕様 |
@@ -663,7 +663,7 @@
 | TRN_011 | field_nameが翻訳不可 | 高 | 仕様 |
 | TRN_013 | feed_info翻訳でIDフィールドを使用不可 | 高 | 仕様 |
 | TRN_014 | record_sub_idはstop_timesのみ有効 | 高 | 仕様 |
-| TRN_017 | stop_times翻訳にrecord_sub_idがありません（対象行が特定できません） | 中 | 仕様 |
+| TRN_017 | stop_times翻訳にrecord_sub_idがありません（対象行が特定できません） | 致命的 | 仕様 |
 | TRN_015 | record_idとfield_valueが両方空 | 致命的 | 仕様 |
 | TRN_016 | field_valueがどのレコードとも一致しません（翻訳が適用されません） | 中 | 仕様 |
 
