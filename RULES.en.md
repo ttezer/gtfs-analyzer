@@ -226,7 +226,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRP_001 | trip_id missing or duplicate | CRITICAL | Spec |
 | TRP_002 | route_id not found | CRITICAL | Spec |
 | TRP_003 | service_id not found | CRITICAL | Spec |
-| TRP_004 | shape_id not found | HIGH | Spec |
+| TRP_004 | shape_id not found | CRITICAL | Spec |
 | TRP_005 | direction_id invalid | MEDIUM | Spec |
 | TRP_006 | wheelchair_accessible invalid | LOW | Spec |
 | TRP_007 | bikes_allowed invalid | LOW | Spec |

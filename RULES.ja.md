@@ -226,7 +226,7 @@
 | TRP_001 | trip_idが重複 | 致命的 | 仕様 |
 | TRP_002 | route_idがroutes.txtに存在しない | 致命的 | 仕様 |
 | TRP_003 | service_idがカレンダーに存在しない | 致命的 | 仕様 |
-| TRP_004 | shape_idがshapes.txtに存在しない | 高 | 仕様 |
+| TRP_004 | shape_idがshapes.txtに存在しない | 致命的 | 仕様 |
 | TRP_005 | direction_idが無効 | 中 | 仕様 |
 | TRP_006 | wheelchair_accessibleが無効 | 低 | 仕様 |
 | TRP_007 | bikes_allowedが無効 | 低 | 仕様 |

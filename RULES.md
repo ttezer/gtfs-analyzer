@@ -226,7 +226,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRP_001 | trip_id eksik veya yineleniyor | KRİTİK | Spec |
 | TRP_002 | route_id bulunamadı | KRİTİK | Spec |
 | TRP_003 | service_id bulunamadı | KRİTİK | Spec |
-| TRP_004 | shape_id bulunamadı | YÜKSEK | Spec |
+| TRP_004 | shape_id bulunamadı | KRİTİK | Spec |
 | TRP_005 | direction_id geçersiz | ORTA | Spec |
 | TRP_006 | wheelchair_accessible geçersiz | DÜŞÜK | Spec |
 | TRP_007 | bikes_allowed geçersiz | DÜŞÜK | Spec |

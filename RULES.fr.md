@@ -226,7 +226,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRP_001 | trip_id manquant ou en double | CRITIQUE | Spec |
 | TRP_002 | route_id introuvable | CRITIQUE | Spec |
 | TRP_003 | service_id introuvable | CRITIQUE | Spec |
-| TRP_004 | shape_id introuvable | ÉLEVÉE | Spec |
+| TRP_004 | shape_id introuvable | CRITIQUE | Spec |
 | TRP_005 | direction_id invalide | MOYENNE | Spec |
 | TRP_006 | wheelchair_accessible invalide | FAIBLE | Spec |
 | TRP_007 | bikes_allowed invalide | FAIBLE | Spec |

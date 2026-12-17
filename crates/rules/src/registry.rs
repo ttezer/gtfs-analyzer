@@ -623,9 +623,12 @@ pub static RULES: &[RuleMeta] = &[
         &["DQ_005","DQ_005b","CAL_009","CAL_012","OPR_011","OPR_016"],
         None, VS_K, Feed,
         "service_id not found"),
-    r!("TRP_004", Yuksek, Spec, 1,
+    // SEVERITY CHANGED (2026-12-17): High → Critical. trips.shape_id is a foreign ID into
+    // shapes.shape_id; MD reports a dangling one as foreign_key_violation ERROR. Local corpus
+    // (1,455 feeds): 4 feeds, none had another Critical finding, so all 4 become unpublishable.
+    r!("TRP_004", Kritik, Spec, 1,
         &["SHP_014","SHP_016","SHP_017"],
-        Some("shape_id"), VS, Entity,
+        Some("shape_id"), VS_K, Entity,
         "shape_id not found"),
     r!("TRP_005", Orta,   Spec, 1, &[], None, VS, Feed,
         "direction_id invalid"),
