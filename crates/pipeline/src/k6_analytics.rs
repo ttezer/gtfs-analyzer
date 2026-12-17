@@ -2311,8 +2311,12 @@ fn check_speed_and_duration<'a>(
         coord_at.get(st.stop_idx as usize).copied().unwrap_or(coord_without_id)
     };
     let arc_key = |shape: u32, stop: u32| (u64::from(shape) << 32) | u64::from(stop);
+    // Km along the shape at a stop's own `shape_dist_traveled`, keyed by shape, stop and value:
+    // trips of one shape mostly repeat the same values, so the map stays near arc_cache's size.
+    let mut sdt_cache: FxHashMap<(u32, u32, u64), f64> = FxHashMap::default();
     let arc_cache: FxHashMap<u64, f64> = {
         let _t = Timer::start("K6::sd::arc_cache");
+        let mut ruler = distance_scale::Ruler::default();
         let mut trips_by_shape: FxHashMap<&str, (u32, Vec<&[CompactStopTime]>)> =
             FxHashMap::default();
         for (&trip_id, stimes) in &idx.by_trip {
@@ -2339,6 +2343,22 @@ fn check_speed_and_duration<'a>(
             cum.push(0.0_f64);
             for i in 1..pts.len() {
                 cum.push(cum[i - 1] + haversine_km(pts.at(i - 1).0, pts.at(i - 1).1, pts.at(i).0, pts.at(i).1));
+            }
+            if records.shapes.has_dist() && ruler.read(shape_pts_speed, records, sid) {
+                for stimes in trips {
+                    for st in stimes.iter() {
+                        let (Some(sdt), Some((lat, lon))) = (st.shape_dist_traveled(), coord_of(st))
+                        else {
+                            continue;
+                        };
+                        let key = (*shape, st.stop_idx, sdt.to_bits());
+                        if !sdt_cache.contains_key(&key) {
+                            if let Some(km) = ruler.km_at(pts, sdt, lat, lon) {
+                                sdt_cache.insert(key, km);
+                            }
+                        }
+                    }
+                }
             }
             for stimes in trips {
                 for st in stimes.iter() {
@@ -2413,6 +2433,7 @@ fn check_speed_and_duration<'a>(
     // stop's distance along the trip's shape.
     let mut leg_buf: Vec<f64> = Vec::new();
     let mut arc_buf: Vec<Option<f64>> = Vec::new();
+    let mut sdt_buf: Vec<Option<f64>> = Vec::new();
 
     // STM_014 aggregation: (route_id, direction, stop_a, stop_b) → segment summary.
     // NO emission inside the loop; emit one by one in sorted order after the loop.
@@ -2780,6 +2801,13 @@ fn check_speed_and_duration<'a>(
                     stimes.iter().map(|s| arc_cache.get(&arc_key(shape, s.stop_idx)).copied()),
                 );
             }
+            sdt_buf.clear();
+            if let Some(shape) = trip_shape.filter(|_| !sdt_cache.is_empty()) {
+                sdt_buf.extend(stimes.iter().map(|s| {
+                    let sdt = s.shape_dist_traveled()?;
+                    sdt_cache.get(&(shape, s.stop_idx, sdt.to_bits())).copied()
+                }));
+            }
 
             // ── STM_061: impossible speed between a NON-CONSECUTIVE distant stop pair ────
             //
@@ -3069,7 +3097,18 @@ fn check_speed_and_duration<'a>(
                     continue;
                 }
                 let haver_km = leg_buf[i];
-                let dist_km = trip_shape
+                // The feed's own shape_dist_traveled comes first: it names where each stop is on
+                // the shape, so a U-turn between the two sides of a divided road (MK81A, Antalya:
+                // stops 33 m apart, 2.4 km along the shape in 55 s) is measured as driven. The 4×
+                // guard below exists for a GUESSED projection; a distance checked against the
+                // stop's position (km_at, 100 m) is not a guess, so it does not apply here.
+                let feed_km = match (sdt_buf.get(i), sdt_buf.get(i + 1)) {
+                    (Some(Some(a)), Some(Some(b))) if b - a > 1e-6 => Some(b - a),
+                    _ => None,
+                };
+                let dist_km = feed_km
+                    .map(|d| d.max(haver_km))
+                    .unwrap_or_else(|| trip_shape
                     .and_then(|_| {
                         // Precomputed above for every stop with coordinates on a shape of >= 2
                         // points; a missing entry is exactly the former "no projection" case.
@@ -3094,7 +3133,7 @@ fn check_speed_and_duration<'a>(
                     // This preserves both real route detours and the physical minimum.
                     .filter(|&d| d <= 4.0 * haver_km.max(0.05))
                     .map(|d| d.max(haver_km))
-                    .unwrap_or(haver_km);
+                    .unwrap_or(haver_km));
 
                 if dist_km < 1e-6 {
                     // Same stop_id was handled above as STM_035; a zero distance here is two
@@ -3246,16 +3285,18 @@ fn check_speed_and_duration<'a>(
                             line: b.line as u64,
                             speed_min: speed,
                             speed_max: speed,
-                            distance_min_km: haver_km,
-                            distance_max_km: haver_km,
+                            // The distance the speed was computed from (shape or feed distance
+                            // when used), so the card's distance and speed agree.
+                            distance_min_km: dist_km,
+                            distance_max_km: dist_km,
                             trips: Vec::new(),
                             ws_real: false,
                             ws_file: None,
                         });
                     seg.speed_min = seg.speed_min.min(speed);
                     seg.speed_max = seg.speed_max.max(speed);
-                    seg.distance_min_km = seg.distance_min_km.min(haver_km);
-                    seg.distance_max_km = seg.distance_max_km.max(haver_km);
+                    seg.distance_min_km = seg.distance_min_km.min(dist_km);
+                    seg.distance_max_km = seg.distance_max_km.max(dist_km);
                     seg.line = seg.line.min(b.line as u64);
                     seg.trips.push(trip_id);
                     match ws_join {

@@ -5542,6 +5542,59 @@ fn speed_checks_span_untimed_intermediate_stops() {
     }
 }
 
+/// A U-turn between the two sides of a divided road (MK81A, Antalya): the stops are 34 m apart
+/// but the shape runs 1.2 km south and back, 2.48 km, in 55 s (≈162 km/h). The guessed
+/// projection is 75× the straight line, so the 4× guard drops it; the feed's own
+/// `shape_dist_traveled`, checked against the stops' places, measures the driven road.
+#[test]
+fn stm014_uses_feed_shape_distance_across_a_u_turn() {
+    let stops: &[u8] = b"stop_id,stop_name,stop_lat,stop_lon\n\
+        A,A,41.0000,29.0000\nB,B,41.0000,29.0004\n";
+    let trips: &[u8] = b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,SH1\n";
+    let run_case = |shapes: &'static [u8], stop_times: &'static [u8]| {
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops);
+        files[3] = ("trips.txt", trips);
+        files[4] = ("stop_times.txt", stop_times);
+        files.push(("shapes.txt", shapes));
+        match run(&files) {
+            ValidateResult::Ok(vr) => vr
+                .notices
+                .into_iter()
+                .filter(|n| n.rule_id == "STM_014")
+                .collect::<Vec<_>>(),
+            other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+        }
+    };
+    let km_shape: &[u8] = b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n\
+        SH1,41.0000,29.0000,1,0\nSH1,40.9890,29.0000,2,1.2232\n\
+        SH1,40.9890,29.0004,3,1.2568\nSH1,41.0000,29.0004,4,2.4800\n";
+    let km_times: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
+        T1,08:00:00,08:00:05,A,1,0\nT1,08:01:00,08:01:00,B,2,2.48\n";
+    let found = run_case(km_shape, km_times);
+    assert_eq!(found.len(), 1, "km: U dönüşü görülmeli: {found:?}");
+    let d = found[0].details.as_ref().expect("details");
+    assert_eq!(d.get("distance_max_meters").map(String::as_str), Some("2480"), "{d:?}");
+
+    let m_shape: &[u8] = b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n\
+        SH1,41.0000,29.0000,1,0\nSH1,40.9890,29.0000,2,1223.2\n\
+        SH1,40.9890,29.0004,3,1256.8\nSH1,41.0000,29.0004,4,2480\n";
+    let m_times: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
+        T1,08:00:00,08:00:05,A,1,0\nT1,08:01:00,08:01:00,B,2,2480\n";
+    assert_eq!(run_case(m_shape, m_times).len(), 1, "metre: birim tahmin edilmeden görülmeli");
+
+    // Without the feed's distance the guessed projection stays behind the 4× guard (unchanged).
+    let plain_times: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+        T1,08:00:00,08:00:05,A,1\nT1,08:01:00,08:01:00,B,2\n";
+    assert!(run_case(km_shape, plain_times).is_empty(), "shape_dist_traveled yoksa davranış aynı");
+
+    // A value that names a place far from the stop (the bottom of the loop, 1.2 km from B) is
+    // not used: the segment falls back to the guarded projection.
+    let wrong_times: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
+        T1,08:00:00,08:00:05,A,1,0\nT1,08:01:00,08:01:00,B,2,1.24\n";
+    assert!(run_case(km_shape, wrong_times).is_empty(), "duraktan uzak değer kullanılmamalı");
+}
+
 /// If a color is padded with whitespace (`'FFFFFF    '`), the format provision uses the raw value
 /// (under RTS_006/007 and `DQ_016`), but contrast is calculated from the trimmed color and remains
 /// VISIBLE: yellow/white illegibility is a real finding independent of whitespace

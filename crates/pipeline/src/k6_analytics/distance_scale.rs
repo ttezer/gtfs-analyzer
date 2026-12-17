@@ -19,14 +19,14 @@ const EXAMPLE_CAP: usize = 50;
 
 /// One shape's points in order: distance written in shapes.txt and km along the line.
 #[derive(Default)]
-struct Ruler {
+pub(super) struct Ruler {
     dist: Vec<f64>,
     cum_km: Vec<f64>,
 }
 
 impl Ruler {
     /// Reads a shape; false when its distances are incomplete, decrease or never grow.
-    fn read(&mut self, shapes: &ShapeIndex<'_>, records: &EntityRecords, shape_id: &str) -> bool {
+    pub(super) fn read(&mut self, shapes: &ShapeIndex<'_>, records: &EntityRecords, shape_id: &str) -> bool {
         self.dist.clear();
         self.cum_km.clear();
         let (Some(pts), Some(run)) = (shapes.get(shape_id), shapes.runs.get(shape_id)) else {
@@ -52,6 +52,18 @@ impl Ruler {
             self.cum_km.push(km);
         }
         matches!((self.dist.first(), self.dist.last()), (Some(a), Some(b)) if b > a)
+    }
+}
+
+impl Ruler {
+    /// Km along the line at a stop_times.txt `shape_dist_traveled`, read through shapes.txt's own
+    /// distances (no unit guessed). None when the place that distance names is farther than
+    /// NEAR_M from the stop: then the two files are on different scales or the value is wrong.
+    pub(super) fn km_at(&self, pts: ShapePts<'_>, sdt: f64, lat: f64, lon: f64) -> Option<f64> {
+        let at_lat = interpolate(&self.dist, sdt, |i| pts.at(i).0);
+        let at_lon = interpolate(&self.dist, sdt, |i| pts.at(i).1);
+        (haversine_km(lat, lon, at_lat, at_lon) * 1000.0 <= NEAR_M)
+            .then(|| interpolate(&self.dist, sdt, |i| self.cum_km[i]))
     }
 }
 
