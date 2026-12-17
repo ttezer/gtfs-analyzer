@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-661 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+663 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -102,6 +102,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | AGN_018 | agency_id empty in a single-agency feed | INFO | Quality |
 | AGN_019 | agency_timezone far from the stops' location | LOW | Quality |
 | AGN_020 | agency_phone contains text besides the number | LOW | Spec |
+| AGN_021 | Agency contact fields are empty | INFO | Quality |
 
 ## STP — Stops
 
@@ -251,6 +252,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRP_035 | trips.txt has an empty service_id | CRITICAL | Spec |
 | TRP_036 | Duplicate trips (same day, stops and times) | LOW | Quality |
 | TRP_037 | Trip no rider can travel on | LOW | Quality |
+| TRP_038 | trip_headsign begins with To or Towards | LOW | Quality |
 
 ## STM — Stop Times
 

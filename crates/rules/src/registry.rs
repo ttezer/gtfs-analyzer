@@ -361,6 +361,12 @@ pub static RULES: &[RuleMeta] = &[
     // text." Measured with the numbering plan of the agency's country (`phone.rs`).
     r!("AGN_020", Dusuk, Spec, 1, &[], Some("agency_id"), VS, Entity,
         "agency_phone contains text besides the number"),
+    // AGN_021: GTFS Best Practices — agency_phone/agency_email/agency_fare_url "should be included
+    // unless" no such contact exists / the agency is fare-free. The exception cannot be seen from
+    // the feed, so this is information only and unscored (Reference: all three are Optional).
+    // Fires only when all three are empty (any one empty matched 96% of local feeds).
+    r_noscore!("AGN_021", Bilgi, Quality, 1, &[], None, VS, Entity,
+        "Agency contact fields are empty"),
 
     // ── STP: Stops ─────────────────────────────────────────────────────────────
     r!("STP_001", Kritik, Spec, 1,
@@ -698,6 +704,10 @@ pub static RULES: &[RuleMeta] = &[
         "Duplicate trips (same service, stops and times)"),
     r!("TRP_037", Dusuk, Quality, 1, &[], None, VS, Feed,
         "Trip no rider can travel on"),
+    // TRP_038: GTFS Best Practices — "Do not begin a headsign with the words To or Towards."
+    // One notice per route (the headsign repeats on every trip); RTS_022 precedent for severity.
+    r!("TRP_038", Dusuk, Quality, 1, &[], Some("route_id"), VS, Entity,
+        "trip_headsign begins with To or Towards"),
 
     // ── STM: Stop Times ────────────────────────────────────────────────────────
     r!("STM_001", Kritik, Spec, 1,
@@ -2639,6 +2649,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("CAL_026", ProjectQuality),
     ("AGN_019", ProjectQuality),
     ("AGN_020", GtfsSpec),
+    ("AGN_021", GtfsBestPractice),
     ("STP_046", ProjectQuality),
     ("STP_047", ProjectQuality),
     ("TFR_001", GtfsSpec),
@@ -2679,6 +2690,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("TRF_019", MobilitydataParity),
     ("TRP_036", ProjectQuality),
     ("TRP_037", ProjectQuality),
+    ("TRP_038", GtfsBestPractice),
     ("TRF_020", ProjectQuality),
     ("TRN_001", GtfsSpec),
     ("TRN_002", GtfsSpec),

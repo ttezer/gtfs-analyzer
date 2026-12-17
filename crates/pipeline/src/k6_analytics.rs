@@ -7097,6 +7097,85 @@ fn check_route_trip_quality(
     }
     drop(_t4);
 
+    // TRP_038: GTFS Best Practices — "Do not begin a headsign with the words To or Towards."
+    // The headsign repeats on every trip of a route: one notice per route, first offending trip
+    // in file order, with the number of such trips. Whole word only ("Toronto" is not "To").
+    {
+        let starts_with_to = |h: &str| {
+            let mut words = h.split_whitespace();
+            let first = words.next().unwrap_or("");
+            words.next().is_some()
+                && (first.eq_ignore_ascii_case("to") || first.eq_ignore_ascii_case("towards"))
+        };
+        // A place whose name begins with "To" is not the word: "To Kwa Wan" is a Hong Kong
+        // district (mdb-2933, 27 stop names hold it). When the headsign's first two words occur
+        // in a stop name of the feed, it names a place. Stop names are lowered only once a
+        // candidate appears; the answer is kept per two-word key.
+        let mut stop_names_lc: Option<Vec<String>> = None;
+        let mut is_place: HashMap<String, bool> = HashMap::new();
+        // (route_id, first offending trip's index, number of offending trips), in file order.
+        let mut per_route: Vec<(&str, usize, usize)> = Vec::new();
+        let mut route_pos: HashMap<&str, usize> = HashMap::new();
+        for (i, trip) in records.trips.iter().enumerate() {
+            let Some(headsign) = ti_rtq.headsign(trip).filter(|h| starts_with_to(h)) else {
+                continue;
+            };
+            let key = headsign
+                .split_whitespace()
+                .take(2)
+                .collect::<Vec<_>>()
+                .join(" ")
+                .to_lowercase();
+            let place = *is_place.entry(key).or_insert_with_key(|key| {
+                stop_names_lc
+                    .get_or_insert_with(|| {
+                        records
+                            .stops
+                            .iter()
+                            .filter_map(|s| s.stop_name.as_deref())
+                            .map(str::to_lowercase)
+                            .collect()
+                    })
+                    .iter()
+                    .any(|name| name.contains(key.as_str()))
+            });
+            if place {
+                continue;
+            }
+            let rid = ti_rtq.route_id(trip);
+            match route_pos.get(rid) {
+                Some(&at) => per_route[at].2 += 1,
+                None => {
+                    route_pos.insert(rid, per_route.len());
+                    per_route.push((rid, i, 1));
+                }
+            }
+        }
+        for (rid, i, count) in per_route {
+            let trip = &records.trips[i];
+            let headsign = ti_rtq.headsign(trip).unwrap_or("");
+            let rname = route_short.get(rid).copied().unwrap_or(rid);
+            let mut n038 = k6_notice(
+                ctr,
+                "TRP_038",
+                EntityType::Route,
+                Some(rid.to_string()),
+                Some(rid.to_string()),
+                "trips.txt",
+                Some(trip.line),
+                Some("trip_headsign"),
+                Some(headsign.to_string()),
+                None,
+                format!("Route '{rname}' has {count} trip(s) whose headsign begins with 'To' or 'Towards', e.g. '{headsign}'."),
+                "Write only the destination in trip_headsign (for example 'Airport', not 'To Airport').",
+            );
+            let details = n038.details.get_or_insert_with(Default::default);
+            details.insert("trip_id", trip.trip_id.to_string());
+            details.insert("trip_count", count.to_string());
+            notices.push(n038);
+        }
+    }
+
     // TRP_020: trip_headsign matches an intermediate stop name, not the terminal.
     // Fire per matching stop; skip circular trips.
     let _t5 = Timer::start("K6::rtq::trp_020");

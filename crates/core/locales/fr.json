@@ -78,6 +78,7 @@
     "AGN_006": "Agence « {entity_id} » : agency_lang « {observed_value} » est invalide.",
     "AGN_007": "Agence « {entity_id} » : agency_phone « {observed_value} » est invalide.",
     "AGN_020": "Agence « {entity_id} » : agency_phone « {observed_value} » contient du texte en plus du numéro de téléphone.",
+    "AGN_021": "Agence « {entity_id} » : {observed_value} vide(s).",
     "AGN_008": "Agence « {entity_id} » : agency_fare_url est invalide.",
     "AGN_009": "Agence « {entity_id} » : agency_email est invalide.",
     "AGN_010": "agency_id en double : « {entity_id} ».",
@@ -696,6 +697,7 @@
     "TRP_035": "service_id est obligatoire ; une course laissée vide n’est rattachée à aucun calendrier.",
     "TRP_036": "{observed_value} courses reprennent une autre course avec les mêmes arrêts et les mêmes horaires un même jour de service.",
     "TRP_037": "{observed_value} course(s) ne peuvent transporter aucun voyageur : aucun arrêt ne permet de monter avant un arrêt ultérieur où descendre (pickup_type / drop_off_type).",
+    "TRP_038": "Ligne « {entity_id} » : trip_headsign commence par « To » ou « Towards » (« {observed_value} »).",
     "STP_049": "{observed_value} arrêts définissent un stop_timezone ignoré, car ils héritent d’un autre fuseau horaire de leur station parente.",
     "STP_050": "{observed_value} passages à un arrêt ne permettent ni la montée ni la descente (pickup_type=1 et drop_off_type=1).",
     "CAL_026": "La période de feed_info ({observed_value}) dépasse la fenêtre de service de plus de 14 jours.",
@@ -924,6 +926,7 @@
     "AGN_006": "Utilisez un code de langue BCP-47 valide (par exemple fr, fr-CA), sans espace en début ni en fin.",
     "AGN_007": "Utilisez un numéro de téléphone composable, sans autre texte descriptif.",
     "AGN_020": "Supprimez le texte et ne laissez que le numéro de téléphone.",
+    "AGN_021": "Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.",
     "AGN_008": "Utilisez une URL http/https valide pour agency_fare_url.",
     "AGN_009": "Utilisez une adresse e-mail valide pour agency_email.",
     "AGN_010": "Attribuez un agency_id unique à chaque agence.",
@@ -1381,6 +1384,7 @@
     "TRP_035": "Attribuez à chaque course un service_id défini dans calendar.txt ou calendar_dates.txt.",
     "TRP_036": "Supprimez les courses en double, ou corrigez leur calendrier ou leurs horaires s’il s’agit de services distincts.",
     "TRP_037": "Corrigez pickup_type et drop_off_type pour qu'on puisse monter à un arrêt et descendre à un arrêt suivant, ou supprimez les courses sans voyageurs.",
+    "TRP_038": "N’écrivez que la destination dans trip_headsign (par exemple « Airport », pas « To Airport »).",
     "STP_049": "Définissez le fuseau horaire sur la station parente, ou supprimez le stop_timezone de l’arrêt.",
     "STP_050": "Retirez du trajet les arrêts traversés sans s’arrêter, ou corrigez leurs pickup_type et drop_off_type.",
     "CAL_026": "Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.",
@@ -1450,6 +1454,7 @@
     "TRP_035": "trips.txt contient un service_id vide",
     "TRP_036": "Courses en double (même jour, arrêts et horaires)",
     "TRP_037": "Course inutilisable par les voyageurs",
+    "TRP_038": "trip_headsign commence par To ou Towards",
     "STP_049": "Fuseau horaire d’arrêt ignoré (hérite d’un autre fuseau de la station)",
     "STP_050": "Passage à l’arrêt sans montée ni descente",
     "CAL_026": "La période de validité du flux dépasse la fenêtre de service",
@@ -1485,6 +1490,7 @@
     "AGN_006": "agency_lang invalide",
     "AGN_007": "agency_phone invalide",
     "AGN_020": "agency_phone contient du texte en plus du numéro",
+    "AGN_021": "Coordonnées de l’agence vides",
     "AGN_008": "agency_fare_url invalide",
     "AGN_009": "agency_email invalide",
     "AGN_010": "agency_id en double",
@@ -2172,6 +2178,11 @@
       "title": "Texte dans le téléphone de l’exploitant",
       "what": "Le champ téléphone de l’exploitant contient du texte en plus du numéro ; les voyageurs ne peuvent pas le composer tel quel.",
       "action": "Supprimez le texte et ne laissez que le numéro."
+    },
+    "AGN_021": {
+      "title": "Coordonnées de l’exploitant absentes",
+      "what": "L’exploitant n’a ni téléphone, ni adresse e-mail, ni page tarifaire dans le flux : les calculateurs d’itinéraires ne peuvent pas indiquer aux voyageurs où se renseigner ou acheter un titre.",
+      "action": "Renseignez le téléphone, l’e-mail et la page tarifaire, sauf si l’exploitant n’a pas ce contact ou si les trajets sont gratuits."
     },
     "ARC_001": {
       "title": "Le fichier du jeu de données ne s’ouvre pas",
@@ -5237,6 +5248,11 @@
       "title": "Course inutilisable par les voyageurs",
       "what": "Certaines courses n'ont aucun arrêt où monter suivi d'un arrêt ultérieur où descendre : personne ne peut les emprunter. Il peut s'agir d'une course de positionnement laissée dans l'horaire ou d'une valeur pickup_type / drop_off_type recopiée.",
       "action": "Corrigez les valeurs de montée et de descente pour qu'on puisse monter à un arrêt et descendre à un arrêt suivant, ou supprimez les courses sans voyageurs."
+    },
+    "TRP_038": {
+      "title": "Girouette commençant par « To »",
+      "what": "La destination affichée sur le véhicule et dans les applications commence par « To » ou « Towards » ; les applications l’affichent déjà comme destination, d’où « To To Airport ».",
+      "action": "N’écrivez que la destination, par exemple « Airport » au lieu de « To Airport »."
     },
     "VAT_001": {
       "title": "Deux lignes presque identiques",

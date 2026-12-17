@@ -95,6 +95,11 @@
       "what": "El campo de teléfono del operador contiene texto además del número, así que los viajeros no pueden marcarlo tal como está.",
       "action": "Borre el texto y deje solo el número de teléfono."
     },
+    "AGN_021": {
+      "title": "Faltan los datos de contacto del operador",
+      "what": "El operador no tiene teléfono, correo electrónico ni página de tarifas en el feed, así que las aplicaciones no pueden indicar a los viajeros dónde preguntar o comprar billetes.",
+      "action": "Complete el teléfono, el correo y la página de tarifas, salvo que el operador no tenga ese contacto o el viaje sea gratuito."
+    },
     "ARC_001": {
       "title": "No se puede abrir el archivo del conjunto de datos",
       "what": "No se pudo abrir el archivo ZIP subido; no se pudo leer nada de su contenido.",
@@ -3159,6 +3164,11 @@
       "title": "Viaje que ningún pasajero puede usar",
       "what": "Algunos viajes no tienen ninguna parada donde subir seguida de una parada posterior donde bajar, así que nadie puede viajar en ellos. Puede ser un trayecto de posicionamiento que quedó en el horario o un valor pickup_type / drop_off_type copiado.",
       "action": "Corrija los valores de subida y bajada para que se pueda subir en una parada y bajar en otra posterior, o quite los viajes que no llevan pasajeros."
+    },
+    "TRP_038": {
+      "title": "El letrero empieza por “To”",
+      "what": "El destino que muestran el vehículo y las aplicaciones empieza por “To” o “Towards”; las aplicaciones ya lo muestran como destino y se lee “To To Airport”.",
+      "action": "Escriba solo el destino, por ejemplo “Airport” en lugar de “To Airport”."
     },
     "VAT_001": {
       "title": "Dos líneas con casi el mismo recorrido",

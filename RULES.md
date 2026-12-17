@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-661 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+663 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -102,6 +102,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | AGN_018 | Tek kuruluşta agency_id boş | BİLGİ | Quality |
 | AGN_019 | agency_timezone durakların konumundan uzak | DÜŞÜK | Quality |
 | AGN_020 | agency_phone numaranın yanında açıklama içeriyor | DÜŞÜK | Spec |
+| AGN_021 | Ajans iletişim alanları boş | BİLGİ | Quality |
 
 ## STP — Stops (Duraklar)
 
@@ -251,6 +252,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRP_035 | trips.txt'te service_id boş | KRİTİK | Spec |
 | TRP_036 | Kopya seferler (aynı gün, duraklar ve saatler) | DÜŞÜK | Quality |
 | TRP_037 | Yolcu taşıyamayan sefer | DÜŞÜK | Quality |
+| TRP_038 | trip_headsign To ya da Towards ile başlıyor | DÜŞÜK | Quality |
 
 ## STM — Stop Times (Geçiş Zamanları)
 

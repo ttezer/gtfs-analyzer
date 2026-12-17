@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-661 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+663 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -102,6 +102,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | AGN_018 | agency_id vide dans un flux à agence unique | INFO | Quality |
 | AGN_019 | agency_timezone éloigné de l’emplacement des arrêts | FAIBLE | Quality |
 | AGN_020 | agency_phone contient du texte en plus du numéro | FAIBLE | Spec |
+| AGN_021 | Coordonnées de l’agence vides | INFO | Quality |
 
 ## STP — Arrêts
 
@@ -251,6 +252,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRP_035 | trips.txt contient un service_id vide | CRITIQUE | Spec |
 | TRP_036 | Courses en double (même jour, arrêts et horaires) | FAIBLE | Quality |
 | TRP_037 | Course inutilisable par les voyageurs | FAIBLE | Quality |
+| TRP_038 | trip_headsign commence par To ou Towards | FAIBLE | Quality |
 
 ## STM — Horaires d’arrêt
 

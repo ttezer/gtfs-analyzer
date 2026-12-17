@@ -36,6 +36,22 @@ en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' an
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+5.80) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_019	agency_timezone far from the stops' location	agency_timezone 'UTC' and the stops' location (about UTC+9.27) are more than 1.75 hours apart: either the timezone or the stop coordinates are wrong.	Check both: agency_timezone must be the timezone where the agency operates, and the stop coordinates must be where the stops really are.
 en	AGN_020	agency_phone contains text besides the number	agency_phone '503-238-7433 INFO' contains text besides the phone number. (id: 1)	Remove the text and leave only the phone number.
+en	AGN_021	Agency contact fields are empty	Agency '1' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed.	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'A' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 1)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'Agency' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 1)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'Agency' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 3000123456789)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'B' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed.	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'B' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 2)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'C' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 3)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'D' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 4)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'E' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 5)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'F' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 6)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'Test Agency' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: A1)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'Test' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed.	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'Test' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 1)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'Test' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: A-1)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency 'Test\nTransit' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 1)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
+en	AGN_021	Agency contact fields are empty	Agency '東京交通' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 1)	Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.
 en	ARC_002	File cannot be read as UTF-8	'feed_info.txt' cannot be read as UTF-8.	Re-save the file with UTF-8 encoding.
 en	ARC_003	UTF-8 encoding error in optional file	'feed_info.txt' was skipped because it is not UTF-8.	Save all GTFS files with UTF-8 encoding.
 en	ARC_004	Required file missing	Required GTFS file is missing: 'agency.txt'.	Add the missing file to the feed ZIP archive.
@@ -94,6 +110,7 @@ en	ARC_011	File size (info)	'agency.txt' size: 68 bytes.	Informational notice; n
 en	ARC_011	File size (info)	'agency.txt' size: 74 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 75 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 77 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'agency.txt' size: 78 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 79 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 80 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'agency.txt' size: 83 bytes.	Informational notice; no action required.
@@ -502,6 +519,7 @@ en	ARC_011	File size (info)	'trips.txt' size: 61 bytes.	Informational notice; no
 en	ARC_011	File size (info)	'trips.txt' size: 619 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 63 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 631 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'trips.txt' size: 64 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 65 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 69 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 72 bytes.	Informational notice; no action required.
@@ -1721,6 +1739,7 @@ en	TRP_036	Duplicate trips (same day, stops and times)	1 trips repeat another tr
 en	TRP_036	Duplicate trips (same day, stops and times)	4 trips repeat another trip with the same stops and times on a shared service day.	Remove the duplicate trips, or correct their calendar or times if they are distinct services.
 en	TRP_036	Duplicate trips (same day, stops and times)	9 trips repeat another trip with the same stops and times on a shared service day.	Remove the duplicate trips, or correct their calendar or times if they are distinct services.
 en	TRP_037	Trip no rider can travel on	1 trip cannot carry any rider: no stop allows boarding before a later stop that allows alighting (pickup_type / drop_off_type); first: trip 'T1'.	Correct pickup_type and drop_off_type so riders can board at one stop and alight at a later one, or remove trips that carry no passengers.
+en	TRP_038	trip_headsign begins with To or Towards	Route '101' has 1 trip(s) whose headsign begins with 'To' or 'Towards', e.g. 'To Airport'. (id: R1)	Write only the destination in trip_headsign (for example 'Airport', not 'To Airport').
 en	VAT_001	Route shape similarity (likely duplicate route)	Routes '101' (route_id 'R1') and '102' (route_id 'R2') share 100% of their stops — probably a duplicate route.	Merge the two routes or differentiate them with distinct alignments.
 en	VAT_002	Transfer hub undefined — many routes pass but no transfers defined	4 routes pass stop 'Stop1' (code: 'S1') (1, 2, 3, 4); no transfer is defined in transfers.txt.	Review whether an explicit transfer in transfers.txt is needed for this stop.
 en	VAT_003	Trip duration statistical outlier	Trip 'T6' departing 08:25 of route '101' takes 50 min — about 10 min is expected at this hour (+40 min, longer than expected).	Review the stop_times.txt values and trip routes for this statistical outlier.
@@ -1805,6 +1824,17 @@ fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timez
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+5.80) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_019	agency_timezone éloigné de l’emplacement des arrêts	agency_timezone « UTC » et l’emplacement des arrêts (environ UTC+9.27) sont à plus de 1,75 heure d’écart : soit le fuseau horaire, soit les coordonnées des arrêts sont erronés.	Vérifiez les deux : agency_timezone doit être le fuseau horaire où l’agence opère, et les coordonnées doivent correspondre à l’emplacement réel des arrêts.
 fr	AGN_020	agency_phone contient du texte en plus du numéro	Agence « 1 » : agency_phone « 503-238-7433 INFO » contient du texte en plus du numéro de téléphone.	Supprimez le texte et ne laissez que le numéro de téléphone.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « 1 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « 2 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « 3 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « 3000123456789 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « 4 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « 5 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « 6 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « A-1 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « A1 » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « B » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
+fr	AGN_021	Coordonnées de l’agence vides	Agence « Test » : agency_phone, agency_email, agency_fare_url vide(s).	Renseignez agency_phone, agency_email et agency_fare_url, sauf si l’agence n’a pas ce contact ou est gratuite.
 fr	ARC_002	Fichier illisible en UTF-8	Le fichier « feed_info.txt » est illisible en UTF-8.	Réenregistrez le fichier avec l’encodage UTF-8.
 fr	ARC_003	Erreur d’encodage UTF-8 dans un fichier optionnel	Le fichier « feed_info.txt » comporte une erreur d’encodage UTF-8.	Enregistrez tous les fichiers GTFS avec l’encodage UTF-8.
 fr	ARC_004	Fichier obligatoire manquant	Le fichier obligatoire « agency.txt » est absent.	Ajoutez le fichier manquant dans l’archive ZIP du jeu de données.
@@ -1863,6 +1893,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 68 bytes.	S
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 74 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 75 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 77 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 78 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 79 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 80 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « agency.txt » : 83 bytes.	Signalement informatif ; aucune action requise.
@@ -2271,6 +2302,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 61 bytes.	Si
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 619 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 63 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 631 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 64 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 65 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 69 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 72 bytes.	Signalement informatif ; aucune action requise.
@@ -3339,6 +3371,7 @@ fr	TRP_036	Courses en double (même jour, arrêts et horaires)	1 courses reprenn
 fr	TRP_036	Courses en double (même jour, arrêts et horaires)	4 courses reprennent une autre course avec les mêmes arrêts et les mêmes horaires un même jour de service.	Supprimez les courses en double, ou corrigez leur calendrier ou leurs horaires s’il s’agit de services distincts.
 fr	TRP_036	Courses en double (même jour, arrêts et horaires)	9 courses reprennent une autre course avec les mêmes arrêts et les mêmes horaires un même jour de service.	Supprimez les courses en double, ou corrigez leur calendrier ou leurs horaires s’il s’agit de services distincts.
 fr	TRP_037	Course inutilisable par les voyageurs	1 course(s) ne peuvent transporter aucun voyageur : aucun arrêt ne permet de monter avant un arrêt ultérieur où descendre (pickup_type / drop_off_type).	Corrigez pickup_type et drop_off_type pour qu'on puisse monter à un arrêt et descendre à un arrêt suivant, ou supprimez les courses sans voyageurs.
+fr	TRP_038	trip_headsign commence par To ou Towards	Ligne « R1 » : trip_headsign commence par « To » ou « Towards » (« To Airport »).	N’écrivez que la destination dans trip_headsign (par exemple « Airport », pas « To Airport »).
 fr	VAT_001	Similarité de tracé entre lignes (doublon probable)	Les lignes « R1 » et « R2 » partagent la plupart de leurs arrêts (Jaccard=100%) — doublon possible.	Fusionnez les deux lignes, ou différenciez-les par des tracés distincts.
 fr	VAT_002	Pôle de correspondance non défini — de nombreuses lignes y passent mais aucune correspondance n’est définie	Arrêt « S1 » : pôle de correspondance potentiel — de nombreuses lignes y passent (R1,R2,R3,R4) mais aucune correspondance n’est définie.	Vérifiez si une correspondance explicite dans transfers.txt est nécessaire pour cet arrêt.
 fr	VAT_003	Durée de course statistiquement aberrante	Course « T6 » : la durée de la course est une valeur statistiquement aberrante (50min (hour-based expected 10min)).	Vérifiez les valeurs de stop_times.txt et les parcours associés à cette valeur aberrante.
@@ -3416,6 +3449,17 @@ ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_time
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+5.80）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_019	agency_timezoneが停留所の所在地と離れている	agency_timezone 'UTC' と停留所の所在地（約UTC+9.27）が1.75時間より離れています。タイムゾーンか停留所の座標のどちらかが誤っています。	両方を確認してください。agency_timezoneは事業者が運行する地域のタイムゾーンである必要があり、停留所の座標は停留所の実際の位置である必要があります。
 ja	AGN_020	agency_phoneに番号以外の文章がある	事業者'1'：agency_phone'503-238-7433 INFO'に電話番号以外の文章が含まれています。	文章を削除し、電話番号だけを残してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'1'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'2'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'3'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'3000123456789'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'4'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'5'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'6'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'A-1'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'A1'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'B'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
+ja	AGN_021	事業者の連絡先フィールドが空	事業者'Test'：agency_phone, agency_email, agency_fare_urlが空です。	該当する連絡先がない場合や運賃無料の場合を除き、agency_phone、agency_email、agency_fare_urlを入力してください。
 ja	ARC_002	ファイルをUTF-8で読み込めません	ファイル'feed_info.txt'をUTF-8として読み取れません。	ファイルをUTF-8エンコードで再保存してください。
 ja	ARC_003	オプションファイルにUTF-8エンコードエラー	ファイル'feed_info.txt'にUTF-8エンコードエラーがあります。	すべてのGTFSファイルをUTF-8エンコードで保存してください。
 ja	ARC_004	必須ファイルが不足	必須ファイル'agency.txt'がありません。	不足しているファイルをフィードのZIPアーカイブに追加してください。
@@ -3474,6 +3518,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：68 bytes
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：74 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：75 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：77 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：78 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：79 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：80 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'agency.txt'：83 bytes。	情報通知のため対応不要です。
@@ -3882,6 +3927,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：61 bytes�
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：619 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：63 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：631 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：64 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：65 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：69 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：72 bytes。	情報通知のため対応不要です。
@@ -4950,6 +4996,7 @@ ja	TRP_036	重複した便（同じ運行日・停留所・時刻）	1便が、�
 ja	TRP_036	重複した便（同じ運行日・停留所・時刻）	4便が、同じ運行日に停留所・時刻のすべてが同じ別の便と重複しています。	重複した便を削除してください。別の運行であれば運行カレンダーまたは時刻を修正してください。
 ja	TRP_036	重複した便（同じ運行日・停留所・時刻）	9便が、同じ運行日に停留所・時刻のすべてが同じ別の便と重複しています。	重複した便を削除してください。別の運行であれば運行カレンダーまたは時刻を修正してください。
 ja	TRP_037	乗客が利用できない便	1便で乗客が移動できません。乗車できる停留所の後に降車できる停留所がありません（pickup_type / drop_off_type）。	ある停留所で乗車し後の停留所で降車できるように pickup_type と drop_off_type を修正するか、乗客を運ばない便を削除してください。
+ja	TRP_038	trip_headsignがToまたはTowardsで始まる	路線'R1'：trip_headsignが「To」または「Towards」で始まっています（'To Airport'）。	trip_headsignには行先だけを書いてください（例：「To Airport」ではなく「Airport」）。
 ja	VAT_001	路線の形状類似度が高い（重複路線の可能性）	路線'R1'と'R2'はほとんどの停留所を共有しています（Jaccard=100%）— 重複の可能性があります。	2つの路線を統合するか、異なる経路で差別化してください。
 ja	VAT_002	乗換ポイントが未定義（多くの路線が通過するが乗換なし）	停留所'S1'は多くの路線が通りますが（R1,R2,R3,R4）、乗換情報（transfers.txt）がありません。	この停留所にtransfers.txtの明示的な乗換が必要か確認してください。
 ja	VAT_003	便の所要時間が統計的な外れ値	便'T6'：便所要時間が統計的外れ値です（50min (hour-based expected 10min)）。	この外れ値についてstop_times.txtの時刻値と便の路線を確認してください。
@@ -5039,6 +5086,18 @@ tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UT
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 40.550, yaklaşık UTC+2.70) arasında 2.70 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_019	agency_timezone durakların konumundan uzak	agency_timezone 'UTC' (UTC+0.00) ile durakların konumu (ortanca boylam 87.050, yaklaşık UTC+5.80) arasında 5.80 saat fark var: ya saat dilimi ya da durak koordinatları yanlış.	İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.
 tr	AGN_020	agency_phone numaranın yanında açıklama içeriyor	agency_phone '503-238-7433 INFO' telefon numarasının yanında açıklama içeriyor.	Açıklamayı silin, yalnız telefon numarasını bırakın.
+tr	AGN_021	Ajans iletişim alanları boş	'1' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'A' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'Agency' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'B' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'C' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'D' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'E' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'F' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'Test Agency' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'Test' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'Test\nTransit' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
+tr	AGN_021	Ajans iletişim alanları boş	'東京交通' ajansında agency_phone, agency_email, agency_fare_url boş — yolcu feed'den iletişim ya da ücret bilgisi alamıyor.	Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.
 tr	ARC_002	Dosya UTF-8 ile okunamıyor	'feed_info.txt' UTF-8 kodlamasıyla okunamıyor.	Dosyayı UTF-8 kodlamasıyla yeniden kaydedin.
 tr	ARC_003	İsteğe bağlı dosyada UTF-8 kodlama hatası	'feed_info.txt' UTF-8 dışı olduğu için dosya atlandı.	Tüm GTFS dosyalarını UTF-8 kodlamasıyla kaydedin.
 tr	ARC_004	Zorunlu dosya eksik	Zorunlu GTFS dosyası eksik: 'agency.txt'.	Eksik dosyayı feed ZIP arşivine ekleyin.
@@ -5097,6 +5156,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 68 bayt.	Bilgi amaçlı; d�
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 74 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 75 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 77 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 78 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 79 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 80 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'agency.txt' boyutu: 83 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5505,6 +5565,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 61 bayt.	Bilgi amaçlı; dü
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 619 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 63 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 631 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 64 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 65 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 69 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 72 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -6676,6 +6737,7 @@ tr	TRP_036	Kopya seferler (aynı gün, duraklar ve saatler)	1 sefer, ortak bir �
 tr	TRP_036	Kopya seferler (aynı gün, duraklar ve saatler)	4 sefer, ortak bir çalışma gününde durakları ve saatleri aynı olan başka bir seferi tekrarlıyor (toplam 1 kopya grubu, 5 sefer kaydı); örnek: 'R1' hattının 'T1' seferi.	Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.
 tr	TRP_036	Kopya seferler (aynı gün, duraklar ve saatler)	9 sefer, ortak bir çalışma gününde durakları ve saatleri aynı olan başka bir seferi tekrarlıyor (toplam 2 kopya grubu, 11 sefer kaydı); örnek: 'R1' hattının 'T1' seferi.	Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.
 tr	TRP_037	Yolcu taşıyamayan sefer	1 seferde hiçbir yolcu yolculuk yapamıyor: binişe açık bir duraktan sonra inişe açık durak yok (pickup_type / drop_off_type); ilk: 'T1' seferi.	pickup_type ve drop_off_type değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.
+tr	TRP_038	trip_headsign To ya da Towards ile başlıyor	'101' hattında yön adı 'To' ya da 'Towards' ile başlayan 1 sefer var, örneğin 'To Airport'.	trip_headsign alanına yalnız varış yerini yazın (örneğin 'To Airport' değil 'Airport').
 tr	VAT_001	Hat güzergah benzerliği (muhtemel kopya hat)	'101' (route_id 'R1') ve '102' (route_id 'R2') hatları %100 oranda aynı durağı paylaşıyor — muhtemel kopya hat.	İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.
 tr	VAT_002	Aktarma merkezi tanımsız — çok sayıda hat geçiyor ama aktarma yok	'Stop1' (kod: 'S1') durağından 4 hat geçiyor (1, 2, 3, 4); transfers.txt'te aktarma tanımlı değil.	transfers.txt'e bu durak için aktarma kayıtları ekleyin (transfer_type=2 ile bekleme süresi belirtin).
 tr	VAT_003	Sefer süresi istatistiksel aykırı değer	'101' hattının 'T6' 08:25 kalkışlı seferinin süresi 50dk — bu saatte beklenen ~10dk (+40dk, beklenenden uzun).	stop_times.txt zaman değerlerini ve sefer güzergahını doğrulayın.

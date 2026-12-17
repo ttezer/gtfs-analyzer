@@ -412,6 +412,8 @@ fn fixtures() -> Vec<Fixture> {
         fx("AGN_009", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_email\n1,Test,https://x.example,UTC,notanemail\n")]),
         fx("AGN_012", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,cemv_support\n1,Test,https://x.example,UTC,5\n")]),
         fx("AGN_015", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone\n1,Test,http://x.example,UTC\n")]),
+        // AGN_021: phone, email and fare URL are all absent.
+        fx("AGN_021", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone\n1,Test,https://x.example,UTC\n")]),
         fx("AGN_016", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone,agency_phone\n1,Test,https://x.example,UTC,888-281-2681\n")]),
         // Multiple-agency scenarios:
         fx("AGN_014", vec![("agency.txt", "agency_id,agency_name,agency_url,agency_timezone\n1,A,https://a.example,UTC\n,B,https://b.example,UTC\n")]),
@@ -2137,6 +2139,8 @@ fn fixtures() -> Vec<Fixture> {
         // STP_050: T1 passes S2 with neither pickup nor drop-off.
         fx("STP_050", vec![("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nT1,08:00:00,08:00:00,S1,1,,\nT1,08:10:00,08:10:00,S2,2,1,1\n")]),
         // TRP_037: T1 boards only at the last stop, so no rider can travel on it.
+        // TRP_038: the headsign begins with the word "To".
+        fx("TRP_038", vec![("trips.txt", "route_id,service_id,trip_id,trip_headsign\nR1,SVC1,T1,To Airport\n")]),
         fx("TRP_037", vec![
             ("trips.txt", "route_id,service_id,trip_id\nR1,SVC1,T1\n"),
             ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nT1,08:00:00,08:00:00,S1,1,1,0\nT1,08:10:00,08:10:00,S2,2,0,1\n"),

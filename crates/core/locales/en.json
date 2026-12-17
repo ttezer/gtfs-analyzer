@@ -78,6 +78,7 @@
     "AGN_006": "Agency '{entity_id}': agency_lang '{observed_value}' is invalid.",
     "AGN_007": "Agency '{entity_id}': agency_phone '{observed_value}' is invalid.",
     "AGN_020": "Agency '{entity_id}': agency_phone '{observed_value}' contains text besides the phone number.",
+    "AGN_021": "Agency '{entity_id}' has no {observed_value}.",
     "AGN_008": "Agency '{entity_id}': agency_fare_url is invalid.",
     "AGN_009": "Agency '{entity_id}': agency_email is invalid.",
     "AGN_010": "Duplicate agency_id: '{entity_id}'.",
@@ -696,6 +697,7 @@
     "TRP_035": "service_id is required; a trip left empty is attached to no calendar.",
     "TRP_036": "{observed_value} trips repeat another trip with the same stops and times on a shared service day.",
     "TRP_037": "{observed_value} trips cannot carry any rider: no stop allows boarding before a later stop that allows alighting (pickup_type / drop_off_type).",
+    "TRP_038": "Route '{entity_id}': trip_headsign begins with 'To' or 'Towards' ('{observed_value}').",
     "STP_049": "{observed_value} stops set a stop_timezone that is ignored because they inherit another timezone from their parent station.",
     "STP_050": "{observed_value} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1).",
     "CAL_026": "The feed_info period ({observed_value}) extends more than 14 days beyond the service window.",
@@ -720,6 +722,7 @@
     "AGN_016",
     "AGN_017",
     "AGN_020",
+    "AGN_021",
     "ARC_002",
     "ARC_003",
     "ARC_004",
@@ -1294,6 +1297,7 @@
     "TRP_032",
     "TRP_034",
     "TRP_037",
+    "TRP_038",
     "VAT_001",
     "VAT_002",
     "VAT_003",
@@ -1538,6 +1542,7 @@
     "AGN_006": "Use a valid BCP-47 language code (e.g., tr, en-US), with no leading or trailing spaces.",
     "AGN_007": "Use a dialable phone number with no other descriptive text.",
     "AGN_020": "Remove the text and leave only the phone number.",
+    "AGN_021": "Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.",
     "AGN_008": "Use a valid http/https URL for agency_fare_url.",
     "AGN_009": "Use a valid e-mail address for agency_email.",
     "AGN_010": "Assign a unique agency_id to each agency.",
@@ -1995,6 +2000,7 @@
     "TRP_035": "Assign every trip a service_id defined in calendar.txt or calendar_dates.txt.",
     "TRP_036": "Remove the duplicate trips, or correct their calendar or times if they are distinct services.",
     "TRP_037": "Correct pickup_type and drop_off_type so riders can board at one stop and alight at a later one, or remove trips that carry no passengers.",
+    "TRP_038": "Write only the destination in trip_headsign (for example 'Airport', not 'To Airport').",
     "STP_049": "Set the timezone on the parent station, or remove the stop's own stop_timezone.",
     "STP_050": "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.",
     "CAL_026": "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.",
@@ -2064,6 +2070,7 @@
     "TRP_035": "trips.txt has an empty service_id",
     "TRP_036": "Duplicate trips (same day, stops and times)",
     "TRP_037": "Trip no rider can travel on",
+    "TRP_038": "trip_headsign begins with To or Towards",
     "STP_049": "Stop timezone ignored (inherits a different station timezone)",
     "STP_050": "Stop visit allows neither boarding nor alighting",
     "CAL_026": "Feed validity period extends beyond the service window",
@@ -2099,6 +2106,7 @@
     "AGN_006": "agency_lang invalid",
     "AGN_007": "agency_phone invalid",
     "AGN_020": "agency_phone contains text besides the number",
+    "AGN_021": "Agency contact fields are empty",
     "AGN_008": "agency_fare_url invalid",
     "AGN_009": "agency_email invalid",
     "AGN_010": "Duplicate agency_id",
@@ -2786,6 +2794,11 @@
       "title": "Text in the operator phone",
       "what": "The phone field of the operator holds text besides the phone number, so riders cannot dial it as written.",
       "action": "Delete the text and leave only the phone number."
+    },
+    "AGN_021": {
+      "title": "Operator contact details missing",
+      "what": "The operator has no phone number, email address or fare web page in the feed, so trip planners cannot show riders where to ask or buy tickets.",
+      "action": "Fill in the phone number, email address and fare page, unless the operator has no such contact or rides are free."
     },
     "ARC_001": {
       "title": "The dataset file cannot be opened",
@@ -5851,6 +5864,11 @@
       "title": "Trip no rider can travel on",
       "what": "Some trips have no stop where riders can board followed by a later stop where they can alight, so nobody can travel on them. This may be a positioning run left in the timetable or a copied pickup_type / drop_off_type value.",
       "action": "Correct the boarding and alighting values so riders can get on at one stop and off at a later one, or remove trips that carry no passengers."
+    },
+    "TRP_038": {
+      "title": "Headsign starts with “To”",
+      "what": "The direction shown on the vehicle and in apps begins with “To” or “Towards”; apps already show it as a destination, so riders read “To To Airport”.",
+      "action": "Write only the destination, for example “Airport” instead of “To Airport”."
     },
     "VAT_001": {
       "title": "Two routes on almost the same path",

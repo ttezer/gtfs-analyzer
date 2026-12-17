@@ -93,6 +93,9 @@ const tr = {
     'producer.card.AGN_020.title': "İşletmeci telefonunda açıklama var",
     'producer.card.AGN_020.what': "İşletmecinin telefon alanında numaranın yanında açıklama yazıyor; yolcu bunu yazıldığı gibi arayamaz.",
     'producer.card.AGN_020.action': "Açıklamayı silin, yalnız telefon numarasını bırakın.",
+    'producer.card.AGN_021.title': "İşletmeci iletişim bilgisi yok",
+    'producer.card.AGN_021.what': "İşletmecinin telefonu, e-postası ya da ücret sayfası feed'de yok; yolculuk uygulamaları yolcuya nereye sorabileceğini ya da bileti nereden alabileceğini gösteremez.",
+    'producer.card.AGN_021.action': "Telefon, e-posta ve ücret sayfasını doldurun; işletmecinin böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez.",
     'producer.card.AGN_008.title': "Ücret sayfası adresi geçersiz",
     'producer.card.AGN_008.what': "İşletmecinin ücret bilgisi sayfası için girilen adres geçerli bir web adresi değil.",
     'producer.card.AGN_008.action': "Adresi \"https://\" ile başlayan tam adres olarak girin ya da boş bırakın.",
@@ -2580,6 +2583,9 @@ const tr = {
     'producer.card.TRP_037.title': "Yolcu taşıyamayan sefer",
     'producer.card.TRP_037.what': "Bazı seferlerde binilebilen bir duraktan sonra inilebilen bir durak yok; bu seferlerle kimse yolculuk yapamaz. Tarifede kalmış bir boş (konumlandırma) sefer ya da kopyalanmış bir pickup_type / drop_off_type değeri olabilir.",
     'producer.card.TRP_037.action': "Binme ve inme değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.",
+    'producer.card.TRP_038.title': "Yön adı “To” ile başlıyor",
+    'producer.card.TRP_038.what': "Araçta ve uygulamada görünen yön adı “To” ya da “Towards” ile başlıyor; uygulamalar bunu zaten varış yeri olarak gösterdiği için yolcu “To To Airport” gibi tekrar görür.",
+    'producer.card.TRP_038.action': "Yalnız varış yerini yazın: “To Airport” yerine “Airport”.",
     'producer.card.STP_049.title': "Durak saat dilimi yok sayılıyor",
     'producer.card.STP_049.what': "Bazı duraklara kendi saat dilimi yazılmış, ama GTFS bu duraklarda istasyonun saat dilimini kullanır; saatleri başka bir saat diliminde okunur.",
     'producer.card.STP_049.action': "Saat dilimini istasyona yazın ya da duraktan kaldırın.",
@@ -3849,6 +3855,7 @@ const tr = {
     'AGN_006': 'Geçerli bir BCP-47 dil kodu kullanın (örn. tr, en-US); değerin başında veya sonunda boşluk bırakmayın.',
     'AGN_007': 'Çevrilebilir bir telefon numarası kullanın; numaranın dışında açıklayıcı metin bulunmasın.',
     'AGN_020': "Açıklamayı silin, yalnız telefon numarasını bırakın.",
+    'AGN_021': "Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.",
     'AGN_008': 'agency_fare_url için geçerli bir http/https URL\'si kullanın.',
     'AGN_009': 'agency_email için geçerli bir e-posta adresi kullanın.',
     'AGN_010': 'Her işleticiye benzersiz bir agency_id atayın.',
@@ -4345,6 +4352,7 @@ const tr = {
     'TRP_035': 'Her sefere calendar.txt veya calendar_dates.txt\'te tanımlı bir service_id atayın.',
     'TRP_036': "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
     'TRP_037': "pickup_type ve drop_off_type değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.",
+    'TRP_038': "trip_headsign alanına yalnız varış yerini yazın (örneğin 'To Airport' değil 'Airport').",
     'STP_049': "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
     'STP_050': "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
     'CAL_026': "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
@@ -4442,6 +4450,7 @@ const tr = {
     'TRP_035': "trips.txt'te service_id boş",
     'TRP_036': "Kopya seferler (aynı gün, duraklar ve saatler)",
     'TRP_037': "Yolcu taşıyamayan sefer",
+    'TRP_038': "trip_headsign To ya da Towards ile başlıyor",
     'STP_049': "Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor)",
     'STP_050': "Durakta ne binilebiliyor ne inilebiliyor",
     'CAL_026': "Feed geçerlilik dönemi servis penceresini aşıyor",
@@ -4479,6 +4488,7 @@ const tr = {
     'AGN_006': 'agency_lang geçersiz',
     'AGN_007': 'agency_phone geçersiz',
     'AGN_020': "agency_phone numaranın yanında açıklama içeriyor",
+    'AGN_021': "Ajans iletişim alanları boş",
     'AGN_008': 'agency_fare_url geçersiz',
     'AGN_009': 'agency_email geçersiz',
     'AGN_010': 'agency_id yineleniyor',
@@ -5173,6 +5183,12 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'TRN_009': {
     'Leave record_sub_id empty when field_value is used.': 'field_value kullanılıyorsa record_sub_id alanını boş bırakın.',
+  },
+  'AGN_021': {
+    'Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.': 'Ajansın böyle bir iletişim kanalı yoksa ya da yolculuk ücretsizse gerekmez; değilse agency_phone, agency_email ve agency_fare_url alanlarını doldurun.',
+  },
+  'TRP_038': {
+    'Write only the destination in trip_headsign (for example \'Airport\', not \'To Airport\').': 'trip_headsign alanına yalnız varış yerini yazın (örneğin \'To Airport\' değil \'Airport\').',
   },
   'AGN_020': {
     "Remove the text and leave only the phone number.": "Açıklamayı silin, yalnız telefon numarasını bırakın.",
@@ -6129,6 +6145,12 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
 
   'CAL_026': {
     "The feed_info period ({fs_s}–{fe_s}) extends beyond the service window ({first}–{last}) by more than {CAL026_TOLERANCE_DAYS} days: {before} days before, {after} days after.": "feed_info dönemi ({fs_s}–{fe_s}) servis penceresini ({first}–{last}) {CAL026_TOLERANCE_DAYS} günden fazla aşıyor: {before} gün önce, {after} gün sonra.",
+  },
+  'AGN_021': {
+    'Agency \'{label}\' has no {fields} — riders get no contact or fare information from the feed.': '\'{label}\' ajansında {fields} boş — yolcu feed\'den iletişim ya da ücret bilgisi alamıyor.',
+  },
+  'TRP_038': {
+    'Route \'{rname}\' has {count} trip(s) whose headsign begins with \'To\' or \'Towards\', e.g. \'{headsign}\'.': '\'{rname}\' hattında yön adı \'To\' ya da \'Towards\' ile başlayan {count} sefer var, örneğin \'{headsign}\'.',
   },
   'AGN_020': {
     "agency_phone '{phone}' contains text besides the phone number.": "agency_phone '{phone}' telefon numarasının yanında açıklama içeriyor.",

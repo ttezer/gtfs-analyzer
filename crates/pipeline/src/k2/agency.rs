@@ -182,6 +182,34 @@ pub fn validate_agency(file: &RawFile) -> (Vec<AgencyRecord>, Vec<gtfs_core::Not
             }
         }
 
+        // AGN_021: GTFS Best Practices — phone, email and fare URL "should be included unless"
+        // no such contact exists (fare URL: unless fare-free). A missing column counts as empty.
+        // Fires only when ALL THREE are empty, so riders have no way to reach the agency: with
+        // "any one empty" it fired in 1,400 of 1,455 local feeds (an email address or fare page
+        // is often genuinely absent); all three empty: 279 feeds (user decision, 2026-12-17).
+        let empty_contacts: Vec<&str> = ["agency_phone", "agency_email", "agency_fare_url"]
+            .into_iter()
+            .filter(|field| get_trimmed_field(&row_map, field).is_none_or(str::is_empty))
+            .collect();
+        if empty_contacts.len() == 3 {
+            let fields = empty_contacts.join(", ");
+            // Name, else id: an empty name must not print "Agency ''".
+            let label = Some(agency_name.as_str())
+                .filter(|n| !n.is_empty())
+                .or(agency_id.as_deref())
+                .unwrap_or("?");
+            let mut n021 = make_k2_notice(
+                &mut counter, "AGN_021", EntityType::Agency, entity_id.clone(), Some(&row_map),
+                &file.name, Some(line), Some(empty_contacts[0]), Some(fields.clone()), None,
+                format!("Agency '{label}' has no {fields} — riders get no contact or fare information from the feed."),
+                "Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.",
+            );
+            n021.details
+                .get_or_insert_with(Default::default)
+                .insert("empty_fields".to_string(), fields);
+            notices.push(n021);
+        }
+
         // AGN_004: agency_timezone required + valid IANA (if the column is absent, ARC_025 takes over → skip)
         let agency_timezone = get_trimmed_field(&row_map, "agency_timezone")
             .unwrap_or("")
@@ -420,12 +448,18 @@ mod tests {
     #[test]
     fn valid_agency_produces_no_notices() {
         let file = make_file(
-            vec!["agency_id", "agency_name", "agency_url", "agency_timezone"],
+            vec![
+                "agency_id", "agency_name", "agency_url", "agency_timezone",
+                "agency_phone", "agency_email", "agency_fare_url",
+            ],
             vec![vec![
                 "A1",
                 "Transit Co",
                 "https://transit.example",
                 "Europe/Istanbul",
+                "+90 212 555 0101",
+                "info@transit.example",
+                "https://transit.example/fares",
             ]],
         );
         let (records, notices) = validate_agency(&file);

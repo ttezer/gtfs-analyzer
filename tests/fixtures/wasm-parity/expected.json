@@ -6,12 +6,13 @@
           "agency_id": "1",
           "agency_name": "Test",
           "notice_indices": [
-            10,
+            2,
             11,
-            16,
+            12,
             17,
             18,
-            21
+            19,
+            22
           ],
           "trip_count": 1
         }
@@ -33,6 +34,23 @@
           "displayed_sample_count": 1,
           "finding_count": 1,
           "not_applicable": 1,
+          "unattributed": {},
+          "unsupported": 0
+        },
+        "AGN_021": {
+          "affected_entity_count": 1,
+          "agency_sets": [
+            {
+              "affected_entity_count": 1,
+              "agency_ids": [
+                "1"
+              ],
+              "trim_fallback_count": 0
+            }
+          ],
+          "displayed_sample_count": 1,
+          "finding_count": 1,
+          "not_applicable": 0,
           "unattributed": {},
           "unsupported": 0
         },
@@ -453,6 +471,27 @@
         "service_id": null,
         "severity": "MEDIUM",
         "title": "stop_code missing"
+      },
+      {
+        "details": {
+          "agency_name": "Test",
+          "empty_fields": "agency_phone, agency_email, agency_fare_url"
+        },
+        "entity_id": "1",
+        "entity_type": "Agency",
+        "expected_value": null,
+        "field": "agency_phone",
+        "file": "agency.txt",
+        "line": 2,
+        "message": "Agency 'Test' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: 1)",
+        "observed_value": "agency_phone, agency_email, agency_fare_url",
+        "remediation": "Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.",
+        "rule_class": "QUALITY",
+        "rule_id": "AGN_021",
+        "scope_key": null,
+        "service_id": null,
+        "severity": "INFO",
+        "title": "Agency contact fields are empty"
       },
       {
         "details": {
@@ -981,6 +1020,27 @@
         },
         {
           "details": {
+            "agency_name": "Three",
+            "empty_fields": "agency_phone, agency_email, agency_fare_url"
+          },
+          "entity_id": "A3",
+          "entity_type": "Agency",
+          "expected_value": null,
+          "field": "agency_phone",
+          "file": "agency.txt",
+          "line": 4,
+          "message": "Agency 'Three' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: A3)",
+          "observed_value": "agency_phone, agency_email, agency_fare_url",
+          "remediation": "Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_021",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "INFO",
+          "title": "Agency contact fields are empty"
+        },
+        {
+          "details": {
             "agency_name": "Three"
           },
           "entity_id": "A3",
@@ -1025,6 +1085,27 @@
         },
         {
           "details": {
+            "agency_name": "Two",
+            "empty_fields": "agency_phone, agency_email, agency_fare_url"
+          },
+          "entity_id": "A2",
+          "entity_type": "Agency",
+          "expected_value": null,
+          "field": "agency_phone",
+          "file": "agency.txt",
+          "line": 3,
+          "message": "Agency 'Two' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: A2)",
+          "observed_value": "agency_phone, agency_email, agency_fare_url",
+          "remediation": "Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_021",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "INFO",
+          "title": "Agency contact fields are empty"
+        },
+        {
+          "details": {
             "agency_name": "Two"
           },
           "entity_id": "A2",
@@ -1051,12 +1132,13 @@
             "agency_name": "Test",
             "notice_indices": [
               0,
-              18,
-              19,
-              29,
-              30,
-              31,
-              34
+              8,
+              21,
+              22,
+              32,
+              33,
+              34,
+              37
             ],
             "trip_count": 1
           },
@@ -1065,7 +1147,8 @@
             "agency_name": "Two",
             "notice_indices": [
               1,
-              21
+              9,
+              24
             ],
             "trip_count": 0
           },
@@ -1074,7 +1157,8 @@
             "agency_name": "Three",
             "notice_indices": [
               2,
-              22
+              10,
+              25
             ],
             "trip_count": 0
           }
@@ -1136,6 +1220,37 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 3,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              },
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "A2"
+                ],
+                "trim_fallback_count": 0
+              },
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "A3"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 3,
+            "finding_count": 3,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -1690,14 +1805,15 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              11,
+              2,
               12,
-              18,
+              13,
               19,
               20,
               21,
               22,
-              25
+              23,
+              26
             ],
             "trip_count": 1
           }
@@ -1719,6 +1835,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -2187,13 +2320,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
               12,
               13,
-              18,
+              14,
               19,
-              22
+              20,
+              23
             ],
             "trip_count": 1
           }
@@ -2215,6 +2349,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -2561,13 +2712,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
               14,
-              19,
+              15,
               20,
               21,
-              24
+              22,
+              25
             ],
             "trip_count": 1
           }
@@ -2589,6 +2741,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -2875,6 +3044,27 @@
         },
         {
           "details": {
+            "agency_name": "Three",
+            "empty_fields": "agency_phone, agency_email, agency_fare_url"
+          },
+          "entity_id": "A3",
+          "entity_type": "Agency",
+          "expected_value": null,
+          "field": "agency_phone",
+          "file": "agency.txt",
+          "line": 4,
+          "message": "Agency 'Three' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: A3)",
+          "observed_value": "agency_phone, agency_email, agency_fare_url",
+          "remediation": "Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_021",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "INFO",
+          "title": "Agency contact fields are empty"
+        },
+        {
+          "details": {
             "agency_name": "Three"
           },
           "entity_id": "A3",
@@ -2919,6 +3109,27 @@
         },
         {
           "details": {
+            "agency_name": "Two",
+            "empty_fields": "agency_phone, agency_email, agency_fare_url"
+          },
+          "entity_id": "A2",
+          "entity_type": "Agency",
+          "expected_value": null,
+          "field": "agency_phone",
+          "file": "agency.txt",
+          "line": 3,
+          "message": "Agency 'Two' has no agency_phone, agency_email, agency_fare_url — riders get no contact or fare information from the feed. (id: A2)",
+          "observed_value": "agency_phone, agency_email, agency_fare_url",
+          "remediation": "Fill in agency_phone, agency_email and agency_fare_url unless the agency has no such contact or is fare-free.",
+          "rule_class": "QUALITY",
+          "rule_id": "AGN_021",
+          "scope_key": null,
+          "service_id": null,
+          "severity": "INFO",
+          "title": "Agency contact fields are empty"
+        },
+        {
+          "details": {
             "agency_name": "Two"
           },
           "entity_id": "A2",
@@ -2944,12 +3155,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
-              13,
-              20,
-              21,
-              22,
-              25
+              4,
+              15,
+              16,
+              23,
+              24,
+              25,
+              28
             ],
             "trip_count": 1
           },
@@ -2957,7 +3169,8 @@
             "agency_id": "A2",
             "agency_name": "Two",
             "notice_indices": [
-              15
+              5,
+              18
             ],
             "trip_count": 0
           },
@@ -2965,7 +3178,8 @@
             "agency_id": "A3",
             "agency_name": "Three",
             "notice_indices": [
-              16
+              6,
+              19
             ],
             "trip_count": 0
           }
@@ -2987,6 +3201,37 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 3,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              },
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "A2"
+                ],
+                "trim_fallback_count": 0
+              },
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "A3"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 3,
+            "finding_count": 3,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -3576,14 +3821,15 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
-              18,
-              21,
+              14,
+              19,
               22,
               23,
-              25,
-              28
+              24,
+              26,
+              29
             ],
             "trip_count": 1
           }
@@ -3605,6 +3851,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -4135,13 +4398,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              14,
+              2,
               15,
-              19,
-              22,
+              16,
+              20,
               23,
               24,
-              27
+              25,
+              28
             ],
             "trip_count": 1
           }
@@ -4163,6 +4427,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -4482,13 +4763,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
-              17,
-              19,
+              14,
+              18,
               20,
               21,
-              24
+              22,
+              25
             ],
             "trip_count": 1
           }
@@ -4510,6 +4792,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -4896,12 +5195,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
-              18,
-              20,
+              14,
+              19,
               21,
-              28
+              22,
+              29
             ],
             "trip_count": 1
           }
@@ -4923,6 +5223,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -5266,13 +5583,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
-              18,
+              14,
               19,
-              21,
-              23,
-              25
+              20,
+              22,
+              24,
+              26
             ],
             "trip_count": 1
           }
@@ -5294,6 +5612,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -5871,19 +6206,20 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
-              18,
+              14,
               19,
               20,
               21,
               22,
               23,
-              25,
+              24,
               26,
               27,
-              30,
-              31
+              28,
+              31,
+              32
             ],
             "trip_count": 1
           }
@@ -5905,6 +6241,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -6568,11 +6921,11 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
-              17,
+              14,
               18,
-              20,
+              19,
               21,
               22,
               23,
@@ -6580,7 +6933,8 @@
               25,
               26,
               27,
-              30
+              28,
+              31
             ],
             "trip_count": 1
           }
@@ -6602,6 +6956,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -6953,13 +7324,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
-              16,
+              12,
               17,
               18,
               19,
-              22
+              20,
+              23
             ],
             "trip_count": 1
           }
@@ -6981,6 +7353,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -7289,13 +7678,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
-              16,
+              12,
               17,
               18,
               19,
-              22
+              20,
+              23
             ],
             "trip_count": 1
           }
@@ -7317,6 +7707,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -7917,14 +8324,15 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
-              16,
+              12,
               17,
               18,
               19,
               20,
-              21
+              21,
+              22
             ],
             "trip_count": 2
           }
@@ -7946,6 +8354,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -8512,14 +8937,15 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
-              16,
+              12,
               17,
               18,
               19,
               20,
-              23
+              21,
+              24
             ],
             "trip_count": 1
           }
@@ -8541,6 +8967,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -8904,12 +9347,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              9,
+              1,
               10,
-              15,
+              11,
               16,
               17,
-              20
+              18,
+              21
             ],
             "trip_count": 1
           }
@@ -8924,6 +9368,23 @@
             "not_applicable": 0,
             "unattributed": {},
             "unsupported": 1
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
+            "unattributed": {},
+            "unsupported": 0
           },
           "ARC_006": {
             "affected_entity_count": 1,
@@ -9467,15 +9928,16 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
-              17,
+              12,
               18,
               19,
               20,
               21,
               22,
-              25
+              23,
+              26
             ],
             "trip_count": 1
           }
@@ -9497,6 +9959,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -9961,13 +10440,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
-              18,
+              14,
               19,
-              21,
-              23,
-              25
+              20,
+              22,
+              24,
+              26
             ],
             "trip_count": 1
           }
@@ -9989,6 +10469,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -10288,13 +10785,14 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
-              16,
+              12,
               17,
               18,
-              21,
-              22
+              19,
+              22,
+              23
             ],
             "trip_count": 1
           }
@@ -10316,6 +10814,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -10681,12 +11196,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
-              18,
+              14,
               19,
               20,
-              26
+              21,
+              27
             ],
             "trip_count": 1
           }
@@ -10708,6 +11224,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -11409,19 +11942,20 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              12,
+              2,
               13,
               14,
               15,
-              20,
-              22,
+              16,
+              21,
               23,
               24,
               25,
-              31,
+              26,
               32,
-              35,
-              36
+              33,
+              36,
+              37
             ],
             "trip_count": 2
           }
@@ -11443,6 +11977,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -11987,12 +12538,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              13,
+              2,
               14,
-              19,
+              15,
               20,
               21,
-              25
+              22,
+              26
             ],
             "trip_count": 1
           }
@@ -12014,6 +12566,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -12687,21 +13256,22 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
               12,
               13,
               14,
-              19,
+              15,
               20,
               21,
               22,
               23,
               24,
-              27,
-              29,
+              25,
+              28,
               30,
-              32
+              31,
+              33
             ],
             "trip_count": 2
           }
@@ -12723,6 +13293,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -13484,14 +14071,15 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
-              16,
+              12,
               17,
               18,
               19,
-              22,
-              25
+              20,
+              23,
+              26
             ],
             "trip_count": 2
           }
@@ -13513,6 +14101,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },
@@ -14169,12 +14774,13 @@
             "agency_id": "1",
             "agency_name": "Test",
             "notice_indices": [
-              10,
+              2,
               11,
-              17,
+              12,
               18,
               19,
-              22
+              20,
+              23
             ],
             "trip_count": 1
           }
@@ -14196,6 +14802,23 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
+            "unattributed": {},
+            "unsupported": 0
+          },
+          "AGN_021": {
+            "affected_entity_count": 1,
+            "agency_sets": [
+              {
+                "affected_entity_count": 1,
+                "agency_ids": [
+                  "1"
+                ],
+                "trim_fallback_count": 0
+              }
+            ],
+            "displayed_sample_count": 1,
+            "finding_count": 1,
+            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },

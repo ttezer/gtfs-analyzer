@@ -5595,6 +5595,67 @@ fn stm014_uses_feed_shape_distance_across_a_u_turn() {
     assert!(run_case(km_shape, wrong_times).is_empty(), "duraktan uzak değer kullanılmamalı");
 }
 
+/// AGN_021: one notice per agency only when phone, email and fare URL are all empty; a row
+/// with any of them filled stays silent.
+#[test]
+fn agn021_lists_empty_contact_fields_per_agency() {
+    let run_agency = |agency: &'static [u8]| {
+        let mut files = base_files();
+        files[0] = ("agency.txt", agency);
+        match run(&files) {
+            ValidateResult::Ok(vr) => vr
+                .notices
+                .into_iter()
+                .filter(|n| n.rule_id == "AGN_021")
+                .collect::<Vec<_>>(),
+            other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+        }
+    };
+    let full = run_agency(b"agency_id,agency_name,agency_url,agency_timezone,agency_phone,agency_email,agency_fare_url\n\
+        1,Test,http://test.example,UTC,+90 212 555 0101,info@test.example,https://test.example/fares\n");
+    assert!(full.is_empty(), "dolu satır sessiz kalmalı: {full:?}");
+    let email = run_agency(b"agency_id,agency_name,agency_url,agency_timezone,agency_phone,agency_email,agency_fare_url\n\
+        1,Test,http://test.example,UTC,+90 212 555 0101, ,https://test.example/fares\n");
+    assert!(email.is_empty(), "yalnız e-posta boşken sessiz kalmalı: {email:?}");
+    let none = run_agency(AGENCY);
+    assert_eq!(none.len(), 1, "{none:?}");
+    assert_eq!(
+        none[0].observed_value.as_deref(),
+        Some("agency_phone, agency_email, agency_fare_url")
+    );
+}
+
+/// TRP_038: a headsign whose first word is "To"/"Towards", one notice per route with the count;
+/// "Toronto" and a lone "To" are not the word followed by a destination.
+#[test]
+fn trp038_flags_to_headsigns_once_per_route() {
+    let trips: &[u8] = b"route_id,service_id,trip_id,trip_headsign\n\
+        R1,SVC1,T1,To Airport\nR1,SVC1,T2,to Airport\nR1,SVC1,T3,Towards Centre\n\
+        R1,SVC1,T4,Toronto Union\nR1,SVC1,T5,To\n\
+        R2,SVC1,T6,To Kwa Wan\n";
+    let stop_times: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+        T1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\n";
+    // "To Kwa Wan" is a place: a stop name holds it (mdb-2933, Hong Kong).
+    let stops: &[u8] = b"stop_id,stop_name,stop_lat,stop_lon\n\
+        S1,Stop1,41.0,29.0\nS2,To Kwa Wan Road,41.1,29.1\n";
+    let routes: &[u8] = b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\nR2,1,102,3\n";
+    let mut files = base_files();
+    files[1] = ("stops.txt", stops);
+    files[2] = ("routes.txt", routes);
+    files[3] = ("trips.txt", trips);
+    files[4] = ("stop_times.txt", stop_times);
+    match run(&files) {
+        ValidateResult::Ok(vr) => {
+            let found: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "TRP_038").collect();
+            assert_eq!(found.len(), 1, "hat başına tek bulgu: {found:?}");
+            assert_eq!(found[0].observed_value.as_deref(), Some("To Airport"));
+            let d = found[0].details.as_ref().expect("details");
+            assert_eq!(d.get("trip_count").map(String::as_str), Some("3"), "{d:?}");
+        }
+        other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+    }
+}
+
 /// If a color is padded with whitespace (`'FFFFFF    '`), the format provision uses the raw value
 /// (under RTS_006/007 and `DQ_016`), but contrast is calculated from the trimmed color and remains
 /// VISIBLE: yellow/white illegibility is a real finding independent of whitespace
