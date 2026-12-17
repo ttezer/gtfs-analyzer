@@ -404,7 +404,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRF_001 | from_stop_id eksik | KRİTİK | Spec |
 | TRF_002 | to_stop_id eksik | KRİTİK | Spec |
 | TRF_003 | from_stop_id veya to_stop_id bulunamadı | KRİTİK | Spec |
-| TRF_004 | transfer_type geçersiz | YÜKSEK | Spec |
+| TRF_004 | transfer_type geçersiz | KRİTİK | Spec |
 | TRF_005 | min_transfer_time eksik | KRİTİK | Spec |
 | TRF_006 | from_trip_id bulunamadı | KRİTİK | Spec |
 | TRF_007 | to_trip_id bulunamadı | KRİTİK | Spec |
@@ -566,7 +566,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 |---|---|---|---|
 | TFR_001 | timeframe_group_id eksik | KRİTİK | Spec |
 | TFR_002 | service_id bulunamadı | KRİTİK | Spec |
-| TFR_003 | start_time veya end_time format hatası | YÜKSEK | Spec |
+| TFR_003 | start_time veya end_time format hatası | KRİTİK | Spec |
 | TFR_004 | end_time start_time'dan küçük | ORTA | Quality |
 | TFR_005 | Aynı grup ve service_id içinde örtüşen zaman aralıkları | ORTA | Spec |
 | TFR_006 | start_time veya end_time 24:00:00'dan büyük | KRİTİK | Spec |

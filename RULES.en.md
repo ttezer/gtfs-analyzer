@@ -404,7 +404,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRF_001 | from_stop_id missing | CRITICAL | Spec |
 | TRF_002 | to_stop_id missing | CRITICAL | Spec |
 | TRF_003 | from_stop_id or to_stop_id not found | CRITICAL | Spec |
-| TRF_004 | transfer_type invalid | HIGH | Spec |
+| TRF_004 | transfer_type invalid | CRITICAL | Spec |
 | TRF_005 | min_transfer_time missing | CRITICAL | Spec |
 | TRF_006 | from_trip_id not found | CRITICAL | Spec |
 | TRF_007 | to_trip_id not found | CRITICAL | Spec |
@@ -566,7 +566,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 |---|---|---|---|
 | TFR_001 | timeframe_group_id missing | CRITICAL | Spec |
 | TFR_002 | service_id not found | CRITICAL | Spec |
-| TFR_003 | start_time or end_time format error | HIGH | Spec |
+| TFR_003 | start_time or end_time format error | CRITICAL | Spec |
 | TFR_004 | end_time less than start_time | MEDIUM | Quality |
 | TFR_005 | Overlapping time ranges within same group and service_id | MEDIUM | Spec |
 | TFR_006 | start_time or end_time greater than 24:00:00 | CRITICAL | Spec |

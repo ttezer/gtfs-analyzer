@@ -404,7 +404,7 @@
 | TRF_001 | from_stop_idが不足 | 致命的 | 仕様 |
 | TRF_002 | to_stop_idが不足 | 致命的 | 仕様 |
 | TRF_003 | 指定のIDがstops.txtに存在しない | 致命的 | 仕様 |
-| TRF_004 | transfer_typeが無効 | 高 | 仕様 |
+| TRF_004 | transfer_typeが無効 | 致命的 | 仕様 |
 | TRF_005 | min_transfer_timeが不足 | 致命的 | 仕様 |
 | TRF_006 | from_trip_idがtrips.txtに存在しない | 致命的 | 仕様 |
 | TRF_007 | to_trip_idがtrips.txtに存在しない | 致命的 | 仕様 |
@@ -566,7 +566,7 @@
 |---|---|---|---|
 | TFR_001 | timeframe_group_idが不足 | 致命的 | 仕様 |
 | TFR_002 | service_idが存在しない | 致命的 | 仕様 |
-| TFR_003 | start_timeまたはend_timeの形式が無効 | 高 | 仕様 |
+| TFR_003 | start_timeまたはend_timeの形式が無効 | 致命的 | 仕様 |
 | TFR_004 | end_timeがstart_timeより前 | 中 | 品質 |
 | TFR_005 | 同一グループ・service_id内で時間範囲が重複 | 中 | 仕様 |
 | TFR_006 | start_timeまたはend_timeが24:00:00超 | 致命的 | 仕様 |

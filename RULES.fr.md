@@ -404,7 +404,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRF_001 | from_stop_id manquant | CRITIQUE | Spec |
 | TRF_002 | to_stop_id manquant | CRITIQUE | Spec |
 | TRF_003 | from_stop_id ou to_stop_id introuvable | CRITIQUE | Spec |
-| TRF_004 | transfer_type invalide | ÉLEVÉE | Spec |
+| TRF_004 | transfer_type invalide | CRITIQUE | Spec |
 | TRF_005 | min_transfer_time manquant | CRITIQUE | Spec |
 | TRF_006 | from_trip_id introuvable | CRITIQUE | Spec |
 | TRF_007 | to_trip_id introuvable | CRITIQUE | Spec |
@@ -566,7 +566,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 |---|---|---|---|
 | TFR_001 | timeframe_group_id manquant | CRITIQUE | Spec |
 | TFR_002 | service_id introuvable | CRITIQUE | Spec |
-| TFR_003 | Erreur de format sur start_time ou end_time | ÉLEVÉE | Spec |
+| TFR_003 | Erreur de format sur start_time ou end_time | CRITIQUE | Spec |
 | TFR_004 | end_time inférieure à start_time | MOYENNE | Quality |
 | TFR_005 | Plages horaires qui se chevauchent au sein d’un même groupe et service_id | MOYENNE | Spec |
 | TFR_006 | start_time ou end_time supérieure à 24:00:00 | CRITIQUE | Spec |

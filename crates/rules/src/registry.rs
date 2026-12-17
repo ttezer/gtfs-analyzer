@@ -1145,7 +1145,10 @@ pub static RULES: &[RuleMeta] = &[
         &["TRF_004","TRF_010","TRF_011"],
         Some("from_stop_id|to_stop_id"), VS_K, Row,
         "from_stop_id or to_stop_id not found"),
-    r!("TRF_004", Yuksek, Spec, 2, &[], Some("from_stop_id|to_stop_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-17): High → Critical. transfer_type is Required; an invalid value
+    // of a required enum is Critical (RTS_004 route_type, BKR_016 booking_type). MD
+    // unexpected_enum_value / invalid_integer ERROR. 0 of 894 local feeds with transfers.txt.
+    r!("TRF_004", Kritik, Spec, 2, &[], Some("from_stop_id|to_stop_id"), VS_K, Row,
         "transfer_type invalid"),
     r!("TRF_005", Kritik, Spec, 2, &[], None, VS_K, Feed,
         "min_transfer_time missing"),
@@ -1472,7 +1475,9 @@ pub static RULES: &[RuleMeta] = &[
         "timeframe_group_id missing"),
     r!("TFR_002", Kritik, Spec, 1, &[], Some("timeframe_group_id"), VS_K, Row,
         "service_id not found"),
-    r!("TFR_003", Yuksek, Spec, 1, &[], Some("timeframe_group_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-17): High → Critical, like TFR_006/007 (milder time errors in the
+    // same file). MD invalid_time ERROR. 0 local feeds affected (1 feed has timeframes.txt).
+    r!("TFR_003", Kritik, Spec, 1, &[], Some("timeframe_group_id"), VS_K, Row,
         "start_time or end_time format error"),
     r!("TFR_004", Orta,   Quality, 1, &[], Some("timeframe_group_id"), VS, Row,
         "end_time less than start_time"),
