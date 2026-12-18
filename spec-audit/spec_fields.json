@@ -1204,6 +1204,75 @@
         }
       ]
     },
+    "notices.txt": {
+      "presence": "Optional",
+      "primary_key": [
+        "notice_id"
+      ],
+      "fields": [
+        {
+          "name": "notice_id",
+          "type": "Unique ID",
+          "presence": "Required"
+        },
+        {
+          "name": "display_text",
+          "type": "Text",
+          "presence": "Required"
+        }
+      ]
+    },
+    "notice_assignments.txt": {
+      "presence": "Conditionally Required",
+      "primary_key": [
+        "*"
+      ],
+      "fields": [
+        {
+          "name": "notice_id",
+          "type": "Foreign ID referencing notices.notice_id",
+          "presence": "Required"
+        },
+        {
+          "name": "table_name",
+          "type": "Enum",
+          "presence": "Required"
+        },
+        {
+          "name": "record_id",
+          "type": "Foreign ID",
+          "presence": "Required"
+        }
+      ]
+    },
+    "trip_segments.txt": {
+      "presence": "Optional",
+      "primary_key": [
+        "trip_segment_id"
+      ],
+      "fields": [
+        {
+          "name": "trip_segment_id",
+          "type": "Unique ID",
+          "presence": "Required"
+        },
+        {
+          "name": "trip_id",
+          "type": "Foreign ID referencing trips.trip_id",
+          "presence": "Required"
+        },
+        {
+          "name": "from_stop_sequence",
+          "type": "Non-negative integer",
+          "presence": "Required"
+        },
+        {
+          "name": "to_stop_sequence",
+          "type": "Non-negative integer",
+          "presence": "Required"
+        }
+      ]
+    },
     "translations.txt": {
       "presence": "Optional",
       "primary_key": [

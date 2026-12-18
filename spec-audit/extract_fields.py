@@ -191,6 +191,55 @@ def file_presence_of(section: str) -> str:
     return m.group(1) if m else ""
 
 
+# MobilityData/gtfs pull request 638, merged 2026-12-17 (2a1c0ea5b242).
+NOTICES_FILES: dict[str, dict] = {
+    "notices.txt": {
+        "presence": "Optional",
+        "primary_key": ["notice_id"],
+        "fields": [
+            {"name": "notice_id", "type": "Unique ID", "presence": "Required"},
+            {"name": "display_text", "type": "Text", "presence": "Required"},
+        ],
+    },
+    "notice_assignments.txt": {
+        "presence": "Conditionally Required",
+        "primary_key": ["*"],
+        "fields": [
+            {"name": "notice_id", "type": "Foreign ID referencing notices.notice_id",
+             "presence": "Required"},
+            {"name": "table_name", "type": "Enum", "presence": "Required"},
+            {"name": "record_id", "type": "Foreign ID", "presence": "Required"},
+        ],
+    },
+    "trip_segments.txt": {
+        "presence": "Optional",
+        "primary_key": ["trip_segment_id"],
+        "fields": [
+            {"name": "trip_segment_id", "type": "Unique ID", "presence": "Required"},
+            {"name": "trip_id", "type": "Foreign ID referencing trips.trip_id",
+             "presence": "Required"},
+            {"name": "from_stop_sequence", "type": "Non-negative integer", "presence": "Required"},
+            {"name": "to_stop_sequence", "type": "Non-negative integer", "presence": "Required"},
+        ],
+    },
+}
+
+
+def with_adopted_files(table: dict[str, dict]) -> dict[str, dict]:
+    """Add adopted files that the published page does not show yet.
+
+    gtfs.org lags behind the specification repository (checked 2026-12-18: the page was still
+    "Revised November 26, 2026"). A file the page already has always wins, so this becomes a
+    no-op once the page is updated; remove it then.
+    """
+    out: dict[str, dict] = {}
+    for name, entry in table.items():
+        out[name] = entry
+        if name == "booking_rules.txt":
+            out.update({k: v for k, v in NOTICES_FILES.items() if k not in table})
+    return out
+
+
 def main() -> int:
     doc = fetch(sys.argv)
     table: dict[str, dict] = {}
@@ -203,6 +252,7 @@ def main() -> int:
                 "primary_key": primary_key_of(section),
                 "fields": fields,
             }
+    table = with_adopted_files(table)
     if len(table) < 25:
         print(f"ERROR: found only {len(table)} files; the spec layout may have changed.",
               file=sys.stderr)

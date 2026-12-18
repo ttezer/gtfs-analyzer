@@ -24,6 +24,7 @@ pub mod office_jp;
 pub mod pathways;
 pub mod pattern_jp;
 pub mod rider_categories;
+pub mod rider_notices;
 pub mod route_networks;
 pub mod routes;
 pub mod routes_jp;
@@ -70,6 +71,7 @@ use office_jp::{parse_office_jp, OfficeJpRecord};
 use pathways::{validate_pathways, PathwayRecord};
 use pattern_jp::{parse_pattern_jp, PatternJpRecord};
 use rider_categories::{validate_rider_categories, RiderCategoryRecord};
+use rider_notices::{parse_rider_notices, RiderNoticeRecord};
 use route_networks::{parse_route_networks, RouteNetworkRecord};
 use routes::{validate_routes, RouteRecord};
 use routes_jp::{parse_routes_jp, RoutesJpRecord};
@@ -142,6 +144,7 @@ pub struct EntityRecords {
     pub has_pattern_jp_file: bool,
     pub pathways: Vec<PathwayRecord>,
     pub rider_categories: Vec<RiderCategoryRecord>,
+    pub rider_notices: Vec<RiderNoticeRecord>,
     pub routes: Vec<RouteRecord>,
     pub routes_jp: Vec<RoutesJpRecord>,
     pub fare_leg_join_rules: Vec<FareLegJoinRuleRecord>,
@@ -578,6 +581,11 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
         let (bkr_records, bkr_notices) = validate_booking_rules(file);
         records.booking_rules = bkr_records;
         notices.extend(bkr_notices);
+    }
+
+    if let Some(file) = files.get("notices.txt") {
+        let _t = Timer::start("K2::rider_notices");
+        records.rider_notices = parse_rider_notices(file);
     }
 
     if let Some(file) = files.get("stop_areas.txt") {

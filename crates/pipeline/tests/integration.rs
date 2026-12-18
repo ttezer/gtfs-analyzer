@@ -919,6 +919,94 @@ fn location_groups_translation_record_id_must_exist() {
     }
 }
 
+/// Rider notices (MobilityData/gtfs pull request 638): the three files are official, and
+/// `notices` is a translatable table whose `record_id` is `notices.notice_id`.
+fn rider_notice_files(translations: &'static [u8]) -> Vec<(&'static str, &'static [u8])> {
+    let mut files = base_files();
+    files.push((
+        "feed_info.txt",
+        b"feed_publisher_name,feed_publisher_url,feed_lang\nTest,http://test.example,en\n",
+    ));
+    files.push((
+        "notices.txt",
+        b"notice_id,display_text\nN1,Bike reservation recommended\n",
+    ));
+    files.push((
+        "notice_assignments.txt",
+        b"notice_id,table_name,record_id\nN1,trip_segments,G1\n",
+    ));
+    files.push((
+        "trip_segments.txt",
+        b"trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\nG1,T1,1,2\n",
+    ));
+    files.push(("translations.txt", translations));
+    files
+}
+
+#[test]
+fn rider_notices_are_known_files_and_a_translatable_table() {
+    let files = rider_notice_files(
+        b"table_name,field_name,language,translation,record_id\n\
+          notices,display_text,de,Fahrradreservierung empfohlen,N1\n",
+    );
+    match run(&files) {
+        ValidateResult::Ok(vr) => {
+            for rule in ["ARC_007", "ARC_017", "ARC_025", "TRN_001", "TRN_002", "TRN_004", "TRN_011"] {
+                assert!(!has(&vr, rule), "geçerli notices feed'i {rule} üretmemeli");
+            }
+        }
+        other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+    }
+}
+
+#[test]
+fn rider_notice_translation_errors_are_still_reported() {
+    let files = rider_notice_files(
+        b"table_name,field_name,language,translation,record_id\n\
+          notices,display_text,de,Text,N1\n\
+          notices,display_text,de,Ghost,N9\n\
+          notice,display_text,de,Text,N1\n",
+    );
+    match run(&files) {
+        ValidateResult::Ok(vr) => {
+            assert!(has(&vr, "TRN_001"), "bilinmeyen 'notice' tablosu raporlanmalı");
+            let trn004: Vec<_> = vr
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == "TRN_004")
+                .map(|n| n.entity_id.as_deref())
+                .collect();
+            assert_eq!(trn004, [Some("N9")], "yalnız var olmayan N9 raporlanmalı");
+        }
+        other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+    }
+}
+
+#[test]
+fn rider_notice_files_report_missing_required_columns() {
+    for (name, body, missing) in [
+        ("notices.txt", &b"notice_id\nN1\n"[..], "display_text"),
+        ("notice_assignments.txt", &b"notice_id,table_name\nN1,trips\n"[..], "record_id"),
+        (
+            "trip_segments.txt",
+            &b"trip_segment_id,trip_id,from_stop_sequence\nG1,T1,1\n"[..],
+            "to_stop_sequence",
+        ),
+    ] {
+        let mut files = base_files();
+        files.push((name, body));
+        match run(&files) {
+            ValidateResult::Ok(vr) => assert!(
+                vr.notices.iter().any(|n| n.rule_id == "ARC_025"
+                    && n.file.as_deref() == Some(name)
+                    && n.field.as_deref() == Some(missing)),
+                "{name}: eksik {missing} sütunu ARC_025 üretmeli"
+            ),
+            other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+        }
+    }
+}
+
 #[test]
 fn gtfs_jp_kana_profile_keeps_profile_and_general_translation_findings_distinct() {
     let mut files = base_files();

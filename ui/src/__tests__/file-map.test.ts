@@ -187,6 +187,11 @@ describe('file summaries', () => {
     expect(licenses?.missing).toBe(true);
     expect(licenses?.unknown).toBe(false);
     expect(licenses?.required).toBe(false);
+    for (const name of ['notices.txt', 'notice_assignments.txt', 'trip_segments.txt']) {
+      const summary = summaries.find((item) => item.name === name);
+      expect(summary?.unknown, name).toBe(false);
+      expect(summary?.required, name).toBe(false);
+    }
   });
 
   it('orders rule groups by severity before occurrence count', () => {

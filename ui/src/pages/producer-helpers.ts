@@ -114,6 +114,7 @@ export type PlannerArea = 'tarife' | 'durak' | 'hat' | 'takvim' | 'guzergah' | '
 const FILE_AREA: Record<string, PlannerArea> = {
   'stop_times.txt': 'tarife', 'trips.txt': 'tarife', 'frequencies.txt': 'tarife', 'transfers.txt': 'tarife',
   'booking_rules.txt': 'tarife', 'location_groups.txt': 'tarife', 'location_group_stops.txt': 'tarife',
+  'notices.txt': 'tarife', 'notice_assignments.txt': 'tarife', 'trip_segments.txt': 'tarife',
   'stops.txt': 'durak', 'pathways.txt': 'durak', 'levels.txt': 'durak', 'locations.geojson': 'durak',
   'routes.txt': 'hat',
   'calendar.txt': 'takvim', 'calendar_dates.txt': 'takvim',

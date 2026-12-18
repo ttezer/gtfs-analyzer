@@ -85,6 +85,10 @@ pub(crate) const KNOWN_FILES: &[&str] = &[
     "booking_rules.txt",
     "location_groups.txt",
     "location_group_stops.txt",
+    // Rider notices
+    "notices.txt",
+    "notice_assignments.txt",
+    "trip_segments.txt",
     // GTFS-JP extensions (Japanese standard)
     "agency_jp.txt",
     "routes_jp.txt",
@@ -1355,6 +1359,14 @@ pub fn required_fields(filename: &str) -> &'static [&'static str] {
         "booking_rules.txt" => &["booking_rule_id", "booking_type"],
         "location_groups.txt" => &["location_group_id"],
         "location_group_stops.txt" => &["location_group_id", "stop_id"],
+        "notices.txt" => &["notice_id", "display_text"],
+        "notice_assignments.txt" => &["notice_id", "table_name", "record_id"],
+        "trip_segments.txt" => &[
+            "trip_segment_id",
+            "trip_id",
+            "from_stop_sequence",
+            "to_stop_sequence",
+        ],
         // organization_name is Required in the spec; it was missing from the list (added on 2026-08-02).
         "attributions.txt" => &["organization_name"],
         // Both fields in route_networks.txt are Required in the spec (the file was introduced on 2026-08-02).
@@ -2558,6 +2570,15 @@ fn known_columns(filename: &str) -> &'static [&'static str] {
         ],
         "location_groups.txt" => &["location_group_id", "location_group_name"],
         "location_group_stops.txt" => &["location_group_id", "stop_id"],
+        // ── Rider notices ──
+        "notices.txt" => &["notice_id", "display_text"],
+        "notice_assignments.txt" => &["notice_id", "table_name", "record_id"],
+        "trip_segments.txt" => &[
+            "trip_segment_id",
+            "trip_id",
+            "from_stop_sequence",
+            "to_stop_sequence",
+        ],
         // ── GTFS-JP (Japanese profile) — columns verified against the official format reference
         // and a Tokyo Toei feed. Note: columns prefixed with jp_ are already skipped by ARC_017
         // (an additional safety margin).

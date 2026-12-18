@@ -4090,7 +4090,7 @@ fn check_levels(
 ///
 /// `attributions` is always included (behavior as of 2026-08-29). Tables added later
 /// (`location_groups`, `booking_rules`, `areas`, `networks`, `fare_media`,
-/// `rider_categories`) are included only when at least one ID was read: an empty set for
+/// `rider_categories`, `notices`) are included only when at least one ID was read: an empty set for
 /// a file with a missing or unreadable column would turn every translation into "record
 /// not found" (TRN_004). Since 2026-09-19, `translations.txt::table_name` accepts the
 /// official schema catalog, so these tables are translatable; without their IDs they would be silent.
@@ -4110,6 +4110,7 @@ fn translation_extra_record_ids(records: &EntityRecords) -> HashMap<&'static str
         ("networks", ids(records.networks.iter().map(|r| r.network_id.as_str()))),
         ("fare_media", ids(records.fare_media.iter().map(|r| r.fare_media_id.as_str()))),
         ("rider_categories", ids(records.rider_categories.iter().map(|r| r.rider_category_id.as_str()))),
+        ("notices", ids(records.rider_notices.iter().map(|r| r.notice_id.as_str()))),
     ] {
         if !set.is_empty() {
             by_table.insert(table, set);

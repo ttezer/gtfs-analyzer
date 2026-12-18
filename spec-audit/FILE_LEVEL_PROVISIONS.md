@@ -6,7 +6,7 @@
 
 Kapsam defteri (`spec_coverage_ledger.txt`) ve iddia defteri (`spec_claims_ledger.txt`)
 **alan tablosundan** türeyen hükümleri ölçer. Spec'in normatif içeriği bununla bitmiyor:
-her dosyanın başlığında bir `File: …` satırı var ve bunların sekizi koşulludur.
+her dosyanın başlığında bir `File: …` satırı var ve bunların dokuzu koşulludur.
 
 `extract_fields.py` 2026-08-02'ye kadar bu satırı hiç okumuyordu. Artık okuyor
 (`files.<dosya>.presence`), ama **otomatik bir kapıya bağlanamıyor**: koşullar düzyazıdadır
@@ -14,19 +14,19 @@ her dosyanın başlığında bir `File: …` satırı var ve bunların sekizi ko
 karşıladığını makine eşleştiremez. Bu yüzden adjudikasyon elle yapıldı ve **buraya** yazıldı —
 bir sonraki spec revizyonunda yeniden okunması gereken yer burasıdır.
 
-## Dağılım (31 dosya)
+## Dağılım (35 dosya, 2026-12-18)
 
 | Presence | adet |
 |---|---|
 | Required | 4 |
-| Optional | 20 |
-| Conditionally Required | 6 |
+| Optional | 22 |
+| Conditionally Required | 7 |
 | Conditionally Forbidden | 2 |
 
 `Required` ve `Optional` olanlar koşulsuzdur: ilki `ARC_004`, ikincisi hiçbir hüküm taşımaz.
-Aşağıdaki sekizi koşulludur ve tek tek incelenmiştir.
+Aşağıdaki dokuzu koşulludur ve tek tek incelenmiştir.
 
-## Sekiz koşullu hüküm
+## Dokuz koşullu hüküm
 
 | # | Dosya | Spec koşulu (birebir) | Karşılayan | Karar |
 |---|---|---|---|---|
@@ -38,8 +38,9 @@ Aşağıdaki sekizi koşulludur ve tek tek incelenmiştir.
 | 6 | `networks.txt` | *"Forbidden if network_id exists in routes.txt."* | `XFL_019` | ✅ Aynı çakışma routes tarafından raporlanır; tek bulgu yeterlidir. |
 | 7 | `route_networks.txt` | *"Forbidden if network_id exists in routes.txt."* | `XFL_019` | ✅ 6 ile aynı. |
 | 8 | `shapes.txt` | *"Conditionally Required: Required if the trip has continuous pickup or drop-off behavior defined either in routes.txt or in stop_times.txt. Recommended otherwise."* | `TRP_019` + `TRP_004`; `ARC_020` tavsiye kolu | ✅ Continuous davranış varsa şekil zorunluluğu TRP_019/TRP_004 ile ölçülür; bu durumda ARC_020 duplicate'i bastırılır. Continuous davranış yoksa eksik shapes.txt ARC_020 ile Quality/tavsiye olarak raporlanır. |
+| 9 | `notice_assignments.txt` | *"Required if notices.txt is provided."* | — | 🔴 **AÇIK BOŞLUK (2026-12-18, issue #205 2. aşama).** `notices.txt` olup bu dosya yoksa hiçbir kural konuşmuyor. |
 
-## Bu sekiz hükümden çıkan tek boşluk
+## İlk sekiz hükümden çıkan tek boşluk
 
 `feed_info.txt`. Spec'in cümlesi **ikiye ayrılıyor** ve iki farklı sınıf gerektiriyor:
 
