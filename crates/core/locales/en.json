@@ -698,6 +698,7 @@
     "TRP_036": "{observed_value} trips repeat another trip with the same stops and times on a shared service day.",
     "TRP_037": "{observed_value} trips cannot carry any rider: no stop allows boarding before a later stop that allows alighting (pickup_type / drop_off_type).",
     "TRP_038": "Route '{entity_id}': trip_headsign begins with 'To' or 'Towards' ('{observed_value}').",
+    "TRP_039": "Route '{entity_id}': trip_headsign only repeats the route name ('{observed_value}').",
     "STP_049": "{observed_value} stops set a stop_timezone that is ignored because they inherit another timezone from their parent station.",
     "STP_050": "{observed_value} stop visits allow neither boarding nor alighting (pickup_type=1 and drop_off_type=1).",
     "CAL_026": "The feed_info period ({observed_value}) extends more than 14 days beyond the service window.",
@@ -1298,6 +1299,7 @@
     "TRP_034",
     "TRP_037",
     "TRP_038",
+    "TRP_039",
     "VAT_001",
     "VAT_002",
     "VAT_003",
@@ -2001,6 +2003,7 @@
     "TRP_036": "Remove the duplicate trips, or correct their calendar or times if they are distinct services.",
     "TRP_037": "Correct pickup_type and drop_off_type so riders can board at one stop and alight at a later one, or remove trips that carry no passengers.",
     "TRP_038": "Write only the destination in trip_headsign (for example 'Airport', not 'To Airport').",
+    "TRP_039": "Write the destination or direction in trip_headsign, not the route name.",
     "STP_049": "Set the timezone on the parent station, or remove the stop's own stop_timezone.",
     "STP_050": "Remove stops the vehicle passes without stopping from the trip, or correct their pickup_type and drop_off_type.",
     "CAL_026": "Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.",
@@ -2071,6 +2074,7 @@
     "TRP_036": "Duplicate trips (same day, stops and times)",
     "TRP_037": "Trip no rider can travel on",
     "TRP_038": "trip_headsign begins with To or Towards",
+    "TRP_039": "trip_headsign repeats the route name",
     "STP_049": "Stop timezone ignored (inherits a different station timezone)",
     "STP_050": "Stop visit allows neither boarding nor alighting",
     "CAL_026": "Feed validity period extends beyond the service window",
@@ -5869,6 +5873,11 @@
       "title": "Headsign starts with “To”",
       "what": "The direction shown on the vehicle and in apps begins with “To” or “Towards”; apps already show it as a destination, so riders read “To To Airport”.",
       "action": "Write only the destination, for example “Airport” instead of “To Airport”."
+    },
+    "TRP_039": {
+      "title": "Headsign only repeats the route name",
+      "what": "The direction shown on the vehicle and in apps is just the route’s own number or name, so riders cannot tell where the vehicle is going.",
+      "action": "Write the destination or direction, for example “Airport” instead of “101”."
     },
     "VAT_001": {
       "title": "Two routes on almost the same path",

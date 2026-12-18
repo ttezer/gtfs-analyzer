@@ -726,6 +726,10 @@ pub static RULES: &[RuleMeta] = &[
     // One notice per route (the headsign repeats on every trip); RTS_022 precedent for severity.
     r!("TRP_038", Dusuk, Quality, 1, &[], Some("route_id"), VS, Entity,
         "trip_headsign begins with To or Towards"),
+    // TRP_039: GTFS Best Practices — "Do not provide route names (matching route_short_name and
+    // route_long_name) in the trip_headsign or stop_headsign fields." One notice per route.
+    r!("TRP_039", Dusuk, Quality, 1, &[], Some("route_id"), VS, Entity,
+        "trip_headsign repeats the route name"),
 
     // ── STM: Stop Times ────────────────────────────────────────────────────────
     r!("STM_001", Kritik, Spec, 1,
@@ -2749,6 +2753,7 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("TRP_036", ProjectQuality),
     ("TRP_037", ProjectQuality),
     ("TRP_038", GtfsBestPractice),
+    ("TRP_039", GtfsBestPractice),
     ("TRF_020", ProjectQuality),
     ("TRN_001", GtfsSpec),
     ("TRN_002", GtfsSpec),

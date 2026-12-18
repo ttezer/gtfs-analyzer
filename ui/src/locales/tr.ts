@@ -2584,8 +2584,11 @@ const tr = {
     'producer.card.TRP_037.what': "Bazı seferlerde binilebilen bir duraktan sonra inilebilen bir durak yok; bu seferlerle kimse yolculuk yapamaz. Tarifede kalmış bir boş (konumlandırma) sefer ya da kopyalanmış bir pickup_type / drop_off_type değeri olabilir.",
     'producer.card.TRP_037.action': "Binme ve inme değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.",
     'producer.card.TRP_038.title': "Yön adı “To” ile başlıyor",
+    'producer.card.TRP_039.title': "Yön adı hat adını tekrarlıyor",
     'producer.card.TRP_038.what': "Araçta ve uygulamada görünen yön adı “To” ya da “Towards” ile başlıyor; uygulamalar bunu zaten varış yeri olarak gösterdiği için yolcu “To To Airport” gibi tekrar görür.",
+    'producer.card.TRP_039.what': "Araçta ve uygulamada görünen yön adı hattın kendi numarası ya da adı; yolcu aracın nereye gittiğini göremez.",
     'producer.card.TRP_038.action': "Yalnız varış yerini yazın: “To Airport” yerine “Airport”.",
+    'producer.card.TRP_039.action': "Varış yerini ya da yönü yazın: “101” yerine “Airport”.",
     'producer.card.STP_049.title': "Durak saat dilimi yok sayılıyor",
     'producer.card.STP_049.what': "Bazı duraklara kendi saat dilimi yazılmış, ama GTFS bu duraklarda istasyonun saat dilimini kullanır; saatleri başka bir saat diliminde okunur.",
     'producer.card.STP_049.action': "Saat dilimini istasyona yazın ya da duraktan kaldırın.",
@@ -4353,6 +4356,7 @@ const tr = {
     'TRP_036': "Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.",
     'TRP_037': "pickup_type ve drop_off_type değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.",
     'TRP_038': "trip_headsign alanına yalnız varış yerini yazın (örneğin 'To Airport' değil 'Airport').",
+    'TRP_039': "trip_headsign alanına hat adını değil, varış yerini ya da yönü yazın.",
     'STP_049': "Saat dilimini üst istasyona yazın ya da duraktaki stop_timezone değerini kaldırın.",
     'STP_050': "Durmadan geçilen durakları seferden çıkarın ya da pickup_type ve drop_off_type değerlerini düzeltin.",
     'CAL_026': "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
@@ -4451,6 +4455,7 @@ const tr = {
     'TRP_036': "Kopya seferler (aynı gün, duraklar ve saatler)",
     'TRP_037': "Yolcu taşıyamayan sefer",
     'TRP_038': "trip_headsign To ya da Towards ile başlıyor",
+    'TRP_039': "trip_headsign hat adını tekrarlıyor",
     'STP_049': "Durak saat dilimi yok sayılıyor (istasyondan farklı saat dilimi devralıyor)",
     'STP_050': "Durakta ne binilebiliyor ne inilebiliyor",
     'CAL_026': "Feed geçerlilik dönemi servis penceresini aşıyor",
@@ -5189,6 +5194,9 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'TRP_038': {
     'Write only the destination in trip_headsign (for example \'Airport\', not \'To Airport\').': 'trip_headsign alanına yalnız varış yerini yazın (örneğin \'To Airport\' değil \'Airport\').',
+  },
+  'TRP_039': {
+    "Write the destination or direction in trip_headsign, not the route name.": "trip_headsign alanına hat adını değil, varış yerini ya da yönü yazın.",
   },
   'AGN_020': {
     "Remove the text and leave only the phone number.": "Açıklamayı silin, yalnız telefon numarasını bırakın.",
@@ -6151,6 +6159,9 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'TRP_038': {
     'Route \'{rname}\' has {count} trip(s) whose headsign begins with \'To\' or \'Towards\', e.g. \'{headsign}\'.': '\'{rname}\' hattında yön adı \'To\' ya da \'Towards\' ile başlayan {count} sefer var, örneğin \'{headsign}\'.',
+  },
+  'TRP_039': {
+    "Route '{rname}' has {count} trip(s) whose headsign only repeats the route name, e.g. '{headsign}'.": "'{rname}' hattında yön adı yalnız hat adını tekrarlayan {count} sefer var, örneğin '{headsign}'.",
   },
   'AGN_020': {
     "agency_phone '{phone}' contains text besides the phone number.": "agency_phone '{phone}' telefon numarasının yanında açıklama içeriyor.",

@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-663 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+664 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -253,6 +253,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRP_036 | Kopya seferler (aynı gün, duraklar ve saatler) | DÜŞÜK | Quality |
 | TRP_037 | Yolcu taşıyamayan sefer | DÜŞÜK | Quality |
 | TRP_038 | trip_headsign To ya da Towards ile başlıyor | DÜŞÜK | Quality |
+| TRP_039 | trip_headsign hat adını tekrarlıyor | DÜŞÜK | Quality |
 
 ## STM — Stop Times (Geçiş Zamanları)
 

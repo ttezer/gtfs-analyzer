@@ -7176,6 +7176,96 @@ fn check_route_trip_quality(
         }
     }
 
+    // TRP_039: GTFS Best Practices — "Do not provide route names (matching route_short_name and
+    // route_long_name) in the trip_headsign or stop_headsign fields." Whole value, any case,
+    // whitespace collapsed. One notice per route with the number of such trips.
+    // A long name may itself be the destination ("La Junta", "Montecito"), where the headsign is
+    // right; so a long-name match counts only when both directions of the route show it, which
+    // no destination can. Local corpus: short name 9 feeds; long name 28 feeds, 1 in both directions.
+    {
+        fn folded(s: &str) -> impl Iterator<Item = char> + '_ {
+            s.split_whitespace()
+                .flat_map(|w| w.chars().flat_map(char::to_lowercase).chain(std::iter::once(' ')))
+        }
+        let same = |name: Option<&str>, headsign: &str| {
+            name.is_some_and(|n| !n.trim().is_empty() && folded(n).eq(folded(headsign)))
+        };
+        #[derive(Default)]
+        struct Repeat {
+            short: Option<(usize, usize)>, // (first trip index, trip count)
+            long: Option<(usize, usize)>,
+            long_dirs: [bool; 2],
+        }
+        let names: FxHashMap<&str, (Option<&str>, Option<&str>)> = records
+            .routes
+            .iter()
+            .map(|r| {
+                (
+                    r.route_id.as_str(),
+                    (r.route_short_name.as_deref(), r.route_long_name.as_deref()),
+                )
+            })
+            .collect();
+        let mut per_route: Vec<(&str, Repeat)> = Vec::new();
+        let mut route_pos: FxHashMap<&str, usize> = FxHashMap::default();
+        for (i, trip) in records.trips.iter().enumerate() {
+            let Some(headsign) = ti_rtq.headsign(trip).filter(|h| !h.trim().is_empty()) else {
+                continue;
+            };
+            let rid = ti_rtq.route_id(trip);
+            let Some(&(short, long)) = names.get(rid) else {
+                continue;
+            };
+            let is_short = same(short, headsign);
+            if !is_short && !same(long, headsign) {
+                continue;
+            }
+            let at = *route_pos.entry(rid).or_insert_with(|| {
+                per_route.push((rid, Repeat::default()));
+                per_route.len() - 1
+            });
+            let rep = &mut per_route[at].1;
+            let slot = if is_short { &mut rep.short } else { &mut rep.long };
+            slot.get_or_insert((i, 0)).1 += 1;
+            if !is_short {
+                if let Some(d @ (0 | 1)) = trip.direction_id {
+                    rep.long_dirs[d as usize] = true;
+                }
+            }
+        }
+        for (rid, rep) in per_route {
+            let long = rep.long.filter(|_| rep.long_dirs == [true, true]);
+            let (i, count, field) = match (rep.short, long) {
+                (Some((i, a)), Some((_, b))) => (i, a + b, "route_short_name"),
+                (Some((i, a)), None) => (i, a, "route_short_name"),
+                (None, Some((i, b))) => (i, b, "route_long_name"),
+                (None, None) => continue,
+            };
+            let trip = &records.trips[i];
+            let headsign = ti_rtq.headsign(trip).unwrap_or("");
+            let rname = route_short.get(rid).copied().unwrap_or(rid);
+            let mut n039 = k6_notice(
+                ctr,
+                "TRP_039",
+                EntityType::Route,
+                Some(rid.to_string()),
+                Some(rid.to_string()),
+                "trips.txt",
+                Some(trip.line),
+                Some("trip_headsign"),
+                Some(headsign.to_string()),
+                None,
+                format!("Route '{rname}' has {count} trip(s) whose headsign only repeats the route name, e.g. '{headsign}'."),
+                "Write the destination or direction in trip_headsign, not the route name.",
+            );
+            let details = n039.details.get_or_insert_with(Default::default);
+            details.insert("trip_id", trip.trip_id.to_string());
+            details.insert("trip_count", count.to_string());
+            details.insert("matched_field", field.to_string());
+            notices.push(n039);
+        }
+    }
+
     // TRP_020: trip_headsign matches an intermediate stop name, not the terminal.
     // Fire per matching stop; skip circular trips.
     let _t5 = Timer::start("K6::rtq::trp_020");

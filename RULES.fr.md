@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-663 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+664 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -253,6 +253,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRP_036 | Courses en double (même jour, arrêts et horaires) | FAIBLE | Quality |
 | TRP_037 | Course inutilisable par les voyageurs | FAIBLE | Quality |
 | TRP_038 | trip_headsign commence par To ou Towards | FAIBLE | Quality |
+| TRP_039 | trip_headsign répète le nom de la ligne | FAIBLE | Quality |
 
 ## STM — Horaires d’arrêt
 

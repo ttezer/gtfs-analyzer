@@ -3170,6 +3170,11 @@
       "what": "El destino que muestran el vehículo y las aplicaciones empieza por “To” o “Towards”; las aplicaciones ya lo muestran como destino y se lee “To To Airport”.",
       "action": "Escriba solo el destino, por ejemplo “Airport” en lugar de “To Airport”."
     },
+    "TRP_039": {
+      "title": "El letrero solo repite el nombre de la línea",
+      "what": "El destino que muestran el vehículo y las aplicaciones es solo el número o el nombre de la línea, y el viajero no sabe adónde va el vehículo.",
+      "action": "Escriba el destino o la dirección, por ejemplo “Airport” en lugar de “101”."
+    },
     "VAT_001": {
       "title": "Dos líneas con casi el mismo recorrido",
       "what": "Dos líneas del mismo tipo sirven en gran parte las mismas paradas; pueden ser dos copias de la misma línea.",

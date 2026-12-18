@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-663 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+664 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -253,6 +253,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRP_036 | Duplicate trips (same day, stops and times) | LOW | Quality |
 | TRP_037 | Trip no rider can travel on | LOW | Quality |
 | TRP_038 | trip_headsign begins with To or Towards | LOW | Quality |
+| TRP_039 | trip_headsign repeats the route name | LOW | Quality |
 
 ## STM — Stop Times
 

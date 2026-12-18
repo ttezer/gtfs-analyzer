@@ -5656,6 +5656,49 @@ fn trp038_flags_to_headsigns_once_per_route() {
     }
 }
 
+/// TRP_039: a headsign that is only the route's own name, one notice per route. The short name
+/// always counts; the long name only when both directions show it, because it may itself be the
+/// destination ("Montecito", mdb-1246).
+#[test]
+fn trp039_flags_headsigns_that_repeat_the_route_name() {
+    let routes: &[u8] = b"route_id,agency_id,route_short_name,route_long_name,route_type\n\
+        R1,1,D10,Kota Bharu - Pengkalan Chepa,3\n\
+        R2,1,M57,Barcelos - Abade,3\n\
+        R3,1,14,Montecito,3\n\
+        R4,1,7,Centre - Harbour,3\n";
+    let trips: &[u8] = b"route_id,service_id,trip_id,trip_headsign,direction_id\n\
+        R1,SVC1,T1,D10,0\nR1,SVC1,T2, d10 ,0\nR1,SVC1,T3,D10 Pengkalan Chepa,0\n\
+        R2,SVC1,T4,Barcelos  - ABADE,0\nR2,SVC1,T5,Barcelos - Abade,1\n\
+        R3,SVC1,T6,Montecito,0\nR3,SVC1,T7,Transit Center,1\n\
+        R4,SVC1,T8,Centre - Harbour,\nR4,SVC1,T9,D10,1\n";
+    let stop_times: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+        T1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\n";
+    let mut files = base_files();
+    files[2] = ("routes.txt", routes);
+    files[3] = ("trips.txt", trips);
+    files[4] = ("stop_times.txt", stop_times);
+    match run(&files) {
+        ValidateResult::Ok(vr) => {
+            let found: Vec<_> = vr
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == "TRP_039")
+                .map(|n| {
+                    let d = n.details.as_ref().expect("details");
+                    let get = |k: &str| d.get(k).map(String::as_str).unwrap_or("").to_string();
+                    (n.entity_id.clone().unwrap_or_default(), get("trip_count"), get("matched_field"))
+                })
+                .collect();
+            let want = |r: &str, c: &str, f: &str| (r.to_string(), c.to_string(), f.to_string());
+            assert_eq!(
+                found,
+                vec![want("R1", "2", "route_short_name"), want("R2", "2", "route_long_name")]
+            );
+        }
+        other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+    }
+}
+
 /// If a color is padded with whitespace (`'FFFFFF    '`), the format provision uses the raw value
 /// (under RTS_006/007 and `DQ_016`), but contrast is calculated from the trimmed color and remains
 /// VISIBLE: yellow/white illegibility is a real finding independent of whitespace

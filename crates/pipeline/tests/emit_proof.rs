@@ -2141,6 +2141,8 @@ fn fixtures() -> Vec<Fixture> {
         // TRP_037: T1 boards only at the last stop, so no rider can travel on it.
         // TRP_038: the headsign begins with the word "To".
         fx("TRP_038", vec![("trips.txt", "route_id,service_id,trip_id,trip_headsign\nR1,SVC1,T1,To Airport\n")]),
+        // TRP_039: the headsign is the route's short name.
+        fx("TRP_039", vec![("trips.txt", "route_id,service_id,trip_id,trip_headsign\nR1,SVC1,T1,101\n")]),
         fx("TRP_037", vec![
             ("trips.txt", "route_id,service_id,trip_id\nR1,SVC1,T1\n"),
             ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nT1,08:00:00,08:00:00,S1,1,1,0\nT1,08:10:00,08:10:00,S2,2,0,1\n"),

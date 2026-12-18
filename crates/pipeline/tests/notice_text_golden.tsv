@@ -513,6 +513,7 @@ en	ARC_011	File size (info)	'trips.txt' size: 51 bytes.	Informational notice; no
 en	ARC_011	File size (info)	'trips.txt' size: 52 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 54 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 55 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'trips.txt' size: 57 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 59 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 60 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 61 bytes.	Informational notice; no action required.
@@ -1739,6 +1740,7 @@ en	TRP_036	Duplicate trips (same day, stops and times)	4 trips repeat another tr
 en	TRP_036	Duplicate trips (same day, stops and times)	9 trips repeat another trip with the same stops and times on a shared service day.	Remove the duplicate trips, or correct their calendar or times if they are distinct services.
 en	TRP_037	Trip no rider can travel on	1 trip cannot carry any rider: no stop allows boarding before a later stop that allows alighting (pickup_type / drop_off_type); first: trip 'T1'.	Correct pickup_type and drop_off_type so riders can board at one stop and alight at a later one, or remove trips that carry no passengers.
 en	TRP_038	trip_headsign begins with To or Towards	Route '101' has 1 trip(s) whose headsign begins with 'To' or 'Towards', e.g. 'To Airport'. (id: R1)	Write only the destination in trip_headsign (for example 'Airport', not 'To Airport').
+en	TRP_039	trip_headsign repeats the route name	Route '101' has 1 trip(s) whose headsign only repeats the route name, e.g. '101'. (id: R1)	Write the destination or direction in trip_headsign, not the route name.
 en	VAT_001	Route shape similarity (likely duplicate route)	Routes '101' (route_id 'R1') and '102' (route_id 'R2') share 100% of their stops — probably a duplicate route.	Merge the two routes or differentiate them with distinct alignments.
 en	VAT_002	Transfer hub undefined — many routes pass but no transfers defined	4 routes pass stop 'Stop1' (code: 'S1') (1, 2, 3, 4); no transfer is defined in transfers.txt.	Review whether an explicit transfer in transfers.txt is needed for this stop.
 en	VAT_003	Trip duration statistical outlier	Trip 'T6' departing 08:25 of route '101' takes 50 min — about 10 min is expected at this hour (+40 min, longer than expected).	Review the stop_times.txt values and trip routes for this statistical outlier.
@@ -2295,6 +2297,7 @@ fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 51 bytes.	Si
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 52 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 54 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 55 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 57 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 59 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 60 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 61 bytes.	Signalement informatif ; aucune action requise.
@@ -3370,6 +3373,7 @@ fr	TRP_036	Courses en double (même jour, arrêts et horaires)	4 courses reprenn
 fr	TRP_036	Courses en double (même jour, arrêts et horaires)	9 courses reprennent une autre course avec les mêmes arrêts et les mêmes horaires un même jour de service.	Supprimez les courses en double, ou corrigez leur calendrier ou leurs horaires s’il s’agit de services distincts.
 fr	TRP_037	Course inutilisable par les voyageurs	1 course(s) ne peuvent transporter aucun voyageur : aucun arrêt ne permet de monter avant un arrêt ultérieur où descendre (pickup_type / drop_off_type).	Corrigez pickup_type et drop_off_type pour qu'on puisse monter à un arrêt et descendre à un arrêt suivant, ou supprimez les courses sans voyageurs.
 fr	TRP_038	trip_headsign commence par To ou Towards	Ligne « R1 » : trip_headsign commence par « To » ou « Towards » (« To Airport »).	N’écrivez que la destination dans trip_headsign (par exemple « Airport », pas « To Airport »).
+fr	TRP_039	trip_headsign répète le nom de la ligne	Ligne « R1 » : trip_headsign ne fait que répéter le nom de la ligne (« 101 »).	Écrivez la destination ou la direction dans trip_headsign, pas le nom de la ligne.
 fr	VAT_001	Similarité de tracé entre lignes (doublon probable)	Les lignes « R1 » et « R2 » partagent la plupart de leurs arrêts (Jaccard=100%) — doublon possible.	Fusionnez les deux lignes, ou différenciez-les par des tracés distincts.
 fr	VAT_002	Pôle de correspondance non défini — de nombreuses lignes y passent mais aucune correspondance n’est définie	Arrêt « S1 » : pôle de correspondance potentiel — de nombreuses lignes y passent (R1,R2,R3,R4) mais aucune correspondance n’est définie.	Vérifiez si une correspondance explicite dans transfers.txt est nécessaire pour cet arrêt.
 fr	VAT_003	Durée de course statistiquement aberrante	Course « T6 » : la durée de la course est une valeur statistiquement aberrante (50min (hour-based expected 10min)).	Vérifiez les valeurs de stop_times.txt et les parcours associés à cette valeur aberrante.
@@ -3919,6 +3923,7 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：51 bytes�
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：52 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：54 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：55 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：57 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：59 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：60 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：61 bytes。	情報通知のため対応不要です。
@@ -4994,6 +4999,7 @@ ja	TRP_036	重複した便（同じ運行日・停留所・時刻）	4便が、�
 ja	TRP_036	重複した便（同じ運行日・停留所・時刻）	9便が、同じ運行日に停留所・時刻のすべてが同じ別の便と重複しています。	重複した便を削除してください。別の運行であれば運行カレンダーまたは時刻を修正してください。
 ja	TRP_037	乗客が利用できない便	1便で乗客が移動できません。乗車できる停留所の後に降車できる停留所がありません（pickup_type / drop_off_type）。	ある停留所で乗車し後の停留所で降車できるように pickup_type と drop_off_type を修正するか、乗客を運ばない便を削除してください。
 ja	TRP_038	trip_headsignがToまたはTowardsで始まる	路線'R1'：trip_headsignが「To」または「Towards」で始まっています（'To Airport'）。	trip_headsignには行先だけを書いてください（例：「To Airport」ではなく「Airport」）。
+ja	TRP_039	trip_headsignが路線名の繰り返し	路線'R1'：trip_headsignが路線名の繰り返しになっています（'101'）。	trip_headsignには路線名ではなく行先または方面を書いてください。
 ja	VAT_001	路線の形状類似度が高い（重複路線の可能性）	路線'R1'と'R2'はほとんどの停留所を共有しています（Jaccard=100%）— 重複の可能性があります。	2つの路線を統合するか、異なる経路で差別化してください。
 ja	VAT_002	乗換ポイントが未定義（多くの路線が通過するが乗換なし）	停留所'S1'は多くの路線が通りますが（R1,R2,R3,R4）、乗換情報（transfers.txt）がありません。	この停留所にtransfers.txtの明示的な乗換が必要か確認してください。
 ja	VAT_003	便の所要時間が統計的な外れ値	便'T6'：便所要時間が統計的外れ値です（50min (hour-based expected 10min)）。	この外れ値についてstop_times.txtの時刻値と便の路線を確認してください。
@@ -5556,6 +5562,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 51 bayt.	Bilgi amaçlı; dü
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 52 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 54 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 55 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 57 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 59 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 60 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 61 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -6734,6 +6741,7 @@ tr	TRP_036	Kopya seferler (aynı gün, duraklar ve saatler)	4 sefer, ortak bir �
 tr	TRP_036	Kopya seferler (aynı gün, duraklar ve saatler)	9 sefer, ortak bir çalışma gününde durakları ve saatleri aynı olan başka bir seferi tekrarlıyor (toplam 2 kopya grubu, 11 sefer kaydı); örnek: 'R1' hattının 'T1' seferi.	Kopya seferleri kaldırın; farklı hizmetlerse takvimini veya saatlerini düzeltin.
 tr	TRP_037	Yolcu taşıyamayan sefer	1 seferde hiçbir yolcu yolculuk yapamıyor: binişe açık bir duraktan sonra inişe açık durak yok (pickup_type / drop_off_type); ilk: 'T1' seferi.	pickup_type ve drop_off_type değerlerini yolcunun bir durakta binip sonraki bir durakta inebileceği biçimde düzeltin ya da yolcu taşımayan seferleri çıkarın.
 tr	TRP_038	trip_headsign To ya da Towards ile başlıyor	'101' hattında yön adı 'To' ya da 'Towards' ile başlayan 1 sefer var, örneğin 'To Airport'.	trip_headsign alanına yalnız varış yerini yazın (örneğin 'To Airport' değil 'Airport').
+tr	TRP_039	trip_headsign hat adını tekrarlıyor	'101' hattında yön adı yalnız hat adını tekrarlayan 1 sefer var, örneğin '101'.	trip_headsign alanına hat adını değil, varış yerini ya da yönü yazın.
 tr	VAT_001	Hat güzergah benzerliği (muhtemel kopya hat)	'101' (route_id 'R1') ve '102' (route_id 'R2') hatları %100 oranda aynı durağı paylaşıyor — muhtemel kopya hat.	İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.
 tr	VAT_002	Aktarma merkezi tanımsız — çok sayıda hat geçiyor ama aktarma yok	'Stop1' (kod: 'S1') durağından 4 hat geçiyor (1, 2, 3, 4); transfers.txt'te aktarma tanımlı değil.	transfers.txt'e bu durak için aktarma kayıtları ekleyin (transfer_type=2 ile bekleme süresi belirtin).
 tr	VAT_003	Sefer süresi istatistiksel aykırı değer	'101' hattının 'T6' 08:25 kalkışlı seferinin süresi 50dk — bu saatte beklenen ~10dk (+40dk, beklenenden uzun).	stop_times.txt zaman değerlerini ve sefer güzergahını doğrulayın.
