@@ -93,6 +93,6 @@ ve `docs/rules/FAR/FAR_013.md`'de.
 
 ## Regression ve bakım kapıları
 
-- `crates/rules/src/registry.rs` testi, `Spec + Bilgi` kombinasyonunu reddeder ve STM_048/049'un Yüksek olduğunu sabitler.
-- `stm_048_and_stm_049_are_separate_high_spec_findings`, iki raw olay aynı feed'de bulunduğunda iki ayrı finding üretildiğini ve alanların `arrival_time` / `departure_time` olarak ayrıldığını kanıtlar.
+- `crates/rules/src/registry.rs` testi, `Spec + Bilgi` kombinasyonunu reddeder ve STM_048/049'un Bilgi'ye düşmediğini sabitler (2026-12-18'den beri STM_048 Kritik, STM_049 Yüksek).
+- `stm_048_and_stm_049_are_separate_spec_findings`, iki raw olay aynı feed'de bulunduğunda iki ayrı finding üretildiğini ve alanların `arrival_time` / `departure_time` olarak ayrıldığını kanıtlar.
 - Kural kartları registry'den `cargo run -p gtfs-rules --example sync_cards` ile güncellenir; kart metadata'sı ve `severity.weight()` registry ile aynı kalmalıdır.

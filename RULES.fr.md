@@ -303,7 +303,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STM_045 | L’heure de départ de la course dépasse la fenêtre de la journée de service | INFO | Analytics |
 | STM_046 | trip_id manquant | CRITIQUE | Spec |
 | STM_047 | timepoint=1 sans heure d’arrivée ni de départ | CRITIQUE | Spec |
-| STM_048 | Heures de journée de service après minuit écrites en 00:xx (spécification GTFS) | ÉLEVÉE | Spec |
+| STM_048 | Heures de journée de service après minuit écrites en 00:xx (spécification GTFS) | CRITIQUE | Spec |
 | STM_049 | Départ après minuit écrit en 00:xx sur le même enregistrement (spécification GTFS) | ÉLEVÉE | Spec |
 | STM_050 | Colonne timepoint présente mais valeur vide | FAIBLE | Quality |
 | STM_051 | pickup_type 0/3 interdit avec une fenêtre Flex | ÉLEVÉE | Spec |
@@ -588,11 +588,11 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | PTH_009 | max_slope manquant | FAIBLE | Quality |
 | PTH_010 | min_width invalide | FAIBLE | Spec |
 | PTH_011 | Le cheminement forme une boucle | ÉLEVÉE | Quality |
-| PTH_012 | Aucun cheminement accessible vers la station | ÉLEVÉE | Spec |
+| PTH_012 | Aucun cheminement accessible vers la station | CRITIQUE | Spec |
 | PTH_013 | Analyse des cheminements accessibles | INFO | Analytics |
 | PTH_014 | Le cheminement franchit la limite de la station | MOYENNE | Quality |
 | PTH_015 | Le cheminement mène à un arrêt inatteignable | MOYENNE | Analytics |
-| PTH_016 | Sortie définie comme bidirectionnelle | ÉLEVÉE | Spec |
+| PTH_016 | Sortie définie comme bidirectionnelle | CRITIQUE | Spec |
 | PTH_017 | max_slope n’est pas un nombre | MOYENNE | Spec |
 | PTH_018 | signposted_as trop long | FAIBLE | Quality |
 | PTH_019 | Nœud générique relié à un seul cheminement (impasse) | MOYENNE | Quality |

@@ -40,6 +40,8 @@ const VA_GEO: &[ReportId] = &[R2, R3, R4, R5, R9];
 const VA_ACC: &[ReportId] = &[R2, R3, R5, R7, R9];
 /// Spec/Quality + Accessibility → R7.
 const VS_ACC: &[ReportId] = &[R2, R5, R7, R9];
+/// Spec + KRİTİK + Accessibility → R1 + R7 (blocker that is also an accessibility finding).
+const VS_ACC_K: &[ReportId] = &[R1, R2, R5, R7, R9];
 
 pub struct RuleMeta {
     pub id: &'static str,
@@ -880,7 +882,10 @@ pub static RULES: &[RuleMeta] = &[
         "trip_id missing"),
     r!("STM_047", Kritik, Spec, 1, &[], Some("trip_id"), VS_K, Entity,
         "timepoint=1 without arrival/departure time"),
-    r!("STM_048", Yuksek, Spec, 1, &[], Some("trip_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-18): High → Critical. spec: times after midnight are entered as
+    // values greater than 24:00:00; read literally, 00:xx makes the trip go back in time. We
+    // normalize for our own analysis, other consumers do not. run41: 29 feeds, 9 newly unpublishable.
+    r!("STM_048", Kritik, Spec, 1, &[], Some("trip_id"), VS_K, Row,
         "After-midnight service-day times written as 00:xx (GTFS Spec)"),
     r!("STM_049", Yuksek, Spec, 1, &[], Some("trip_id"), VS, Row,
         "After-midnight departure written as 00:xx on the same row (GTFS Spec)"),
@@ -1546,9 +1551,11 @@ pub static RULES: &[RuleMeta] = &[
     // rule measuring a hard Spec requirement, but it was not in the Spec class; users filtering
     // for Spec violations saw NOTHING. Severity UNCHANGED → the R1 gate (`Spec ∧ Kritik`) is the same.
     // Ruling: Pde6fb4a5
-    r!("PTH_012", Yuksek, Spec, 3,
+    // SEVERITY CHANGED (2026-12-18): High → Critical. spec "each platform … must be connected to at
+    // least one entrance/exit … via some chain of pathways". run41: 13 feeds, 7 newly unpublishable.
+    r!("PTH_012", Kritik, Spec, 3,
         &[], // Grouped at feed level: the link suppressed every station (2026-10-13).
-        Some("stop_id"), VS_ACC, Entity,
+        Some("stop_id"), VS_ACC_K, Entity,
         "No accessible pathway to station"),
     r!("PTH_013", Bilgi,  Analytics, 3, &[], Some("stop_id"), VA_ACC, Entity,
         "Accessible pathway analysis"),
@@ -1557,7 +1564,9 @@ pub static RULES: &[RuleMeta] = &[
         "Pathway crosses station boundary"),
     r!("PTH_015", Orta,   Analytics, 2, &[], Some("pathway_id"), VA, Entity,
         "Pathway leads to an unreachable stop"),
-    r!("PTH_016", Yuksek, Spec, 3, &[], Some("pathway_id"), VS, Entity,
+    // PTH_016 SEVERITY CHANGED (2026-12-18): High → Critical. spec "Exit gates (pathway_mode=7)
+    // must not be bidirectional." (The "no such ban" note above is PTH_014's.) run41: 1 feed.
+    r!("PTH_016", Kritik, Spec, 3, &[], Some("pathway_id"), VS_K, Entity,
         "Exit defined as bidirectional"),
     // PTH_017 is now ONLY a TYPE violation: the spec types `max_slope` as `Float`, and a non-numeric
     // value violates that type → legitimate Spec claim. The "use only with pathway_mode 1/3" branch
@@ -3114,7 +3123,7 @@ mod tests {
     fn spec_severity_rubric_has_no_info_findings() {
         use gtfs_core::{
             RuleClass::Spec,
-            Severity::{Bilgi, Yuksek},
+            Severity::{Bilgi, Kritik, Yuksek},
         };
 
         let info_rules: Vec<&str> = RULES
@@ -3127,13 +3136,12 @@ mod tests {
             "normatif Spec ihlalleri Bilgi olamaz; yalnız ölçüm/bağlam bulguları Bilgi olabilir: {info_rules:?}"
         );
 
-        for id in ["STM_048", "STM_049"] {
+        // STM_048 → Kritik (2026-12-18, user decision); STM_049 stays Yüksek. Neither may fall
+        // back to Bilgi (the 2026-08-09 rubric fix this test guards).
+        for (id, want) in [("STM_048", Kritik), ("STM_049", Yuksek)] {
             let rule = get_rule(id).expect("STM raw midnight rule registry'de olmalı");
             assert_eq!(rule.rule_class, Spec);
-            assert_eq!(
-                rule.severity, Yuksek,
-                "{id} ham servis-günü ihlali Yüksek olmalı"
-            );
+            assert_eq!(rule.severity, want, "{id} ham servis-günü ihlali önemi");
         }
     }
 

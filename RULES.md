@@ -303,7 +303,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | STM_045 | Sefer kalkış saati servis günü penceresini aşıyor | BİLGİ | Analytics |
 | STM_046 | trip_id eksik | KRİTİK | Spec |
 | STM_047 | timepoint=1 ama arrival_time/departure_time eksik | KRİTİK | Spec |
-| STM_048 | GTFS servis gününde gece yarısı sonrası saatler 00:xx yazılmış | YÜKSEK | Spec |
+| STM_048 | GTFS servis gününde gece yarısı sonrası saatler 00:xx yazılmış | KRİTİK | Spec |
 | STM_049 | GTFS servis gününde aynı satırda gece yarısı sonrası kalkış 00:xx | YÜKSEK | Spec |
 | STM_050 | timepoint sütunu var ama değer boş | DÜŞÜK | Quality |
 | STM_051 | Flex penceresinde pickup_type=0/3 yasak | YÜKSEK | Spec |
@@ -588,11 +588,11 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | PTH_009 | max_slope eksik | DÜŞÜK | Quality |
 | PTH_010 | min_width geçersiz | DÜŞÜK | Spec |
 | PTH_011 | Geçit döngü oluşturuyor | YÜKSEK | Quality |
-| PTH_012 | İstasyona erişilebilir yol yok | YÜKSEK | Spec |
+| PTH_012 | İstasyona erişilebilir yol yok | KRİTİK | Spec |
 | PTH_013 | Erişilebilir yol analizi | BİLGİ | Analytics |
 | PTH_014 | Geçit istasyon sınırını aşıyor | ORTA | Quality |
 | PTH_015 | Geçit hedefi erişilemeyen durakta | ORTA | Analytics |
-| PTH_016 | Çıkış kapısı çift yönlü tanımlanmış | YÜKSEK | Spec |
+| PTH_016 | Çıkış kapısı çift yönlü tanımlanmış | KRİTİK | Spec |
 | PTH_017 | max_slope sayı değil | ORTA | Spec |
 | PTH_018 | signposted_as çok uzun | DÜŞÜK | Quality |
 | PTH_019 | Generic node tek pathway'e bağlı (dead-end) | ORTA | Quality |

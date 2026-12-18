@@ -303,7 +303,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | STM_045 | Trip departure time exceeds the service day window | INFO | Analytics |
 | STM_046 | trip_id missing | CRITICAL | Spec |
 | STM_047 | timepoint=1 without arrival/departure time | CRITICAL | Spec |
-| STM_048 | After-midnight service-day times written as 00:xx (GTFS Spec) | HIGH | Spec |
+| STM_048 | After-midnight service-day times written as 00:xx (GTFS Spec) | CRITICAL | Spec |
 | STM_049 | After-midnight departure written as 00:xx on the same row (GTFS Spec) | HIGH | Spec |
 | STM_050 | timepoint column present but value empty | LOW | Quality |
 | STM_051 | pickup_type 0/3 forbidden with Flex window | HIGH | Spec |
@@ -588,11 +588,11 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | PTH_009 | max_slope missing | LOW | Quality |
 | PTH_010 | min_width invalid | LOW | Spec |
 | PTH_011 | Pathway forms a loop | HIGH | Quality |
-| PTH_012 | No accessible pathway to station | HIGH | Spec |
+| PTH_012 | No accessible pathway to station | CRITICAL | Spec |
 | PTH_013 | Accessible pathway analysis | INFO | Analytics |
 | PTH_014 | Pathway crosses station boundary | MEDIUM | Quality |
 | PTH_015 | Pathway leads to an unreachable stop | MEDIUM | Analytics |
-| PTH_016 | Exit defined as bidirectional | HIGH | Spec |
+| PTH_016 | Exit defined as bidirectional | CRITICAL | Spec |
 | PTH_017 | max_slope is not a number | MEDIUM | Spec |
 | PTH_018 | signposted_as too long | LOW | Quality |
 | PTH_019 | Generic node connected to single pathway (dead-end) | MEDIUM | Quality |

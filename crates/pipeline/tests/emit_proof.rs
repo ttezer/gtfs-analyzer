@@ -3110,7 +3110,7 @@ fn stm_048_reports_raw_rollover_as_spec_without_stm_008_duplicate() {
         "raw rollover must be one feed summary: {stm048:?}"
     );
     assert_eq!(stm048[0].rule_class, gtfs_core::RuleClass::Spec);
-    assert_eq!(stm048[0].severity, gtfs_core::Severity::Yuksek);
+    assert_eq!(stm048[0].severity, gtfs_core::Severity::Kritik);
     assert_eq!(stm048[0].entity_type, gtfs_core::EntityType::Trip);
     assert_eq!(stm048[0].entity_id.as_deref(), Some("T1"));
     assert_eq!(stm048[0].line, Some(3));
@@ -3195,7 +3195,7 @@ fn raw_same_row_departure_is_stm_049_spec_without_config_gate() {
 }
 
 #[test]
-fn stm_048_and_stm_049_are_separate_high_spec_findings() {
+fn stm_048_and_stm_049_are_separate_spec_findings() {
     let files = with_opts(
         &[(
             "stop_times.txt",
@@ -3224,7 +3224,7 @@ T2,24:10:00,24:10:00,S4,2\n",
     );
     assert_eq!(stm048[0].field.as_deref(), Some("arrival_time"));
     assert_eq!(stm049[0].field.as_deref(), Some("departure_time"));
-    assert_eq!(stm048[0].severity, gtfs_core::Severity::Yuksek);
+    assert_eq!(stm048[0].severity, gtfs_core::Severity::Kritik);
     assert_eq!(stm049[0].severity, gtfs_core::Severity::Yuksek);
     assert_eq!(stm048[0].rule_class, gtfs_core::RuleClass::Spec);
     assert_eq!(stm049[0].rule_class, gtfs_core::RuleClass::Spec);

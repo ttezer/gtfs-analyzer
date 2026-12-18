@@ -43,6 +43,8 @@ fn views_token(views: &[ReportId]) -> &'static str {
         "VA_ACC"
     } else if s == m(&["R2", "R5", "R7", "R9"]) {
         "VS_ACC"
+    } else if s == m(&["R1", "R2", "R5", "R7", "R9"]) {
+        "VS_ACC_K"
     } else {
         "?"
     }

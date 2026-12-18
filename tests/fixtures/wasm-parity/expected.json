@@ -6030,7 +6030,7 @@
           "rule_id": "PTH_012",
           "scope_key": null,
           "service_id": null,
-          "severity": "HIGH",
+          "severity": "CRITICAL",
           "title": "No accessible pathway to station"
         },
         {
@@ -6571,7 +6571,7 @@
         ],
         "agency_count": 1
       },
-      "publishable": true,
+      "publishable": false,
       "removed": [
         {
           "details": null,
@@ -6681,7 +6681,7 @@
           "title": "No stops report wheelchair boarding"
         }
       ],
-      "score": 94.3
+      "score": 93.6
     },
     "SHP_005": {
       "added": [
