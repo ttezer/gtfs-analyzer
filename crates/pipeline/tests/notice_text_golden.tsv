@@ -1219,7 +1219,6 @@ en	PTH_009	max_slope missing	max_slope is missing on 1 walkway pathways (pathway
 en	PTH_010	min_width invalid	min_width must be positive. (id: P1)	The min_width field must be positive.
 en	PTH_011	Pathway forms a loop	from_stop_id and to_stop_id are the same. (id: P1)	Specify two different stops in each pathway row.
 en	PTH_012	No accessible pathway to station	In the pathways.txt graph, 1 platforms cannot be reached through an entrance.	Add a station entrance (location_type=2) and complete pathway connections.
-en	PTH_012	No accessible pathway to station	In the pathways.txt graph, 2 platforms cannot be reached through an entrance.	Add a station entrance (location_type=2) and complete pathway connections.
 en	PTH_013	Accessible pathway analysis	Station 'ST1' — no wheelchair-accessible pathway route from an entrance to a platform (all paths have max_slope > 8% or min_width < 0.9m).	Create an entrance-to-platform route meeting accessibility conditions (max_slope ≤ 0.08, min_width ≥ 0.9).
 en	PTH_014	Pathway crosses station boundary	pathway_id 'P1' links different stations (from_station='ST_A', to_station='ST_B').	Check that both endpoints resolve to the same parent station. If the passage between two stations is intentional, model its outer end as an entrance (location_type=2).
 en	PTH_015	Pathway leads to an unreachable stop	pathway_id 'P1': the speed derived from length=100m and traversal_time=10s is 10.00 m/s — the plausible limit is 3 m/s.	Update traversal_time and length to realistic values.
@@ -2920,7 +2919,6 @@ fr	PTH_009	max_slope manquant	1 cheminements piétons (pathway_mode=1) n’ont p
 fr	PTH_010	min_width invalide	Cheminement « P1 » : min_width « 0 » est invalide.	Le champ min_width doit être positif.
 fr	PTH_011	Le cheminement forme une boucle	Le cheminement « P1 » forme une boucle.	Indiquez deux arrêts différents dans chaque enregistrement de cheminement.
 fr	PTH_012	Aucun cheminement accessible vers la station	1 quais ne sont accessibles depuis aucune entrée dans ce jeu de données.	Ajoutez une entrée de station (location_type=2) et complétez les connexions de cheminement.
-fr	PTH_012	Aucun cheminement accessible vers la station	2 quais ne sont accessibles depuis aucune entrée dans ce jeu de données.	Ajoutez une entrée de station (location_type=2) et complétez les connexions de cheminement.
 fr	PTH_013	Analyse des cheminements accessibles	Cheminement « ST1 » : analyse des cheminements accessibles.	Créez un itinéraire entrée-vers-quai respectant les conditions d’accessibilité (max_slope ≤ 0,08, min_width ≥ 0,9).
 fr	PTH_014	Le cheminement franchit la limite de la station	Le cheminement « P1 » franchit une limite de station (from_station=ST_A, to_station=ST_B).	Vérifiez que les deux extrémités se rattachent à la même station parente. Si le passage entre deux stations est intentionnel, modélisez son extrémité extérieure comme une entrée (location_type=2).
 fr	PTH_015	Le cheminement mène à un arrêt inatteignable	Le cheminement « P1 » mène à un arrêt inatteignable.	Mettez à jour traversal_time et length avec des valeurs réalistes.
@@ -4545,7 +4543,6 @@ ja	PTH_009	max_slopeが不足	1件の歩行者用通路（pathway_mode=1）にma
 ja	PTH_010	min_widthが無効	経路'P1'：min_width'0'が無効です。	min_widthフィールドは正の値でなければなりません。
 ja	PTH_011	経路がループを形成	経路'P1'がループを形成しています。	各経路行に異なる2つの停留所を指定してください。
 ja	PTH_012	駅にアクセシブルな経路なし	このフィードで入口から到達できないプラットフォームが1件あります。	駅の入口（location_type=2）を追加し、経路の接続を完成させてください。
-ja	PTH_012	駅にアクセシブルな経路なし	このフィードで入口から到達できないプラットフォームが2件あります。	駅の入口（location_type=2）を追加し、経路の接続を完成させてください。
 ja	PTH_013	アクセシブル経路の分析	経路'ST1'：バリアフリー経路分析。	アクセシビリティ条件（max_slope≤0.08、min_width≥0.9）を満たす入口からホームへの経路を作成してください。
 ja	PTH_014	経路が駅の境界を越えている	経路'P1'が駅の境界を越えています（from_station=ST_A, to_station=ST_B）。	両端が同じ親駅に解決されるか確認してください。二つの駅をつなぐ通路が意図的なものであれば、外側の端を出入口（location_type=2）としてモデル化してください。
 ja	PTH_015	経路が到達不能な停留所につながる	経路'P1'が到達不能な停留所に繋がっています。	traversal_timeとlengthを現実的な値に更新してください。
@@ -6242,7 +6239,6 @@ tr	PTH_009	max_slope eksik	1 yürüme yolu geçidinde (pathway_mode=1) max_slope
 tr	PTH_010	min_width geçersiz	min_width alanı pozitif olmalıdır.	Alanı pozitif bir değere ayarlayın.
 tr	PTH_011	Geçit döngü oluşturuyor	from_stop_id ve to_stop_id aynı.	Her pathway satırında iki farklı durak belirtin.
 tr	PTH_012	İstasyona erişilebilir yol yok	pathways.txt grafiğinde 1 platform entrance üzerinden erişilemiyor.	İstasyona giriş noktası (location_type=2) ekleyin ve pathway bağlantılarını tamamlayın.
-tr	PTH_012	İstasyona erişilebilir yol yok	pathways.txt grafiğinde 2 platform entrance üzerinden erişilemiyor.	İstasyona giriş noktası (location_type=2) ekleyin ve pathway bağlantılarını tamamlayın.
 tr	PTH_013	Erişilebilir yol analizi	İstasyon 'ST1' — entrance'tan platforma tekerlekli sandalye ile erişilebilir pathway rotası yok (tüm pathlarda max_slope > 8% veya min_width < 0.9m).	Accessibility koşullarını (max_slope ≤ 0.08, min_width ≥ 0.9) sağlayan bir entrance-to-platform rotası oluşturun.
 tr	PTH_014	Geçit istasyon sınırını aşıyor	pathway_id 'P1' farklı istasyonlar arası bağlantı kuruyor (from_station='ST_A', to_station='ST_B').	İki ucun da aynı parent station'a çözüldüğünü doğrulayın. İki istasyon arasındaki geçit bilinçliyse dış ucunu giriş/çıkış (location_type=2) olarak modelleyin.
 tr	PTH_015	Geçit hedefi erişilemeyen durakta	pathway_id 'P1' length=100m ve traversal_time=10s'den türetilen hız 10.00 m/s — makul sınır 3 m/s.	traversal_time ve length değerlerini gerçekçi olarak güncelleyin.

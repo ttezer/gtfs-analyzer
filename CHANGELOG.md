@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **`PTH_012` no longer reports a stop marked `stop_access=1`.** The spec's "No locked platforms" requirement exempts such a stop ("assumed to be directly accessible from the street network"); the rule ignored it, so every one was reported. With `PTH_012` now Critical this wrongly blocked publication: in the corpus run 41 feeds checked, all findings of tdg-67595 (276), tdg-80921 and tdg-84182 (4) were such stops.
 - `DQ_021` summary for `calendar_dates.txt` now says how many dates are written as both added (`exception_type` 1) and removed (2) for the same service, and carries `details.conflicting_dates`. The per-service findings had this note, but the file summary dropped it, so a real conflict looked like a harmless repeated row. Severity is unchanged (High).
 - `DQ_021` remediation in English, French and Japanese said "Use unique stop_id values in stops.txt" for every file; it is now a general instruction for the affected file.
 - `FIN_012` message is now English in the engine and CLI (`feed_start_date (…) is after feed_end_date (…).`); it had been written in Turkish, so every language showed Turkish. The Turkish translation comes from the locale.

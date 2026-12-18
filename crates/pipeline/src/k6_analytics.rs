@@ -14727,9 +14727,13 @@ fn check_pathway_analytics(
             .filter(|s| s.location_type == Some(2))
             .map(|s| s.stop_id.as_str())
             .collect();
+        // Spec "No locked platforms" exception: a stop marked `stop_access=1` "is assumed to be
+        // directly accessible from the street network" and needs no pathway to an entrance.
+        // Without this, every such stop was reported (tdg-67595: all 276 findings, tdg-84182: 4).
         let platforms: Vec<&str> = children
             .iter()
             .filter(|s| matches!(s.location_type, None | Some(0) | Some(4)))
+            .filter(|s| !(matches!(s.location_type, None | Some(0)) && s.stop_access == Some(1)))
             .map(|s| s.stop_id.as_str())
             .collect();
 
@@ -18450,6 +18454,38 @@ mod tests {
             v.iter().any(|n| n.rule_id == "PTH_012"),
             "erişilemeyen peron PTH_012 üretmeli"
         );
+    }
+
+    #[test]
+    fn pth_012_stop_access_1_is_exempt() {
+        // Spec "No locked platforms … unless the stop is explicitly marked with stop_access=1".
+        // PL has no pathway but stop_access=1 → no PTH_012; PL2 without it still fires.
+        let mut pl = pth_stop("PL", Some(0), "ST");
+        pl.stop_access = Some(1);
+        let recs = crate::k2::EntityRecords {
+            stops: vec![
+                pth_stop("ST", Some(1), ""),
+                pth_stop("EN", Some(2), "ST"),
+                pl,
+                pth_stop("PL2", Some(0), "ST"),
+            ],
+            pathways: vec![pth_pw("P1", "EN", "X")],
+            ..Default::default()
+        };
+        let mut derived = DerivedData::default();
+        derived
+            .pathway_graph
+            .adjacency
+            .insert("EN".into(), vec![("X".into(), 0)]);
+        let mut v = Vec::new();
+        let mut c = 0u32;
+        check_pathway_analytics(&recs, &derived, &mut v, &mut c);
+        let ids: Vec<_> = v
+            .iter()
+            .filter(|n| n.rule_id == "PTH_012")
+            .filter_map(|n| n.entity_id.as_deref())
+            .collect();
+        assert_eq!(ids, vec!["PL2"], "stop_access=1 muaf, diğeri çıkmalı");
     }
 
     #[test]
