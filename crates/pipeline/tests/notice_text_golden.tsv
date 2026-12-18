@@ -79,6 +79,8 @@ en	ARC_006	Optional GTFS file present	Optional file present: 'licenses.txt'.	Inf
 en	ARC_006	Optional GTFS file present	Optional file present: 'location_group_stops.txt'.	Informational notice; no action required.
 en	ARC_006	Optional GTFS file present	Optional file present: 'location_groups.txt'.	Informational notice; no action required.
 en	ARC_006	Optional GTFS file present	Optional file present: 'networks.txt'.	Informational notice; no action required.
+en	ARC_006	Optional GTFS file present	Optional file present: 'notice_assignments.txt'.	Informational notice; no action required.
+en	ARC_006	Optional GTFS file present	Optional file present: 'notices.txt'.	Informational notice; no action required.
 en	ARC_006	Optional GTFS file present	Optional file present: 'office_jp.txt'.	Informational notice; no action required.
 en	ARC_006	Optional GTFS file present	Optional file present: 'pathways.txt'.	Informational notice; no action required.
 en	ARC_006	Optional GTFS file present	Optional file present: 'pattern_jp.txt'.	Informational notice; no action required.
@@ -90,6 +92,7 @@ en	ARC_006	Optional GTFS file present	Optional file present: 'stop_areas.txt'.	I
 en	ARC_006	Optional GTFS file present	Optional file present: 'timeframes.txt'.	Informational notice; no action required.
 en	ARC_006	Optional GTFS file present	Optional file present: 'transfers.txt'.	Informational notice; no action required.
 en	ARC_006	Optional GTFS file present	Optional file present: 'translations.txt'.	Informational notice; no action required.
+en	ARC_006	Optional GTFS file present	Optional file present: 'trip_segments.txt'.	Informational notice; no action required.
 en	ARC_007	Unrecognized non-GTFS file	'custom_jp.txt' is not defined in the GTFS specification.	Remove non-GTFS files from the ZIP.
 en	ARC_007	Unrecognized non-GTFS file	'extra.txt' is not defined in the GTFS specification.	Remove non-GTFS files from the ZIP.
 en	ARC_007	Unrecognized non-GTFS file	'readme.md' is not defined in the GTFS specification.	Remove non-GTFS files from the ZIP.
@@ -270,6 +273,13 @@ en	ARC_011	File size (info)	'location_groups.txt' size: 49 bytes.	Informational 
 en	ARC_011	File size (info)	'networks.txt' size: 28 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'networks.txt' size: 32 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'networks.txt' size: 40 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'notice_assignments.txt' size: 43 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'notice_assignments.txt' size: 45 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'notice_assignments.txt' size: 46 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'notices.txt' size: 27 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'notices.txt' size: 331 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'notices.txt' size: 40 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'notices.txt' size: 53 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'office_jp.txt' size: 26 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'office_jp.txt' size: 33 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'office_jp.txt' size: 57 bytes.	Informational notice; no action required.
@@ -498,6 +508,10 @@ en	ARC_011	File size (info)	'translations.txt' size: 90 bytes.	Informational not
 en	ARC_011	File size (info)	'translations.txt' size: 91 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 93 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'translations.txt' size: 96 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'trip_segments.txt' size: 69 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'trip_segments.txt' size: 70 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'trip_segments.txt' size: 72 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'trip_segments.txt' size: 80 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 102 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 106 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 123 bytes.	Informational notice; no action required.
@@ -1131,6 +1145,19 @@ en	NET_002	route_networks.network_id is missing or not found	Network code 'N1' i
 en	NET_002	route_networks.network_id is missing or not found	Network code 'NOPE' is not defined in networks.txt. (id: R1)	Use a network_id that is defined in networks.txt.
 en	NET_003	route_networks.route_id is missing or not found	Route 'NOPE' is not defined in routes.txt.	Use a route_id that is defined in routes.txt.
 en	NET_004	networks.txt has an empty network_id	network_id is required in networks.txt.	Give every network a unique network_id.
+en	NTC_001	notice_id missing or duplicated	notice_id 'N1' is defined more than once in notices.txt.	Give every notice a unique notice_id.
+en	NTC_002	display_text is empty	display_text is required in notices.txt. (id: N1)	Write the text riders should see.
+en	NTC_003	notice_assignments.txt missing while notices.txt is present	notices.txt is present but notice_assignments.txt is missing; the spec requires notice_assignments.txt in that case.	Add notice_assignments.txt and link each notice to a route, trip or trip segment.
+en	NTC_004	notice_assignments.notice_id is missing or not found	notice_id 'NOPE' is not defined in notices.txt.	Use a notice_id defined in notices.txt.
+en	NTC_005	notice_assignments.table_name is missing or invalid	table_name 'stops' is invalid; use routes, trips or trip_segments. (id: N1)	Use routes, trips or trip_segments.
+en	NTC_006	notice_assignments.record_id is missing or not found	record_id 'NOPE' is not defined in routes.txt. (id: N1)	Use the ID of an existing route, trip or trip segment.
+en	NTC_007	trip_segment_id missing or duplicated	trip_segment_id 'G1' is defined more than once in trip_segments.txt.	Give every trip segment a unique trip_segment_id.
+en	NTC_008	trip_segments.trip_id is missing or not found	trip_id 'NOPE' is not defined in trips.txt. (id: G1)	Use a trip_id defined in trips.txt.
+en	NTC_009	Trip segment stop sequence missing or invalid	from_stop_sequence is required in trip_segments.txt. (id: G1)	Enter a stop_sequence value of the trip: 0 or a positive whole number.
+en	NTC_009	Trip segment stop sequence missing or invalid	to_stop_sequence 'x' is not a non-negative integer. (id: G1)	Enter a stop_sequence value of the trip: 0 or a positive whole number.
+en	NTC_010	Trip segment stop sequence not in the trip	to_stop_sequence '9' is not a stop_sequence of trip 'T1' in stop_times.txt. (id: G1)	Use a stop_sequence value that the trip has in stop_times.txt.
+en	NTC_011	Trip segment ends before it starts	to_stop_sequence 1 is smaller than from_stop_sequence 2. (id: G1)	Make to_stop_sequence equal to or greater than from_stop_sequence.
+en	NTC_012	Rider notice text is 250 characters or longer	display_text has 304 characters; the specification recommends fewer than 250. (id: N1)	Shorten the text or split it into several notices.
 en	OPR_001	Route headway too long	Route '101' direction -, calendar SVC1: maximum headway 590 min — threshold 240 min. (id: R1)	Increase peak/off-peak trip frequency or close large service gaps.
 en	OPR_003	Trip bunching (minimum headway too small)	Route '101' direction -, calendar SVC1: minimum headway 1 min ≤ bunching threshold 2 min. (id: R1)	Adjust the trip schedule; very frequent trips may cause congestion.
 en	OPR_003	Trip bunching (minimum headway too small)	Route '102' direction -, calendar SVC1: minimum headway 1 min ≤ bunching threshold 2 min. (id: R2)	Adjust the trip schedule; very frequent trips may cause congestion.
@@ -1863,6 +1890,8 @@ fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : �
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « location_group_stops.txt ».	Signalement informatif ; aucune action requise.
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « location_groups.txt ».	Signalement informatif ; aucune action requise.
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « networks.txt ».	Signalement informatif ; aucune action requise.
+fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « notice_assignments.txt ».	Signalement informatif ; aucune action requise.
+fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « notices.txt ».	Signalement informatif ; aucune action requise.
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « office_jp.txt ».	Signalement informatif ; aucune action requise.
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « pathways.txt ».	Signalement informatif ; aucune action requise.
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « pattern_jp.txt ».	Signalement informatif ; aucune action requise.
@@ -1874,6 +1903,7 @@ fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : �
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « timeframes.txt ».	Signalement informatif ; aucune action requise.
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « transfers.txt ».	Signalement informatif ; aucune action requise.
 fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « translations.txt ».	Signalement informatif ; aucune action requise.
+fr	ARC_006	Fichier GTFS optionnel présent	Fichier GTFS optionnel présent : « trip_segments.txt ».	Signalement informatif ; aucune action requise.
 fr	ARC_007	Fichier non GTFS non reconnu	Fichier non GTFS non reconnu : « custom_jp.txt ».	Retirez les fichiers non GTFS de l’archive ZIP.
 fr	ARC_007	Fichier non GTFS non reconnu	Fichier non GTFS non reconnu : « extra.txt ».	Retirez les fichiers non GTFS de l’archive ZIP.
 fr	ARC_007	Fichier non GTFS non reconnu	Fichier non GTFS non reconnu : « readme.md ».	Retirez les fichiers non GTFS de l’archive ZIP.
@@ -2054,6 +2084,13 @@ fr	ARC_011	Taille du fichier (info)	Fichier « location_groups.txt » : 49
 fr	ARC_011	Taille du fichier (info)	Fichier « networks.txt » : 28 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « networks.txt » : 32 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « networks.txt » : 40 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « notice_assignments.txt » : 43 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « notice_assignments.txt » : 45 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « notice_assignments.txt » : 46 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « notices.txt » : 27 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « notices.txt » : 331 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « notices.txt » : 40 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « notices.txt » : 53 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « office_jp.txt » : 26 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « office_jp.txt » : 33 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « office_jp.txt » : 57 bytes.	Signalement informatif ; aucune action requise.
@@ -2282,6 +2319,10 @@ fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 90 by
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 91 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 93 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « translations.txt » : 96 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « trip_segments.txt » : 69 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « trip_segments.txt » : 70 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « trip_segments.txt » : 72 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « trip_segments.txt » : 80 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 102 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 106 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « trips.txt » : 123 bytes.	Signalement informatif ; aucune action requise.
@@ -2839,6 +2880,19 @@ fr	NET_002	route_networks.network_id manquant ou introuvable	Enregistrement rout
 fr	NET_002	route_networks.network_id manquant ou introuvable	Enregistrement route_networks pour « R1 » : network_id « NOPE » est absent ou non défini dans networks.txt.	Utilisez un network_id défini dans networks.txt.
 fr	NET_003	route_networks.route_id manquant ou introuvable	Enregistrement route_networks : route_id « NOPE » est absent ou non défini dans routes.txt.	Utilisez un route_id défini dans routes.txt.
 fr	NET_004	networks.txt contient un network_id vide	network_id est obligatoire dans networks.txt.	Donnez à chaque réseau un network_id unique.
+fr	NTC_001	notice_id manquant ou en double	Notice « N1 » : notice_id est absent ou en double dans notices.txt.	Donnez un notice_id unique à chaque notice.
+fr	NTC_002	display_text est vide	Notice « N1 » : display_text est vide.	Écrivez le texte à montrer aux voyageurs.
+fr	NTC_003	notice_assignments.txt manquant alors que notices.txt est présent	notices.txt est présent mais notice_assignments.txt est absent ; la spécification l’exige dans ce cas.	Ajoutez notice_assignments.txt et reliez chaque notice à une ligne, une course ou une section de course.
+fr	NTC_004	notice_assignments.notice_id manquant ou introuvable	Ligne de notice_assignments.txt : notice_id « NOPE » est absent ou non défini dans notices.txt.	Utilisez un notice_id défini dans notices.txt.
+fr	NTC_005	notice_assignments.table_name manquant ou invalide	Ligne de notice_assignments.txt : table_name « stops » est absent ou différent de routes, trips et trip_segments.	Utilisez routes, trips ou trip_segments.
+fr	NTC_006	notice_assignments.record_id manquant ou introuvable	Ligne de notice_assignments.txt : record_id « NOPE » est absent ou non défini dans la table indiquée par table_name.	Utilisez l’identifiant d’une ligne, d’une course ou d’une section de course existante.
+fr	NTC_007	trip_segment_id manquant ou en double	Section de course « G1 » : trip_segment_id est absent ou en double.	Donnez un trip_segment_id unique à chaque section de course.
+fr	NTC_008	trip_segments.trip_id manquant ou introuvable	Section de course « G1 » : trip_id « NOPE » est absent ou non défini dans trips.txt.	Utilisez un trip_id défini dans trips.txt.
+fr	NTC_009	Rang d’arrêt de section manquant ou invalide	Section de course « G1 » : le rang d’arrêt «  » est absent ou n’est pas un entier positif ou nul.	Saisissez un stop_sequence de la course : 0 ou un entier positif.
+fr	NTC_009	Rang d’arrêt de section manquant ou invalide	Section de course « G1 » : le rang d’arrêt « x » est absent ou n’est pas un entier positif ou nul.	Saisissez un stop_sequence de la course : 0 ou un entier positif.
+fr	NTC_010	Rang d’arrêt de section absent de la course	Section de course « G1 » : le rang d’arrêt 9 n’existe pas dans les lignes stop_times.txt de la course.	Utilisez un stop_sequence que la course possède dans stop_times.txt.
+fr	NTC_011	La section de course finit avant de commencer	Section de course « G1 » : to_stop_sequence est inférieur à from_stop_sequence (2|1).	Mettez un to_stop_sequence supérieur ou égal à from_stop_sequence.
+fr	NTC_012	Texte de notice de 250 caractères ou plus	Notice « N1 » : display_text compte 304 caractères ; moins de 250 sont recommandés.	Raccourcissez le texte ou répartissez-le en plusieurs notices.
 fr	OPR_001	Intervalle de passage trop long sur la ligne	Ligne « R1 » : l’intervalle maximal 590 dépasse la limite ≤ 240.	Augmentez la fréquence des courses en heure de pointe ou creuse, ou comblez les interruptions de service importantes.
 fr	OPR_003	Effet accordéon (intervalle minimal trop faible)	Ligne « R1 » : effet accordéon — l’intervalle minimal 1 est inférieur au seuil > 2.	Ajustez la grille horaire ; des courses très rapprochées peuvent provoquer de la congestion.
 fr	OPR_003	Effet accordéon (intervalle minimal trop faible)	Ligne « R2 » : effet accordéon — l’intervalle minimal 1 est inférieur au seuil > 2.	Ajustez la grille horaire ; des courses très rapprochées peuvent provoquer de la congestion.
@@ -3489,6 +3543,8 @@ ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSフ
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'location_group_stops.txt'。	情報通知のため対応不要です。
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'location_groups.txt'。	情報通知のため対応不要です。
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'networks.txt'。	情報通知のため対応不要です。
+ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'notice_assignments.txt'。	情報通知のため対応不要です。
+ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'notices.txt'。	情報通知のため対応不要です。
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'office_jp.txt'。	情報通知のため対応不要です。
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'pathways.txt'。	情報通知のため対応不要です。
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'pattern_jp.txt'。	情報通知のため対応不要です。
@@ -3500,6 +3556,7 @@ ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSフ
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'timeframes.txt'。	情報通知のため対応不要です。
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'transfers.txt'。	情報通知のため対応不要です。
 ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'translations.txt'。	情報通知のため対応不要です。
+ja	ARC_006	オプションのGTFSファイルが存在	オプションのGTFSファイルが存在します：'trip_segments.txt'。	情報通知のため対応不要です。
 ja	ARC_007	GTFS仕様外のファイル	GTFSに属さないファイルが含まれています：'custom_jp.txt'。	GTFS仕様外のファイルをZIPから削除してください。
 ja	ARC_007	GTFS仕様外のファイル	GTFSに属さないファイルが含まれています：'extra.txt'。	GTFS仕様外のファイルをZIPから削除してください。
 ja	ARC_007	GTFS仕様外のファイル	GTFSに属さないファイルが含まれています：'readme.md'。	GTFS仕様外のファイルをZIPから削除してください。
@@ -3680,6 +3737,13 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'location_groups.txt'�
 ja	ARC_011	ファイルサイズ（情報）	ファイル'networks.txt'：28 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'networks.txt'：32 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'networks.txt'：40 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'notice_assignments.txt'：43 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'notice_assignments.txt'：45 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'notice_assignments.txt'：46 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'notices.txt'：27 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'notices.txt'：331 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'notices.txt'：40 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'notices.txt'：53 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'office_jp.txt'：26 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'office_jp.txt'：33 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'office_jp.txt'：57 bytes。	情報通知のため対応不要です。
@@ -3908,6 +3972,10 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：90
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：91 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：93 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'translations.txt'：96 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'trip_segments.txt'：69 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'trip_segments.txt'：70 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'trip_segments.txt'：72 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'trip_segments.txt'：80 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：102 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：106 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'trips.txt'：123 bytes。	情報通知のため対応不要です。
@@ -4465,6 +4533,19 @@ ja	NET_002	route_networks.network_idが未入力または不明	route_networks�
 ja	NET_002	route_networks.network_idが未入力または不明	route_networks行'R1'：network_id'NOPE'が未入力、またはnetworks.txtに定義されていません。	networks.txtに定義されているnetwork_idを使用してください。
 ja	NET_003	route_networks.route_idが未入力または不明	route_networks行：route_id'NOPE'が未入力、またはroutes.txtに定義されていません。	routes.txtに定義されているroute_idを使用してください。
 ja	NET_004	networks.txtのnetwork_idが空	network_id is required in networks.txt.	Give every network a unique network_id.
+ja	NTC_001	notice_idが未設定または重複	お知らせ'N1'：notices.txtのnotice_idが未設定または重複しています。	各お知らせに一意のnotice_idを付けてください。
+ja	NTC_002	display_textが空	お知らせ'N1'：display_textが空です。	利用者に表示する文章を記入してください。
+ja	NTC_003	notices.txtがあるのにnotice_assignments.txtがない	notices.txtがありますがnotice_assignments.txtがありません。仕様ではこの場合必須です。	notice_assignments.txtを追加し、各お知らせを路線・便・便の区間に結び付けてください。
+ja	NTC_004	notice_assignments.notice_idが未入力または不明	notice_assignments.txtの行：notice_id'NOPE'が未入力、またはnotices.txtに定義されていません。	notices.txtに定義されているnotice_idを使用してください。
+ja	NTC_005	notice_assignments.table_nameが未入力または無効	notice_assignments.txtの行：table_name'stops'が未入力、またはroutes・trips・trip_segmentsのいずれでもありません。	routes、trips、trip_segmentsのいずれかを使用してください。
+ja	NTC_006	notice_assignments.record_idが未入力または不明	notice_assignments.txtの行：record_id'NOPE'が未入力、またはtable_nameの表に定義されていません。	既存の路線・便・便の区間のIDを使用してください。
+ja	NTC_007	trip_segment_idが未設定または重複	便の区間'G1'：trip_segment_idが未設定または重複しています。	各区間に一意のtrip_segment_idを付けてください。
+ja	NTC_008	trip_segments.trip_idが未入力または不明	便の区間'G1'：trip_id'NOPE'が未入力、またはtrips.txtに定義されていません。	trips.txtに定義されているtrip_idを使用してください。
+ja	NTC_009	区間の停車順が未入力または無効	便の区間'G1'：停車順''が未入力、または0以上の整数ではありません。	便のstop_sequenceの値（0または正の整数）を入力してください。
+ja	NTC_009	区間の停車順が未入力または無効	便の区間'G1'：停車順'x'が未入力、または0以上の整数ではありません。	便のstop_sequenceの値（0または正の整数）を入力してください。
+ja	NTC_010	区間の停車順が便にない	便の区間'G1'：停車順9は、この便のstop_times.txtにありません。	この便がstop_times.txtに持つstop_sequenceの値を使用してください。
+ja	NTC_011	区間の終点が始点より前	便の区間'G1'：to_stop_sequenceがfrom_stop_sequenceより小さくなっています（2|1）。	to_stop_sequenceをfrom_stop_sequence以上の値にしてください。
+ja	NTC_012	お知らせの文章が250文字以上	お知らせ'N1'：display_textが304文字あります。250文字未満が推奨されます。	文章を短くするか、複数のお知らせに分けてください。
 ja	OPR_001	路線の運行頻度が低い	路線'R1'の最大運行間隔が590で、目安の≤ 240を超えています。	お知らせです。運行本数の少ない路線で時刻表どおりであれば対応不要です。
 ja	OPR_003	便の詰まり（最小間隔が短すぎる）	路線'R1'：便の集中 — 最小ヘッドウェイ1が閾値> 2を下回っています。	便のスケジュールを調整してください。非常に頻繁な便は混雑を引き起こす可能性があります。
 ja	OPR_003	便の詰まり（最小間隔が短すぎる）	路線'R2'：便の集中 — 最小ヘッドウェイ1が閾値> 2を下回っています。	便のスケジュールを調整してください。非常に頻繁な便は混雑を引き起こす可能性があります。
@@ -5128,6 +5209,8 @@ tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'location_group_stops.txt'.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'location_groups.txt'.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'networks.txt'.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'notice_assignments.txt'.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'notices.txt'.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'office_jp.txt'.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'pathways.txt'.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'pattern_jp.txt'.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5139,6 +5222,7 @@ tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'timeframes.txt'.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'transfers.txt'.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'translations.txt'.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_006	İsteğe bağlı GTFS dosyası mevcut	İsteğe bağlı dosya mevcut: 'trip_segments.txt'.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_007	GTFS dışı tanınmayan dosya	'custom_jp.txt' GTFS spesifikasyonunda tanımlı değil.	GTFS dışı dosyaları ZIP'ten kaldırın.
 tr	ARC_007	GTFS dışı tanınmayan dosya	'extra.txt' GTFS spesifikasyonunda tanımlı değil.	GTFS dışı dosyaları ZIP'ten kaldırın.
 tr	ARC_007	GTFS dışı tanınmayan dosya	'readme.md' GTFS spesifikasyonunda tanımlı değil.	GTFS dışı dosyaları ZIP'ten kaldırın.
@@ -5319,6 +5403,13 @@ tr	ARC_011	Dosya boyutu (bilgi)	'location_groups.txt' boyutu: 49 bayt.	Bilgi ama
 tr	ARC_011	Dosya boyutu (bilgi)	'networks.txt' boyutu: 28 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'networks.txt' boyutu: 32 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'networks.txt' boyutu: 40 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'notice_assignments.txt' boyutu: 43 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'notice_assignments.txt' boyutu: 45 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'notice_assignments.txt' boyutu: 46 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'notices.txt' boyutu: 27 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'notices.txt' boyutu: 331 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'notices.txt' boyutu: 40 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'notices.txt' boyutu: 53 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'office_jp.txt' boyutu: 26 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'office_jp.txt' boyutu: 33 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'office_jp.txt' boyutu: 57 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5547,6 +5638,10 @@ tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 90 bayt.	Bilgi amaçl
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 91 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 93 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'translations.txt' boyutu: 96 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'trip_segments.txt' boyutu: 69 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'trip_segments.txt' boyutu: 70 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'trip_segments.txt' boyutu: 72 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'trip_segments.txt' boyutu: 80 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 102 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 106 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 123 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -6164,6 +6259,19 @@ tr	NET_002	route_networks.network_id eksik veya bulunamadı	'N1' ağ kodu networ
 tr	NET_002	route_networks.network_id eksik veya bulunamadı	'NOPE' ağ kodu networks.txt'te tanımlı değil.	networks.txt'te tanımlı bir network_id kullanın.
 tr	NET_003	route_networks.route_id eksik veya bulunamadı	'NOPE' hattı routes.txt'te tanımlı değil.	routes.txt'te tanımlı bir route_id kullanın.
 tr	NET_004	networks.txt'te network_id boş	networks.txt'te network_id zorunludur.	Her ağa benzersiz bir network_id verin.
+tr	NTC_001	notice_id eksik veya yineleniyor	'N1' notice_id değeri notices.txt'te birden çok kez tanımlanmış.	Her yolcu notuna benzersiz bir notice_id verin.
+tr	NTC_002	display_text boş	notices.txt'te display_text zorunludur.	Yolcunun göreceği metni yazın.
+tr	NTC_003	notices.txt varken notice_assignments.txt eksik	notices.txt var ama notice_assignments.txt eksik; spec bu durumda notice_assignments.txt dosyasını zorunlu tutar.	notice_assignments.txt ekleyin ve her notu bir hatta, sefere ya da sefer bölümüne bağlayın.
+tr	NTC_004	notice_assignments.notice_id eksik veya bulunamadı	'NOPE' notice_id değeri notices.txt'te tanımlı değil.	notices.txt'te tanımlı bir notice_id kullanın.
+tr	NTC_005	notice_assignments.table_name eksik veya geçersiz	table_name 'stops' geçersiz; routes, trips ya da trip_segments kullanın.	routes, trips ya da trip_segments kullanın.
+tr	NTC_006	notice_assignments.record_id eksik veya bulunamadı	'NOPE' record_id değeri routes.txt'te tanımlı değil.	Var olan bir hattın, seferin ya da sefer bölümünün kodunu kullanın.
+tr	NTC_007	trip_segment_id eksik veya yineleniyor	'G1' trip_segment_id değeri trip_segments.txt'te birden çok kez tanımlanmış.	Her sefer bölümüne benzersiz bir trip_segment_id verin.
+tr	NTC_008	trip_segments.trip_id eksik veya bulunamadı	'NOPE' trip_id değeri trips.txt'te tanımlı değil.	trips.txt'te tanımlı bir trip_id kullanın.
+tr	NTC_009	Sefer bölümünün durak sırası eksik veya geçersiz	to_stop_sequence 'x' 0 ya da pozitif bir tam sayı değil.	Seferin bir stop_sequence değerini girin: 0 ya da pozitif tam sayı.
+tr	NTC_009	Sefer bölümünün durak sırası eksik veya geçersiz	trip_segments.txt'te from_stop_sequence zorunludur.	Seferin bir stop_sequence değerini girin: 0 ya da pozitif tam sayı.
+tr	NTC_010	Sefer bölümünün durak sırası seferde yok	to_stop_sequence '9', 'T1' seferinin stop_times.txt'teki durak sıraları arasında yok.	Seferin stop_times.txt'teki bir stop_sequence değerini kullanın.
+tr	NTC_011	Sefer bölümünün sonu başından önce	to_stop_sequence (1), from_stop_sequence değerinden (2) küçük.	to_stop_sequence değerini from_stop_sequence ile aynı ya da ondan büyük yapın.
+tr	NTC_012	Yolcu notu metni 250 karakter veya daha uzun	display_text 304 karakter; spec 250 karakterden kısa olmasını önerir.	Metni kısaltın ya da birkaç nota bölün.
 tr	OPR_001	Hat sefer sıklığı düşük	'101' kodlu hattın - yönünde SVC1 çalışma takviminde maksimum sefer aralığı 590dk — eşik 240dk.	Pik/saatdışı sefer sayısını artırın ya da büyük boşlukları kapatın.
 tr	OPR_003	Sefer sıkışması (minimum aralık çok küçük)	'101' kodlu hattın - yönünde SVC1 çalışma takviminde minimum sefer aralığı 1dk ≤ sıkışma eşiği 2dk.	Sefer programını düzenleyin; çok sık gelen seferler sıkışmaya yol açabilir.
 tr	OPR_003	Sefer sıkışması (minimum aralık çok küçük)	'102' kodlu hattın - yönünde SVC1 çalışma takviminde minimum sefer aralığı 1dk ≤ sıkışma eşiği 2dk.	Sefer programını düzenleyin; çok sık gelen seferler sıkışmaya yol açabilir.

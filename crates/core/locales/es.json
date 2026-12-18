@@ -1670,6 +1670,66 @@
       "what": "Una red de líneas tiene el código vacío.",
       "action": "Asigne a cada red un código único."
     },
+    "NTC_001": {
+      "title": "Código de aviso vacío o repetido",
+      "what": "Un aviso al viajero no tiene código o comparte el de otro aviso, y las aplicaciones no saben a cuál se refiere.",
+      "action": "Asigne un código propio a cada aviso."
+    },
+    "NTC_002": {
+      "title": "Aviso al viajero sin texto",
+      "what": "Hay un aviso al viajero definido, pero no tiene texto que mostrar.",
+      "action": "Escriba el texto o elimine el aviso."
+    },
+    "NTC_003": {
+      "title": "Avisos al viajero sin vincular",
+      "what": "Hay un archivo de avisos al viajero, pero ningún archivo indica a qué línea o viaje pertenecen, y los viajeros no los verán.",
+      "action": "Vincule cada aviso a su línea, viaje o tramo de viaje."
+    },
+    "NTC_004": {
+      "title": "Aviso vinculado no encontrado",
+      "what": "Una línea, un viaje o un tramo de viaje está vinculado a un aviso vacío o no definido.",
+      "action": "Elija un aviso existente o añádalo."
+    },
+    "NTC_005": {
+      "title": "No está claro a qué se vincula un aviso",
+      "what": "No se indica, o se indica mal, si un aviso corresponde a una línea, un viaje o un tramo de viaje.",
+      "action": "Indique si el aviso corresponde a una línea, un viaje o un tramo de viaje."
+    },
+    "NTC_006": {
+      "title": "Aviso vinculado a un registro inexistente",
+      "what": "Un aviso está vinculado a una línea, un viaje o un tramo de viaje vacío o inexistente.",
+      "action": "Vincule el aviso a un registro existente."
+    },
+    "NTC_007": {
+      "title": "Código de tramo de viaje vacío o repetido",
+      "what": "Un tramo de viaje no tiene código o comparte el de otro tramo.",
+      "action": "Asigne un código propio a cada tramo."
+    },
+    "NTC_008": {
+      "title": "Viaje de un tramo no encontrado",
+      "what": "Un tramo pertenece a un viaje vacío o no definido.",
+      "action": "Vincule el tramo a un viaje existente."
+    },
+    "NTC_009": {
+      "title": "Inicio o fin de tramo sin definir",
+      "what": "El orden de la primera o la última parada de un tramo está vacío o no es un número válido.",
+      "action": "Indique con números el orden de la primera y la última parada."
+    },
+    "NTC_010": {
+      "title": "El tramo señala una parada que el viaje no tiene",
+      "what": "El orden de la primera o la última parada de un tramo no existe entre las paradas del viaje.",
+      "action": "Indique un orden de parada que exista en el viaje."
+    },
+    "NTC_011": {
+      "title": "Tramo de viaje invertido",
+      "what": "La última parada de un tramo está antes que la primera.",
+      "action": "Revise el orden de la primera y la última parada; intercámbielos si hace falta."
+    },
+    "NTC_012": {
+      "title": "Aviso al viajero demasiado largo",
+      "what": "El aviso tiene 250 caracteres o más y puede cortarse en aplicaciones y pantallas.",
+      "action": "Acorte el texto o divídalo en varios avisos."
+    },
     "OPR_001": {
       "title": "Intervalo largo entre viajes de una línea",
       "what": "En una línea, el tiempo entre dos viajes del mismo sentido y día es inusualmente largo.",

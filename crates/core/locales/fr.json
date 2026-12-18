@@ -9,6 +9,18 @@
     "LIC_007": "Cet identifiant ne figure pas dans la liste SPDX 3.29.0.",
     "LIC_008": "Deux noms ne diffèrent que par la casse ou un alias de locations.",
     "LIC_009": "La licence personnalisée ne contient pas une URL valide.",
+    "NTC_001": "Notice « {entity_id} » : notice_id est absent ou en double dans notices.txt.",
+    "NTC_002": "Notice « {entity_id} » : display_text est vide.",
+    "NTC_003": "notices.txt est présent mais notice_assignments.txt est absent ; la spécification l’exige dans ce cas.",
+    "NTC_004": "Ligne de notice_assignments.txt : notice_id « {observed_value} » est absent ou non défini dans notices.txt.",
+    "NTC_005": "Ligne de notice_assignments.txt : table_name « {observed_value} » est absent ou différent de routes, trips et trip_segments.",
+    "NTC_006": "Ligne de notice_assignments.txt : record_id « {observed_value} » est absent ou non défini dans la table indiquée par table_name.",
+    "NTC_007": "Section de course « {entity_id} » : trip_segment_id est absent ou en double.",
+    "NTC_008": "Section de course « {entity_id} » : trip_id « {observed_value} » est absent ou non défini dans trips.txt.",
+    "NTC_009": "Section de course « {entity_id} » : le rang d’arrêt « {observed_value} » est absent ou n’est pas un entier positif ou nul.",
+    "NTC_010": "Section de course « {entity_id} » : le rang d’arrêt {observed_value} n’existe pas dans les lignes stop_times.txt de la course.",
+    "NTC_011": "Section de course « {entity_id} » : to_stop_sequence est inférieur à from_stop_sequence ({observed_value}).",
+    "NTC_012": "Notice « {entity_id} » : display_text compte {observed_value} caractères ; moins de 250 sont recommandés.",
     "ARC_001": "Impossible d’ouvrir l’archive ZIP.",
     "ARC_002": "Le fichier « {entity_id} » est illisible en UTF-8.",
     "ARC_003": "Le fichier « {entity_id} » comporte une erreur d’encodage UTF-8.",
@@ -717,6 +729,18 @@
     "LIC_007": "Choisissez un identifiant listé ou indiquez une URL de licence personnalisée.",
     "LIC_008": "Unifiez le nom et retirez la ligne en double.",
     "LIC_009": "Utilisez une URL http ou https valide.",
+    "NTC_001": "Donnez un notice_id unique à chaque notice.",
+    "NTC_002": "Écrivez le texte à montrer aux voyageurs.",
+    "NTC_003": "Ajoutez notice_assignments.txt et reliez chaque notice à une ligne, une course ou une section de course.",
+    "NTC_004": "Utilisez un notice_id défini dans notices.txt.",
+    "NTC_005": "Utilisez routes, trips ou trip_segments.",
+    "NTC_006": "Utilisez l’identifiant d’une ligne, d’une course ou d’une section de course existante.",
+    "NTC_007": "Donnez un trip_segment_id unique à chaque section de course.",
+    "NTC_008": "Utilisez un trip_id défini dans trips.txt.",
+    "NTC_009": "Saisissez un stop_sequence de la course : 0 ou un entier positif.",
+    "NTC_010": "Utilisez un stop_sequence que la course possède dans stop_times.txt.",
+    "NTC_011": "Mettez un to_stop_sequence supérieur ou égal à from_stop_sequence.",
+    "NTC_012": "Raccourcissez le texte ou répartissez-le en plusieurs notices.",
     "ARC_020": "Ajoutez shapes.txt pour la géométrie des lignes et feed_info.txt pour les informations sur l’éditeur.",
     "CAL_007": "Si l’interruption est intentionnelle, documentez-la avec calendar_dates ; sinon corrigez le calendrier.",
     "CAL_008": "Prévoyez de mettre à jour le jeu de données avant son expiration.",
@@ -1405,6 +1429,18 @@
     "LIC_007": "Identifiant SPDX absent de la liste",
     "LIC_008": "Noms de table en conflit",
     "LIC_009": "URL de licence invalide",
+    "NTC_001": "notice_id manquant ou en double",
+    "NTC_002": "display_text est vide",
+    "NTC_003": "notice_assignments.txt manquant alors que notices.txt est présent",
+    "NTC_004": "notice_assignments.notice_id manquant ou introuvable",
+    "NTC_005": "notice_assignments.table_name manquant ou invalide",
+    "NTC_006": "notice_assignments.record_id manquant ou introuvable",
+    "NTC_007": "trip_segment_id manquant ou en double",
+    "NTC_008": "trip_segments.trip_id manquant ou introuvable",
+    "NTC_009": "Rang d’arrêt de section manquant ou invalide",
+    "NTC_010": "Rang d’arrêt de section absent de la course",
+    "NTC_011": "La section de course finit avant de commencer",
+    "NTC_012": "Texte de notice de 250 caractères ou plus",
     "ARC_001": "Impossible d’ouvrir l’archive ZIP",
     "ARC_002": "Fichier illisible en UTF-8",
     "ARC_003": "Erreur d’encodage UTF-8 dans un fichier optionnel",
@@ -3756,6 +3792,66 @@
       "title": "Code de réseau vide",
       "what": "Un réseau a un code vide.",
       "action": "Donnez un code unique à chaque réseau."
+    },
+    "NTC_001": {
+      "title": "Code d’avis voyageur vide ou répété",
+      "what": "Un avis aux voyageurs n’a pas de code ou partage celui d’un autre avis ; les applications ne savent pas lequel est visé.",
+      "action": "Donnez un code propre à chaque avis."
+    },
+    "NTC_002": {
+      "title": "Avis voyageur sans texte",
+      "what": "Un avis aux voyageurs est défini, mais il n’a aucun texte à afficher.",
+      "action": "Écrivez le texte ou supprimez l’avis."
+    },
+    "NTC_003": {
+      "title": "Avis voyageurs rattachés à rien",
+      "what": "Un fichier d’avis aux voyageurs est présent, mais aucun fichier n’indique la ligne ou la course concernée ; les voyageurs ne les verront pas.",
+      "action": "Rattachez chaque avis à sa ligne, sa course ou sa section de course."
+    },
+    "NTC_004": {
+      "title": "Avis voyageur rattaché introuvable",
+      "what": "Une ligne, une course ou une section de course est rattachée à un avis vide ou non défini.",
+      "action": "Choisissez un avis existant ou ajoutez-le."
+    },
+    "NTC_005": {
+      "title": "Rattachement d’un avis voyageur imprécis",
+      "what": "Il n’est pas indiqué, ou mal indiqué, si un avis concerne une ligne, une course ou une section de course.",
+      "action": "Indiquez si l’avis concerne une ligne, une course ou une section de course."
+    },
+    "NTC_006": {
+      "title": "Avis voyageur rattaché à un élément introuvable",
+      "what": "Un avis est rattaché à une ligne, une course ou une section de course vide ou inexistante.",
+      "action": "Rattachez l’avis à un élément existant."
+    },
+    "NTC_007": {
+      "title": "Code de section de course vide ou répété",
+      "what": "Une section de course n’a pas de code ou partage celui d’une autre section.",
+      "action": "Donnez un code propre à chaque section."
+    },
+    "NTC_008": {
+      "title": "Course d’une section introuvable",
+      "what": "Une section appartient à une course vide ou non définie.",
+      "action": "Rattachez la section à une course existante."
+    },
+    "NTC_009": {
+      "title": "Début ou fin de section imprécis",
+      "what": "Le rang du premier ou du dernier arrêt d’une section est vide ou n’est pas un nombre valide.",
+      "action": "Saisissez les rangs du premier et du dernier arrêt en nombres."
+    },
+    "NTC_010": {
+      "title": "La section vise un arrêt absent de la course",
+      "what": "Le rang du premier ou du dernier arrêt d’une section n’existe pas parmi les arrêts de la course.",
+      "action": "Saisissez un rang d’arrêt présent dans la course."
+    },
+    "NTC_011": {
+      "title": "Section de course inversée",
+      "what": "Le dernier arrêt d’une section vient avant le premier.",
+      "action": "Vérifiez les rangs du premier et du dernier arrêt ; inversez-les si nécessaire."
+    },
+    "NTC_012": {
+      "title": "Avis voyageur trop long",
+      "what": "L’avis compte 250 caractères ou plus et peut être tronqué dans les applications et sur les écrans.",
+      "action": "Raccourcissez le texte ou répartissez-le en plusieurs avis."
     },
     "OPR_001": {
       "title": "Long intervalle entre courses",

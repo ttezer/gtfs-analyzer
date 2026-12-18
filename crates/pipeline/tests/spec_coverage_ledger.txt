@@ -1,6 +1,6 @@
 # WP-3/A — spec'te normatif hükmü olan ama emit_proof korpusunda hiçbir
 # GtfsSpec notice'ının ÇAPALANMADIĞI alanlar. Biçim: dosya:alan  hükümler [kanıt].
-# 10 alan.
+# 1 alan.
 #
 # Bu bir BORÇ defteridir, kapı değil: eksik kural kimseyi yanlış REDDETMEZ,
 # ama boşluk sessizce BÜYÜMEMELİ. Kural eklenince satır düşer.
@@ -52,17 +52,8 @@
 # kalkmıştır ya da bir fixture zayıflamıştır — testi düşürür, adjudike edilmelidir.
 #
 # ── 2026-12-18 (issue #205): notices.txt, notice_assignments.txt ve trip_segments.txt spec'e
-# girdi. Dosyalar tanınıyor, içerikleri henüz denetlenmiyor; satırlar 2. aşamada düşecek.
+# girdi ve 9 alan borç yazıldı; NTC_001..011 aynı gün yazılınca hepsi düştü.
 #
 # Yeniden üretmek: UPDATE_LEDGER=1 cargo test -p gtfs-pipeline --test emit_proof \
 #   spec_coverage_gaps_match_ledger
 attributions.txt:attribution_id  unique  [yalnız: ATR_001]
-notice_assignments.txt:notice_id  presence:required,foreign-key
-notice_assignments.txt:record_id  presence:required,foreign-key
-notice_assignments.txt:table_name  presence:required,enum-domain
-notices.txt:display_text  presence:required
-notices.txt:notice_id  presence:required,unique
-trip_segments.txt:from_stop_sequence  presence:required,range
-trip_segments.txt:to_stop_sequence  presence:required,range
-trip_segments.txt:trip_id  presence:required,foreign-key
-trip_segments.txt:trip_segment_id  presence:required,unique

@@ -7823,6 +7823,7 @@ fn record_data_quality_skips(
         "fare_transfer_rules.txt",
         "location_groups.txt",
         "location_group_stops.txt",
+        "notice_assignments.txt",
         "stop_areas.txt",
         "fare_rules.txt",
         "calendar_dates.txt",
@@ -8860,6 +8861,23 @@ fn check_data_quality(
                 Some(dup.clone()), None,
                 format!("The same row repeats in location_group_stops.txt: ({dup})."),
                 "Each (location_group_id, stop_id) pair must appear only once in location_group_stops.txt."));
+        }
+
+        // notice_assignments.txt (*): an exact repeated row. Blank fields belong to NTC_004..006.
+        for dup in composite_dups(
+            records
+                .notice_assignments
+                .iter()
+                .filter(|_| availability.present_and_available("notice_assignments.txt"))
+                .map(|r| vec![r.id("notice_id"), r.id("table_name"), r.id("record_id")])
+                .filter(|key| key.iter().all(|part| !part.is_empty())),
+        ) {
+            notices.push(k6_notice(ctr, "DQ_021", EntityType::Row,
+                Some(format!("notice_assignments.txt: {dup}")), None,
+                "notice_assignments.txt", None, Some("notice_id|table_name|record_id"),
+                Some(dup.clone()), None,
+                format!("The same row repeats in notice_assignments.txt: ({dup})."),
+                "Each (notice_id, table_name, record_id) row must appear only once in notice_assignments.txt."));
         }
 
         // stop_areas.txt (*) and fare_rules.txt (*) — the spec defines the primary key as ALL

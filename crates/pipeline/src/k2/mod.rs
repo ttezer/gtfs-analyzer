@@ -71,7 +71,7 @@ use office_jp::{parse_office_jp, OfficeJpRecord};
 use pathways::{validate_pathways, PathwayRecord};
 use pattern_jp::{parse_pattern_jp, PatternJpRecord};
 use rider_categories::{validate_rider_categories, RiderCategoryRecord};
-use rider_notices::{parse_rider_notices, RiderNoticeRecord};
+use rider_notices::{parse_rider_notice_rows, RiderNoticeRow};
 use route_networks::{parse_route_networks, RouteNetworkRecord};
 use routes::{validate_routes, RouteRecord};
 use routes_jp::{parse_routes_jp, RoutesJpRecord};
@@ -144,7 +144,9 @@ pub struct EntityRecords {
     pub has_pattern_jp_file: bool,
     pub pathways: Vec<PathwayRecord>,
     pub rider_categories: Vec<RiderCategoryRecord>,
-    pub rider_notices: Vec<RiderNoticeRecord>,
+    pub rider_notices: Vec<RiderNoticeRow>,
+    pub notice_assignments: Vec<RiderNoticeRow>,
+    pub trip_segments: Vec<RiderNoticeRow>,
     pub routes: Vec<RouteRecord>,
     pub routes_jp: Vec<RoutesJpRecord>,
     pub fare_leg_join_rules: Vec<FareLegJoinRuleRecord>,
@@ -583,9 +585,12 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
         notices.extend(bkr_notices);
     }
 
-    if let Some(file) = files.get("notices.txt") {
+    {
         let _t = Timer::start("K2::rider_notices");
-        records.rider_notices = parse_rider_notices(file);
+        let rows = |name: &str| files.get(name).map(parse_rider_notice_rows).unwrap_or_default();
+        records.rider_notices = rows("notices.txt");
+        records.notice_assignments = rows("notice_assignments.txt");
+        records.trip_segments = rows("trip_segments.txt");
     }
 
     if let Some(file) = files.get("stop_areas.txt") {

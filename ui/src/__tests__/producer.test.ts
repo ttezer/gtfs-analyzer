@@ -4314,6 +4314,16 @@ describe('Kalan küçük grup kartları (AGN, TRN, GGL, FAR, PDW, BKR, SAR, NET,
       .toContain('Ağ „N9“, hat 101.');
   });
 
+  it('NTC_006 notu ve bağlandığı kaydı söyler', () => {
+    expect(render(notice('a', 'NTC_006', 'CRITICAL', { entity_type: 'Row', details: { notice_id: 'N1', table_name: 'routes', record_id: 'R9' } })))
+      .toContain('Not „N1“, bağlandığı kayıt: Hat listesi „R9“.');
+  });
+
+  it('NTC_010 sefer bölümünü ve durak sırasını söyler', () => {
+    expect(render(notice('a', 'NTC_010', 'CRITICAL', { entity_type: 'Row', details: { trip_segment_id: 'G1', trip_id: 'T1', from_stop_sequence: '1', to_stop_sequence: '9' } })))
+      .toContain('Bölüm „G1“: T1 kodlu sefer, durak sırası 1 → 9.');
+  });
+
   it('FMD_002 ödeme aracını ve girilen türü gösterir', () => {
     expect(render(notice('a', 'FMD_002', 'CRITICAL', { entity_type: 'Row', observed_value: '9', details: { fare_media_id: 'M1', fare_media_name: 'Kart', fare_media_type: '9' } })))
       .toContain('Ödeme aracı „Kart“ („M1“), tür 9. Girilen değer: „9“.');

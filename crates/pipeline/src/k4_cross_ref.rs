@@ -372,6 +372,13 @@ pub fn check_with_files_and_whitespace_roots(
             check_translations(records, map, &mut notices, &mut ctr);
         }
     );
+    gate!(
+        "K4::rider_notices",
+        availability.all(&["notices.txt", "notice_assignments.txt", "trip_segments.txt"]),
+        {
+            check_rider_notices(records, map, &mut notices, &mut ctr, availability);
+        }
+    );
     {
         let _t = Timer::start("K4::gtfs_jp");
         check_gtfs_jp(records, map, &mut notices, &mut ctr, availability);
@@ -4110,7 +4117,7 @@ fn translation_extra_record_ids(records: &EntityRecords) -> HashMap<&'static str
         ("networks", ids(records.networks.iter().map(|r| r.network_id.as_str()))),
         ("fare_media", ids(records.fare_media.iter().map(|r| r.fare_media_id.as_str()))),
         ("rider_categories", ids(records.rider_categories.iter().map(|r| r.rider_category_id.as_str()))),
-        ("notices", ids(records.rider_notices.iter().map(|r| r.notice_id.as_str()))),
+        ("notices", ids(records.rider_notices.iter().map(|r| r.id("notice_id")))),
     ] {
         if !set.is_empty() {
             by_table.insert(table, set);
@@ -6961,6 +6968,245 @@ fn check_fare_leg_join_rules(
             crate::k2::fare_leg_join_rules::FARE_LEG_JOIN_FIELDS,
             &mut notices[first_notice..],
         );
+    }
+}
+
+/// NTC_001, NTC_002, NTC_004..012 — values of `notices.txt`, `notice_assignments.txt` and
+/// `trip_segments.txt` (issue #205). NTC_003, the missing file, is in K1.
+///
+/// A column absent from the header reads as `None` and is left to ARC_025. Each row gets one
+/// finding per fault: NTC_006 is silent when `table_name` is not usable (NTC_005), NTC_010 when
+/// the trip is unknown (NTC_008) or has no `stop_times` rows.
+fn check_rider_notices(
+    records: &EntityRecords,
+    map: &EntityMap,
+    notices: &mut Vec<Notice>,
+    ctr: &mut u32,
+    availability: &crate::recovery::FileAvailability<'_>,
+) {
+    use crate::k2::common::{add_row_fields, get_trimmed_field};
+    use crate::k2::rider_notices::{
+        RiderNoticeRow, NOTICE_ASSIGNMENT_FIELDS, NOTICE_FIELDS, TRIP_SEGMENT_FIELDS,
+    };
+
+    /// The spec: "The text should be shorter than 250 characters."
+    const DISPLAY_TEXT_LIMIT: usize = 250;
+
+    let blank = |r: &RiderNoticeRow, field: &str| {
+        r.row.get(field).is_some_and(|value| value.trim().is_empty())
+    };
+    let mut push = |rule: &str,
+                    r: &RiderNoticeRow,
+                    file: &str,
+                    entity: &str,
+                    field: &str,
+                    observed: String,
+                    message: String,
+                    fix: &str| {
+        let mut finding = notice(
+            ctr,
+            rule,
+            EntityType::Row,
+            (!entity.is_empty()).then(|| entity.to_string()),
+            None,
+            file,
+            Some(r.line),
+            Some(field),
+            Some(observed),
+            None,
+            message,
+            fix,
+        );
+        let keys = match file {
+            "notices.txt" => NOTICE_FIELDS,
+            "notice_assignments.txt" => NOTICE_ASSIGNMENT_FIELDS,
+            _ => TRIP_SEGMENT_FIELDS,
+        };
+        add_row_fields(&r.row, keys, std::slice::from_mut(&mut finding));
+        notices.push(finding);
+    };
+
+    // ── notices.txt ──────────────────────────────────────────────────────────
+    let mut notice_ids: HashSet<&str> = HashSet::new();
+    for r in &records.rider_notices {
+        let file = "notices.txt";
+        let id = r.id("notice_id");
+        let fix = "Give every notice a unique notice_id.";
+        if blank(r, "notice_id") {
+            let message = "notice_id is required in notices.txt.".to_string();
+            push("NTC_001", r, file, "", "notice_id", String::new(), message, fix);
+        } else if !id.is_empty() && !notice_ids.insert(id) {
+            let message = format!("notice_id '{id}' is defined more than once in notices.txt.");
+            push("NTC_001", r, file, id, "notice_id", id.to_string(), message, fix);
+        }
+        if blank(r, "display_text") {
+            push(
+                "NTC_002",
+                r,
+                file,
+                id,
+                "display_text",
+                String::new(),
+                "display_text is required in notices.txt.".to_string(),
+                "Write the text riders should see.",
+            );
+        }
+        let count = get_trimmed_field(&r.row, "display_text").map_or(0, |t| t.chars().count());
+        if count >= DISPLAY_TEXT_LIMIT {
+            push(
+                "NTC_012",
+                r,
+                file,
+                id,
+                "display_text",
+                count.to_string(),
+                format!("display_text has {count} characters; the specification recommends fewer than 250."),
+                "Shorten the text or split it into several notices.",
+            );
+        }
+    }
+
+    // ── trip_segments.txt ────────────────────────────────────────────────────
+    let mut segment_ids: HashSet<&str> = HashSet::new();
+    for r in &records.trip_segments {
+        let file = "trip_segments.txt";
+        let id = r.id("trip_segment_id");
+        let fix = "Give every trip segment a unique trip_segment_id.";
+        if blank(r, "trip_segment_id") {
+            let message = "trip_segment_id is required in trip_segments.txt.".to_string();
+            push("NTC_007", r, file, "", "trip_segment_id", String::new(), message, fix);
+        } else if !id.is_empty() && !segment_ids.insert(id) {
+            let message =
+                format!("trip_segment_id '{id}' is defined more than once in trip_segments.txt.");
+            push("NTC_007", r, file, id, "trip_segment_id", id.to_string(), message, fix);
+        }
+
+        let trip = r.id("trip_id");
+        let fix = "Use a trip_id defined in trips.txt.";
+        if blank(r, "trip_id") {
+            let message = "trip_id is required in trip_segments.txt.".to_string();
+            push("NTC_008", r, file, id, "trip_id", String::new(), message, fix);
+        } else if !trip.is_empty()
+            && availability.available("trips.txt")
+            && !map.trips.contains_key(trip)
+        {
+            let message = format!("trip_id '{trip}' is not defined in trips.txt.");
+            push("NTC_008", r, file, id, "trip_id", trip.to_string(), message, fix);
+        }
+
+        // A stop_times row whose stop_sequence could not be read is stored as u32::MAX; then no
+        // sequence of that trip can be called missing.
+        let stops = (!trip.is_empty()
+            && map.trips.contains_key(trip)
+            && availability.available("stop_times.txt"))
+        .then(|| records.stop_times_index.sorted_stops(trip))
+        .flatten()
+        .filter(|rows| rows.last().is_some_and(|stop| stop.sequence != u32::MAX));
+        let mut bounds = [None, None];
+        for (slot, field) in ["from_stop_sequence", "to_stop_sequence"].into_iter().enumerate() {
+            let Some(value) = get_trimmed_field(&r.row, field) else {
+                continue;
+            };
+            let fix = "Enter a stop_sequence value of the trip: 0 or a positive whole number.";
+            if value.is_empty() {
+                let message = format!("{field} is required in trip_segments.txt.");
+                push("NTC_009", r, file, id, field, String::new(), message, fix);
+                continue;
+            }
+            let Ok(sequence) = value.parse::<u32>() else {
+                let message = format!("{field} '{value}' is not a non-negative integer.");
+                push("NTC_009", r, file, id, field, value.to_string(), message, fix);
+                continue;
+            };
+            bounds[slot] = Some(sequence);
+            let missing = stops.is_some_and(|rows| {
+                rows.binary_search_by_key(&sequence, |stop| stop.sequence).is_err()
+            });
+            if missing {
+                push(
+                    "NTC_010",
+                    r,
+                    file,
+                    id,
+                    field,
+                    value.to_string(),
+                    format!("{field} '{value}' is not a stop_sequence of trip '{trip}' in stop_times.txt."),
+                    "Use a stop_sequence value that the trip has in stop_times.txt.",
+                );
+            }
+        }
+        if let [Some(from), Some(to)] = bounds {
+            if to < from {
+                push(
+                    "NTC_011",
+                    r,
+                    file,
+                    id,
+                    "from_stop_sequence|to_stop_sequence",
+                    format!("{from}|{to}"),
+                    format!("to_stop_sequence {to} is smaller than from_stop_sequence {from}."),
+                    "Make to_stop_sequence equal to or greater than from_stop_sequence.",
+                );
+            }
+        }
+    }
+
+    // ── notice_assignments.txt ───────────────────────────────────────────────
+    // Without the ID column in the target file every row would fail; ARC_025 reports that column.
+    let lacks_column = |rows: &[RiderNoticeRow], field: &str| {
+        rows.first().is_some_and(|r| r.row.get(field).is_none())
+    };
+    let notices_lack_id = lacks_column(&records.rider_notices, "notice_id");
+    let segments_lack_id = lacks_column(&records.trip_segments, "trip_segment_id");
+    for r in &records.notice_assignments {
+        let file = "notice_assignments.txt";
+        let id = r.id("notice_id");
+        let fix = "Use a notice_id defined in notices.txt.";
+        if blank(r, "notice_id") {
+            let message = "notice_id is required in notice_assignments.txt.".to_string();
+            push("NTC_004", r, file, "", "notice_id", String::new(), message, fix);
+        } else if !id.is_empty() && !notices_lack_id && !notice_ids.contains(id) {
+            let message = format!("notice_id '{id}' is not defined in notices.txt.");
+            push("NTC_004", r, file, id, "notice_id", id.to_string(), message, fix);
+        }
+
+        let table = get_trimmed_field(&r.row, "table_name");
+        let fix = "Use routes, trips or trip_segments.";
+        match table {
+            None | Some("routes" | "trips" | "trip_segments") => {}
+            Some("") => {
+                let message = "table_name is required in notice_assignments.txt.".to_string();
+                push("NTC_005", r, file, id, "table_name", String::new(), message, fix);
+            }
+            Some(table) => {
+                let message =
+                    format!("table_name '{table}' is invalid; use routes, trips or trip_segments.");
+                push("NTC_005", r, file, id, "table_name", table.to_string(), message, fix);
+            }
+        }
+
+        let record = r.id("record_id");
+        let fix = "Use the ID of an existing route, trip or trip segment.";
+        if blank(r, "record_id") {
+            let message = "record_id is required in notice_assignments.txt.".to_string();
+            push("NTC_006", r, file, id, "record_id", String::new(), message, fix);
+        } else if !record.is_empty() {
+            let found = match table {
+                Some("routes") if availability.available("routes.txt") => {
+                    map.routes.contains_key(record)
+                }
+                Some("trips") if availability.available("trips.txt") => {
+                    map.trips.contains_key(record)
+                }
+                Some("trip_segments") if !segments_lack_id => segment_ids.contains(record),
+                _ => true,
+            };
+            if !found {
+                let table = table.unwrap_or("");
+                let message = format!("record_id '{record}' is not defined in {table}.txt.");
+                push("NTC_006", r, file, id, "record_id", record.to_string(), message, fix);
+            }
+        }
     }
 }
 

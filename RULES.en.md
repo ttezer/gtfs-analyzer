@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-664 rules, 39 groups. Each rule is identified by a unique ID, severity level, and class.
+676 rules, 40 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -681,6 +681,23 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | LIC_007 | SPDX license identifier not listed | MEDIUM | Spec |
 | LIC_008 | Licensed table spelling conflicts | CRITICAL | Interop |
 | LIC_009 | Custom license URL invalid | CRITICAL | Spec |
+
+## NTC
+
+| Rule | Title | Severity | Class |
+|---|---|---|---|
+| NTC_001 | notice_id missing or duplicated | CRITICAL | Spec |
+| NTC_002 | display_text is empty | CRITICAL | Spec |
+| NTC_003 | notice_assignments.txt missing while notices.txt is present | CRITICAL | Spec |
+| NTC_004 | notice_assignments.notice_id is missing or not found | CRITICAL | Spec |
+| NTC_005 | notice_assignments.table_name is missing or invalid | CRITICAL | Spec |
+| NTC_006 | notice_assignments.record_id is missing or not found | CRITICAL | Spec |
+| NTC_007 | trip_segment_id missing or duplicated | CRITICAL | Spec |
+| NTC_008 | trip_segments.trip_id is missing or not found | CRITICAL | Spec |
+| NTC_009 | Trip segment stop sequence missing or invalid | CRITICAL | Spec |
+| NTC_010 | Trip segment stop sequence not in the trip | CRITICAL | Spec |
+| NTC_011 | Trip segment ends before it starts | CRITICAL | Spec |
+| NTC_012 | Rider notice text is 250 characters or longer | LOW | Quality |
 
 ## ATR — Attributions
 

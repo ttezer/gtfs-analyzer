@@ -1007,6 +1007,191 @@ fn rider_notice_files_report_missing_required_columns() {
     }
 }
 
+/// The base feed (trip T1 with stop_sequence 1 and 2) with the three rider-notice files; returns
+/// the NTC_* and DQ_021 findings on them as (rule, line, field).
+fn rider_notice_findings(
+    notices: &[u8],
+    assignments: &[u8],
+    segments: &[u8],
+) -> Vec<(String, u64, String)> {
+    let mut files = base_files();
+    files.push(("notices.txt", notices));
+    files.push(("notice_assignments.txt", assignments));
+    files.push(("trip_segments.txt", segments));
+    match run(&files) {
+        ValidateResult::Ok(vr) => {
+            let mut found: Vec<_> = vr
+                .notices
+                .iter()
+                .filter(|n| {
+                    n.rule_id.starts_with("NTC_")
+                        || (n.rule_id == "DQ_021" && n.file.as_deref() == Some("notice_assignments.txt"))
+                })
+                .map(|n| (n.rule_id.clone(), n.line.unwrap_or(0), n.field.clone().unwrap_or_default()))
+                .collect();
+            found.sort();
+            found
+        }
+        other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+    }
+}
+
+const NOTICES_OK: &[u8] = b"notice_id,display_text\nN1,Bikes allowed\n";
+const ASSIGNMENTS_OK: &[u8] =
+    b"notice_id,table_name,record_id\nN1,routes,R1\nN1,trips,T1\nN1,trip_segments,G1\n";
+const SEGMENTS_OK: &[u8] = b"trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\n\
+    G1,T1,1,2\nG2,T1,2,2\n";
+
+fn expect_findings(found: Vec<(String, u64, String)>, want: &[(&str, u64, &str)]) {
+    let found: Vec<_> = found.iter().map(|(r, l, f)| (r.as_str(), *l, f.as_str())).collect();
+    assert_eq!(found, want);
+}
+
+#[test]
+fn rider_notices_valid_feed_has_no_findings() {
+    expect_findings(rider_notice_findings(NOTICES_OK, ASSIGNMENTS_OK, SEGMENTS_OK), &[]);
+}
+
+#[test]
+fn rider_notices_rows_are_checked() {
+    let at_limit = "é".repeat(250);
+    let below = "é".repeat(249);
+    let notices = format!(
+        "notice_id,display_text\nN1,A\nN1,B\n,C\nN4,\nN5,{at_limit}\nN6,{below}\n"
+    );
+    expect_findings(
+        rider_notice_findings(notices.as_bytes(), ASSIGNMENTS_OK, SEGMENTS_OK),
+        &[
+            ("NTC_001", 3, "notice_id"),
+            ("NTC_001", 4, "notice_id"),
+            ("NTC_002", 5, "display_text"),
+            ("NTC_012", 6, "display_text"),
+        ],
+    );
+}
+
+#[test]
+fn notice_assignments_rows_are_checked() {
+    let found = rider_notice_findings(
+        NOTICES_OK,
+        b"notice_id,table_name,record_id\nNOPE,trips,T1\n,trips,T1\nN1,stops,S1\nN1,,T1\n\
+          N1,routes,NOPE\nN1,trips,NOPE\nN1,trip_segments,NOPE\nN1,trips,\nN1,trips,T1\nN1,trips,T1\n",
+        SEGMENTS_OK,
+    );
+    expect_findings(
+        found,
+        &[
+            ("DQ_021", 0, ""),
+            ("NTC_004", 2, "notice_id"),
+            ("NTC_004", 3, "notice_id"),
+            ("NTC_005", 4, "table_name"),
+            ("NTC_005", 5, "table_name"),
+            ("NTC_006", 6, "record_id"),
+            ("NTC_006", 7, "record_id"),
+            ("NTC_006", 8, "record_id"),
+            ("NTC_006", 9, "record_id"),
+        ],
+    );
+}
+
+#[test]
+fn trip_segments_rows_are_checked() {
+    let found = rider_notice_findings(
+        NOTICES_OK,
+        b"notice_id,table_name,record_id\nN1,trips,T1\n",
+        b"trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\n\
+          G1,T1,1,2\nG1,T1,1,1\n,T1,1,2\nG4,NOPE,1,9\nG5,,1,2\nG6,T1,,-1\nG7,T1,1,9\nG8,T1,2,1\nG9,T1,8,9\n",
+    );
+    let both = "from_stop_sequence|to_stop_sequence";
+    expect_findings(
+        found,
+        &[
+            ("NTC_007", 3, "trip_segment_id"),
+            ("NTC_007", 4, "trip_segment_id"),
+            ("NTC_008", 5, "trip_id"),
+            ("NTC_008", 6, "trip_id"),
+            ("NTC_009", 7, "from_stop_sequence"),
+            ("NTC_009", 7, "to_stop_sequence"),
+            ("NTC_010", 8, "to_stop_sequence"),
+            ("NTC_010", 10, "from_stop_sequence"),
+            ("NTC_010", 10, "to_stop_sequence"),
+            ("NTC_011", 9, both),
+        ],
+    );
+}
+
+/// Sequences need not be consecutive and 0 is valid; a sequence is looked up in its own trip only.
+#[test]
+fn trip_segments_use_the_sequences_of_their_own_trip() {
+    let found = |segments: &[u8], assignments: &[u8]| {
+        let mut files = base_files();
+        files[3] = ("trips.txt", b"route_id,service_id,trip_id\nR1,SVC1,T1\nR1,SVC1,T2\n");
+        files[4] = (
+            "stop_times.txt",
+            b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+              T1,08:00:00,08:00:00,S1,0\nT1,08:10:00,08:10:00,S2,10\n\
+              T2,09:00:00,09:00:00,S1,7\nT2,09:10:00,09:10:00,S2,20\n",
+        );
+        files.push(("notices.txt", NOTICES_OK));
+        files.push(("notice_assignments.txt", assignments));
+        files.push(("trip_segments.txt", segments));
+        match run(&files) {
+            ValidateResult::Ok(vr) => vr
+                .notices
+                .iter()
+                .filter(|n| n.rule_id.starts_with("NTC_"))
+                .map(|n| (n.rule_id.clone(), n.line.unwrap_or(0), n.field.clone().unwrap_or_default()))
+                .collect::<Vec<_>>(),
+            other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+        }
+    };
+    let trip: &[u8] = b"notice_id,table_name,record_id\nN1,trips,T1\n";
+    expect_findings(
+        found(
+            b"trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\n\
+              G1,T1,0,0\nG2,T1,0,10\nG3,T2,7,20\nG4,T1,0,20\n",
+            trip,
+        ),
+        &[("NTC_010", 5, "to_stop_sequence")],
+    );
+    expect_findings(
+        found(SEGMENTS_HEADER, b"notice_id,table_name,record_id\nN1,routes.txt,R1\n"),
+        &[("NTC_005", 2, "table_name")],
+    );
+}
+
+const SEGMENTS_HEADER: &[u8] = b"trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\n";
+
+/// A column absent from the header is ARC_025's finding alone, also for rows that refer to it.
+#[test]
+fn rider_notice_rules_leave_missing_columns_to_arc025() {
+    let found = rider_notice_findings(
+        b"display_text\nBikes allowed\n",
+        b"notice_id,table_name,record_id\nN1,trip_segments,G1\n",
+        b"trip_id,from_stop_sequence\nT1,1\n",
+    );
+    expect_findings(found, &[]);
+}
+
+#[test]
+fn ntc003_depends_on_file_presence_not_rows() {
+    let header: &[u8] = b"notice_id,display_text\n";
+    for (notices, assignments, want) in [
+        (Some(NOTICES_OK), None, true),
+        (Some(header), None, true),
+        (Some(header), Some(&b"notice_id,table_name,record_id\n"[..]), false),
+        (None, None, false),
+    ] {
+        let mut files = base_files();
+        files.extend(notices.map(|body| ("notices.txt", body)));
+        files.extend(assignments.map(|body| ("notice_assignments.txt", body)));
+        match run(&files) {
+            ValidateResult::Ok(vr) => assert_eq!(has(&vr, "NTC_003"), want),
+            other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+        }
+    }
+}
+
 #[test]
 fn gtfs_jp_kana_profile_keeps_profile_and_general_translation_findings_distinct() {
     let mut files = base_files();

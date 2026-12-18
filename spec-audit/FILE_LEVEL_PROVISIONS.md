@@ -38,7 +38,7 @@ Aşağıdaki dokuzu koşulludur ve tek tek incelenmiştir.
 | 6 | `networks.txt` | *"Forbidden if network_id exists in routes.txt."* | `XFL_019` | ✅ Aynı çakışma routes tarafından raporlanır; tek bulgu yeterlidir. |
 | 7 | `route_networks.txt` | *"Forbidden if network_id exists in routes.txt."* | `XFL_019` | ✅ 6 ile aynı. |
 | 8 | `shapes.txt` | *"Conditionally Required: Required if the trip has continuous pickup or drop-off behavior defined either in routes.txt or in stop_times.txt. Recommended otherwise."* | `TRP_019` + `TRP_004`; `ARC_020` tavsiye kolu | ✅ Continuous davranış varsa şekil zorunluluğu TRP_019/TRP_004 ile ölçülür; bu durumda ARC_020 duplicate'i bastırılır. Continuous davranış yoksa eksik shapes.txt ARC_020 ile Quality/tavsiye olarak raporlanır. |
-| 9 | `notice_assignments.txt` | *"Required if notices.txt is provided."* | — | 🔴 **AÇIK BOŞLUK (2026-12-18, issue #205 2. aşama).** `notices.txt` olup bu dosya yoksa hiçbir kural konuşmuyor. |
+| 9 | `notice_assignments.txt` | *"Required if notices.txt is provided."* | `NTC_003` | ✅ Kapandı (2026-12-18, issue #205). Dosyanın varlığına bakar; kayıt içermesi gerekmez (`ARC_031` gibi). |
 
 ## İlk sekiz hükümden çıkan tek boşluk
 

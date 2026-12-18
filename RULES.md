@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-664 kural, 39 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
+676 kural, 40 grup. Her kural benzersiz bir ID, önem seviyesi ve sınıf ile tanımlanır.
 Önem seviyeleri: **KRİTİK** (yayın engelleyici) · **YÜKSEK** · **ORTA** · **DÜŞÜK** · **BİLGİ**
 Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · **Quality** (GTFS Kalitesi) · **Analytics** (GTFS Analitiği)
 
@@ -681,6 +681,23 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | LIC_007 | SPDX lisans kimliği listede yok | ORTA | Spec |
 | LIC_008 | Tablo adı yazımı çakışıyor | KRİTİK | Interop |
 | LIC_009 | Özel lisans URL geçersiz | KRİTİK | Spec |
+
+## NTC
+
+| Kural | Başlık | Önem | Sınıf |
+|---|---|---|---|
+| NTC_001 | notice_id eksik veya yineleniyor | KRİTİK | Spec |
+| NTC_002 | display_text boş | KRİTİK | Spec |
+| NTC_003 | notices.txt varken notice_assignments.txt eksik | KRİTİK | Spec |
+| NTC_004 | notice_assignments.notice_id eksik veya bulunamadı | KRİTİK | Spec |
+| NTC_005 | notice_assignments.table_name eksik veya geçersiz | KRİTİK | Spec |
+| NTC_006 | notice_assignments.record_id eksik veya bulunamadı | KRİTİK | Spec |
+| NTC_007 | trip_segment_id eksik veya yineleniyor | KRİTİK | Spec |
+| NTC_008 | trip_segments.trip_id eksik veya bulunamadı | KRİTİK | Spec |
+| NTC_009 | Sefer bölümünün durak sırası eksik veya geçersiz | KRİTİK | Spec |
+| NTC_010 | Sefer bölümünün durak sırası seferde yok | KRİTİK | Spec |
+| NTC_011 | Sefer bölümünün sonu başından önce | KRİTİK | Spec |
+| NTC_012 | Yolcu notu metni 250 karakter veya daha uzun | DÜŞÜK | Quality |
 
 ## ATR — Attributions (Atıflar)
 

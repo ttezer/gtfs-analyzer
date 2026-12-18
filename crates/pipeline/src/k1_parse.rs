@@ -3991,6 +3991,21 @@ fn parse_archive(
         ));
     }
 
+    // NTC_003: spec file-level requirement — notice_assignments.txt is REQUIRED when notices.txt
+    // is provided, with or without rows (as ARC_031).
+    if present_files.contains("notices.txt")
+        && !present_files.contains("notice_assignments.txt")
+    {
+        notices.push(make_notice(
+            &mut counter, "NTC_003",
+            EntityType::Feed, None,
+            Some("notice_assignments.txt"), None, None,
+            None,
+            "notices.txt is present but notice_assignments.txt is missing; the spec requires notice_assignments.txt in that case.".to_string(),
+            "Add notice_assignments.txt and link each notice to a route, trip or trip segment.",
+        ));
+    }
+
     if let Some(licenses) = raw_files.get("licenses.txt") {
         validate_licenses(licenses, &present_files, &mut notices, &mut counter);
     }

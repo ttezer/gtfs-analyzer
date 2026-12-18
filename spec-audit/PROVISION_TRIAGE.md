@@ -1337,3 +1337,13 @@ Düzyazı ekseninin DIŞINDA, benzersizlik ekseninde üç dosyanın birincil ana
 
 ⏳ **Açık kalan tek kalem yumuşak:** `Pb18edda4` — *"son durak ilk durağa coğrafi olarak
 YAKIN olmalı"* (soft). Eşik seçimi gerektirir, Quality kuyruğunda.
+
+## ⏳ Notices hükmü — katalog yenilenince karar satırı olacak (2026-12-18, issue #205)
+
+> *"Notices must not replace or duplicate machine-readable information that is already modeled
+> (or meant to be modeled) in existing GTFS files."* — `notices.txt`, MobilityData/gtfs PR 638
+
+**Karar: KAPSAM DIŞI, kural yazılmaz.** Hüküm normatiftir ama ihlali yalnız serbest metnin
+anlamından çıkar; kelimeye bakan bir kural geçerli notları işaretler. gtfs.org sayfası Notices'ı
+henüz yayınlamadığı için hükmün katalogda kimliği yok ve yüzdeye girmez. `extract_provisions.py`
+onu ürettiğinde bu bölüm, o kimlikle bir karar satırına çevrilir.

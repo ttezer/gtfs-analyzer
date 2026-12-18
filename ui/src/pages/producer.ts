@@ -301,7 +301,7 @@ function evidenceFacts(copy: PlannerCardCopy | null, n: Notice): Pick<PlannerCar
 const DQ021_KIND: Record<string, string> = {
   'stops.txt': 'stop', 'routes.txt': 'route', 'trips.txt': 'trip', 'calendar_dates.txt': 'dates',
   'attributions.txt': 'attribution', 'location_groups.txt': 'location_group', 'route_networks.txt': 'route_network',
-  'location_group_stops.txt': 'group_member', 'stop_areas.txt': 'stop_area', 'fare_rules.txt': 'fare',
+  'location_group_stops.txt': 'group_member', 'notice_assignments.txt': 'notice_link', 'stop_areas.txt': 'stop_area', 'fare_rules.txt': 'fare',
   'fare_leg_rules.txt': 'fare', 'fare_leg_join_rules.txt': 'fare', 'fare_transfer_rules.txt': 'fare',
 };
 /** Planner names for GTFS files ("Stop list") and columns ("Stop name"), so cards need not
@@ -702,6 +702,12 @@ function miscText(n: Notice, result: ValidationResult): string | null {
       return d.network_id || d.network_name ? `${base} ${t('producer.card.NET.network', { network: namedCode(d.network_name, d.network_id) })}` : null;
     case 'NET_002': case 'NET_003':
       return d.network_id || d.route_id ? `${base} ${t('producer.card.NET.route', { network: d.network_id || '—', route: route(d.route_id) })}` : null;
+    case 'NTC_001': case 'NTC_002': case 'NTC_012':
+      return d.notice_id ? `${base} ${t('producer.card.NTC.notice', { notice: d.notice_id })}` : base;
+    case 'NTC_004': case 'NTC_005': case 'NTC_006':
+      return `${base} ${t('producer.card.NTC.assignment', { notice: d.notice_id || '—', table: plannerListName(d.table_name) || d.table_name || '—', record: d.record_id || '—' })}`;
+    case 'NTC_007': case 'NTC_008': case 'NTC_009': case 'NTC_010': case 'NTC_011':
+      return `${base} ${t('producer.card.NTC.segment', { segment: d.trip_segment_id || '—', trip: tripPhrase(d.trip_id, result), from: d.from_stop_sequence || '—', to: d.to_stop_sequence || '—' })}`;
     case 'FMD_001': case 'FMD_002': case 'FMD_003': case 'FMD_004': {
       if (!d.fare_media_id && !d.fare_media_name) return null;
       const media = t('producer.card.FMD.media', { media: namedCode(d.fare_media_name, d.fare_media_id), kind: d.fare_media_type ? t('producer.card.FMD.kind', { kind: d.fare_media_type }) : '' });
@@ -2845,7 +2851,9 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'GGL_001': case 'GGL_002': case 'FAR_012': case 'FAR_013': case 'PDW_006': case 'BKR_017': case 'BKR_018':
     case 'SAR_001': case 'SAR_002': case 'SAR_003': case 'SAR_004': case 'NET_001': case 'NET_002': case 'NET_003':
     case 'NET_004': case 'FMD_001': case 'FMD_002': case 'FMD_003': case 'FMD_004': case 'FLJ_001': case 'FLJ_002':
-    case 'FLJ_003': case 'FLJ_004': case 'ARS_001': case 'ARS_002': {
+    case 'FLJ_003': case 'FLJ_004': case 'ARS_001': case 'ARS_002':
+    case 'NTC_001': case 'NTC_002': case 'NTC_004': case 'NTC_005': case 'NTC_006': case 'NTC_007':
+    case 'NTC_008': case 'NTC_009': case 'NTC_010': case 'NTC_011': case 'NTC_012': {
       const what = miscText(n, result);
       return what ? { title: t(`producer.card.${g.ruleId}.title`), what, action: t(`producer.card.${g.ruleId}.action`) } : null;
     }

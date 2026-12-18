@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-664 règles, 39 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+676 règles, 40 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -681,6 +681,23 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | LIC_007 | Identifiant SPDX absent de la liste | MOYENNE | Spec |
 | LIC_008 | Noms de table en conflit | CRITIQUE | Interop |
 | LIC_009 | URL de licence invalide | CRITIQUE | Spec |
+
+## NTC
+
+| Règle | Titre | Gravité | Classe |
+|---|---|---|---|
+| NTC_001 | notice_id manquant ou en double | CRITIQUE | Spec |
+| NTC_002 | display_text est vide | CRITIQUE | Spec |
+| NTC_003 | notice_assignments.txt manquant alors que notices.txt est présent | CRITIQUE | Spec |
+| NTC_004 | notice_assignments.notice_id manquant ou introuvable | CRITIQUE | Spec |
+| NTC_005 | notice_assignments.table_name manquant ou invalide | CRITIQUE | Spec |
+| NTC_006 | notice_assignments.record_id manquant ou introuvable | CRITIQUE | Spec |
+| NTC_007 | trip_segment_id manquant ou en double | CRITIQUE | Spec |
+| NTC_008 | trip_segments.trip_id manquant ou introuvable | CRITIQUE | Spec |
+| NTC_009 | Rang d’arrêt de section manquant ou invalide | CRITIQUE | Spec |
+| NTC_010 | Rang d’arrêt de section absent de la course | CRITIQUE | Spec |
+| NTC_011 | La section de course finit avant de commencer | CRITIQUE | Spec |
+| NTC_012 | Texte de notice de 250 caractères ou plus | FAIBLE | Quality |
 
 ## ATR — Attributions
 

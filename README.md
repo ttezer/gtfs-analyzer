@@ -4,7 +4,7 @@
 
 [![Uygulamayı Aç](https://img.shields.io/badge/Uygulamay%C4%B1%20A%C3%A7-gtfs--analyzer-2ea44f?style=flat&logo=googlechrome&logoColor=white)](https://ttezer.github.io/gtfs-analyzer/)
 [![GTFS-JP](https://img.shields.io/badge/GTFS--JP-v3%2Fv4%20%25100-c8102e?style=flat)](https://www.gtfs.jp/)
-[![Kural sayısı](https://img.shields.io/badge/kural-664-blue?style=flat)](RULES.md)
+[![Kural sayısı](https://img.shields.io/badge/kural-676-blue?style=flat)](RULES.md)
 ![GTFS Spec kapsamı](https://img.shields.io/badge/GTFS%20Spec-100%25-007ec6?style=flat)
 [![crates.io](https://img.shields.io/crates/v/gtfs-analyzer?style=flat&label=crates.io)](https://crates.io/crates/gtfs-analyzer)
 [![npm](https://img.shields.io/npm/v/gtfs-sdk?style=flat&label=npm)](https://www.npmjs.com/package/gtfs-sdk)
@@ -14,7 +14,7 @@
 [![Claude eklentisi](https://img.shields.io/badge/Claude%20eklentisi-GTFS%20Validator-d97757?style=flat&logo=claude&logoColor=white)](https://claude.ai/customize/plugins/id/13a4a596-abf5-4301-91bc-41425febc400%40anthropic-plugin-directory?via=directory)
 [![Lisans MIT](https://img.shields.io/badge/lisans-MIT-yellow?style=flat)](LICENSE)
 
-**GTFS Validator & Analyzer**, GTFS dosyalarını doğrulayan ve feed kalitesini analiz eden açık kaynak bir **GTFS validator**'dür. Web uygulamasına yüklenen `.zip` hiçbir sunucuya gönderilmez; doğrulama **WebAssembly** ile kullanıcının cihazında çalışır. Aynı **664 kurallı** motora dokuz farklı yoldan erişilir:
+**GTFS Validator & Analyzer**, GTFS dosyalarını doğrulayan ve feed kalitesini analiz eden açık kaynak bir **GTFS validator**'dür. Web uygulamasına yüklenen `.zip` hiçbir sunucuya gönderilmez; doğrulama **WebAssembly** ile kullanıcının cihazında çalışır. Aynı **676 kurallı** motora dokuz farklı yoldan erişilir:
 
 | Yol | Ne için |
 |---|---|
@@ -30,7 +30,7 @@
 
 ## Önemli Özellikler
 
-- **664 doğrulama ve analiz kuralı**, 39 grupta; GTFS spesifikasyonunun ölçülebilir hükümlerinin **%100'ü** karşılanır, alan tablosunun **304 atomunun 304'ü** en az bir Spec çapası taşır. Tam liste: [`RULES.md`](RULES.md).
+- **676 doğrulama ve analiz kuralı**, 40 grupta; GTFS spesifikasyonunun ölçülebilir hükümlerinin **%100'ü** karşılanır, alan tablosunun **304 atomunun 304'ü** en az bir Spec çapası taşır. Tam liste: [`RULES.md`](RULES.md).
 - **Yerel çalışma:** tarayıcı, CLI, kütüphaneler ve npm/Python paketleri feed'i kendi cihazınızda işler.
 - **Spec uyumunun ötesinde kalite ve operasyon analizi:** anormal hız segmentleri, sefer sıklığı tutarsızlıkları, izole duraklar, servis boşlukları, ağ topolojisi.
 - **Dört sınıf, beş önem seviyesi:** her bulgu Spec · Interop · Quality · Analytics sınıfı ve Kritik → Bilgi önemiyle etiketlenir; binlerce bulgu filtrelenip önceliklendirilebilir.
@@ -335,6 +335,7 @@ Her kural `GRUP_NNN` formatında kodlanır. Gruplar GTFS dosya ve bileşen sın�
 | **FRL** | `fare_rules.txt` | Hat ve bölge bazlı ücret kuralları |
 | **FIN** | `feed_info.txt` | Feed yayıncı bilgisi, dil, geçerlilik tarihleri |
 | **LIC** | `licenses.txt` | Feed ve tablo bazında lisans beyanları |
+| **NTC** | `notices.txt`, `notice_assignments.txt`, `trip_segments.txt` | Yolcu notları, bağlandıkları kayıtlar ve sefer bölümleri |
 | **PTH** | `pathways.txt` | İstasyon içi yol ağı ve erişilebilirlik bağlantıları |
 | **LVL** | `levels.txt` | İstasyon katları ve asansör/merdiven ilişkileri |
 | **TRN** | `translations.txt` | Alan çevirileri ve dil tutarlılığı |
@@ -423,7 +424,7 @@ gtfs-validator/
 │   ├── config/     # Yapılandırma tipleri
 │   ├── core/       # Ortak veri yapıları ve sonuç modeli
 │   ├── pipeline/   # Doğrulama pipeline'ı (k1–k7 aşamaları)
-│   ├── rules/      # Kural tanımları ve registry (664 kural, 39 grup)
+│   ├── rules/      # Kural tanımları ve registry (676 kural, 40 grup)
 │   └── wasm/       # wasm-bindgen WASM çıktısı
 ├── spec-audit/     # Spec'ten üretilen alan tablosu (WP-2 çapa kapısı)
 └── ui/             # Vite + TypeScript frontend

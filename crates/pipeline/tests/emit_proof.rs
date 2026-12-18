@@ -1461,6 +1461,50 @@ fn fixtures() -> Vec<Fixture> {
             ("networks.txt", "network_id,network_name\nN1,Net1\n"),
             ("route_networks.txt", "network_id,route_id\nN1,NOPE\n"),
         ]),
+        // ── NTC: rider notices (k4; NTC_003 k1) ─────────────────────────────────
+        fx("NTC_001", vec![
+            ("notices.txt", "notice_id,display_text\nN1,Bikes allowed\nN1,Quiet car\n"),
+            ("notice_assignments.txt", "notice_id,table_name,record_id\nN1,trips,T1\n"),
+        ]),
+        fx("NTC_002", vec![
+            ("notices.txt", "notice_id,display_text\nN1,\n"),
+            ("notice_assignments.txt", "notice_id,table_name,record_id\nN1,trips,T1\n"),
+        ]),
+        fx("NTC_003", vec![
+            ("notices.txt", "notice_id,display_text\nN1,Bikes allowed\n"),
+        ]),
+        fx("NTC_004", vec![
+            ("notices.txt", "notice_id,display_text\nN1,Bikes allowed\n"),
+            ("notice_assignments.txt", "notice_id,table_name,record_id\nNOPE,trips,T1\n"),
+        ]),
+        fx("NTC_005", vec![
+            ("notices.txt", "notice_id,display_text\nN1,Bikes allowed\n"),
+            ("notice_assignments.txt", "notice_id,table_name,record_id\nN1,stops,S1\n"),
+        ]),
+        fx("NTC_006", vec![
+            ("notices.txt", "notice_id,display_text\nN1,Bikes allowed\n"),
+            ("notice_assignments.txt", "notice_id,table_name,record_id\nN1,routes,NOPE\n"),
+        ]),
+        fx("NTC_007", vec![
+            ("trip_segments.txt", "trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\nG1,T1,1,2\nG1,T1,1,1\n"),
+        ]),
+        fx("NTC_008", vec![
+            ("trip_segments.txt", "trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\nG1,NOPE,1,2\n"),
+        ]),
+        fx("NTC_009", vec![
+            ("trip_segments.txt", "trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\nG1,T1,,x\n"),
+        ]),
+        fx("NTC_010", vec![
+            ("trip_segments.txt", "trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\nG1,T1,1,9\n"),
+        ]),
+        fx("NTC_011", vec![
+            ("trip_segments.txt", "trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\nG1,T1,2,1\n"),
+        ]),
+        // NTC_012: 250 characters or more.
+        fx("NTC_012", vec![
+            ("notices.txt", "notice_id,display_text\nN1,Bikes are allowed on this train only outside the rush hours. Bikes are allowed on this train only outside the rush hours. Bikes are allowed on this train only outside the rush hours. Bikes are allowed on this train only outside the rush hours. Bikes are allowed on this train only outside the rush hours.\n"),
+            ("notice_assignments.txt", "notice_id,table_name,record_id\nN1,trips,T1\n"),
+        ]),
         // PDW_006: overlapping pickup/drop-off windows in the same trip+zone (k6 Flex).
         fx("PDW_006", vec![("stop_times.txt", "trip_id,stop_sequence,location_id,start_pickup_drop_off_window,end_pickup_drop_off_window\nT1,1,Z1,09:00:00,10:00:00\nT1,2,Z1,09:30:00,11:00:00\n")]),
 
