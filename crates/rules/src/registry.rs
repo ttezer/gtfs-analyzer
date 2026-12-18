@@ -327,7 +327,8 @@ pub static RULES: &[RuleMeta] = &[
     // this rule measured a strict Spec requirement, but the rule was not in the Spec class;
     // users filtering for Spec could not see the violation. Severity UNCHANGED → the R1 gate
     // (`Spec ∧ Kritik`) is unchanged. Ruling: Pf27a2fd0.
-    r!("AGN_005", Orta,   Spec, 1, &[], None, VS, Feed,
+    // SEVERITY CHANGED (2026-12-18): Medium → Critical. spec "each must have the same agency_timezone". run41: 0 feeds.
+    r!("AGN_005", Kritik, Spec, 1, &[], None, VS_K, Feed,
         "Timezone inconsistency across agencies"),
     r!("AGN_006", Dusuk,  Spec, 1, &[], Some("agency_id"), VS, Entity,
         "agency_lang invalid"),
@@ -414,7 +415,9 @@ pub static RULES: &[RuleMeta] = &[
         &["STP_010","STP_011"],
         Some("stop_id"), VS_K, Entity,
         "parent_station not found"),
-    r!("STP_010", Yuksek, Spec, 1, &[], Some("stop_id"), VS, Entity,
+    // SEVERITY CHANGED (2026-12-18): High → Critical. parent_station of a stop/entrance/node must be a station (spec definition). run41:
+    // 1 feed, newly unpublishable.
+    r!("STP_010", Kritik, Spec, 1, &[], Some("stop_id"), VS_K, Entity,
         "parent_station is not location_type=1"),
     r!("STP_011", Kritik, Spec, 1, &[], Some("stop_id"), VS_K, Entity,
         "parent_station required for entrance/exit/boarding area"),
@@ -910,7 +913,8 @@ pub static RULES: &[RuleMeta] = &[
         "Overlapping pickup/drop-off window for same trip+zone"),
 
     // ── LOC: locations.geojson ───────────────────────────────────────────────
-    r!("LOC_001", Yuksek, Spec, 2, &[], None, VS, File,
+    // SEVERITY CHANGED (2026-12-18): High → Critical. a Flex location must be a Polygon or MultiPolygon. run41: 0 feeds.
+    r!("LOC_001", Kritik, Spec, 2, &[], None, VS_K, File,
         "Unknown or invalid geometry type in locations.geojson"),
     // LOC_012 (16th corpus run, 2026-09-11): `LOC_001` carried FIVE DISTINCT facts—
     // file unreadable · JSON unparsable · root type not FeatureCollection ·
@@ -950,7 +954,9 @@ pub static RULES: &[RuleMeta] = &[
     // ⚠️ Detection uses `robust::orient2d`, NOT naive f64. Measured (2026-08-06):
     // on the same 21 polygons, epsilon/implementation choices produce results from 5 to 17
     // and are not even monotonic—this rule cannot be written reliably with naive arithmetic.
-    r!("LOC_011", Yuksek, Spec,    2, &[], None, VS, File,
+    // SEVERITY CHANGED (2026-12-18): High → Critical. spec "Each polygon must be valid" (OpenGIS 6.1.11). run41: 3 feeds, 2 newly
+    // unpublishable.
+    r!("LOC_011", Kritik, Spec, 2, &[], None, VS_K, File,
         "Invalid polygon: a ring self-intersects or a hole lies outside"),
     r!("LOC_010", Kritik, Spec,    2, &[], None, VS_K, File,
         "Geometry 'coordinates' missing or not an array — the zone geometry cannot be resolved"),
@@ -1194,7 +1200,9 @@ pub static RULES: &[RuleMeta] = &[
     // rule measured a strict Spec requirement, but was not in the Spec class; Spec-filtering users
     // could not see the violation. Severity UNCHANGED → the R1 gate (`Spec ∧ Kritik`) is unchanged.
     // Ruling: P0fa71358·P585a24d4·P134a2d40·P446972ca.
-    r!("TRF_017", Yuksek, Spec, 2, &["XFL_020"], None, VS, Row,
+    // SEVERITY CHANGED (2026-12-18): High → Critical. spec "the trip_id must belong to the route_id"; XFL_020 (same check, Critical) was
+    // suppressed by this High root rule. run41: 1 feed, already unpublishable.
+    r!("TRF_017", Kritik, Spec, 2, &["XFL_020"], None, VS_K, Row,
         "Trip transfer on wrong route"),
     r!("TRF_018", Orta,   Quality, 2, &[], None, VS, Row,
         "Trip transfer references the same trip"),
@@ -1691,7 +1699,9 @@ pub static RULES: &[RuleMeta] = &[
     // (jbda-nikkocity: 200 rows with empty language) becomes unpublishable.
     r!("TRN_003", Kritik, Spec, 1, &[], None, VS_K, Row,
         "language invalid"),
-    r!("TRN_004", Yuksek, Spec, 1, &[], Some("record_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-18): High → Critical. record_id pointing to no record is a dangling foreign key (as TRP_004). run41: 2 feeds, 1 newly
+    // unpublishable.
+    r!("TRN_004", Kritik, Spec, 1, &[], Some("record_id"), VS_K, Row,
         "record_id not found"),
     r!("TRN_005", Kritik, Spec, 1, &[], Some("record_id"), VS_K, Row,
         "Duplicate translation"),

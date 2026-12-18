@@ -86,7 +86,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | AGN_002 | agency_name manquant | CRITIQUE | Spec |
 | AGN_003 | agency_url manquant ou invalide | CRITIQUE | Spec |
 | AGN_004 | agency_timezone manquant ou invalide | CRITIQUE | Spec |
-| AGN_005 | Incohérence de fuseau horaire entre agences | MOYENNE | Spec |
+| AGN_005 | Incohérence de fuseau horaire entre agences | CRITIQUE | Spec |
 | AGN_006 | agency_lang invalide | FAIBLE | Spec |
 | AGN_007 | agency_phone invalide | FAIBLE | Quality |
 | AGN_008 | agency_fare_url invalide | FAIBLE | Spec |
@@ -117,7 +117,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STP_007 | stop_lon manquant | CRITIQUE | Spec |
 | STP_008 | location_type invalide | ÉLEVÉE | Spec |
 | STP_009 | parent_station introuvable | CRITIQUE | Spec |
-| STP_010 | parent_station n’est pas de location_type=1 | ÉLEVÉE | Spec |
+| STP_010 | parent_station n’est pas de location_type=1 | CRITIQUE | Spec |
 | STP_011 | parent_station obligatoire pour une entrée, une sortie ou une zone d’embarquement | CRITIQUE | Spec |
 | STP_012 | Station ou entrée utilisée dans stop_times | CRITIQUE | Spec |
 | STP_013 | wheelchair_boarding invalide | FAIBLE | Spec |
@@ -324,7 +324,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 
 | Règle | Titre | Gravité | Classe |
 |---|---|---|---|
-| LOC_001 | Type de géométrie inconnu ou invalide dans locations.geojson | ÉLEVÉE | Spec |
+| LOC_001 | Type de géométrie inconnu ou invalide dans locations.geojson | CRITIQUE | Spec |
 | LOC_012 | locations.geojson n’est pas une FeatureCollection GeoJSON valide | ÉLEVÉE | Spec |
 | LOC_002 | L’objet Feature a une géométrie nulle ou absente | CRITIQUE | Spec |
 | LOC_003 | L’objet Feature n’a pas la propriété obligatoire « id » | CRITIQUE | Spec |
@@ -334,7 +334,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | LOC_007 | Identifiant « id » d’objet Feature en double dans la FeatureCollection | MOYENNE | Spec |
 | LOC_008 | Membre « type » absent ou différent de « Feature » | MOYENNE | Spec |
 | LOC_009 | Objet « properties » manquant dans l’objet Feature | MOYENNE | Spec |
-| LOC_011 | Polygone invalide : un anneau s’auto-intersecte ou un trou se situe à l’extérieur | ÉLEVÉE | Spec |
+| LOC_011 | Polygone invalide : un anneau s’auto-intersecte ou un trou se situe à l’extérieur | CRITIQUE | Spec |
 | LOC_010 | Le membre « coordinates » de la géométrie est absent ou n’est pas un tableau — la géométrie de la zone ne peut pas être résolue | CRITIQUE | Spec |
 
 ## CLD — Dates de calendrier
@@ -417,7 +417,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRF_014 | Aucune course pour une correspondance sans changement de véhicule | ÉLEVÉE | Spec |
 | TRF_015 | Correspondance sans changement de véhicule invalide | ÉLEVÉE | Spec |
 | TRF_016 | Conditions de correspondance contradictoires | CRITIQUE | Spec |
-| TRF_017 | Correspondance de course sur la mauvaise ligne | ÉLEVÉE | Spec |
+| TRF_017 | Correspondance de course sur la mauvaise ligne | CRITIQUE | Spec |
 | TRF_018 | La correspondance de course référence la même course | MOYENNE | Quality |
 | TRF_019 | route_type différent dans une correspondance sans changement de véhicule | MOYENNE | Interop |
 | TRF_020 | Vitesse de marche trop élevée pour la correspondance | MOYENNE | Quality |
@@ -653,7 +653,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRN_001 | Valeur table_name invalide | CRITIQUE | Spec |
 | TRN_002 | field_name invalide pour cette table | CRITIQUE | Spec |
 | TRN_003 | language invalide | CRITIQUE | Spec |
-| TRN_004 | record_id introuvable | ÉLEVÉE | Spec |
+| TRN_004 | record_id introuvable | CRITIQUE | Spec |
 | TRN_005 | Traduction en double | CRITIQUE | Spec |
 | TRN_006 | Enregistrement de traduction contradictoire | CRITIQUE | Spec |
 | TRN_007 | Traduction dans la même langue que feed_lang | FAIBLE | Quality |

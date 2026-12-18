@@ -86,7 +86,7 @@
 | AGN_002 | agency_nameが不足 | 致命的 | 仕様 |
 | AGN_003 | agency_urlが不足または無効 | 致命的 | 仕様 |
 | AGN_004 | agency_timezoneが不足または無効 | 致命的 | 仕様 |
-| AGN_005 | 事業者間でタイムゾーンが不一致 | 中 | 仕様 |
+| AGN_005 | 事業者間でタイムゾーンが不一致 | 致命的 | 仕様 |
 | AGN_006 | agency_langが無効 | 低 | 仕様 |
 | AGN_007 | agency_phoneが無効 | 低 | 品質 |
 | AGN_008 | agency_fare_urlが無効 | 低 | 仕様 |
@@ -117,7 +117,7 @@
 | STP_007 | stop_lonが不足 | 致命的 | 仕様 |
 | STP_008 | location_typeが無効 | 高 | 仕様 |
 | STP_009 | parent_stationがstops.txtに存在しない | 致命的 | 仕様 |
-| STP_010 | parent_stationのlocation_typeが1でない | 高 | 仕様 |
+| STP_010 | parent_stationのlocation_typeが1でない | 致命的 | 仕様 |
 | STP_011 | このlocation_typeにはparent_stationが必須 | 致命的 | 仕様 |
 | STP_012 | stop_timesで使用される停留所のlocation_typeが不適切 | 致命的 | 仕様 |
 | STP_013 | wheelchair_boardingが無効 | 低 | 仕様 |
@@ -324,7 +324,7 @@
 
 | ルール | タイトル | 重要度 | クラス |
 |---|---|---|---|
-| LOC_001 | locations.geojsonのジオメトリタイプが無効 | 高 | 仕様 |
+| LOC_001 | locations.geojsonのジオメトリタイプが無効 | 致命的 | 仕様 |
 | LOC_012 | locations.geojsonが有効なGeoJSON FeatureCollectionではない | 高 | 仕様 |
 | LOC_002 | フィーチャーのgeometryがnullまたは欠如 | 致命的 | 仕様 |
 | LOC_003 | フィーチャーに'id'プロパティが不足 | 致命的 | 仕様 |
@@ -334,7 +334,7 @@
 | LOC_007 | FeatureCollection内でフィーチャー'id'が重複 | 中 | 仕様 |
 | LOC_008 | Featureの'type'が欠落または"Feature"でない | 中 | 仕様 |
 | LOC_009 | Featureの'properties'オブジェクトが欠落 | 中 | 仕様 |
-| LOC_011 | 不正なポリゴン: リングが自己交差、または穴が外側にあります | 高 | 仕様 |
+| LOC_011 | 不正なポリゴン: リングが自己交差、または穴が外側にあります | 致命的 | 仕様 |
 | LOC_010 | Geometryの'coordinates'が欠落または配列でない | 致命的 | 仕様 |
 
 ## CLD — カレンダー例外（Calendar Dates）
@@ -417,7 +417,7 @@
 | TRF_014 | 席内乗換に対応する便なし | 高 | 仕様 |
 | TRF_015 | 席内乗換が無効 | 高 | 仕様 |
 | TRF_016 | 乗換条件が競合 | 致命的 | 仕様 |
-| TRF_017 | 乗換が誤った路線を参照 | 高 | 仕様 |
+| TRF_017 | 乗換が誤った路線を参照 | 致命的 | 仕様 |
 | TRF_018 | from_trip_idとto_trip_idが同一の便 | 中 | 品質 |
 | TRF_019 | 席内乗換で異なるroute_type | 中 | 相互運用 |
 | TRF_020 | 乗継に必要な歩行速度が速すぎる | 中 | 品質 |
@@ -653,7 +653,7 @@
 | TRN_001 | table_nameが無効な値 | 致命的 | 仕様 |
 | TRN_002 | field_nameがこのテーブルで無効 | 致命的 | 仕様 |
 | TRN_003 | languageが無効 | 致命的 | 仕様 |
-| TRN_004 | record_idが存在しない | 高 | 仕様 |
+| TRN_004 | record_idが存在しない | 致命的 | 仕様 |
 | TRN_005 | 翻訳が重複 | 致命的 | 仕様 |
 | TRN_006 | 翻訳レコードが競合 | 致命的 | 仕様 |
 | TRN_007 | 翻訳がfeed_langと同一言語 | 低 | 品質 |

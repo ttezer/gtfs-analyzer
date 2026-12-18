@@ -86,7 +86,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | AGN_002 | agency_name eksik | KRİTİK | Spec |
 | AGN_003 | agency_url eksik veya geçersiz | KRİTİK | Spec |
 | AGN_004 | agency_timezone eksik veya geçersiz | KRİTİK | Spec |
-| AGN_005 | Kuruluşlar arası saat dilimi tutarsızlığı | ORTA | Spec |
+| AGN_005 | Kuruluşlar arası saat dilimi tutarsızlığı | KRİTİK | Spec |
 | AGN_006 | agency_lang geçersiz | DÜŞÜK | Spec |
 | AGN_007 | agency_phone geçersiz | DÜŞÜK | Quality |
 | AGN_008 | agency_fare_url geçersiz | DÜŞÜK | Spec |
@@ -117,7 +117,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | STP_007 | stop_lon eksik | KRİTİK | Spec |
 | STP_008 | location_type geçersiz | YÜKSEK | Spec |
 | STP_009 | parent_station bulunamadı | KRİTİK | Spec |
-| STP_010 | parent_station location_type=1 değil | YÜKSEK | Spec |
+| STP_010 | parent_station location_type=1 değil | KRİTİK | Spec |
 | STP_011 | Giriş/çıkış/boarding için parent_station zorunlu | KRİTİK | Spec |
 | STP_012 | stop_times'ta istasyon veya giriş kullanılmış | KRİTİK | Spec |
 | STP_013 | wheelchair_boarding geçersiz | DÜŞÜK | Spec |
@@ -324,7 +324,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 
 | Kural | Başlık | Önem | Sınıf |
 |---|---|---|---|
-| LOC_001 | locations.geojson'da bilinmeyen veya geçersiz geometri tipi | YÜKSEK | Spec |
+| LOC_001 | locations.geojson'da bilinmeyen veya geçersiz geometri tipi | KRİTİK | Spec |
 | LOC_012 | locations.geojson geçerli bir GeoJSON FeatureCollection değil | YÜKSEK | Spec |
 | LOC_002 | Feature'da geometry null veya eksik | KRİTİK | Spec |
 | LOC_003 | Feature'da 'id' property eksik | KRİTİK | Spec |
@@ -334,7 +334,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | LOC_007 | FeatureCollection içinde yinelenen feature 'id' | ORTA | Spec |
 | LOC_008 | Feature 'type' alanı eksik veya "Feature" değil | ORTA | Spec |
 | LOC_009 | Feature 'properties' nesnesi eksik | ORTA | Spec |
-| LOC_011 | Poligon geçersiz: ring kendini kesiyor veya delik dışarıda | YÜKSEK | Spec |
+| LOC_011 | Poligon geçersiz: ring kendini kesiyor veya delik dışarıda | KRİTİK | Spec |
 | LOC_010 | Geometry 'coordinates' eksik veya dizi değil — bölge geometrisi çözümlenemez | KRİTİK | Spec |
 
 ## CLD — Calendar Dates
@@ -417,7 +417,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRF_014 | in-seat aktarma için sefer yok | YÜKSEK | Spec |
 | TRF_015 | in-seat aktarma geçersiz | YÜKSEK | Spec |
 | TRF_016 | Aktarma koşulu çelişkili | KRİTİK | Spec |
-| TRF_017 | Sefer aktarması yanlış hat | YÜKSEK | Spec |
+| TRF_017 | Sefer aktarması yanlış hat | KRİTİK | Spec |
 | TRF_018 | Sefer aktarması aynı seferi gösteriyor | ORTA | Quality |
 | TRF_019 | In-seat aktarmada farklı route_type | ORTA | Interop |
 | TRF_020 | Aktarma için gereken yürüme hızı çok yüksek | ORTA | Quality |
@@ -653,7 +653,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | TRN_001 | table_name geçersiz değer | KRİTİK | Spec |
 | TRN_002 | field_name bu tablo için geçersiz | KRİTİK | Spec |
 | TRN_003 | language geçersiz | KRİTİK | Spec |
-| TRN_004 | record_id bulunamadı | YÜKSEK | Spec |
+| TRN_004 | record_id bulunamadı | KRİTİK | Spec |
 | TRN_005 | Çeviri yineleniyor | KRİTİK | Spec |
 | TRN_006 | Çeviri kaydı çelişkili | KRİTİK | Spec |
 | TRN_007 | Çeviri feed_lang ile aynı dilde | DÜŞÜK | Quality |

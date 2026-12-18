@@ -86,7 +86,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | AGN_002 | agency_name missing | CRITICAL | Spec |
 | AGN_003 | agency_url missing or invalid | CRITICAL | Spec |
 | AGN_004 | agency_timezone missing or invalid | CRITICAL | Spec |
-| AGN_005 | Timezone inconsistency across agencies | MEDIUM | Spec |
+| AGN_005 | Timezone inconsistency across agencies | CRITICAL | Spec |
 | AGN_006 | agency_lang invalid | LOW | Spec |
 | AGN_007 | agency_phone invalid | LOW | Quality |
 | AGN_008 | agency_fare_url invalid | LOW | Spec |
@@ -117,7 +117,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | STP_007 | stop_lon missing | CRITICAL | Spec |
 | STP_008 | location_type invalid | HIGH | Spec |
 | STP_009 | parent_station not found | CRITICAL | Spec |
-| STP_010 | parent_station is not location_type=1 | HIGH | Spec |
+| STP_010 | parent_station is not location_type=1 | CRITICAL | Spec |
 | STP_011 | parent_station required for entrance/exit/boarding area | CRITICAL | Spec |
 | STP_012 | Station or entrance used in stop_times | CRITICAL | Spec |
 | STP_013 | wheelchair_boarding invalid | LOW | Spec |
@@ -324,7 +324,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 
 | Rule | Title | Severity | Class |
 |---|---|---|---|
-| LOC_001 | Unknown or invalid geometry type in locations.geojson | HIGH | Spec |
+| LOC_001 | Unknown or invalid geometry type in locations.geojson | CRITICAL | Spec |
 | LOC_012 | locations.geojson is not a valid GeoJSON FeatureCollection | HIGH | Spec |
 | LOC_002 | Feature has null or missing geometry | CRITICAL | Spec |
 | LOC_003 | Feature missing required 'id' property | CRITICAL | Spec |
@@ -334,7 +334,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | LOC_007 | Duplicate feature 'id' in FeatureCollection | MEDIUM | Spec |
 | LOC_008 | Feature 'type' member missing or not "Feature" | MEDIUM | Spec |
 | LOC_009 | Feature 'properties' object missing | MEDIUM | Spec |
-| LOC_011 | Invalid polygon: a ring self-intersects or a hole lies outside | HIGH | Spec |
+| LOC_011 | Invalid polygon: a ring self-intersects or a hole lies outside | CRITICAL | Spec |
 | LOC_010 | Geometry 'coordinates' missing or not an array — the zone geometry cannot be resolved | CRITICAL | Spec |
 
 ## CLD — Calendar Dates
@@ -417,7 +417,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRF_014 | No trip for in-seat transfer | HIGH | Spec |
 | TRF_015 | in-seat transfer invalid | HIGH | Spec |
 | TRF_016 | Transfer condition conflicting | CRITICAL | Spec |
-| TRF_017 | Trip transfer on wrong route | HIGH | Spec |
+| TRF_017 | Trip transfer on wrong route | CRITICAL | Spec |
 | TRF_018 | Trip transfer references the same trip | MEDIUM | Quality |
 | TRF_019 | Different route_type in in-seat transfer | MEDIUM | Interop |
 | TRF_020 | Transfer walking speed is too fast | MEDIUM | Quality |
@@ -653,7 +653,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRN_001 | table_name invalid value | CRITICAL | Spec |
 | TRN_002 | field_name invalid for this table | CRITICAL | Spec |
 | TRN_003 | language invalid | CRITICAL | Spec |
-| TRN_004 | record_id not found | HIGH | Spec |
+| TRN_004 | record_id not found | CRITICAL | Spec |
 | TRN_005 | Duplicate translation | CRITICAL | Spec |
 | TRN_006 | Translation record conflicting | CRITICAL | Spec |
 | TRN_007 | Translation in same language as feed_lang | LOW | Quality |
