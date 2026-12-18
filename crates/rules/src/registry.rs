@@ -887,7 +887,9 @@ pub static RULES: &[RuleMeta] = &[
     // normalize for our own analysis, other consumers do not. run41: 29 feeds, 9 newly unpublishable.
     r!("STM_048", Kritik, Spec, 1, &[], Some("trip_id"), VS_K, Row,
         "After-midnight service-day times written as 00:xx (GTFS Spec)"),
-    r!("STM_049", Yuksek, Spec, 1, &[], Some("trip_id"), VS, Row,
+    // SEVERITY CHANGED (2026-12-18): High → Critical, like STM_048 (same violation within one row).
+    // run41: 5 feeds, none newly unpublishable.
+    r!("STM_049", Kritik, Spec, 1, &[], Some("trip_id"), VS_K, Row,
         "After-midnight departure written as 00:xx on the same row (GTFS Spec)"),
     r!("STM_050", Dusuk, Quality, 1, &[], None, VS, Feed,
         "timepoint column present but value empty"),
@@ -3123,7 +3125,7 @@ mod tests {
     fn spec_severity_rubric_has_no_info_findings() {
         use gtfs_core::{
             RuleClass::Spec,
-            Severity::{Bilgi, Kritik, Yuksek},
+            Severity::{Bilgi, Kritik},
         };
 
         let info_rules: Vec<&str> = RULES
@@ -3136,9 +3138,9 @@ mod tests {
             "normatif Spec ihlalleri Bilgi olamaz; yalnız ölçüm/bağlam bulguları Bilgi olabilir: {info_rules:?}"
         );
 
-        // STM_048 → Kritik (2026-12-18, user decision); STM_049 stays Yüksek. Neither may fall
-        // back to Bilgi (the 2026-08-09 rubric fix this test guards).
-        for (id, want) in [("STM_048", Kritik), ("STM_049", Yuksek)] {
+        // STM_048 and STM_049 → Kritik (2026-12-18, user decision). Neither may fall back to Bilgi
+        // (the 2026-08-09 rubric fix this test guards).
+        for (id, want) in [("STM_048", Kritik), ("STM_049", Kritik)] {
             let rule = get_rule(id).expect("STM raw midnight rule registry'de olmalı");
             assert_eq!(rule.rule_class, Spec);
             assert_eq!(rule.severity, want, "{id} ham servis-günü ihlali önemi");

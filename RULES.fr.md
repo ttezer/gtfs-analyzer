@@ -304,7 +304,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STM_046 | trip_id manquant | CRITIQUE | Spec |
 | STM_047 | timepoint=1 sans heure d’arrivée ni de départ | CRITIQUE | Spec |
 | STM_048 | Heures de journée de service après minuit écrites en 00:xx (spécification GTFS) | CRITIQUE | Spec |
-| STM_049 | Départ après minuit écrit en 00:xx sur le même enregistrement (spécification GTFS) | ÉLEVÉE | Spec |
+| STM_049 | Départ après minuit écrit en 00:xx sur le même enregistrement (spécification GTFS) | CRITIQUE | Spec |
 | STM_050 | Colonne timepoint présente mais valeur vide | FAIBLE | Quality |
 | STM_051 | pickup_type 0/3 interdit avec une fenêtre Flex | ÉLEVÉE | Spec |
 | STM_052 | drop_off_type 0 interdit avec une fenêtre Flex | ÉLEVÉE | Spec |

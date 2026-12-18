@@ -304,7 +304,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | STM_046 | trip_id eksik | KRİTİK | Spec |
 | STM_047 | timepoint=1 ama arrival_time/departure_time eksik | KRİTİK | Spec |
 | STM_048 | GTFS servis gününde gece yarısı sonrası saatler 00:xx yazılmış | KRİTİK | Spec |
-| STM_049 | GTFS servis gününde aynı satırda gece yarısı sonrası kalkış 00:xx | YÜKSEK | Spec |
+| STM_049 | GTFS servis gününde aynı satırda gece yarısı sonrası kalkış 00:xx | KRİTİK | Spec |
 | STM_050 | timepoint sütunu var ama değer boş | DÜŞÜK | Quality |
 | STM_051 | Flex penceresinde pickup_type=0/3 yasak | YÜKSEK | Spec |
 | STM_052 | Flex penceresinde drop_off_type=0 yasak | YÜKSEK | Spec |
