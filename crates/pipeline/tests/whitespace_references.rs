@@ -1,0 +1,410 @@
+//! Whitespace around an ID is `DQ_016`'s finding, not a missing record (`whitespace_fk.rs`).
+//!
+//! Every reference rule is measured three ways on one feed that uses every reference:
+//! padding in the defining file, padding in the referring file, and an ID that is missing however
+//! it is written. The last one guards against hiding real errors.
+
+use gtfs_pipeline::{validate_bytes, ValidateResult, ValidatorConfig};
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
+
+type Feed = BTreeMap<&'static str, String>;
+
+const FEED: &[(&str, &str)] = &[
+    (
+        "agency.txt",
+        "agency_id,agency_name,agency_url,agency_timezone\n\
+         A1,One,http://a.com,Europe/Istanbul\n\
+         A2,Two,http://b.com,Europe/Istanbul\n",
+    ),
+    (
+        "levels.txt",
+        "level_id,level_index,level_name\n\
+         L1,0,G\n\
+         L2,1,U\n",
+    ),
+    (
+        "stops.txt",
+        "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,level_id\n\
+         ST,Main Station,41.0,29.0,1,,\n\
+         S1,Platform One,41.0001,29.0001,0,ST,L1\n\
+         E1,Entrance,41.0002,29.0002,2,ST,L2\n\
+         S2,Second Stop,41.02,29.02,0,,\n\
+         S3,Third Stop,41.04,29.04,0,,\n",
+    ),
+    (
+        "routes.txt",
+        "route_id,agency_id,route_short_name,route_long_name,route_type,network_id\n\
+         R1,A1,1,First Line,3,\n\
+         R2,A2,2,Second Line,3,\n",
+    ),
+    (
+        "calendar.txt",
+        "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+         SV,1,1,1,1,1,1,1,20260101,20271231\n",
+    ),
+    (
+        "shapes.txt",
+        "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n\
+         SH1,41.0001,29.0001,1\n\
+         SH1,41.02,29.02,2\n\
+         SH1,41.04,29.04,3\n",
+    ),
+    (
+        "trips.txt",
+        "route_id,service_id,trip_id,trip_headsign,shape_id\n\
+         R1,SV,T1,Third Stop,SH1\n\
+         R2,SV,T2,Third Stop,SH1\n\
+         R1,SV,T3,Zone,\n",
+    ),
+    (
+        "booking_rules.txt",
+        "booking_rule_id,booking_type,prior_notice_duration_min,phone_number\n\
+         BR,1,60,+902120000000\n",
+    ),
+    (
+        "location_groups.txt",
+        "location_group_id,location_group_name\n\
+         LG,Group\n",
+    ),
+    (
+        "location_group_stops.txt",
+        "location_group_id,stop_id\n\
+         LG,S2\n\
+         LG,S3\n",
+    ),
+    (
+        "stop_times.txt",
+        "trip_id,arrival_time,departure_time,stop_id,location_group_id,stop_sequence,start_pickup_drop_off_window,end_pickup_drop_off_window,pickup_type,drop_off_type,pickup_booking_rule_id,drop_off_booking_rule_id\n\
+         T1,08:00:00,08:00:00,S1,,1,,,,,,\n\
+         T1,08:10:00,08:10:00,S2,,2,,,,,,\n\
+         T1,08:20:00,08:20:00,S3,,3,,,,,,\n\
+         T2,09:00:00,09:00:00,S1,,1,,,,,,\n\
+         T2,09:10:00,09:10:00,S2,,2,,,,,,\n\
+         T2,09:20:00,09:20:00,S3,,3,,,,,,\n\
+         T3,,,,LG,1,08:00:00,10:00:00,2,1,BR,BR\n\
+         T3,,,,LG,2,10:00:00,12:00:00,1,2,BR,BR\n",
+    ),
+    (
+        "frequencies.txt",
+        "trip_id,start_time,end_time,headway_secs\n\
+         T1,08:00:00,10:00:00,600\n",
+    ),
+    (
+        "transfers.txt",
+        "from_stop_id,to_stop_id,from_route_id,to_route_id,from_trip_id,to_trip_id,transfer_type\n\
+         S2,S3,,,,,0\n\
+         S1,S2,R1,R2,,,0\n\
+         S2,S2,,,T1,T2,1\n",
+    ),
+    (
+        "pathways.txt",
+        "pathway_id,from_stop_id,to_stop_id,pathway_mode,is_bidirectional\n\
+         P1,E1,S1,1,1\n",
+    ),
+    (
+        "fare_attributes.txt",
+        "fare_id,price,currency_type,payment_method,transfers,agency_id\n\
+         F1,1.00,USD,0,0,A1\n",
+    ),
+    (
+        "fare_rules.txt",
+        "fare_id,route_id\n\
+         F1,R1\n",
+    ),
+    (
+        "areas.txt",
+        "area_id,area_name\n\
+         AR1,One\n\
+         AR2,Two\n",
+    ),
+    (
+        "stop_areas.txt",
+        "area_id,stop_id\n\
+         AR1,S1\n\
+         AR2,S2\n",
+    ),
+    (
+        "networks.txt",
+        "network_id,network_name\n\
+         N1,Net\n\
+         N2,Second net\n",
+    ),
+    (
+        "route_networks.txt",
+        "network_id,route_id\n\
+         N1,R1\n",
+    ),
+    (
+        "timeframes.txt",
+        "timeframe_group_id,start_time,end_time,service_id\n\
+         TF,00:00:00,24:00:00,SV\n",
+    ),
+    (
+        "fare_media.txt",
+        "fare_media_id,fare_media_name,fare_media_type\n\
+         FM,Card,2\n",
+    ),
+    (
+        "rider_categories.txt",
+        "rider_category_id,rider_category_name,is_default_fare_category\n\
+         RC,Adult,1\n",
+    ),
+    (
+        "fare_products.txt",
+        "fare_product_id,fare_product_name,rider_category_id,fare_media_id,amount,currency\n\
+         FP,Single,RC,FM,1.00,USD\n",
+    ),
+    (
+        "fare_leg_rules.txt",
+        "leg_group_id,network_id,from_area_id,to_area_id,from_timeframe_group_id,to_timeframe_group_id,fare_product_id\n\
+         G1,N2,AR1,AR2,TF,TF,FP\n",
+    ),
+    (
+        "fare_transfer_rules.txt",
+        "from_leg_group_id,to_leg_group_id,transfer_count,fare_transfer_type,fare_product_id\n\
+         G1,G1,1,0,FP\n",
+    ),
+    (
+        "fare_leg_join_rules.txt",
+        "from_network_id,to_network_id,from_stop_id,to_stop_id\n\
+         N2,N2,S2,S2\n",
+    ),
+    (
+        "attributions.txt",
+        "attribution_id,agency_id,route_id,trip_id,organization_name,is_producer\n\
+         X1,A1,,,Org,1\n\
+         X2,,R1,,Org,1\n\
+         X3,,,T1,Org,1\n",
+    ),
+    (
+        "translations.txt",
+        "table_name,field_name,language,translation,record_id\n\
+         stops,stop_name,en,Second,S2\n\
+         routes,route_long_name,en,First,R1\n\
+         trips,trip_headsign,en,Third,T1\n\
+         agency,agency_name,en,One,A1\n",
+    ),
+    (
+        "feed_info.txt",
+        "feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,default_lang\n\
+         P,http://p.com,tr,20260101,20271231,tr\n",
+    ),
+    (
+        "notices.txt",
+        "notice_id,display_text\n\
+         NT,Hello riders\n",
+    ),
+    (
+        "trip_segments.txt",
+        "trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\n\
+         TS,T1,1,2\n",
+    ),
+    (
+        "notice_assignments.txt",
+        "notice_id,table_name,record_id\n\
+         NT,routes,R1\n\
+         NT,trips,T1\n\
+         NT,trip_segments,TS\n",
+    ),
+];
+
+/// Defining file and column → the rules that look its IDs up.
+const TARGETS: &[(&str, &str, &[&str])] = &[
+    ("agency.txt", "agency_id", &["RTS_002", "FAR_008", "ATR_010", "XFL_015", "TRN_004", "XFL_014"]),
+    ("levels.txt", "level_id", &["STP_015"]),
+    (
+        "stops.txt",
+        "stop_id",
+        &[
+            "STM_002", "STP_009", "TRF_003", "PTH_002", "PTH_003", "SAR_002", "XFL_023", "FLJ_003",
+            "FLJ_004", "TRN_004", "XFL_014",
+        ],
+    ),
+    (
+        "routes.txt",
+        "route_id",
+        &[
+            "TRP_002", "FRL_002", "NET_003", "TRF_008", "TRF_009", "ATR_011", "XFL_015", "TRN_004",
+            "XFL_014", "NTC_006",
+        ],
+    ),
+    ("calendar.txt", "service_id", &["TRP_003", "TFR_002"]),
+    ("shapes.txt", "shape_id", &["TRP_004"]),
+    (
+        "trips.txt",
+        "trip_id",
+        &[
+            "STM_001", "FRQ_001", "TRF_006", "TRF_007", "NTC_008", "ATR_012", "XFL_015", "TRN_004",
+            "XFL_014", "NTC_006",
+        ],
+    ),
+    ("booking_rules.txt", "booking_rule_id", &["BKR_017", "BKR_018"]),
+    ("location_groups.txt", "location_group_id", &["XFL_022", "XFL_024"]),
+    ("fare_attributes.txt", "fare_id", &["FRL_001"]),
+    ("areas.txt", "area_id", &["SAR_001", "FLG_003", "FLG_004"]),
+    ("networks.txt", "network_id", &["NET_002", "FLG_002", "FLJ_001", "FLJ_002"]),
+    ("timeframes.txt", "timeframe_group_id", &["FLG_005", "FLG_006"]),
+    ("fare_media.txt", "fare_media_id", &["FPD_004"]),
+    ("rider_categories.txt", "rider_category_id", &["FPD_005"]),
+    ("fare_products.txt", "fare_product_id", &["FLG_001", "FTR_004"]),
+    ("fare_leg_rules.txt", "leg_group_id", &["FTR_002", "FTR_003"]),
+    ("notices.txt", "notice_id", &["NTC_004"]),
+    ("trip_segments.txt", "trip_segment_id", &["NTC_006"]),
+];
+
+/// Referring file and column → its rule.
+const REFERENCES: &[(&str, &str, &str)] = &[
+    ("routes.txt", "agency_id", "RTS_002"),
+    ("fare_attributes.txt", "agency_id", "FAR_008"),
+    ("attributions.txt", "agency_id", "ATR_010"),
+    ("attributions.txt", "route_id", "ATR_011"),
+    ("attributions.txt", "trip_id", "ATR_012"),
+    ("attributions.txt", "trip_id", "XFL_015"),
+    ("stops.txt", "level_id", "STP_015"),
+    ("stops.txt", "parent_station", "STP_009"),
+    ("transfers.txt", "from_stop_id", "TRF_003"),
+    ("transfers.txt", "from_trip_id", "TRF_006"),
+    ("transfers.txt", "to_trip_id", "TRF_007"),
+    ("transfers.txt", "from_route_id", "TRF_008"),
+    ("transfers.txt", "to_route_id", "TRF_009"),
+    ("pathways.txt", "from_stop_id", "PTH_002"),
+    ("pathways.txt", "to_stop_id", "PTH_003"),
+    ("stop_areas.txt", "stop_id", "SAR_002"),
+    ("stop_areas.txt", "area_id", "SAR_001"),
+    ("location_group_stops.txt", "stop_id", "XFL_023"),
+    ("location_group_stops.txt", "location_group_id", "XFL_022"),
+    ("fare_leg_join_rules.txt", "from_network_id", "FLJ_001"),
+    ("fare_leg_join_rules.txt", "to_network_id", "FLJ_002"),
+    ("fare_leg_join_rules.txt", "from_stop_id", "FLJ_003"),
+    ("fare_leg_join_rules.txt", "to_stop_id", "FLJ_004"),
+    ("trips.txt", "route_id", "TRP_002"),
+    ("fare_rules.txt", "route_id", "FRL_002"),
+    ("fare_rules.txt", "fare_id", "FRL_001"),
+    ("route_networks.txt", "route_id", "NET_003"),
+    ("route_networks.txt", "network_id", "NET_002"),
+    ("timeframes.txt", "service_id", "TFR_002"),
+    ("frequencies.txt", "trip_id", "FRQ_001"),
+    ("stop_times.txt", "trip_id", "STM_001"),
+    ("stop_times.txt", "pickup_booking_rule_id", "BKR_017"),
+    ("stop_times.txt", "drop_off_booking_rule_id", "BKR_018"),
+    ("stop_times.txt", "location_group_id", "XFL_024"),
+    ("fare_products.txt", "fare_media_id", "FPD_004"),
+    ("fare_products.txt", "rider_category_id", "FPD_005"),
+    ("fare_leg_rules.txt", "fare_product_id", "FLG_001"),
+    ("fare_leg_rules.txt", "network_id", "FLG_002"),
+    ("fare_leg_rules.txt", "from_area_id", "FLG_003"),
+    ("fare_leg_rules.txt", "to_area_id", "FLG_004"),
+    ("fare_leg_rules.txt", "from_timeframe_group_id", "FLG_005"),
+    ("fare_leg_rules.txt", "to_timeframe_group_id", "FLG_006"),
+    ("fare_transfer_rules.txt", "from_leg_group_id", "FTR_002"),
+    ("fare_transfer_rules.txt", "to_leg_group_id", "FTR_003"),
+    ("fare_transfer_rules.txt", "fare_product_id", "FTR_004"),
+    ("trip_segments.txt", "trip_id", "NTC_008"),
+    ("notice_assignments.txt", "notice_id", "NTC_004"),
+    ("notice_assignments.txt", "record_id", "NTC_006"),
+    ("translations.txt", "record_id", "TRN_004"),
+    ("translations.txt", "record_id", "XFL_014"),
+];
+
+fn feed() -> Feed {
+    FEED.iter().map(|(n, t)| (*n, t.to_string())).collect()
+}
+
+/// The feed with every filled value of one column rewritten.
+fn rewrite(file: &'static str, column: &str, f: impl Fn(&str) -> String) -> Feed {
+    let mut feed = feed();
+    let text = feed.get_mut(file).expect(file);
+    let mut lines = text.lines();
+    let header = lines.next().expect("header").to_string();
+    let index = header.split(',').position(|c| c == column).expect(column);
+    let mut out = header + "\n";
+    for line in lines {
+        let mut cells: Vec<String> = line.split(',').map(str::to_string).collect();
+        if !cells[index].is_empty() {
+            cells[index] = f(&cells[index]);
+        }
+        out += &(cells.join(",") + "\n");
+    }
+    *text = out;
+    feed
+}
+
+/// Reported rules, and file → rules declared under its DQ_016 finding.
+fn run(feed: &Feed) -> (BTreeSet<String>, BTreeMap<String, String>) {
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, text) in feed {
+        zip.start_file(*name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+    }
+    let bytes = zip.finish().unwrap().into_inner();
+    let result = validate_bytes(&bytes, &ValidatorConfig::default(), 20_260_820);
+    let ValidateResult::Ok(result) = result else {
+        panic!("ValidateResult::Ok expected: {result:?}");
+    };
+    let declared = result
+        .notices
+        .iter()
+        .filter(|n| n.rule_id == "DQ_016")
+        .filter_map(|n| {
+            let rules = n.details.as_ref()?.get("suppressed_derivative_rules")?;
+            Some((n.file.clone()?, rules.clone()))
+        })
+        .collect();
+    let rules = result.notices.iter().map(|n| n.rule_id.clone()).collect();
+    (rules, declared)
+}
+
+#[test]
+fn the_clean_feed_has_no_reference_finding() {
+    let (rules, _) = run(&feed());
+    for (_, _, expected) in TARGETS {
+        for rule in *expected {
+            assert!(!rules.contains(*rule), "{rule}");
+        }
+    }
+}
+
+#[test]
+fn padding_in_the_defining_file_is_declared_there() {
+    for (file, column, expected) in TARGETS {
+        let (rules, declared) = run(&rewrite(file, column, |id| format!("{id} ")));
+        let declared = declared.get(*file).cloned().unwrap_or_default();
+        for rule in *expected {
+            assert!(!rules.contains(*rule), "{file}.{column}: {rule} reported");
+            assert!(declared.contains(rule), "{file}.{column}: {rule} not in {declared}");
+        }
+    }
+}
+
+/// The defining file is padded AND lacks the ID: a DQ_016 finding exists, yet trimming repairs
+/// nothing, so every rule must still report.
+#[test]
+fn an_id_missing_even_after_trimming_is_reported() {
+    for (file, column, expected) in TARGETS {
+        let (rules, _) = run(&rewrite(file, column, |id| format!("OTHER_{id} ")));
+        for rule in *expected {
+            assert!(rules.contains(*rule), "{file}.{column}: {rule} hidden");
+        }
+    }
+}
+
+#[test]
+fn padding_in_the_referring_file_is_declared_there() {
+    let mut wrong = Vec::new();
+    for (file, column, rule) in REFERENCES {
+        let (rules, declared) = run(&rewrite(file, column, |id| format!("{id} ")));
+        let declared = declared.get(*file).cloned().unwrap_or_default();
+        // fare_leg_join_rules.txt is trimmed while read, so nothing is left to declare.
+        let trimmed_on_read = *file == "fare_leg_join_rules.txt";
+        if rules.contains(*rule) || !(trimmed_on_read || declared.contains(rule)) {
+            wrong.push(format!("{file}.{column}: {rule} not declared, got '{declared}'"));
+        }
+        let (rules, _) = run(&rewrite(file, column, |_| "NOPE ".to_string()));
+        if !rules.contains(*rule) {
+            wrong.push(format!("{file}.{column}: {rule} hidden"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

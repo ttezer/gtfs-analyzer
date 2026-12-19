@@ -186,6 +186,7 @@ pub fn suppress_whitespace_derivatives(
             .iter()
             .any(|n| JOIN_DERIVATIVE_RULES.contains(&n.rule_id.as_str())))
     .then(|| JoinWhitespace::from_records(records, derived));
+    let mut padded_references = crate::whitespace_fk::PaddedReferences::new(records);
     notices.retain(|notice| {
         // K6 marked this internally: the finding exists because the route type disappeared
         // only due to whitespace (speed and headway thresholds; `mark_whitespace_join`).
@@ -211,6 +212,15 @@ pub fn suppress_whitespace_derivatives(
         {
             if files_with_root.contains(file) {
                 let entry = suppressed.entry(file.to_string()).or_default();
+                entry.0 += 1;
+                entry.1.insert(notice.rule_id.clone());
+                return false;
+            }
+        }
+        // Same for a reference whose ID is padded, on either side.
+        if let Some(file) = padded_references.declaration_file(notice) {
+            if files_with_root.contains(&file) {
+                let entry = suppressed.entry(file).or_default();
                 entry.0 += 1;
                 entry.1.insert(notice.rule_id.clone());
                 return false;

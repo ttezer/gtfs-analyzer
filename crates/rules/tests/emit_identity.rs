@@ -128,7 +128,10 @@ fn emit_field_sets() -> BTreeMap<String, Vec<(String, BTreeSet<String>)>> {
 
     for f in &files {
         // k7 report-view logic is not an emit source (same exception as emit_coverage.rs).
-        if f.file_name().and_then(|n| n.to_str()) == Some("k7_reporting.rs") {
+        if matches!(
+            f.file_name().and_then(|n| n.to_str()),
+            Some("k7_reporting.rs" | "whitespace_fk.rs")
+        ) {
             continue;
         }
         let text = strip_test_mods(&fs::read_to_string(f).unwrap());

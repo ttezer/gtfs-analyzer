@@ -24,6 +24,7 @@ pub mod zone_longitude;
 pub mod zone_offset;
 pub(crate) mod spdx_ids;
 pub(crate) mod timing;
+pub(crate) mod whitespace_fk;
 pub mod whitespace_suppression;
 
 pub use k1_parse::{

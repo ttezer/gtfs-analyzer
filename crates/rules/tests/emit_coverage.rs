@@ -155,7 +155,11 @@ fn every_canonical_rule_referenced_in_production_code() {
     let mut referenced = std::collections::HashSet::new();
     for f in &files {
         // k7_reporting.rs contains report-view logic and test helpers; it is not an emit source.
-        if f.file_name().and_then(|n| n.to_str()) == Some("k7_reporting.rs") {
+        // whitespace_fk.rs only names the reference rules whose findings K7 may declare elsewhere.
+        if matches!(
+            f.file_name().and_then(|n| n.to_str()),
+            Some("k7_reporting.rs" | "whitespace_fk.rs")
+        ) {
             continue;
         }
         let txt = fs::read_to_string(f).expect("kaynak okunamadı");
