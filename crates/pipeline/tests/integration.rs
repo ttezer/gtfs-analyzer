@@ -4750,6 +4750,29 @@ fn loc011_silent_when_hole_touches_shell_at_one_point() {
     );
 }
 
+/// The contact point decides nothing, whichever edge it is on. Ray casting put a point on a right
+/// edge outside and one on a left edge inside, so both valid polygons were reported (tdg-81651
+/// `hole_outside_outer_ring`, tdg-81394 `nested_holes`).
+#[test]
+fn loc011_ignores_the_contact_point_of_two_rings() {
+    let shell = "[[0,0],[0,10],[10,10],[10,0],[0,0]]";
+    let fires = |holes: &str| {
+        loc011_fires(&format!(
+            r#"{{"type":"Polygon","coordinates":[{shell},{holes}]}}"#
+        ))
+    };
+    for contact in ["[10,5],[8,6],[8,4],[10,5]", "[5,10],[6,8],[4,8],[5,10]", "[10,10],[8,9],[9,8],[10,10]"] {
+        assert!(!fires(&format!("[{contact}]")), "valid: hole touches the shell once: {contact}");
+    }
+    let hole = "[[4,4],[4,6],[6,6],[6,4],[4,4]]";
+    for contact in ["[4,5],[2,6],[2,4],[4,5]", "[5,4],[6,2],[4,2],[5,4]", "[4,4],[3,2],[2,3],[4,4]"] {
+        assert!(!fires(&format!("{hole},[{contact}]")), "valid: holes touch once: {contact}");
+    }
+    // The other vertices still decide.
+    assert!(fires("[[10,5],[12,6],[12,4],[10,5]]"), "hole outside the shell");
+    assert!(fires(&format!("{hole},[[4,5],[5,5.5],[5,4.5],[4,5]]")), "hole inside a hole");
+}
+
 #[test]
 fn loc011_flags_two_holes_touching_at_two_points() {
     assert!(
@@ -5812,6 +5835,32 @@ fn speed_checks_span_untimed_intermediate_stops() {
             );
         }
         other => panic!("ValidateResult::Ok beklendi, alınan: {other:?}"),
+    }
+}
+
+/// Two stops at one coordinate stay `STM_021` when `shape_dist_traveled` puts them apart on the
+/// shape (mdb-508, mdb-914: 10–20 m); the written distance does not make the position right.
+#[test]
+fn stm021_fires_when_shape_distance_separates_two_stops_at_one_coordinate() {
+    let mut files = base_files();
+    files[1] = (
+        "stops.txt",
+        b"stop_id,stop_name,stop_lat,stop_lon\nA,A,41.0000,29.0000\nB,B,41.0000,29.0000\n",
+    );
+    files[3] = ("trips.txt", b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,SH1\n");
+    files[4] = (
+        "stop_times.txt",
+        b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
+          T1,08:00:00,08:00:00,A,1,0\nT1,08:01:00,08:01:00,B,2,0.02\n",
+    );
+    files.push((
+        "shapes.txt",
+        b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n\
+          SH1,41.0000,29.0000,1,0\nSH1,41.0090,29.0000,2,1.0\n",
+    ));
+    match run(&files) {
+        ValidateResult::Ok(vr) => assert!(has(&vr, "STM_021"), "{:?}", vr.notices),
+        other => panic!("ValidateResult::Ok expected, got: {other:?}"),
     }
 }
 

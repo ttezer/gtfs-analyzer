@@ -1228,7 +1228,6 @@ NO_MD_EQUIVALENT: dict[str, str] = {
     "TRF_023": "n-to-1 devamlılıkta gelen seferlerin service_id'leri çelişiyor. TRF_022 ile aynı gerekçe.",
     "TRN_011": "field_name çevrilebilir bir içerik türüne benzemiyor (ad/desc/url/email/phone/headsign sezgisi). MD'nin üç çeviri kodu table_name'i, kayıt referansını ve boş olması gereken alanı ölçer; hangi ALANLARIN çevrilebilir olduğunu hiçbiri denetlemez.",
     "TRN_015": "record_id ve field_value ikisi de boş. MD'nin `translation_unexpected_value`'su TERSİNİ ölçer (dolu olmamalıyken dolu).",
-    "STM_060": "Aynı seferde geojson bölgesi + zaman penceresi + pickup/drop_off eşzamanlı örtüşmesi. Spec bunu yasaklar; MD'de kod yok ve bizde de geometri saklanmadığı için kapsam sınırlıdır.",
     "ARC_036": "ZIP girdisinin akış görünümü (data-descriptor bayrağı + descriptor kaydı) merkez diziniyle çelişiyor. MD katalogunda ZIP çerçeve tutarlılığını denetleyen kod YOK; MD bu arşivlerde bulgu üretmek yerine ÇÖKER (`GtfsInput.hasSubfolderWithGtfsFile` akış okuyucusu `ZipException` fırlatır, doğrulama hiç başlamaz — `tdg-81618` ve `mdb-2607` 15. koşumda böyle düştü). Çökme bir kod değildir, dolayısıyla eşlenecek karşılık da yoktur.",
 }
 

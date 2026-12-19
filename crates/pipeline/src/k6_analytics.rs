@@ -2980,6 +2980,11 @@ fn check_speed_and_duration<'a>(
                 // (a producer feed, 2026-12-16). A pair with no distance and no time adds nothing
                 // to the speed checks after it, so the loop moves on.
                 if !idx.stop_id_of(a).is_empty() && idx.stop_id_of(a) == idx.stop_id_of(b) {
+                    // Two rows with one stop_sequence are the same row written twice: STM_032 owns
+                    // them (mdb-1277: 1.16 million such pairs, 2.7 GB of findings here).
+                    if a.stop_sequence().is_some() && a.stop_sequence() == b.stop_sequence() {
+                        continue;
+                    }
                     let mut n035 = k6_notice(
                         ctr, "STM_035", EntityType::Trip,
                         Some(trip_id.to_string()), Some(trip_id.to_string()),
@@ -3135,7 +3140,9 @@ fn check_speed_and_duration<'a>(
                     .map(|d| d.max(haver_km))
                     .unwrap_or(haver_km));
 
-                if dist_km < 1e-6 {
+                // The stops' own positions decide, not only dist_km: shape_dist_traveled can differ
+                // between two stops written at one coordinate (mdb-508, mdb-914).
+                if haver_km < 1e-6 || dist_km < 1e-6 {
                     // Same stop_id was handled above as STM_035; a zero distance here is two
                     // different stops at one coordinate.
                     {
@@ -17898,6 +17905,16 @@ mod tests {
             fires(different, vec![stop("A", 41.0, 29.0), stop("B", 41.01, 29.0)]),
             0,
             "different stops"
+        );
+        // One stop_sequence on both rows: a row written twice, STM_032's finding.
+        let same_sequence = vec![
+            stoptime("T1", 1, "A", (8, 0, 0), (8, 0, 0), 2),
+            stoptime("T1", 1, "A", (8, 0, 0), (8, 0, 0), 3),
+        ];
+        assert_eq!(
+            fires(same_sequence, vec![stop("A", 41.0, 29.0)]),
+            0,
+            "same stop_sequence"
         );
     }
 

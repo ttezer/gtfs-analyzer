@@ -4287,6 +4287,8 @@ fn validate_locations_geojson_inner(
             return false;
         }
     };
+    // serde_json rejects a leading UTF-8 BOM; CSV files accept one, so this file does too.
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
 
     let json: serde_json::Value =
         match serde_json::from_str(text) {
@@ -4748,9 +4750,10 @@ fn check_polygon_rings(
                     format!("issue=hole_crosses_outer_ring; ring={i}"),
                     format!("hole {i} crosses the outer ring"),
                 ));
-            } else if hole.iter().any(|&p| !point_in_ring(p, outer)) {
+            } else if hole.iter().any(|&p| vertex_side(p, outer) == Some(false)) {
                 // Previously only the FIRST point was sampled → a hole partly outside the ring
-                // went unnoticed. Now ALL vertices are checked.
+                // went unnoticed. Now ALL vertices are checked. A vertex ON the outer ring is
+                // neither inside nor outside: one contact is valid, more are item 5's case.
                 bad = Some(Loc011Failure::new(
                     format!("issue=hole_outside_outer_ring; ring={i}"),
                     format!("hole {i} lies partly or wholly outside the outer ring"),
@@ -4771,13 +4774,11 @@ fn check_polygon_rings(
                     ));
                     break 'outer;
                 }
-                if all_rings[j]
-                    .first()
-                    .is_some_and(|&p| point_in_ring(p, &all_rings[i]))
-                    || all_rings[i]
-                        .first()
-                        .is_some_and(|&p| point_in_ring(p, &all_rings[j]))
-                {
+                // The first vertex that is not a contact point decides.
+                let nested = |a: &[(f64, f64)], b: &[(f64, f64)]| {
+                    a.iter().find_map(|&p| vertex_side(p, b)) == Some(true)
+                };
+                if nested(&all_rings[j], &all_rings[i]) || nested(&all_rings[i], &all_rings[j]) {
                     bad = Some(Loc011Failure::new(
                         format!("issue=nested_holes; rings={i},{j}"),
                         format!("holes {i} and {j} are nested"),
@@ -5181,6 +5182,35 @@ pub(crate) fn point_in_ring(pt: (f64, f64), ring: &[(f64, f64)]) -> bool {
         j = i;
     }
     inside
+}
+
+/// Side of a ring a vertex lies on: `Some(true)` inside, `Some(false)` outside, `None` exactly on
+/// the ring. `point_in_ring` calls a boundary point inside or outside depending on the edge, so a
+/// hole touching another ring at one point (valid in 6.1.11) was reported by LOC_011
+/// (tdg-81651, tdg-81394). Both decisions use `robust::orient2d`, like the other ring checks.
+fn vertex_side(p: (f64, f64), ring: &[(f64, f64)]) -> Option<bool> {
+    let mut inside = false;
+    for edge in ring.windows(2) {
+        let (s, e) = (edge[0], edge[1]);
+        if p.1 < s.1.min(e.1) || p.1 > s.1.max(e.1) {
+            continue; // the horizontal ray from p cannot meet this edge
+        }
+        if point_on_segment(p, s, e) {
+            return None;
+        }
+        if (s.1 > p.1) != (e.1 > p.1) {
+            let side = robust::orient2d(
+                robust::Coord { x: s.0, y: s.1 },
+                robust::Coord { x: e.0, y: e.1 },
+                robust::Coord { x: p.0, y: p.1 },
+            );
+            // p is to the left of the edge, so the ray towards +x crosses it.
+            if (side > 0.0) == (e.1 > s.1) {
+                inside = !inside;
+            }
+        }
+    }
+    Some(inside)
 }
 
 /// Signed area (km²) of a GeoJSON ring, using shoelace on an equirectangular projection.
@@ -7034,6 +7064,16 @@ mod tests {
             !k1.notices.iter().any(|n| n.rule_id == "LOC_001"),
             "geometri hiç okunmadı — LOC_001 konuşmamalı"
         );
+    }
+
+    /// `tdg-81648` / `tdg-81651`: a UTF-8 BOM before valid GeoJSON is not a document error.
+    #[test]
+    fn loc_012_silent_for_a_geojson_with_a_bom() {
+        let geojson = "\u{feff}{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"id\":\"Z1\",\"properties\":{},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[0,1],[1,1],[1,0],[0,0]]]}}]}";
+        let zip = zip_with_files(&[("locations.geojson", geojson.as_bytes())]);
+        let k1 = parse(&zip).unwrap();
+        assert!(!k1.notices.iter().any(|n| n.rule_id == "LOC_012"));
+        assert!(k1.geojson_geometries.contains_key("Z1"));
     }
 
     /// A wrong root type is still a document-level issue, not a geometry-level issue.

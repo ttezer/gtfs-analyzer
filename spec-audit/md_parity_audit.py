@@ -223,6 +223,7 @@ MAP = {
     "missing_feed_info_date":           ["FIN_014"],
     "more_than_one_entity":             ["FIN_015"],
     "overlapping_frequency":            ["FRQ_011"],
+    "overlapping_zone_and_pickup_drop_off_window": ["STM_060"],  # run42 tdg-81651: ours once per trip, MD once per pair
     # MD counts two phenomena under one code. A trip crossing midnight must continue with `24:xx`;
     # if the feed writes `00:xx`, MD sees "arrival earlier than previous". Our RAW-WRITING violation
     # is `STM_048` (K2, Spec), while `STM_008` measures only REAL reversals unexplained by normalization
