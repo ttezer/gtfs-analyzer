@@ -1717,9 +1717,11 @@ fn check_trips(
         // an empty field. The field is optional and may be left empty. In `mdb-992`, `shape_id ' '`
         // produced a "' ' route not defined" finding. Surrounding whitespace belongs to `DQ_016`;
         // K7's whitespace suppression cannot see this case because the trimmed counterpart
-        // (the empty string) is not in the target set.
+        // (the empty string) is not in the target set. A NUL character is no id either
+        // (`mdb-922`, `tfs-276` write `\0` for "no shape"); `trim` alone keeps it.
         if shapes_available {
-            if let Some(sid) = ti.shape_id(rec).filter(|s| !s.trim().is_empty()) {
+            let blank = |s: &str| s.chars().all(|c| c.is_whitespace() || c == '\0');
+            if let Some(sid) = ti.shape_id(rec).filter(|s| !blank(s)) {
                 if !map.shape_points.contains_key(sid) {
                     let entry = dangling_shapes
                         .entry(sid)
@@ -10323,14 +10325,17 @@ mod tests {
         let (mut recs, mut map) = empty();
         map.routes.insert("R1".into(), 0);
         map.services.insert("SVC1".into());
-        let mut ti = TripInternTable::new();
-        recs.trips = vec![trip_s(&mut ti, "T1", "R1", "SVC1", " ", None)];
-        recs.trip_interns = ti;
-        let result = check(&recs, &map, 20260515);
-        assert!(
-            !result.notices.iter().any(|n| n.rule_id == "TRP_004"),
-            "yalnız boşluk taşıyan shape_id sarkan referans değildir"
-        );
+        // `\0`: mdb-922, tfs-276.
+        for blank in [" ", "\0", " \0"] {
+            let mut ti = TripInternTable::new();
+            recs.trips = vec![trip_s(&mut ti, "T1", "R1", "SVC1", blank, None)];
+            recs.trip_interns = ti;
+            let result = check(&recs, &map, 20260515);
+            assert!(
+                !result.notices.iter().any(|n| n.rule_id == "TRP_004"),
+                "yalnız boşluk taşıyan shape_id sarkan referans değildir: {blank:?}"
+            );
+        }
     }
 
     // ── STM_001 ───────────────────────────────────────────────────────────────

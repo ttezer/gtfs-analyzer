@@ -6219,6 +6219,29 @@ fn whitespace_join_service_id_padding_in_trips_is_declared_at_trips() {
     }
 }
 
+/// `jbda-kitakyushucity-tashiro-kawachi`: `shapes.shape_id = "901002 "`, `trips.shape_id =
+/// "901002"` → Critical `TRP_004`, although the shape exists. A shape missing even after
+/// trimming stays a finding.
+#[test]
+fn whitespace_join_shape_id_padding_in_shapes_is_declared_at_shapes() {
+    let mut files = base_files();
+    files[3] = (
+        "trips.txt",
+        b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,SH1\nR1,SVC1,T2,NOPE\n",
+    );
+    files.push((
+        "shapes.txt",
+        b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n\
+          SH1 ,41.0,29.0,1\nSH1 ,41.1,29.1,2\n",
+    ));
+    let (notices, declared) = join_run(&files);
+    assert_eq!(entities(&notices, "TRP_004"), vec!["NOPE".to_string()]);
+    assert!(
+        declared.get("shapes.txt").is_some_and(|r| r.contains("TRP_004")),
+        "{declared:?}"
+    );
+}
+
 /// `mdb-2137`: `calendar.service_id = " 1"`, `trips.service_id = "1"` → Kritik·Spec `TRP_003`
 /// per trip. The whitespace is in calendar.txt, while the finding is in trips.txt — #134's old
 /// "own file" requirement could never suppress this.

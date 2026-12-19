@@ -273,7 +273,7 @@ pub fn suppress_whitespace_derivatives(
 /// never runs on a feed carrying only that rule's finding.
 const JOIN_DERIVATIVE_RULES: &[&str] = &[
     "TRP_011", "TRP_026", "TRP_003", "OPR_011", "CAL_011", "STP_020", "SHP_018", "SHP_019",
-    "XFL_002", "XFL_012", "RTS_016", "OPR_004", "STM_002",
+    "XFL_002", "XFL_012", "RTS_016", "OPR_004", "STM_002", "TRP_004",
 ];
 
 /// Mark join-derived notices before feed-level aggregation can erase their entity id.
@@ -326,6 +326,9 @@ struct JoinWhitespace<'a> {
     /// stop_id as defined in stops.txt (raw / trimmed) — STM_002
     stop_defined_raw: FxHashSet<&'a str>,
     stop_defined_trimmed: FxHashSet<&'a str>,
+    /// shape_id as defined in shapes.txt (raw / trimmed) — TRP_004
+    shape_defined_raw: FxHashSet<&'a str>,
+    shape_defined_trimmed: FxHashSet<&'a str>,
     /// raw route_id (as written in trips) → trips of that route; route-level rules (2c)
     route_trips: FxHashMap<&'a str, Vec<&'a crate::k2::trips::TripRecord>>,
     service_weekend_raw: FxHashSet<&'a str>,
@@ -435,11 +438,17 @@ impl<'a> JoinWhitespace<'a> {
 
         let stop_defined_raw: FxHashSet<&'a str> =
             records.stops.iter().map(|s| s.stop_id.as_str()).collect();
+        // Index 0 is "no shape_id".
+        let shape_defined_raw: FxHashSet<&'a str> = (1..records.shape_interns.len())
+            .map(|i| records.shape_interns.id_at(i as u32))
+            .collect();
 
         Self {
             interns: ti,
             stop_defined_trimmed: trimmed(&stop_defined_raw),
             stop_defined_raw,
+            shape_defined_trimmed: trimmed(&shape_defined_raw),
+            shape_defined_raw,
             service_weekend_trimmed: trimmed(&service_weekend_raw),
             service_weekend_raw,
             route_trips,
@@ -580,6 +589,11 @@ impl<'a> JoinWhitespace<'a> {
             } else {
                 "stops.txt"
             }),
+            // Same for a trip's shape: `shapes.shape_id = "901002 "` with a clean trips.txt
+            // (jbda-kitakyushucity-tashiro-kawachi).
+            "TRP_004" => (!self.shape_defined_raw.contains(id)
+                && self.shape_defined_trimmed.contains(id.trim()))
+            .then_some(if padded { "trips.txt" } else { "shapes.txt" }),
             _ => None,
         }
     }
