@@ -190,6 +190,17 @@ pub fn check_with_files_and_whitespace_roots(
                             format!("Location '{}' is not defined in locations.geojson.", loc),
                             "Use a valid location_id or add the location to locations.geojson.",
                         ));
+                        // Only whitespace keeps the ID from matching: K7 declares the finding
+                        // under this file's DQ_016. Padding in locations.geojson has no such root.
+                        let bare = crate::whitespace_fk::bare(loc);
+                        if bare != loc.as_str() && map.geojson_location_ids.contains(bare) {
+                            if let Some(n) = notices.last_mut() {
+                                n.details.get_or_insert_with(Default::default).insert(
+                                    "whitespace_join_file".to_string(),
+                                    "stop_times.txt".to_string(),
+                                );
+                            }
+                        }
                         xfl_rows.push((row_i as u32, notices.len() - 1));
                     }
                 }

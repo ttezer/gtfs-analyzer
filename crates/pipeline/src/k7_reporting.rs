@@ -8,6 +8,7 @@ use gtfs_core::{
 };
 use gtfs_rules::get_rule;
 
+use crate::whitespace_fk::{bare, is_reference_rule, PaddedReferences};
 use crate::k2::{detect_gtfs_jp, EntityRecords, GTFS_JP_FILES};
 use crate::k5_derived::DerivedData;
 use crate::WhitespaceSuppressions;
@@ -186,7 +187,7 @@ pub fn suppress_whitespace_derivatives(
             .iter()
             .any(|n| JOIN_DERIVATIVE_RULES.contains(&n.rule_id.as_str())))
     .then(|| JoinWhitespace::from_records(records, derived));
-    let mut padded_references = crate::whitespace_fk::PaddedReferences::new(records);
+    let mut padded_references = PaddedReferences::new(records);
     notices.retain(|notice| {
         // K6 marked this internally: the finding exists because the route type disappeared
         // only due to whitespace (speed and headway thresholds; `mark_whitespace_join`).
@@ -225,6 +226,11 @@ pub fn suppress_whitespace_derivatives(
                 entry.1.insert(notice.rule_id.clone());
                 return false;
             }
+        }
+        // The checks above decide for reference rules. The general ID sets below also hold the
+        // IDs of referring files, so a missing `trips.shape_id = "X "` would confirm itself.
+        if is_reference_rule(&notice.rule_id) {
+            return true;
         }
         if !is_whitespace_derivative(notice, &references) {
             return true;
@@ -348,7 +354,7 @@ struct JoinWhitespace<'a> {
 impl<'a> JoinWhitespace<'a> {
     fn from_records(records: &'a EntityRecords, derived: &'a DerivedData) -> Self {
         let ti = &records.trip_interns;
-        let trimmed = |set: &FxHashSet<&'a str>| set.iter().map(|v| v.trim()).collect();
+        let trimmed = |set: &FxHashSet<&'a str>| set.iter().map(|v| bare(v)).collect();
 
         let mut trips = FxHashMap::default();
         let mut service_used_raw = FxHashSet::default();
@@ -381,7 +387,7 @@ impl<'a> JoinWhitespace<'a> {
                     .route_long_name
                     .as_deref()
                     .is_some_and(|s| !s.is_empty());
-            *route_named.entry(route.route_id.trim()).or_default() |= named;
+            *route_named.entry(bare(&route.route_id)).or_default() |= named;
         }
 
         let active = &derived.calendar_bitmap.active_dates;
@@ -421,7 +427,7 @@ impl<'a> JoinWhitespace<'a> {
             } else {
                 "calendar_dates.txt"
             };
-            let entry = service_trimmed.entry(id.trim()).or_insert((false, file));
+            let entry = service_trimmed.entry(bare(id)).or_insert((false, file));
             entry.0 |= service_active_raw.contains(id);
             // The declaration is written to the file WHERE THE WHITESPACE STOPS. `mdb-488`:
             // clean `6` is undated in calendar.txt, while dated `" 6"` comes from
@@ -488,7 +494,7 @@ impl<'a> JoinWhitespace<'a> {
             // The trip's route does not match raw, but matches a NAMED route after trimming.
             "TRP_011" => {
                 let route = self.trip_route(id)?;
-                if self.route_raw.contains(route) || !*self.route_named.get(route.trim())? {
+                if self.route_raw.contains(route) || !*self.route_named.get(bare(route))? {
                     return None;
                 }
                 Some(if route != route.trim() {
@@ -500,7 +506,7 @@ impl<'a> JoinWhitespace<'a> {
             // The trip's calendar is undated/undefined raw, but dated/defined after trimming.
             "TRP_026" | "TRP_003" => {
                 let service = self.trips.get(id).map(|t| self.service_of(t))?;
-                let (active, file) = *self.service_trimmed.get(service.trim())?;
+                let (active, file) = *self.service_trimmed.get(bare(service))?;
                 let broken = if notice.rule_id == "TRP_003" {
                     !self.service_raw.contains(service)
                 } else {
@@ -518,7 +524,7 @@ impl<'a> JoinWhitespace<'a> {
                 if self.service_active_raw.contains(id) {
                     return None;
                 }
-                let (active, file) = *self.service_trimmed.get(id.trim())?;
+                let (active, file) = *self.service_trimmed.get(bare(id))?;
                 active.then_some(if padded && !self.service_raw.contains(id) {
                     "trips.txt"
                 } else {
@@ -527,7 +533,7 @@ impl<'a> JoinWhitespace<'a> {
             }
             // It appears defined but unused; after trimming, it is used.
             "CAL_011" => (!self.service_used_raw.contains(id)
-                && self.service_used_trimmed.contains(id.trim()))
+                && self.service_used_trimmed.contains(bare(id)))
             .then_some(if !padded {
                 "trips.txt"
             } else if notice.file.as_deref() == Some("calendar_dates.txt") {
@@ -536,21 +542,21 @@ impl<'a> JoinWhitespace<'a> {
                 "calendar.txt"
             }),
             "STP_020" => (!self.stop_used_raw.contains(id)
-                && self.stop_used_trimmed.contains(id.trim()))
+                && self.stop_used_trimmed.contains(bare(id)))
             .then_some(if padded {
                 "stops.txt"
             } else {
                 "stop_times.txt"
             }),
             "SHP_018" => (!self.shape_used_raw.contains(id)
-                && self.shape_used_trimmed.contains(id.trim()))
+                && self.shape_used_trimmed.contains(bare(id)))
             .then_some(if padded { "shapes.txt" } else { "trips.txt" }),
             // NONE of the trips using the shape has a raw stop_times record; ALL have one
             // after trimming. If one is genuinely unrecorded, the finding is real.
             "SHP_019" => {
                 let trips = self.shape_trips.get(id)?;
                 let all_broken = trips.iter().all(|t| {
-                    !self.st_trip_raw.contains(t) && self.st_trip_trimmed.contains(t.trim())
+                    !self.st_trip_raw.contains(t) && self.st_trip_trimmed.contains(bare(t))
                 });
                 (all_broken && !trips.is_empty()).then_some(
                     if trips.iter().any(|t| *t != t.trim()) {
@@ -565,7 +571,7 @@ impl<'a> JoinWhitespace<'a> {
             "XFL_012" => {
                 let trip = self.route_trips.get(id)?.iter().find(|t| {
                     !self.st_trip_raw.contains(t.trip_id.as_str())
-                        && self.st_trip_trimmed.contains(t.trip_id.trim())
+                        && self.st_trip_trimmed.contains(bare(&t.trip_id))
                 })?;
                 Some(if trip.trip_id != trip.trip_id.trim() {
                     "trips.txt"
@@ -575,16 +581,16 @@ impl<'a> JoinWhitespace<'a> {
             }
             "RTS_016" => self.route_service_repair(id, |svc| {
                 (!self.service_active_raw.contains(svc))
-                    .then(|| self.service_trimmed.get(svc.trim()).filter(|e| e.0))
+                    .then(|| self.service_trimmed.get(bare(svc)).filter(|e| e.0))
                     .flatten()
                     .is_some()
             }),
             "OPR_004" => self.route_service_repair(id, |svc| {
                 !self.service_weekend_raw.contains(svc)
-                    && self.service_weekend_trimmed.contains(svc.trim())
+                    && self.service_weekend_trimmed.contains(bare(svc))
             }),
             "XFL_002" => (!self.st_trip_raw.contains(id)
-                && self.st_trip_trimmed.contains(id.trim()))
+                && self.st_trip_trimmed.contains(bare(id)))
             .then_some(if padded {
                 "trips.txt"
             } else {
@@ -593,7 +599,7 @@ impl<'a> JoinWhitespace<'a> {
             // stop_times names a stop that stops.txt defines only with leading/trailing
             // whitespace (or the reverse): the raw join breaks, the trimmed one holds.
             "STM_002" => (!self.stop_defined_raw.contains(id)
-                && self.stop_defined_trimmed.contains(id.trim()))
+                && self.stop_defined_trimmed.contains(bare(id)))
             .then_some(if padded {
                 "stop_times.txt"
             } else {
@@ -602,7 +608,7 @@ impl<'a> JoinWhitespace<'a> {
             // Same for a trip's shape: `shapes.shape_id = "901002 "` with a clean trips.txt
             // (jbda-kitakyushucity-tashiro-kawachi).
             "TRP_004" => (!self.shape_defined_raw.contains(id)
-                && self.shape_defined_trimmed.contains(id.trim()))
+                && self.shape_defined_trimmed.contains(bare(id)))
             .then_some(if padded { "trips.txt" } else { "shapes.txt" }),
             _ => None,
         }
@@ -621,7 +627,7 @@ impl<'a> JoinWhitespace<'a> {
             .iter()
             .map(|t| self.service_of(t))
             .find(|svc| repaired(svc))?;
-        let (_, file) = *self.service_trimmed.get(svc.trim())?;
+        let (_, file) = *self.service_trimmed.get(bare(svc))?;
         Some(if svc != svc.trim() && !self.service_raw.contains(svc) {
             "trips.txt"
         } else {

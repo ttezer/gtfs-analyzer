@@ -11,6 +11,15 @@ use std::io::Write;
 type Feed = BTreeMap<&'static str, String>;
 
 const FEED: &[(&str, &str)] = &[
+    ("agency_jp.txt", "agency_id,agency_official_name\nA1,Official\n"),
+    ("office_jp.txt", "office_id,office_name\nO1,Office\n"),
+    ("pattern_jp.txt", "jp_pattern_id\nP1\n"),
+    ("routes_jp.txt", "route_id\nR1\n"),
+    (
+        "locations.geojson",
+        r#"{"type":"FeatureCollection","features":[{"id":"Z1","type":"Feature","properties":{},
+        "geometry":{"type":"Polygon","coordinates":[[[29,41],[29.1,41],[29.1,41.1],[29,41]]]}}]}"#,
+    ),
     (
         "agency.txt",
         "agency_id,agency_name,agency_url,agency_timezone\n\
@@ -52,15 +61,16 @@ const FEED: &[(&str, &str)] = &[
     ),
     (
         "trips.txt",
-        "route_id,service_id,trip_id,trip_headsign,shape_id\n\
-         R1,SV,T1,Third Stop,SH1\n\
-         R2,SV,T2,Third Stop,SH1\n\
-         R1,SV,T3,Zone,\n",
+        "route_id,service_id,trip_id,trip_headsign,shape_id,jp_office_id,jp_pattern_id\n\
+         R1,SV,T1,Third Stop,SH1,O1,P1\n\
+         R2,SV,T2,Third Stop,SH1,O1,P1\n\
+         R1,SV,T3,Zone,,O1,P1\n",
     ),
     (
         "booking_rules.txt",
-        "booking_rule_id,booking_type,prior_notice_duration_min,phone_number\n\
-         BR,1,60,+902120000000\n",
+        "booking_rule_id,booking_type,prior_notice_duration_min,phone_number,prior_notice_last_day,prior_notice_last_time,prior_notice_service_id\n\
+         BR,1,60,+902120000000,,,\n\
+         BR2,2,,+902120000000,1,12:00:00,SV\n",
     ),
     (
         "location_groups.txt",
@@ -75,15 +85,16 @@ const FEED: &[(&str, &str)] = &[
     ),
     (
         "stop_times.txt",
-        "trip_id,arrival_time,departure_time,stop_id,location_group_id,stop_sequence,start_pickup_drop_off_window,end_pickup_drop_off_window,pickup_type,drop_off_type,pickup_booking_rule_id,drop_off_booking_rule_id\n\
-         T1,08:00:00,08:00:00,S1,,1,,,,,,\n\
-         T1,08:10:00,08:10:00,S2,,2,,,,,,\n\
-         T1,08:20:00,08:20:00,S3,,3,,,,,,\n\
-         T2,09:00:00,09:00:00,S1,,1,,,,,,\n\
-         T2,09:10:00,09:10:00,S2,,2,,,,,,\n\
-         T2,09:20:00,09:20:00,S3,,3,,,,,,\n\
-         T3,,,,LG,1,08:00:00,10:00:00,2,1,BR,BR\n\
-         T3,,,,LG,2,10:00:00,12:00:00,1,2,BR,BR\n",
+        "trip_id,arrival_time,departure_time,stop_id,location_group_id,stop_sequence,start_pickup_drop_off_window,end_pickup_drop_off_window,pickup_type,drop_off_type,pickup_booking_rule_id,drop_off_booking_rule_id,location_id\n\
+         T1,08:00:00,08:00:00,S1,,1,,,,,,,\n\
+         T1,08:10:00,08:10:00,S2,,2,,,,,,,\n\
+         T1,08:20:00,08:20:00,S3,,3,,,,,,,\n\
+         T2,09:00:00,09:00:00,S1,,1,,,,,,,\n\
+         T2,09:10:00,09:10:00,S2,,2,,,,,,,\n\
+         T2,09:20:00,09:20:00,S3,,3,,,,,,,\n\
+         T3,,,,LG,1,08:00:00,10:00:00,2,1,BR,BR,\n\
+         T3,,,,LG,2,10:00:00,12:00:00,1,2,BR,BR,\n\
+         T3,,,,,3,12:00:00,14:00:00,2,2,BR,BR,Z1\n",
     ),
     (
         "frequencies.txt",
@@ -211,7 +222,7 @@ const FEED: &[(&str, &str)] = &[
 
 /// Defining file and column → the rules that look its IDs up.
 const TARGETS: &[(&str, &str, &[&str])] = &[
-    ("agency.txt", "agency_id", &["RTS_002", "FAR_008", "ATR_010", "XFL_015", "TRN_004", "XFL_014"]),
+    ("agency.txt", "agency_id", &["RTS_002", "FAR_008", "ATR_010", "XFL_015", "TRN_004", "XFL_014", "JPN_003"]),
     ("levels.txt", "level_id", &["STP_015"]),
     (
         "stops.txt",
@@ -226,10 +237,11 @@ const TARGETS: &[(&str, &str, &[&str])] = &[
         "route_id",
         &[
             "TRP_002", "FRL_002", "NET_003", "TRF_008", "TRF_009", "ATR_011", "XFL_015", "TRN_004",
-            "XFL_014", "NTC_006",
+            "XFL_014", "NTC_006", "JPN_015",
         ],
     ),
-    ("calendar.txt", "service_id", &["TRP_003", "TFR_002"]),
+    ("calendar.txt", "service_id", &["TRP_003", "TFR_002", "BKR_015"]),
+    ("office_jp.txt", "office_id", &["JPN_002"]),
     ("shapes.txt", "shape_id", &["TRP_004"]),
     (
         "trips.txt",
@@ -303,6 +315,15 @@ const REFERENCES: &[(&str, &str, &str)] = &[
     ("trip_segments.txt", "trip_id", "NTC_008"),
     ("notice_assignments.txt", "notice_id", "NTC_004"),
     ("notice_assignments.txt", "record_id", "NTC_006"),
+    ("booking_rules.txt", "prior_notice_service_id", "BKR_015"),
+    ("agency_jp.txt", "agency_id", "JPN_003"),
+    ("routes_jp.txt", "route_id", "JPN_015"),
+    ("trips.txt", "jp_office_id", "JPN_002"),
+    ("trips.txt", "jp_pattern_id", "JPN_018"),
+    ("trips.txt", "service_id", "TRP_003"),
+    ("trips.txt", "shape_id", "TRP_004"),
+    ("stop_times.txt", "stop_id", "STM_002"),
+    ("stop_times.txt", "location_id", "XFL_025"),
     ("translations.txt", "record_id", "TRN_004"),
     ("translations.txt", "record_id", "XFL_014"),
 ];
@@ -328,6 +349,12 @@ fn rewrite(file: &'static str, column: &str, f: impl Fn(&str) -> String) -> Feed
     }
     *text = out;
     feed
+}
+
+/// Two ways of writing the same ID with whitespace. In the second one the quotes belong to the
+/// value too, because whitespace stands before them.
+fn padded_forms(id: &str) -> [String; 2] {
+    [format!("{id} "), format!(" \"{id}\"")]
 }
 
 /// Reported rules, and file → rules declared under its DQ_016 finding.
@@ -364,18 +391,26 @@ fn the_clean_feed_has_no_reference_finding() {
             assert!(!rules.contains(*rule), "{rule}");
         }
     }
+    for (_, _, rule) in REFERENCES {
+        assert!(!rules.contains(*rule), "{rule}");
+    }
 }
 
 #[test]
 fn padding_in_the_defining_file_is_declared_there() {
+    let mut wrong = Vec::new();
     for (file, column, expected) in TARGETS {
-        let (rules, declared) = run(&rewrite(file, column, |id| format!("{id} ")));
-        let declared = declared.get(*file).cloned().unwrap_or_default();
-        for rule in *expected {
-            assert!(!rules.contains(*rule), "{file}.{column}: {rule} reported");
-            assert!(declared.contains(rule), "{file}.{column}: {rule} not in {declared}");
+        for form in 0..2 {
+            let (rules, declared) = run(&rewrite(file, column, |id| padded_forms(id)[form].clone()));
+            let declared = declared.get(*file).cloned().unwrap_or_default();
+            for rule in *expected {
+                if rules.contains(*rule) || !declared.contains(rule) {
+                    wrong.push(format!("{file}.{column} #{form}: {rule}, declared '{declared}'"));
+                }
+            }
         }
     }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 /// The defining file is padded AND lacks the ID: a DQ_016 finding exists, yet trimming repairs
@@ -394,12 +429,20 @@ fn an_id_missing_even_after_trimming_is_reported() {
 fn padding_in_the_referring_file_is_declared_there() {
     let mut wrong = Vec::new();
     for (file, column, rule) in REFERENCES {
-        let (rules, declared) = run(&rewrite(file, column, |id| format!("{id} ")));
-        let declared = declared.get(*file).cloned().unwrap_or_default();
-        // fare_leg_join_rules.txt is trimmed while read, so nothing is left to declare.
-        let trimmed_on_read = *file == "fare_leg_join_rules.txt";
-        if rules.contains(*rule) || !(trimmed_on_read || declared.contains(rule)) {
-            wrong.push(format!("{file}.{column}: {rule} not declared, got '{declared}'"));
+        // Trimmed while read, so nothing is left to declare; a quoted value there keeps its
+        // quotes but no longer shows that whitespace caused them.
+        let trimmed_on_read = matches!(
+            (*file, *column),
+            ("fare_leg_join_rules.txt", _)
+                | ("booking_rules.txt", "prior_notice_service_id")
+                | ("routes_jp.txt", "route_id")
+        );
+        for form in 0..if trimmed_on_read { 1 } else { 2 } {
+            let (rules, declared) = run(&rewrite(file, column, |id| padded_forms(id)[form].clone()));
+            let declared = declared.get(*file).cloned().unwrap_or_default();
+            if rules.contains(*rule) || !(trimmed_on_read || declared.contains(rule)) {
+                wrong.push(format!("{file}.{column} #{form}: {rule}, declared '{declared}'"));
+            }
         }
         let (rules, _) = run(&rewrite(file, column, |_| "NOPE ".to_string()));
         if !rules.contains(*rule) {
@@ -407,4 +450,51 @@ fn padding_in_the_referring_file_is_declared_there() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Rules whose message says "not found/defined/existing in …" but which `TARGETS` does not cover.
+const NOT_COVERED: &[(&str, &str)] = &[
+    // Not an ID reference.
+    ("ARC_017", "a column name"),
+    ("ATR_003", "no role value"),
+    ("JPN_032", "a number format"),
+    ("NTC_010", "a stop_sequence, read as a number"),
+    ("RCT_004", "an age range"),
+    ("VAT_002", "transfers that do not exist at all"),
+];
+
+/// A new reference rule must be added to `whitespace_fk.rs` and to `TARGETS`. Nothing in the code
+/// marks a rule as a reference rule, but its message does: it names the missing record.
+#[test]
+fn every_rule_that_reports_a_missing_record_is_covered() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../core/locales/en.json");
+    let locale: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let covered: BTreeSet<&str> = (TARGETS.iter().flat_map(|t| t.2).copied())
+        .chain(REFERENCES.iter().map(|r| r.2))
+        .collect();
+    let exempt: BTreeSet<&str> = NOT_COVERED.iter().map(|e| e.0).collect();
+
+    let mut reported = BTreeSet::new();
+    for table in ["messages", "titles"] {
+        for (rule, text) in locale[table].as_object().unwrap() {
+            let text = text.as_str().unwrap_or_default().to_lowercase();
+            let missing = [
+                "not found", "not defined", "not exist", "undefined", "not in ", "invalid reference",
+            ];
+            if !rule.contains('.') && missing.iter().any(|m| text.contains(m)) {
+                reported.insert(rule.as_str());
+            }
+        }
+    }
+    let unknown: Vec<_> = reported
+        .iter()
+        .filter(|r| !covered.contains(*r) && !exempt.contains(*r))
+        .collect();
+    assert!(unknown.is_empty(), "add to whitespace_fk.rs and TARGETS: {unknown:?}");
+    // The wording test must keep recognising every known reference rule, and the list stays current.
+    let unseen: Vec<_> = covered.union(&exempt).filter(|r| !reported.contains(*r)).collect();
+    assert!(unseen.is_empty(), "wording not recognised, or a stale exception: {unseen:?}");
+    let both: Vec<_> = covered.intersection(&exempt).collect();
+    assert!(both.is_empty(), "covered and exempt: {both:?}");
 }

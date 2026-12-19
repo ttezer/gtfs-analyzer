@@ -5,12 +5,27 @@
 //! them as missing records. A reference that is missing even after trimming stays a finding.
 //!
 //! One table maps each reference rule to the ID it looks up. `TRP_003`, `TRP_004` and `STM_002`
-//! are resolved in `k7_reporting::JoinWhitespace`, together with their derived findings.
+//! are resolved in `k7_reporting::JoinWhitespace`, together with their derived findings. `XFL_025`
+//! is marked where it is raised (K4): `EntityRecords` does not hold the IDs of locations.geojson.
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::k2::EntityRecords;
 use gtfs_core::Notice;
+
+/// The ID without the whitespace around it. Whitespace before an opening quote (`, "CMO"`) makes
+/// the quotes part of the value (RFC 4180, `ARC_033`), so they go with the whitespace. Quotes
+/// without outer whitespace are the producer's own characters and stay.
+pub(crate) fn bare(id: &str) -> &str {
+    let trimmed = id.trim();
+    if trimmed.len() == id.len() {
+        return id;
+    }
+    match trimmed.strip_prefix('"').and_then(|v| v.strip_suffix('"')) {
+        Some(inner) => inner.trim(),
+        None => trimmed,
+    }
+}
 
 /// The ID a reference rule looks up.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -28,6 +43,8 @@ enum Target {
     Network,
     /// `networks.txt`, `routes.network_id` and `route_networks.txt` (as `EntityMap::network_ids`).
     NetworkAnywhere,
+    Office,
+    Pattern,
     RiderCategory,
     RiderNotice,
     Route,
@@ -51,7 +68,7 @@ enum Reference {
 fn reference_of(rule_id: &str) -> Option<Reference> {
     use Target::*;
     Some(Reference::Id(match rule_id {
-        "RTS_002" | "FAR_008" | "ATR_010" => Agency,
+        "RTS_002" | "FAR_008" | "ATR_010" | "JPN_003" => Agency,
         "FLG_003" | "FLG_004" | "SAR_001" => Area,
         "BKR_017" | "BKR_018" => BookingRule,
         "FRL_001" => Fare,
@@ -62,10 +79,13 @@ fn reference_of(rule_id: &str) -> Option<Reference> {
         "XFL_022" | "XFL_024" => LocationGroup,
         "NET_002" => Network,
         "FLG_002" | "FLJ_001" | "FLJ_002" => NetworkAnywhere,
+        "JPN_002" => Office,
+        "JPN_018" => Pattern,
         "FPD_005" => RiderCategory,
         "NTC_004" => RiderNotice,
-        "TRP_002" | "FRL_002" | "NET_003" | "TRF_008" | "TRF_009" | "ATR_011" => Route,
-        "TFR_002" => Service,
+        "TRP_002" | "FRL_002" | "NET_003" | "TRF_008" | "TRF_009" | "ATR_011"
+        | "JPN_015" => Route,
+        "TFR_002" | "BKR_015" => Service,
         "STP_009" | "TRF_003" | "PTH_002" | "PTH_003" | "SAR_002" | "XFL_023" | "FLJ_003"
         | "FLJ_004" => Stop,
         "FLG_005" | "FLG_006" => Timeframe,
@@ -74,6 +94,11 @@ fn reference_of(rule_id: &str) -> Option<Reference> {
         "XFL_014" | "XFL_015" => return Some(Reference::List),
         _ => return None,
     }))
+}
+
+/// Whether this table or `JoinWhitespace` knows the rule's defining file.
+pub(crate) fn is_reference_rule(rule_id: &str) -> bool {
+    matches!(rule_id, "TRP_003" | "TRP_004" | "STM_002" | "XFL_025") || reference_of(rule_id).is_some()
 }
 
 /// Target of a `table_name` value, or of a field name in the `XFL_015` summary.
@@ -99,24 +124,24 @@ fn target_of_key(key: &str) -> Option<Target> {
     })
 }
 
-/// Every definition of one target: raw IDs, and trimmed ID → the file that defines it. When the
+/// Every definition of one target: raw IDs, and bare ID → the file that defines it. When the
 /// same ID is written both clean and padded, the padded definition's file wins.
 #[derive(Default)]
 struct Definitions<'a> {
     raw: FxHashSet<&'a str>,
-    trimmed: FxHashMap<&'a str, &'static str>,
+    bare: FxHashMap<&'a str, &'static str>,
 }
 
 impl<'a> Definitions<'a> {
     fn add(&mut self, file: &'static str, ids: impl Iterator<Item = &'a str>) {
         for id in ids {
-            let trimmed = id.trim();
-            if trimmed.is_empty() {
+            let bare = bare(id);
+            if bare.is_empty() {
                 continue;
             }
             self.raw.insert(id);
-            let entry = self.trimmed.entry(trimmed).or_insert(file);
-            if id != trimmed {
+            let entry = self.bare.entry(bare).or_insert(file);
+            if id != bare {
                 *entry = file;
             }
         }
@@ -175,6 +200,14 @@ impl<'a> Definitions<'a> {
                     );
                 }
             }
+            Target::Office => d.add(
+                "office_jp.txt",
+                r.office_jp.iter().map(|x| x.office_id.as_str()),
+            ),
+            Target::Pattern => d.add(
+                "pattern_jp.txt",
+                r.pattern_jp.iter().map(|x| x.jp_pattern_id.as_str()),
+            ),
             Target::RiderCategory => d.add(
                 "rider_categories.txt",
                 r.rider_categories
@@ -267,7 +300,7 @@ impl<'a> PaddedReferences<'a> {
         if definitions.raw.contains(id) {
             return None;
         }
-        let defining_file = definitions.trimmed.get(id.trim())?;
+        let defining_file = definitions.bare.get(bare(id))?;
         Some(if id == id.trim() { defining_file } else { own_file }.to_string())
     }
 
