@@ -14951,13 +14951,19 @@ fn check_pathway_analytics(
         // #51 (same nested-station pattern as #50): the platform container (lt0) may not be an
         // accessible graph node; if its boarding-area (lt4) child is reachable, the platform is
         // also considered reachable. Otherwise an accessible station is falsely treated as "unroutable".
-        let any_platform_accessible = platforms.iter().any(|p| {
-            accessible_reachable.contains(p)
-                || station_children.get(p).is_some_and(|kids| {
-                    kids.iter()
-                        .any(|k| accessible_reachable.contains(k.stop_id.as_str()))
-                })
-        });
+        // Read from `children`, not `platforms`: a `stop_access=1` stop is exempt from PTH_012, but
+        // an accessible route to it still counts.
+        let any_platform_accessible = children
+            .iter()
+            .filter(|s| matches!(s.location_type, None | Some(0) | Some(4)))
+            .any(|s| {
+                let p = s.stop_id.as_str();
+                accessible_reachable.contains(p)
+                    || station_children.get(p).is_some_and(|kids| {
+                        kids.iter()
+                            .any(|k| accessible_reachable.contains(k.stop_id.as_str()))
+                    })
+            });
 
         if !any_platform_accessible {
             notices.push(k6_notice(
@@ -18594,6 +18600,35 @@ mod tests {
             .filter_map(|n| n.entity_id.as_deref())
             .collect();
         assert_eq!(ids, vec!["PL2"], "stop_access=1 muaf, diğeri çıkmalı");
+    }
+
+    #[test]
+    fn pth_013_counts_accessible_route_to_stop_access_1_platform() {
+        // PL (stop_access=1) has an accessible route, PL2 only a steep one → no PTH_013.
+        // The PTH_012 exemption must not hide PL from this check.
+        let mut pl = pth_stop("PL", Some(0), "ST");
+        pl.stop_access = Some(1);
+        let mut steep = pth_pw("P2", "EN", "PL2");
+        steep.max_slope = Some(0.2);
+        let recs = crate::k2::EntityRecords {
+            stops: vec![
+                pth_stop("ST", Some(1), ""),
+                pth_stop("EN", Some(2), "ST"),
+                pl,
+                pth_stop("PL2", Some(0), "ST"),
+            ],
+            pathways: vec![pth_pw("P1", "EN", "PL"), steep],
+            ..Default::default()
+        };
+        let mut derived = DerivedData::default();
+        derived
+            .pathway_graph
+            .adjacency
+            .insert("EN".into(), vec![("PL".into(), 0), ("PL2".into(), 1)]);
+        let mut v = Vec::new();
+        let mut c = 0u32;
+        check_pathway_analytics(&recs, &derived, &mut v, &mut c);
+        assert!(!v.iter().any(|n| n.rule_id == "PTH_013"));
     }
 
     #[test]
