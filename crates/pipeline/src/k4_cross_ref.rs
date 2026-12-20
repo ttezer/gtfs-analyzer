@@ -148,6 +148,14 @@ pub fn check_with_files_and_whitespace_roots(
         // idx.rows is populated in both tests and production; rows without flex are cheap to skip.
         let mut xfl024_seen: HashSet<&str> = HashSet::new();
         let mut xfl025_seen: HashSet<&str> = HashSet::new();
+        // Feature IDs written with whitespace around them, without it.
+        let padded_locations: HashSet<&str> = map
+            .geojson_location_ids
+            .iter()
+            .map(|id| (id, crate::whitespace_fk::bare(id)))
+            .filter(|(id, bare)| id.as_str() != *bare)
+            .map(|(_, bare)| bare)
+            .collect();
         // Planner context: (row index, notice index) of each XFL_024/025 finding, resolved to its trip
         // after the loop in one pass over the trip ranges.
         let mut xfl_rows: Vec<(u32, usize)> = Vec::new();
@@ -191,14 +199,20 @@ pub fn check_with_files_and_whitespace_roots(
                             "Use a valid location_id or add the location to locations.geojson.",
                         ));
                         // Only whitespace keeps the ID from matching: K7 declares the finding
-                        // under this file's DQ_016. Padding in locations.geojson has no such root.
+                        // under the DQ_016 of the file that carries it.
                         let bare = crate::whitespace_fk::bare(loc);
-                        if bare != loc.as_str() && map.geojson_location_ids.contains(bare) {
+                        if map.geojson_location_ids.contains(bare)
+                            || padded_locations.contains(bare)
+                        {
+                            let file = if bare == loc.as_str() {
+                                "locations.geojson"
+                            } else {
+                                "stop_times.txt"
+                            };
                             if let Some(n) = notices.last_mut() {
-                                n.details.get_or_insert_with(Default::default).insert(
-                                    "whitespace_join_file".to_string(),
-                                    "stop_times.txt".to_string(),
-                                );
+                                n.details
+                                    .get_or_insert_with(Default::default)
+                                    .insert("whitespace_join_file".to_string(), file.to_string());
                             }
                         }
                         xfl_rows.push((row_i as u32, notices.len() - 1));

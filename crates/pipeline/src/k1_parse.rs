@@ -1615,13 +1615,33 @@ impl Dq016Acc {
     }
 }
 
+/// The file's DQ_016 finding; `None` when no value has whitespace around it.
+fn dq016_notice(counter: &mut u32, acc: &Dq016Acc, file: &str) -> Option<Notice> {
+    let (observed, msg, cols) = acc.summary(file)?;
+    let mut n = make_notice(
+        counter,
+        "DQ_016",
+        EntityType::File,
+        Some(file.to_string()),
+        Some(file),
+        acc.first_line,
+        Some(cols.as_str()),
+        Some(observed),
+        msg,
+        DQ016_REMEDIATION,
+    );
+    n.details = acc.evidence_details().map(Into::into);
+    Some(n)
+}
+
 /// Columns used as KEYS for cross-file lookups in GTFS.
 ///
+/// `id` is the key of a `locations.geojson` feature (referenced by `stop_times.location_id`).
 /// The list is intentionally open-ended: not everything ending in `*_id` is a key (such as
 /// `shape_dist_traveled`), but every GTFS key column either ends in `_id` or is `parent_station`.
 /// The cost of a false positive is low here — this is only a DECLARATION, not a finding.
 pub(crate) fn is_identity_column(col: &str) -> bool {
-    const EXTRA: &[&str] = &["parent_station"];
+    const EXTRA: &[&str] = &["parent_station", "id"];
     let c = col.trim();
     c.ends_with("_id") || EXTRA.contains(&c)
 }
@@ -3680,22 +3700,7 @@ fn parse_archive(
         }
 
         // DQ_016: ONE summary per FILE (NOT per row — burst prevention, STM_050 pattern).
-        if let Some((observed, msg, cols)) = dq016.summary(&raw_name) {
-            let mut n = make_notice(
-                &mut counter,
-                "DQ_016",
-                EntityType::File,
-                Some(raw_name.clone()),
-                Some(raw_name.as_str()),
-                dq016.first_line,
-                Some(cols.as_str()),
-                Some(observed),
-                msg,
-                DQ016_REMEDIATION,
-            );
-            n.details = dq016.evidence_details().map(Into::into);
-            notices.push(n);
-        }
+        notices.extend(dq016_notice(&mut counter, &dq016, &raw_name));
 
         // ARC_032: ONE summary per FILE (same burst prevention as DQ_016).
         if let Some((observed, msg, cols)) = arc032.summary(&raw_name) {
@@ -4356,6 +4361,17 @@ fn validate_locations_geojson_inner(
         ));
         return false;
     }
+
+    // DQ_016: whitespace around a feature ID breaks `stop_times.location_id` like padding in a
+    // CSV key does. `line` is the feature number, as in the LOC rules.
+    let mut dq016 = Dq016Acc::default();
+    let id_column = ["id".to_string()];
+    for (i, feature) in features.iter().enumerate() {
+        if let Some(id) = feature.get("id").and_then(|v| v.as_str()) {
+            dq016.observe((i + 1) as u64, std::iter::once(id), &id_column);
+        }
+    }
+    notices.extend(dq016_notice(counter, &dq016, fname));
 
     let first_feature_notice = notices.len();
     // LOC_007: duplicate feature 'id' values. The counter also ensures that the Flex exemption

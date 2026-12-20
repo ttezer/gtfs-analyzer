@@ -425,6 +425,47 @@ fn an_id_missing_even_after_trimming_is_reported() {
     }
 }
 
+/// `locations.geojson` is not a CSV file, so `TARGETS` cannot rewrite it.
+#[test]
+fn padding_in_a_geojson_feature_id_is_declared_there() {
+    let with_id = |id: &str| {
+        let mut feed = feed();
+        let text = feed.get_mut("locations.geojson").unwrap();
+        *text = text.replace("\"Z1\"", &format!("\"{id}\""));
+        run(&feed)
+    };
+    let (rules, declared) = with_id("Z1 ");
+    assert!(!rules.contains("XFL_025"));
+    assert_eq!(declared["locations.geojson"], "XFL_025");
+
+    let (rules, _) = with_id("OTHER ");
+    assert!(rules.contains("XFL_025") && rules.contains("DQ_016"));
+
+    let (rules, _) = with_id("Z1");
+    assert!(!rules.contains("XFL_025") && !rules.contains("DQ_016"));
+}
+
+/// Without stops.txt a feed is valid only when a trip uses a defined zone (ARC_004). Whitespace
+/// around the zone ID is not a missing stops.txt; a zone that does not exist is.
+#[test]
+fn padding_in_a_zone_id_does_not_make_stops_txt_required() {
+    let rules = |geojson_id: &str, location_id: &str| {
+        let mut feed = rewrite("stop_times.txt", "location_id", |_| location_id.to_string());
+        feed.remove("stops.txt");
+        let text = feed.get_mut("locations.geojson").unwrap();
+        *text = text.replace("\"Z1\"", &format!("\"{geojson_id}\""));
+        run(&feed).0
+    };
+    for (geojson_id, location_id) in [("Z1", "Z1"), ("Z1 ", "Z1"), ("Z1", "Z1 "), ("Z1", " \"Z1\"")] {
+        let rules = rules(geojson_id, location_id);
+        assert!(!rules.contains("ARC_004"), "{geojson_id:?} / {location_id:?}");
+    }
+    for (geojson_id, location_id) in [("OTHER", "Z1"), ("OTHER ", "Z1"), ("Z1", "OTHER ")] {
+        let rules = rules(geojson_id, location_id);
+        assert!(rules.contains("ARC_004"), "{geojson_id:?} / {location_id:?}");
+    }
+}
+
 #[test]
 fn padding_in_the_referring_file_is_declared_there() {
     let mut wrong = Vec::new();

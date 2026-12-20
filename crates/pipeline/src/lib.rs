@@ -150,12 +150,15 @@ pub fn reconcile_flex_stop_requirement(
     valid_geojson_location_ids: &std::collections::HashSet<String>,
     records: &EntityRecords,
 ) {
+    // Whitespace around an ID is DQ_016's finding; it does not make stops.txt required.
+    let valid_zones: std::collections::HashSet<&str> =
+        valid_geojson_location_ids.iter().map(|id| whitespace_fk::bare(id)).collect();
     let has_referenced_valid_zone = records
         .stop_times_index
         .flex_map
         .values()
         .filter_map(|flex| flex.location_id.as_deref())
-        .any(|id| valid_geojson_location_ids.contains(id));
+        .any(|id| valid_zones.contains(whitespace_fk::bare(id)));
 
     let is_stops_notice = |notice: &gtfs_core::Notice, rule_id: &str| {
         notice.rule_id == rule_id
