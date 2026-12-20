@@ -4,6 +4,7 @@
 //! padding in the defining file, padding in the referring file, and an ID that is missing however
 //! it is written. The last one guards against hiding real errors.
 
+use gtfs_core::{Notice, Severity};
 use gtfs_pipeline::{validate_bytes, ValidateResult, ValidatorConfig};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -359,6 +360,20 @@ fn padded_forms(id: &str) -> [String; 2] {
 
 /// Reported rules, and file → rules declared under its DQ_016 finding.
 fn run(feed: &Feed) -> (BTreeSet<String>, BTreeMap<String, String>) {
+    let notices = notices(feed);
+    let declared = notices
+        .iter()
+        .filter(|n| n.rule_id == "DQ_016")
+        .filter_map(|n| {
+            let rules = n.details.as_ref()?.get("suppressed_derivative_rules")?;
+            Some((n.file.clone()?, rules.clone()))
+        })
+        .collect();
+    let rules = notices.iter().map(|n| n.rule_id.clone()).collect();
+    (rules, declared)
+}
+
+fn notices(feed: &Feed) -> Vec<Notice> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for (name, text) in feed {
         zip.start_file(*name, zip::write::SimpleFileOptions::default())
@@ -370,17 +385,7 @@ fn run(feed: &Feed) -> (BTreeSet<String>, BTreeMap<String, String>) {
     let ValidateResult::Ok(result) = result else {
         panic!("ValidateResult::Ok expected: {result:?}");
     };
-    let declared = result
-        .notices
-        .iter()
-        .filter(|n| n.rule_id == "DQ_016")
-        .filter_map(|n| {
-            let rules = n.details.as_ref()?.get("suppressed_derivative_rules")?;
-            Some((n.file.clone()?, rules.clone()))
-        })
-        .collect();
-    let rules = result.notices.iter().map(|n| n.rule_id.clone()).collect();
-    (rules, declared)
+    result.notices
 }
 
 #[test]
@@ -470,15 +475,14 @@ fn padding_in_a_zone_id_does_not_make_stops_txt_required() {
 fn padding_in_the_referring_file_is_declared_there() {
     let mut wrong = Vec::new();
     for (file, column, rule) in REFERENCES {
-        // Trimmed while read, so nothing is left to declare; a quoted value there keeps its
-        // quotes but no longer shows that whitespace caused them.
+        // Trimmed while read, so nothing is left to declare.
         let trimmed_on_read = matches!(
             (*file, *column),
             ("fare_leg_join_rules.txt", _)
                 | ("booking_rules.txt", "prior_notice_service_id")
                 | ("routes_jp.txt", "route_id")
         );
-        for form in 0..if trimmed_on_read { 1 } else { 2 } {
+        for form in 0..2 {
             let (rules, declared) = run(&rewrite(file, column, |id| padded_forms(id)[form].clone()));
             let declared = declared.get(*file).cloned().unwrap_or_default();
             if rules.contains(*rule) || !(trimmed_on_read || declared.contains(rule)) {
@@ -538,4 +542,70 @@ fn every_rule_that_reports_a_missing_record_is_covered() {
     assert!(unseen.is_empty(), "wording not recognised, or a stale exception: {unseen:?}");
     let both: Vec<_> = covered.intersection(&exempt).collect();
     assert!(both.is_empty(), "covered and exempt: {both:?}");
+}
+
+/// Every ID column of the feed, padded in all rows and for one ID at a time. The tables above name
+/// the rules that look an ID up; this also finds the rules that fail further down the line (an
+/// unreachable platform, a trip without stop times).
+#[test]
+fn padding_in_any_id_column_adds_no_critical_or_high_finding() {
+    let severe = |feed: &Feed| -> BTreeSet<(String, String)> {
+        notices(feed)
+            .iter()
+            .filter(|n| matches!(n.severity, Severity::Kritik | Severity::Yuksek))
+            // The quoted form breaks RFC 4180; that finding is correct.
+            .filter(|n| n.rule_id != "ARC_033")
+            .map(|n| (n.rule_id.clone(), n.file.clone().unwrap_or_default()))
+            .collect()
+    };
+    let clean = severe(&feed());
+    let mut wrong = BTreeSet::new();
+    for (file, text) in FEED.iter().filter(|(file, _)| file.ends_with(".txt")) {
+        let columns = text.lines().next().unwrap().split(',');
+        for column in columns.filter(|c| c.ends_with("_id") || *c == "parent_station") {
+            let index = text.lines().next().unwrap().split(',').position(|c| c == column);
+            let ids: BTreeSet<String> = text
+                .lines()
+                .skip(1)
+                .filter_map(|line| line.split(',').nth(index?))
+                .filter(|id| !id.is_empty())
+                .map(str::to_string)
+                .collect();
+            for form in 0..2 {
+                for only in std::iter::once(None).chain(ids.iter().map(Some)) {
+                    let padded = rewrite(file, column, |id| {
+                        if only.is_none_or(|only| only == id) {
+                            padded_forms(id)[form].clone()
+                        } else {
+                            id.to_string()
+                        }
+                    });
+                    for (rule, at) in severe(&padded).difference(&clean) {
+                        wrong.insert(format!("{file}.{column} #{form} {only:?}: {rule} in {at}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The same derived rules on feeds that have whitespace AND the real error: nothing is hidden.
+#[test]
+fn a_real_error_next_to_padding_is_still_reported() {
+    let cases = [
+        // The only pathway leads to the station or to an unknown stop, not to its platform S1.
+        ("PTH_012", "pathways.txt", "to_stop_id", "ST "),
+        ("PTH_012", "pathways.txt", "to_stop_id", "OTHER "),
+        // The trip exists and stops.txt defines the stop, but the trip does not serve it.
+        ("XFL_021", "transfers.txt", "from_stop_id", "ST "),
+        ("DQ_005b", "stop_times.txt", "trip_id", "OTHER "),
+    ];
+    let hidden: Vec<_> = cases
+        .iter()
+        .filter(|(rule, file, column, id)| {
+            !run(&rewrite(file, column, |_| id.to_string())).0.contains(*rule)
+        })
+        .collect();
+    assert!(hidden.is_empty(), "hidden: {hidden:?}");
 }

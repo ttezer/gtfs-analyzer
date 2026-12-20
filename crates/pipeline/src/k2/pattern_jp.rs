@@ -1,4 +1,4 @@
-use super::common::{build_row_map, get_trimmed_field, shared_columns, RowMap};
+use super::common::{build_row_map, get_bare_id, get_trimmed_field, shared_columns, RowMap};
 use crate::k1_parse::RawFile;
 
 /// GTFS-JP `pattern_jp.txt` — optional stopping-pattern information.
@@ -23,7 +23,7 @@ pub fn parse_pattern_jp(file: &RawFile) -> Vec<PatternJpRecord> {
         .map(|(row_idx, row)| {
             let row_map = build_row_map(&columns, row);
             PatternJpRecord {
-                jp_pattern_id: get_trimmed_field(&row_map, "jp_pattern_id")
+                jp_pattern_id: get_bare_id(&row_map, "jp_pattern_id")
                     .unwrap_or("")
                     .to_string(),
                 route_update_date: get_trimmed_field(&row_map, "route_update_date")

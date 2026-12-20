@@ -1576,7 +1576,11 @@ fn aggregate_trf005(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 
 fn aggregate_pth012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     let mut retained = std::mem::take(notices);
-    let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "PTH_012");
+    let (first_position, mut matched) = extract_first(&mut retained, |n| {
+        // Caused only by whitespace: K7 declares these under DQ_016, one by one.
+        let joined = n.details.as_ref().and_then(|d| d.get("whitespace_join_file")).is_some();
+        n.rule_id == "PTH_012" && !joined
+    });
     if matched.is_empty() {
         *notices = retained;
         return;

@@ -10,6 +10,7 @@
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use crate::k2::transfers::TransferRecord;
 use crate::k2::EntityRecords;
 use gtfs_core::Notice;
 
@@ -252,6 +253,10 @@ pub(crate) struct PaddedReferences<'a> {
     /// line → table_name, for translations.txt and notice_assignments.txt
     translation_tables: Option<FxHashMap<u64, &'a str>>,
     assignment_tables: Option<FxHashMap<u64, &'a str>>,
+    /// For XFL_021: line → transfers.txt row, and bare → raw IDs of the trips written with
+    /// whitespace in stop_times.txt.
+    transfers: Option<FxHashMap<u64, &'a TransferRecord>>,
+    padded_stop_time_trips: Option<FxHashMap<&'a str, Vec<&'a str>>>,
 }
 
 impl<'a> PaddedReferences<'a> {
@@ -261,6 +266,8 @@ impl<'a> PaddedReferences<'a> {
             definitions: FxHashMap::default(),
             translation_tables: None,
             assignment_tables: None,
+            transfers: None,
+            padded_stop_time_trips: None,
         }
     }
 
@@ -268,6 +275,9 @@ impl<'a> PaddedReferences<'a> {
     /// the finding's own file if the reference is padded, otherwise the defining file. `None`
     /// keeps the finding: it is no reference finding, or the ID is missing however it is written.
     pub(crate) fn declaration_file(&mut self, notice: &Notice) -> Option<String> {
+        if notice.rule_id == "XFL_021" {
+            return self.transfer_stop_file(notice).map(str::to_string);
+        }
         let reference = reference_of(&notice.rule_id)?;
         let own_file = notice.file.as_deref()?;
         let observed = notice.observed_value.as_deref()?;
@@ -302,6 +312,51 @@ impl<'a> PaddedReferences<'a> {
         }
         let defining_file = definitions.bare.get(bare(id))?;
         Some(if id == id.trim() { defining_file } else { own_file }.to_string())
+    }
+
+    /// XFL_021 says the trip does not serve the transfer's stop. The file carrying the whitespace
+    /// when it does serve it once trip and stop IDs are compared without whitespace.
+    fn transfer_stop_file(&mut self, notice: &Notice) -> Option<&'static str> {
+        let records = self.records;
+        let transfers = self.transfers.get_or_insert_with(|| {
+            records.transfers.iter().map(|r| (r.line, r)).collect()
+        });
+        let row = transfers.get(&notice.line?)?;
+        let (trip, stop) = match notice.field.as_deref()? {
+            "from_stop_id" => (row.from_trip_id.as_deref()?, row.from_stop_id.as_str()),
+            "to_stop_id" => (row.to_trip_id.as_deref()?, row.to_stop_id.as_str()),
+            _ => return None,
+        };
+        let index = &records.stop_times_index;
+        let padded_trips = self.padded_stop_time_trips.get_or_insert_with(|| {
+            let mut map: FxHashMap<&str, Vec<&str>> = FxHashMap::default();
+            for id in index.trip_id_set.iter().map(|id| id.as_str()) {
+                if bare(id) != id {
+                    map.entry(bare(id)).or_default().push(id);
+                }
+            }
+            map
+        });
+        let written = padded_trips.get(bare(trip)).into_iter().flatten().copied();
+        for in_stop_times in [trip, bare(trip)].into_iter().chain(written) {
+            let rows = index.sorted_stops(in_stop_times).unwrap_or_default();
+            let Some(served) = rows
+                .iter()
+                .map(|r| index.stop_id_of(r))
+                .find(|id| bare(id) == bare(stop))
+            else {
+                continue;
+            };
+            let padded = |id: &str| bare(id) != id;
+            let stop_differs = padded(served) && served != stop;
+            let trip_differs = padded(in_stop_times) && in_stop_times != trip;
+            return Some(if stop_differs || trip_differs {
+                "stop_times.txt"
+            } else {
+                "transfers.txt"
+            });
+        }
+        None
     }
 
     fn table_name(&mut self, file: &str, line: u64) -> Option<&'a str> {

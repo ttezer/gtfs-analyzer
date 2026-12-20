@@ -6,6 +6,7 @@ use url::Url;
 use gtfs_config::ValidatorConfig;
 use gtfs_core::{EntityType, HeadwayCoverage, Notice};
 
+use crate::whitespace_fk::bare;
 use crate::k2::stop_times::CompactStopTime;
 use crate::k2::stop_times::StopTimesIndex as K2StopTimesIndex;
 use crate::k2::shapes::ShapePoint;
@@ -11305,6 +11306,13 @@ fn check_remaining_analytics<'a>(
                     for (key, value) in trip_example_details(records) {
                         details.insert(key, value);
                     }
+                    // One trip that matches without the whitespace is enough: the feed has stop times.
+                    let known: HashSet<&str> = idx.by_trip.keys().map(|id| bare(id)).collect();
+                    let repaired = records.trips.iter().find(|t| known.contains(bare(&t.trip_id)));
+                    if let Some(trip) = repaired {
+                        let padded = bare(&trip.trip_id) != trip.trip_id.as_str();
+                        mark_whitespace_join(n, if padded { "trips.txt" } else { "stop_times.txt" });
+                    }
                 }
             }
         }
@@ -14766,6 +14774,56 @@ fn build_override_details(
     d
 }
 
+/// The pathway graph with the whitespace around stop IDs removed. Tells an unreachable platform
+/// from one whose ID is only written differently in pathways.txt and stops.txt.
+struct BarePathways<'a> {
+    edges: HashMap<&'a str, Vec<(&'a str, usize)>>,
+    /// The file carrying the whitespace.
+    file: &'static str,
+}
+
+impl<'a> BarePathways<'a> {
+    /// `None` when no stop ID has whitespace around it.
+    fn new(records: &'a EntityRecords, derived: &'a DerivedData) -> Option<Self> {
+        let padded = |id: &str| bare(id) != id;
+        let file = if records
+            .pathways
+            .iter()
+            .any(|p| padded(&p.from_stop_id) || padded(&p.to_stop_id))
+        {
+            "pathways.txt"
+        } else if records.stops.iter().any(|s| {
+            padded(&s.stop_id) || s.row.get("parent_station").is_some_and(padded)
+        }) {
+            "stops.txt"
+        } else {
+            return None;
+        };
+        let mut edges: HashMap<&str, Vec<(&str, usize)>> = HashMap::new();
+        for (from, next) in &derived.pathway_graph.adjacency {
+            edges
+                .entry(bare(from))
+                .or_default()
+                .extend(next.iter().map(|(to, idx)| (bare(to), *idx)));
+        }
+        Some(Self { edges, file })
+    }
+
+    /// Bare IDs of the stops reachable from `entrances` over the pathways `usable` accepts.
+    fn reachable(&self, entrances: &[&'a str], usable: impl Fn(usize) -> bool) -> HashSet<&'a str> {
+        let mut visited: HashSet<&str> = entrances.iter().map(|e| bare(e)).collect();
+        let mut queue: Vec<&str> = visited.iter().copied().collect();
+        while let Some(at) = queue.pop() {
+            for &(next, idx) in self.edges.get(at).into_iter().flatten() {
+                if usable(idx) && visited.insert(next) {
+                    queue.push(next);
+                }
+            }
+        }
+        visited
+    }
+}
+
 // ── WP-14d: Pathway analitik (PTH_012 / PTH_013 / PTH_015) ──────────────────
 
 fn check_pathway_analytics(
@@ -14785,7 +14843,7 @@ fn check_pathway_analytics(
         .filter_map(|s| {
             s.row
                 .get("parent_station")
-                .map(|p| (s.stop_id.as_str(), p.trim()))
+                .map(|p| (s.stop_id.as_str(), bare(p)))
         })
         .filter(|(_, p)| !p.is_empty())
         .collect();
@@ -14817,6 +14875,15 @@ fn check_pathway_analytics(
         })
         .map(|(i, _)| i)
         .collect();
+
+    let bare_pathways = BarePathways::new(records, derived);
+    // A stop, or one of its boarding areas, is in a set of bare stop IDs.
+    let holds = |set: &HashSet<&str>, stop: &str| {
+        set.contains(bare(stop))
+            || station_children
+                .get(bare(stop))
+                .is_some_and(|kids| kids.iter().any(|k| set.contains(bare(&k.stop_id))))
+    };
 
     // ── PTH_012 and PTH_013: for each station ─────────────────────────────────
     for station in records.stops.iter().filter(|s| s.location_type == Some(1)) {
@@ -14907,6 +14974,9 @@ fn check_pathway_analytics(
         // is the boarding area; the platform container itself may not be in the graph. If one
         // child node is reachable from an entrance, the platform is also considered reachable
         // (same nested-station pattern as #50 and #49; mdb-3127 Santiago Metro 286 FP).
+        let bare_reachable = bare_pathways
+            .as_ref()
+            .map(|p| (p.reachable(&entrances, |_| true), p.file));
         for &platform in &platforms {
             let reachable = reachable_from_entrances.contains(platform)
                 || station_children.get(platform).is_some_and(|kids| {
@@ -14930,6 +15000,11 @@ fn check_pathway_analytics(
                     ),
                     "Complete the pathway connections between an entrance and this platform.",
                 ));
+                if let Some((set, file)) = &bare_reachable {
+                    if holds(set, platform) {
+                        mark_whitespace_join(notices.last_mut().expect("just pushed"), file);
+                    }
+                }
             }
         }
 
@@ -14989,6 +15064,15 @@ fn check_pathway_analytics(
                 ),
                 "Create an entrance-to-platform route meeting accessibility conditions (max_slope ≤ 0.08, min_width ≥ 0.9).",
             ));
+            if let Some(p) = &bare_pathways {
+                let set = p.reachable(&entrances, |idx| accessible_pw_idx.contains(&idx));
+                let mut platforms = children
+                    .iter()
+                    .filter(|s| matches!(s.location_type, None | Some(0) | Some(4)));
+                if platforms.any(|s| holds(&set, &s.stop_id)) {
+                    mark_whitespace_join(notices.last_mut().expect("just pushed"), p.file);
+                }
+            }
         }
     }
 

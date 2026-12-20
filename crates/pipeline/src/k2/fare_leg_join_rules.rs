@@ -1,4 +1,4 @@
-use super::common::{build_row_map, get_trimmed_field, shared_columns, RowMap};
+use super::common::{build_row_map, get_bare_id, shared_columns, RowMap};
 use crate::k1_parse::RawFile;
 
 /// GTFS Fares v2 `fare_leg_join_rules.txt` — matching rules that treat two legs joined by
@@ -32,7 +32,7 @@ pub fn parse_fare_leg_join_rules(file: &RawFile) -> Vec<FareLegJoinRuleRecord> {
         .enumerate()
         .map(|(row_idx, row)| {
             let row_map = build_row_map(&columns, row);
-            let f = |name: &str| get_trimmed_field(&row_map, name).unwrap_or("").to_string();
+            let f = |name: &str| get_bare_id(&row_map, name).unwrap_or("").to_string();
             FareLegJoinRuleRecord {
                 from_network_id: f("from_network_id"),
                 to_network_id: f("to_network_id"),

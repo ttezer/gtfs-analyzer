@@ -579,7 +579,9 @@ pub fn validate_booking_rules(file: &RawFile) -> (Vec<BookingRuleRecord>, Vec<gt
             prior_notice_last_time: opt_str(&row_map, "prior_notice_last_time"),
             prior_notice_start_day: start_day,
             prior_notice_start_time: opt_str(&row_map, "prior_notice_start_time"),
-            prior_notice_service_id: opt_str(&row_map, "prior_notice_service_id"),
+            prior_notice_service_id: super::common::get_bare_id(&row_map, "prior_notice_service_id")
+                .filter(|id| !id.is_empty())
+                .map(str::to_string),
             row: row_map,
             line,
         });

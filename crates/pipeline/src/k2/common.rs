@@ -168,6 +168,12 @@ pub fn get_raw_field<'a>(row: &'a RowMap, field: &str) -> Option<&'a str> {
     row.get(field)
 }
 
+/// ID of a field that is trimmed while read: no whitespace, and no quotes that whitespace before
+/// them turned into data (`, "R1"`). `DQ_016` and `ARC_033` report the raw value.
+pub fn get_bare_id<'a>(row: &'a RowMap, field: &str) -> Option<&'a str> {
+    get_raw_field(row, field).map(crate::whitespace_fk::bare)
+}
+
 /// Raw streaming value for IDENTITY columns — the non-trimming counterpart of `get_col` (issue #85).
 pub fn get_col_raw<'a>(row: &'a [Cow<'_, str>], col: Option<usize>) -> &'a str {
     col.and_then(|i| row.get(i))
