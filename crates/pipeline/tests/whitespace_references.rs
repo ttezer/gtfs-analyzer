@@ -12,6 +12,13 @@ use std::io::Write;
 type Feed = BTreeMap<&'static str, String>;
 
 const FEED: &[(&str, &str)] = &[
+    (
+        "calendar_dates.txt",
+        "service_id,date,exception_type\n\
+         SV2,20260819,1\n\
+         SV2,20260820,1\n\
+         SV2,20260821,1\n",
+    ),
     ("agency_jp.txt", "agency_id,agency_official_name\nA1,Official\n"),
     ("office_jp.txt", "office_id,office_name\nO1,Office\n"),
     ("pattern_jp.txt", "jp_pattern_id\nP1\n"),
@@ -35,18 +42,18 @@ const FEED: &[(&str, &str)] = &[
     ),
     (
         "stops.txt",
-        "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,level_id\n\
-         ST,Main Station,41.0,29.0,1,,\n\
-         S1,Platform One,41.0001,29.0001,0,ST,L1\n\
-         E1,Entrance,41.0002,29.0002,2,ST,L2\n\
-         S2,Second Stop,41.02,29.02,0,,\n\
-         S3,Third Stop,41.04,29.04,0,,\n",
+        "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,level_id,zone_id\n\
+         ST,Main Station,41.0,29.0,1,,,\n\
+         S1,Platform One,41.0001,29.0001,0,ST,L1,Z1A\n\
+         E1,Entrance,41.0002,29.0002,2,ST,L2,\n\
+         S2,Second Stop,41.02,29.02,0,,,Z2A\n\
+         S3,Third Stop,41.04,29.04,0,,,Z3A\n",
     ),
     (
         "routes.txt",
-        "route_id,agency_id,route_short_name,route_long_name,route_type,network_id\n\
-         R1,A1,1,First Line,3,\n\
-         R2,A2,2,Second Line,3,\n",
+        "route_id,agency_id,route_short_name,route_long_name,route_type,network_id,jp_office_id,jp_parent_route_id\n\
+         R1,A1,1,First Line,3,,O1,\n\
+         R2,A2,2,Second Line,3,,O1,R1\n",
     ),
     (
         "calendar.txt",
@@ -62,10 +69,10 @@ const FEED: &[(&str, &str)] = &[
     ),
     (
         "trips.txt",
-        "route_id,service_id,trip_id,trip_headsign,shape_id,jp_office_id,jp_pattern_id\n\
-         R1,SV,T1,Third Stop,SH1,O1,P1\n\
-         R2,SV,T2,Third Stop,SH1,O1,P1\n\
-         R1,SV,T3,Zone,,O1,P1\n",
+        "route_id,service_id,trip_id,trip_headsign,shape_id,jp_office_id,jp_pattern_id,block_id,direction_id\n\
+         R1,SV,T1,Third Stop,SH1,O1,P1,B1,0\n\
+         R2,SV,T2,Third Stop,SH1,O1,P1,B1,1\n\
+         R1,SV2,T3,Zone,,O1,P1,,0\n",
     ),
     (
         "booking_rules.txt",
@@ -121,8 +128,8 @@ const FEED: &[(&str, &str)] = &[
     ),
     (
         "fare_rules.txt",
-        "fare_id,route_id\n\
-         F1,R1\n",
+        "fare_id,route_id,origin_id,destination_id,contains_id\n\
+         F1,R1,Z1A,Z2A,Z3A\n",
     ),
     (
         "areas.txt",
@@ -293,6 +300,9 @@ const REFERENCES: &[(&str, &str, &str)] = &[
     ("fare_leg_join_rules.txt", "to_stop_id", "FLJ_004"),
     ("trips.txt", "route_id", "TRP_002"),
     ("fare_rules.txt", "route_id", "FRL_002"),
+    ("fare_rules.txt", "origin_id", "FRL_003"),
+    ("fare_rules.txt", "destination_id", "FRL_004"),
+    ("fare_rules.txt", "contains_id", "FRL_005"),
     ("fare_rules.txt", "fare_id", "FRL_001"),
     ("route_networks.txt", "route_id", "NET_003"),
     ("route_networks.txt", "network_id", "NET_002"),
@@ -505,6 +515,7 @@ const NOT_COVERED: &[(&str, &str)] = &[
     ("JPN_032", "a number format"),
     ("NTC_010", "a stop_sequence, read as a number"),
     ("RCT_004", "an age range"),
+    ("TRN_010", "a stop_sequence, read as a number"),
     ("VAT_002", "transfers that do not exist at all"),
 ];
 
@@ -526,6 +537,7 @@ fn every_rule_that_reports_a_missing_record_is_covered() {
             let text = text.as_str().unwrap_or_default().to_lowercase();
             let missing = [
                 "not found", "not defined", "not exist", "undefined", "not in ", "invalid reference",
+                "_id '{observed_value}' is invalid",
             ];
             if !rule.contains('.') && missing.iter().any(|m| text.contains(m)) {
                 reported.insert(rule.as_str());
@@ -600,6 +612,8 @@ fn a_real_error_next_to_padding_is_still_reported() {
         // The trip exists and stops.txt defines the stop, but the trip does not serve it.
         ("XFL_021", "transfers.txt", "from_stop_id", "ST "),
         ("DQ_005b", "stop_times.txt", "trip_id", "OTHER "),
+        ("FRL_003", "fare_rules.txt", "origin_id", "OTHER "),
+        ("FRL_003", "fare_rules.txt", "origin_id", " \"OTHER\""),
     ];
     let hidden: Vec<_> = cases
         .iter()
@@ -608,4 +622,16 @@ fn a_real_error_next_to_padding_is_still_reported() {
         })
         .collect();
     assert!(hidden.is_empty(), "hidden: {hidden:?}");
+}
+
+/// The same whitespace on both sides of a fare zone: the zone is defined.
+#[test]
+fn a_zone_padded_in_both_files_is_not_missing() {
+    for form in 0..2 {
+        let mut both = rewrite("stops.txt", "zone_id", |id| padded_forms(id)[form].clone());
+        let rules = rewrite("fare_rules.txt", "origin_id", |id| padded_forms(id)[form].clone());
+        both.insert("fare_rules.txt", rules["fare_rules.txt"].clone());
+        let (reported, _) = run(&both);
+        assert!(!reported.contains("FRL_003"), "form {form}");
+    }
 }

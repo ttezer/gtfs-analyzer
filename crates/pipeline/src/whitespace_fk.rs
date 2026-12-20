@@ -54,6 +54,7 @@ enum Target {
     Timeframe,
     Trip,
     TripSegment,
+    Zone,
 }
 
 /// How a rule's finding names its target.
@@ -91,6 +92,7 @@ fn reference_of(rule_id: &str) -> Option<Reference> {
         | "FLJ_004" => Stop,
         "FLG_005" | "FLG_006" => Timeframe,
         "STM_001" | "FRQ_001" | "TRF_006" | "TRF_007" | "NTC_008" | "ATR_012" => Trip,
+        "FRL_003" | "FRL_004" | "FRL_005" => Zone,
         "TRN_004" | "NTC_006" => return Some(Reference::ByTable),
         "XFL_014" | "XFL_015" => return Some(Reference::List),
         _ => return None,
@@ -240,6 +242,14 @@ impl<'a> Definitions<'a> {
                 "trip_segments.txt",
                 r.trip_segments.iter().map(|x| x.id("trip_segment_id")),
             ),
+            Target::Zone => {
+                d.add(
+                    "stops.txt",
+                    r.stops.iter().filter_map(|x| x.row.get("zone_id")),
+                );
+                // K3 trims the zones it defines, so only the trimmed form counts as defined.
+                d.raw = d.raw.iter().map(|id| id.trim()).collect();
+            }
         }
         d
     }
