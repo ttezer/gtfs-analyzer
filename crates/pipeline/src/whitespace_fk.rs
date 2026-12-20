@@ -288,6 +288,13 @@ impl<'a> PaddedReferences<'a> {
         if notice.rule_id == "XFL_021" {
             return self.transfer_stop_file(notice).map(str::to_string);
         }
+        // The transfer's route (observed) is not the route of its trip (expected).
+        if matches!(notice.rule_id.as_str(), "XFL_020" | "TRF_017") {
+            let given = notice.observed_value.as_deref()?;
+            let actual = notice.expected_value.as_deref()?;
+            let file = if bare(given) != given { "transfers.txt" } else { "trips.txt" };
+            return (bare(given) == bare(actual)).then(|| file.to_string());
+        }
         let reference = reference_of(&notice.rule_id)?;
         let own_file = notice.file.as_deref()?;
         let observed = notice.observed_value.as_deref()?;

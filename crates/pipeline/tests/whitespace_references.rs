@@ -114,7 +114,7 @@ const FEED: &[(&str, &str)] = &[
         "from_stop_id,to_stop_id,from_route_id,to_route_id,from_trip_id,to_trip_id,transfer_type\n\
          S2,S3,,,,,0\n\
          S1,S2,R1,R2,,,0\n\
-         S2,S2,,,T1,T2,1\n",
+         S2,S2,R1,R2,T1,T2,1\n",
     ),
     (
         "pathways.txt",
@@ -612,6 +612,9 @@ fn a_real_error_next_to_padding_is_still_reported() {
         // The trip exists and stops.txt defines the stop, but the trip does not serve it.
         ("XFL_021", "transfers.txt", "from_stop_id", "ST "),
         ("DQ_005b", "stop_times.txt", "trip_id", "OTHER "),
+        // R2 exists, but it is not the route of from_trip_id T1.
+        ("XFL_020", "transfers.txt", "from_route_id", "R2 "),
+        ("TRF_017", "transfers.txt", "from_route_id", "R2 "),
         ("FRL_003", "fare_rules.txt", "origin_id", "OTHER "),
         ("FRL_003", "fare_rules.txt", "origin_id", " \"OTHER\""),
     ];
@@ -633,5 +636,26 @@ fn a_zone_padded_in_both_files_is_not_missing() {
         both.insert("fare_rules.txt", rules["fare_rules.txt"].clone());
         let (reported, _) = run(&both);
         assert!(!reported.contains("FRL_003"), "form {form}");
+    }
+}
+
+/// A transfer whose route differs from its trip's route only by whitespace: each file's
+/// `DQ_016` declares the finding its own whitespace caused.
+#[test]
+fn a_padded_transfer_route_is_declared_where_the_padding_is() {
+    for (file, column) in [
+        ("transfers.txt", "from_route_id"),
+        ("transfers.txt", "to_route_id"),
+        ("trips.txt", "route_id"),
+    ] {
+        for form in 0..2 {
+            let (rules, declared) =
+                run(&rewrite(file, column, |id| padded_forms(id)[form].clone()));
+            for rule in ["XFL_020", "TRF_017"] {
+                assert!(!rules.contains(rule), "{file}.{column} #{form}: {rule}");
+                let listed = declared.get(file).is_some_and(|d| d.contains(rule));
+                assert!(listed, "{file}.{column} #{form}: {rule} not declared");
+            }
+        }
     }
 }
