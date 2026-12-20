@@ -7,6 +7,7 @@
 //! One table maps each reference rule to the ID it looks up. `TRP_003`, `TRP_004` and `STM_002`
 //! are resolved in `k7_reporting::JoinWhitespace`, together with their derived findings. `XFL_025`
 //! is marked where it is raised (K4): `EntityRecords` does not hold the IDs of locations.geojson.
+//! So are the summaries `XFL_014` and `XFL_015`: the finding's own list is cut at 4096 characters.
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -63,8 +64,6 @@ enum Reference {
     Id(Target),
     /// The row's `table_name` selects the target.
     ByTable,
-    /// A feed summary: `"<key>:<id>, <key>:<id>"`.
-    List,
 }
 
 fn reference_of(rule_id: &str) -> Option<Reference> {
@@ -94,14 +93,16 @@ fn reference_of(rule_id: &str) -> Option<Reference> {
         "STM_001" | "FRQ_001" | "TRF_006" | "TRF_007" | "NTC_008" | "ATR_012" => Trip,
         "FRL_003" | "FRL_004" | "FRL_005" => Zone,
         "TRN_004" | "NTC_006" => return Some(Reference::ByTable),
-        "XFL_014" | "XFL_015" => return Some(Reference::List),
         _ => return None,
     }))
 }
 
 /// Whether this table or `JoinWhitespace` knows the rule's defining file.
 pub(crate) fn is_reference_rule(rule_id: &str) -> bool {
-    matches!(rule_id, "TRP_003" | "TRP_004" | "STM_002" | "XFL_025") || reference_of(rule_id).is_some()
+    matches!(
+        rule_id,
+        "TRP_003" | "TRP_004" | "STM_002" | "XFL_014" | "XFL_015" | "XFL_025"
+    ) || reference_of(rule_id).is_some()
 }
 
 /// Target of a `table_name` value, or of a field name in the `XFL_015` summary.
@@ -304,17 +305,19 @@ impl<'a> PaddedReferences<'a> {
                 let target = target_of_key(self.table_name(own_file, notice.line?)?)?;
                 self.padded_file(target, observed, own_file)
             }
-            // One genuinely missing ID keeps the whole summary.
-            Reference::List => {
-                let mut file = None;
-                for entry in observed.split(", ") {
-                    let (key, id) = entry.split_once(':')?;
-                    let padded = self.padded_file(target_of_key(key)?, id, own_file)?;
-                    file.get_or_insert(padded);
-                }
-                file
-            }
         }
+    }
+
+    /// `declaration_file` for a feed summary of missing IDs, each written `<key>:<id>`. One
+    /// genuinely missing ID keeps the whole summary.
+    pub(crate) fn summary_file(&mut self, missing: &[&str], own_file: &str) -> Option<String> {
+        let mut file = None;
+        for entry in missing {
+            let (key, id) = entry.split_once(':')?;
+            let padded = self.padded_file(target_of_key(key)?, id, own_file)?;
+            file.get_or_insert(padded);
+        }
+        file
     }
 
     fn padded_file(&mut self, target: Target, id: &str, own_file: &str) -> Option<String> {

@@ -659,3 +659,34 @@ fn a_padded_transfer_route_is_declared_where_the_padding_is() {
         }
     }
 }
+
+/// `XFL_014` and `XFL_015` list every missing ID in one finding, and a long list is cut at 4096
+/// characters. The decision must not depend on the cut: hundreds of padded IDs are whitespace,
+/// and one unknown ID is reported even when it is past the cut.
+#[test]
+fn a_long_summary_is_judged_by_every_id() {
+    const TRIPS: usize = 600;
+    let trips: String = (0..TRIPS).map(|n| format!("R1,SV,LONG{n:04},,,,,,\n")).collect();
+    for unknown in [false, true] {
+        let mut feed = feed();
+        feed.get_mut("trips.txt").unwrap().push_str(&trips);
+        let (mut attributions, mut translations) = (String::new(), String::new());
+        for n in 0..TRIPS {
+            attributions += &format!("L{n},,,LONG{n:04} ,Org,1\n");
+            translations += &format!("trips,trip_headsign,fr,Texte,LONG{n:04} \n");
+        }
+        if unknown {
+            // Sorts after every LONG ID, so the cut removes it.
+            attributions += "LX,,,ZZZ ,Org,1\n";
+            translations += "trips,trip_headsign,fr,Texte,ZZZ \n";
+        }
+        feed.get_mut("attributions.txt").unwrap().push_str(&attributions);
+        feed.get_mut("translations.txt").unwrap().push_str(&translations);
+        let (rules, declared) = run(&feed);
+        for (rule, file) in [("XFL_014", "translations.txt"), ("XFL_015", "attributions.txt")] {
+            assert_eq!(rules.contains(rule), unknown, "{rule}, unknown ID: {unknown}");
+            let listed = declared.get(file).is_some_and(|d| d.contains(rule));
+            assert_eq!(listed, !unknown, "{rule} declared, unknown ID: {unknown}");
+        }
+    }
+}

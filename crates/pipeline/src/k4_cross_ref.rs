@@ -1848,6 +1848,22 @@ fn check_trips(
 /// between neighboring stops and are suppressed (VBB Potsdam "Platz der Einheit" child stops,
 /// ~150 m). Above this distance, treat the pathway as a possible wrong stop_id reference and fire.
 const PTH014_WALK_MAX_M: f64 = 300.0;
+/// Marks the summary just raised when whitespace alone keeps every listed ID from matching; K7
+/// declares it under the DQ_016 of the file that carries the whitespace.
+fn mark_whitespace_summary(
+    notices: &mut [Notice],
+    records: &EntityRecords,
+    missing: &[&str],
+    own_file: &str,
+) {
+    let file = crate::whitespace_fk::PaddedReferences::new(records).summary_file(missing, own_file);
+    if let (Some(file), Some(n)) = (file, notices.last_mut()) {
+        n.details
+            .get_or_insert_with(Default::default)
+            .insert("whitespace_join_file".to_string(), file);
+    }
+}
+
 /// Cross-file transfer rules that share the TRF planner context (`add_transfer_context`).
 /// Kept here, away from the field-name literals, so the emit-identity scan keeps reading these
 /// rule IDs at their own emission sites.
@@ -8351,6 +8367,7 @@ fn check_xfl(
                 ),
                 "Remove the translation rows or re-add the referenced records.",
             ));
+            mark_whitespace_summary(notices, records, &bad_list, "translations.txt");
         }
     }
 
@@ -8394,6 +8411,7 @@ fn check_xfl(
                 ),
                 "Fix the agency_id, route_id and trip_id references in attributions.txt.",
             ));
+            mark_whitespace_summary(notices, records, &bad_list, "attributions.txt");
         }
     }
 
