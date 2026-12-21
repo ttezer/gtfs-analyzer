@@ -7,9 +7,13 @@ test_that("GTFS_ANALYZER_BIN takes precedence", {
   expect_identical(ga_binary(), normalizePath(fake))
 })
 
-test_that("ga_install refuses versions without a pinned checksum", {
-  skip_if_not_installed("openssl")
-  expect_error(ga_install(version = "0.0.0", force = TRUE), "No pinned checksum")
+test_that("a version or platform without a pinned checksum is refused", {
+  pinned <- gtfsanalyzer:::ga_pinned_checksum
+  version <- gtfsanalyzer:::ga_engine_version
+  expect_error(pinned("0.0.0", "x86_64-linux"), "No pinned checksum")
+  expect_error(pinned(version, "sparc-solaris"), "No pinned checksum")
+  expect_identical(pinned(version, "x86_64-linux"),
+                   gtfsanalyzer:::ga_checksums[[version]][["x86_64-linux"]])
 })
 
 test_that("platform string uses release asset naming", {

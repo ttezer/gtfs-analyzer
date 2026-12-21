@@ -1,3 +1,8 @@
+# gtfsanalyzer 0.1.3
+
+* The help page of `ga_install()` no longer has an example, and the tests no
+  longer call it, so checking the package never starts an installation.
+
 # gtfsanalyzer 0.1.2
 
 * Pinned to GTFS Analyzer engine 0.25.0.

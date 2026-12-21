@@ -28,6 +28,18 @@ ga_checksums <- list(
   )
 )
 
+# The pinned SHA-256 for a version and platform; stops when there is none.
+ga_pinned_checksum <- function(version, platform) {
+  sums <- ga_checksums[[version]]
+  expected <- if (is.null(sums)) NA_character_ else unname(sums[platform])
+  if (is.na(expected)) {
+    stop("No pinned checksum for engine ", version, " on ", platform, ". ",
+         "Set GTFS_ANALYZER_BIN to an executable you built or downloaded yourself.",
+         call. = FALSE)
+  }
+  expected
+}
+
 # Stops unless the file's SHA-256 equals `expected`. as.character() on openssl's
 # digest keeps its "hash" class, and identical() never equals a classed value to
 # a plain string even when the digits match, so the attributes are dropped first.
@@ -105,10 +117,6 @@ ga_binary <- function(required = TRUE) {
 #'   checksum can be installed.
 #' @param force Reinstall even if the executable is already present.
 #' @return The path to the installed executable, invisibly.
-#' @examples
-#' \dontrun{
-#' ga_install()
-#' }
 #' @export
 ga_install <- function(version = ga_engine_version, force = FALSE) {
   dest <- ga_cache_dir(version)
@@ -117,17 +125,11 @@ ga_install <- function(version = ga_engine_version, force = FALSE) {
 
   if (!requireNamespace("openssl", quietly = TRUE)) {
     stop("Checksum verification needs the 'openssl' package. ",
-         "Install it with install.packages(\"openssl\") and try again.",
+         "Install 'openssl' and try again.",
          call. = FALSE)
   }
   platform <- ga_platform()
-  sums <- ga_checksums[[version]]
-  expected <- if (is.null(sums)) NA_character_ else unname(sums[platform])
-  if (is.na(expected)) {
-    stop("No pinned checksum for engine ", version, " on ", platform, ". ",
-         "Set GTFS_ANALYZER_BIN to an executable you built or downloaded yourself.",
-         call. = FALSE)
-  }
+  expected <- ga_pinned_checksum(version, platform)
 
   asset <- paste0("gtfs-analyzer-", platform,
                   if (grepl("windows$", platform)) ".zip" else ".tar.gz")

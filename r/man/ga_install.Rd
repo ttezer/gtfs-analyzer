@@ -22,8 +22,3 @@ unpacks it into the user cache directory ([tools::R_user_dir()]). Nothing
 is downloaded unless this function is called. Verification needs the
 'openssl' package; without it the function stops before downloading.
 }
-\examples{
-\dontrun{
-ga_install()
-}
-}
