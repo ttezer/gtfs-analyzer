@@ -9,18 +9,18 @@ ga_analyze(feed, lang = "en", today = NULL, max_notices_per_rule = NULL)
 \arguments{
 \item{feed}{Path to a GTFS ZIP archive.}
 
-\item{lang}{Language of titles, messages and remediations: one of `"en"`,
-`"tr"`, `"ja"`, `"fr"` or `"es"`.}
+\item{lang}{Language of titles, messages and remediations: one of \code{"en"},
+\code{"tr"}, \code{"ja"}, \code{"fr"} or \code{"es"}.}
 
-\item{today}{Validation date as `"YYYYMMDD"`, or `NULL` for the current date.}
+\item{today}{Validation date as \code{"YYYYMMDD"}, or \code{NULL} for the current date.}
 
 \item{max_notices_per_rule}{Keep at most this many findings per rule, or
-`NULL` for all. Scores and the verdict always cover every finding.}
+\code{NULL} for all. Scores and the verdict always cover every finding.}
 }
 \value{
-An object of class `ga_result`: a list with `publishable`,
-  `scores` (named numeric), `notices` (data frame), `status`, `engine` and
-  `raw` (the parsed JSON).
+An object of class \code{ga_result}: a list with \code{publishable},
+\code{scores} (named numeric), \code{notices} (data frame), \code{status}, \code{engine} and
+\code{raw} (the parsed JSON).
 }
 \description{
 Runs GTFS Analyzer on a GTFS Schedule ZIP archive and returns the
@@ -29,7 +29,7 @@ publishability verdict, quality scores and findings.
 \details{
 The validator's exit code 1 only means that findings exist; it is not
 treated as an error. A feed the validator cannot read at all (exit code 2)
-signals an error of class `gtfsanalyzer_fatal`.
+signals an error of class \code{gtfsanalyzer_fatal}.
 }
 \examples{
 if (nzchar(ga_binary(required = FALSE))) {

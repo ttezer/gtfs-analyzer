@@ -18,7 +18,11 @@ The path to the installed executable, invisibly.
 \description{
 Downloads the release archive for the current platform from GitHub,
 verifies its SHA256 checksum against the value pinned in this package and
-unpacks it into the user cache directory ([tools::R_user_dir()]). Nothing
+unpacks it into the user cache directory (\code{\link[tools:R_user_dir]{tools::R_user_dir()}}). Nothing
 is downloaded unless this function is called. Verification needs the
 'openssl' package; without it the function stops before downloading.
+}
+\details{
+Other engine versions in the cache are removed, except the version this
+package release is pinned to.
 }

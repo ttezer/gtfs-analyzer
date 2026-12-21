@@ -1,9 +1,11 @@
 Package: gtfsanalyzer
 Type: Package
 Title: Validate and Analyse 'GTFS' Schedule Feeds with 'GTFS Analyzer'
-Version: 0.1.3
-Authors@R: person("Tacettin", "Tezer", email = "ttezer@gmail.com",
-    role = c("aut", "cre"))
+Version: 0.1.4
+Authors@R: c(
+    person("Tacettin", "Tezer", email = "ttezer@gmail.com",
+           role = c("aut", "cre")),
+    person("GTFS Analyzer Contributors", role = "cph"))
 Description: An interface to the 'GTFS Analyzer' command line validator
     <https://github.com/ttezer/gtfs-analyzer> for 'GTFS' (General Transit Feed
     Specification) Schedule feeds. Runs the validator on a feed archive and
@@ -28,4 +30,5 @@ Suggests:
     openssl,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

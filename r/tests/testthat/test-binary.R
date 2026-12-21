@@ -39,3 +39,24 @@ test_that("every pinned checksum is a 64-digit hex string for the four platforms
   }
   expect_true(gtfsanalyzer:::ga_engine_version %in% names(gtfsanalyzer:::ga_checksums))
 })
+
+test_that("pruning removes only engine version directories that are not kept", {
+  root <- tempfile()
+  dirs <- file.path(root, c("0.23.0", "0.24.0", "0.25.0", "notes"))
+  for (d in dirs) dir.create(d, recursive = TRUE)
+  file.create(file.path(root, "0.23.0", "gtfs-analyzer"), file.path(root, "1.0.0"))
+  on.exit(unlink(root, recursive = TRUE))
+  gtfsanalyzer:::ga_prune_cache(c("0.24.0", "0.25.0"), root)
+  expect_setequal(list.files(root), c("0.24.0", "0.25.0", "notes", "1.0.0"))
+  expect_silent(gtfsanalyzer:::ga_prune_cache("0.25.0", tempfile()))
+})
+
+test_that("a failed download gives one readable error and restores the timeout", {
+  before <- getOption("timeout")
+  missing <- paste0("file://", if (.Platform$OS.type == "windows") "/",
+                    normalizePath(tempdir(), winslash = "/"), "/no-such-archive")
+  expect_no_warning(
+    expect_error(gtfsanalyzer:::ga_download(missing, tempfile()), "Could not download")
+  )
+  expect_identical(getOption("timeout"), before)
+})

@@ -1,6 +1,7 @@
 ## Submission
 
-This is a resubmission of a new package (previously submitted as 0.1.0). The
+This is a resubmission of a new package (previously submitted as 0.1.0 and
+0.1.3). The
 review asked us not to install software in functions, examples or vignettes, not
 even in \dontrun{}. Changes:
 
@@ -11,8 +12,15 @@ even in \dontrun{}. Changes:
 * No other function, example or test installs software. ga_install() remains as
   a dedicated function that runs only when the user calls it; its name and
   help page say that it installs the executable.
-* The version is now 0.1.3, and the pinned 'GTFS Analyzer' engine version has
-  changed from 0.23.0 to 0.25.0 since the first submission.
+* The pinned 'GTFS Analyzer' engine version has changed from 0.23.0 to 0.25.0
+  since the first submission.
+
+Changes in 0.1.4, made after checking the package against the CRAN policy again:
+
+* ga_install() removes outdated engine versions from the user cache directory.
+* A failed download gives one informative error, and the time limit is raised
+  to at least 300 seconds.
+* The copyright holder named in LICENSE is listed in Authors@R (role cph).
 
 ## R CMD check results
 

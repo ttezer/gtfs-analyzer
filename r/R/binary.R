@@ -71,8 +71,44 @@ ga_exe_name <- function() {
   if (.Platform$OS.type == "windows") "gtfs-analyzer.exe" else "gtfs-analyzer"
 }
 
-ga_cache_dir <- function(version) {
-  file.path(tools::R_user_dir("gtfsanalyzer", which = "cache"), version)
+ga_cache_root <- function() tools::R_user_dir("gtfsanalyzer", which = "cache")
+
+ga_cache_dir <- function(version) file.path(ga_cache_root(), version)
+
+# Removes cached engine versions not in `keep`. Only directories named like an
+# engine version are touched. CRAN asks packages to clear outdated cache files.
+ga_prune_cache <- function(keep, root = ga_cache_root()) {
+  versions <- grep("^[0-9]+[.][0-9]+[.][0-9]+$",
+                   list.dirs(root, full.names = FALSE, recursive = FALSE), value = TRUE)
+  unlink(file.path(root, setdiff(versions, keep)), recursive = TRUE)
+  invisible(NULL)
+}
+
+# download.file() with room for slow connections (R's default limit is 60
+# seconds) and one readable error when the file cannot be fetched.
+ga_download <- function(url, destfile) {
+  old <- options(timeout = max(300, getOption("timeout")))
+  on.exit(options(old), add = TRUE)
+  reason <- NULL
+  status <- tryCatch(
+    withCallingHandlers(
+      utils::download.file(url, destfile, mode = "wb", quiet = TRUE),
+      warning = function(w) {
+        reason <<- conditionMessage(w)
+        invokeRestart("muffleWarning")
+      }
+    ),
+    error = function(e) {
+      if (is.null(reason)) reason <<- conditionMessage(e)
+      1L
+    }
+  )
+  if (status != 0L) {
+    stop("Could not download ", url, ". Check the internet connection and try ",
+         "again, or set GTFS_ANALYZER_BIN to an existing executable.",
+         if (!is.null(reason)) paste0(" (", reason, ")"), call. = FALSE)
+  }
+  invisible(destfile)
 }
 
 #' Locate the GTFS Analyzer executable
@@ -113,6 +149,9 @@ ga_binary <- function(required = TRUE) {
 #' is downloaded unless this function is called. Verification needs the
 #' 'openssl' package; without it the function stops before downloading.
 #'
+#' Other engine versions in the cache are removed, except the version this
+#' package release is pinned to.
+#'
 #' @param version Engine version to install. Only versions with a pinned
 #'   checksum can be installed.
 #' @param force Reinstall even if the executable is already present.
@@ -121,7 +160,11 @@ ga_binary <- function(required = TRUE) {
 ga_install <- function(version = ga_engine_version, force = FALSE) {
   dest <- ga_cache_dir(version)
   exe <- file.path(dest, ga_exe_name())
-  if (file.exists(exe) && !force) return(invisible(exe))
+  keep <- c(version, ga_engine_version)
+  if (file.exists(exe) && !force) {
+    ga_prune_cache(keep)
+    return(invisible(exe))
+  }
 
   if (!requireNamespace("openssl", quietly = TRUE)) {
     stop("Checksum verification needs the 'openssl' package. ",
@@ -136,7 +179,7 @@ ga_install <- function(version = ga_engine_version, force = FALSE) {
   url <- paste(ga_release_url, paste0("v", version), asset, sep = "/")
   archive <- tempfile(fileext = if (grepl("windows$", platform)) ".zip" else ".tar.gz")
   on.exit(unlink(archive), add = TRUE)
-  utils::download.file(url, archive, mode = "wb", quiet = TRUE)
+  ga_download(url, archive)
 
   ga_verify_sha256(archive, expected, asset)
 
@@ -148,5 +191,6 @@ ga_install <- function(version = ga_engine_version, force = FALSE) {
     Sys.chmod(exe, mode = "0755")
   }
   if (!file.exists(exe)) stop("Archive did not contain ", ga_exe_name(), call. = FALSE)
+  ga_prune_cache(keep)
   invisible(exe)
 }

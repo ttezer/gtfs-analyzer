@@ -7,11 +7,11 @@
 ga_rules(lang = "en")
 }
 \arguments{
-\item{lang}{Language of titles: one of `"en"`, `"tr"`, `"ja"`, `"fr"`, `"es"`.}
+\item{lang}{Language of titles: one of \code{"en"}, \code{"tr"}, \code{"ja"}, \code{"fr"}, \code{"es"}.}
 }
 \value{
-A data frame with one row per rule: `id`, `severity`, `class`,
-  `authority_source`, `base_effort` and `title`.
+A data frame with one row per rule: \code{id}, \code{severity}, \code{class},
+\code{authority_source}, \code{base_effort} and \code{title}.
 }
 \description{
 List the validator's rules

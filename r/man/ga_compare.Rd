@@ -7,18 +7,18 @@
 ga_compare(before, after, ...)
 }
 \arguments{
-\item{before, after}{Paths to GTFS ZIP archives, or `ga_result` objects.}
+\item{before, after}{Paths to GTFS ZIP archives, or \code{ga_result} objects.}
 
-\item{...}{Passed to [ga_analyze()] when a path is given.}
+\item{...}{Passed to \code{\link[=ga_analyze]{ga_analyze()}} when a path is given.}
 }
 \value{
-An object of class `ga_comparison`: a list with `rules` (data frame
-  with `rule_id`, `severity`, `before`, `after`, `change` and `state`, one of
-  `"new"`, `"resolved"`, `"increased"`, `"decreased"`), `scores` (data frame
-  of before/after/delta) and `publishable` (before/after).
+An object of class \code{ga_comparison}: a list with \code{rules} (data frame
+with \code{rule_id}, \code{severity}, \code{before}, \code{after}, \code{change} and \code{state}, one of
+\code{"new"}, \code{"resolved"}, \code{"increased"}, \code{"decreased"}), \code{scores} (data frame
+of before/after/delta) and \code{publishable} (before/after).
 }
 \description{
-Validates both feeds (or takes existing [ga_analyze()] results) and reports
+Validates both feeds (or takes existing \code{\link[=ga_analyze]{ga_analyze()}} results) and reports
 per rule how the number of findings changed, plus the change in scores.
 Useful before and after editing a timetable.
 }

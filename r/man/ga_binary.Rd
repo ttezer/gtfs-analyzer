@@ -7,16 +7,16 @@
 ga_binary(required = TRUE)
 }
 \arguments{
-\item{required}{If `TRUE`, signal an error when no executable is found.}
+\item{required}{If \code{TRUE}, signal an error when no executable is found.}
 }
 \value{
-The path to the executable, or `""` when none is found and
-  `required` is `FALSE`.
+The path to the executable, or \code{""} when none is found and
+\code{required} is \code{FALSE}.
 }
 \description{
-Looks, in order, at the `GTFS_ANALYZER_BIN` environment variable, the
-`gtfsanalyzer.bin` option, the copy installed by [ga_install()] for the
-pinned engine version, and finally `gtfs-analyzer` on the `PATH`.
+Looks, in order, at the \code{GTFS_ANALYZER_BIN} environment variable, the
+\code{gtfsanalyzer.bin} option, the copy installed by \code{\link[=ga_install]{ga_install()}} for the
+pinned engine version, and finally \code{gtfs-analyzer} on the \code{PATH}.
 }
 \examples{
 ga_binary(required = FALSE)

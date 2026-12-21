@@ -1,3 +1,12 @@
+# gtfsanalyzer 0.1.4
+
+* `ga_install()` removes outdated engine versions from the user cache. The
+  version just installed and the version the package is pinned to are kept.
+* `ga_install()` allows at least 300 seconds for the download and gives one
+  readable error when the file cannot be fetched.
+* Help pages render code and links instead of showing the raw markup.
+* `DESCRIPTION` names the copyright holder given in `LICENSE`.
+
 # gtfsanalyzer 0.1.3
 
 * The help page of `ga_install()` no longer has an example, and the tests no
