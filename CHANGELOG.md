@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-23
+
+Highlights. **Read this first if a publication gate or a script uses the results:**
+
+- **Some feeds that were publishable no longer are.** 27 Spec rules are now Critical, and a Critical Spec finding blocks publication: `AGN_005`, `BKR_010`, `BKR_023`, `BKR_025`, `FIN_005`, `FIN_006`, `FRQ_011`, `FTR_009`, `FTR_011`, `LOC_001`, `LOC_011`, `PTH_012`, `PTH_016`, `STM_032`, `STM_048`, `STM_049`, `STP_010`, `TFR_003`, `TFR_005`, `TRF_004`, `TRF_017`, `TRN_003`, `TRN_004`, `TRN_015`, `TRN_017`, `TRP_004`, `TRP_019`. They are missing or invalid required values, dangling references, or rules the spec states with "must". In the MobilityData catalogue 762 of 4,565 feeds are now not publishable.
+- **Fewer, grouped findings.** `STM_003` and `STM_004` come once per trip and `TRP_026` once per calendar, so finding counts drop; `details.instance_count` gives the number of rows or trips behind a grouped finding.
+
+**No longer blocked by mistake:** feeds with rider notices (`notices.txt`), and feeds whose IDs differ only in surrounding whitespace. **18 new rules (676):** `NTC_001` to `NTC_012` for the rider notices GTFS adopted on 2026-12-17, `TRP_037` to `TRP_039`, `AGN_021`, `FRL_010` and `FPD_008`. **ZIP reading** moves to our own dependency-free `gtfszip` crate. **`line`** is now the line an editor shows.
+
 ### Fixed
 - **A `locations.geojson` that begins with a UTF-8 byte order mark is now read.** It was reported as "not a valid GeoJSON document" (`LOC_012`) and every Flex zone check was skipped. Two corpus feeds; on one of them `STM_060` now reports 12 trips with overlapping zones.
 - **`LOC_011` no longer reports a valid polygon whose hole touches the outer ring or another hole at one point.** The contact point could be counted as outside the outer ring or inside the other hole, depending on the edge it was on; the rule is Critical, so this blocked publication. Two corpus feeds.
@@ -15,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Long lists of padded IDs in `XFL_015` and `XFL_014` are declared under `DQ_016`.** The check read the finding's list, which is cut at 4096 characters, so a feed with about a hundred or more padded `attributions.txt` references was blocked from publication.
 - **Whitespace around a route ID no longer makes a transfer contradict its trip.** `XFL_020` and `TRF_017` blocked publication although both files name the same route; `DQ_016` reports the whitespace.
 - **Fare zones written with whitespace and quotes (`, "Z1"`) are recognised.** `FRL_003`, `FRL_004` and `FRL_005` blocked publication for zones that stops.txt defines; `DQ_016` reports the whitespace.
-- **Whitespace around an ID no longer makes platforms unreachable or trips empty.** `PTH_012`, `PTH_013`, `DQ_005b` and `XFL_021` are declared under `DQ_016` when they disappear once IDs are compared without the whitespace. `DQ_005b` claimed "no trip has stop times" for four corpus feeds whose trips match once the whitespace is ignored.
+- **Whitespace around an ID no longer makes platforms unreachable or trips empty.** `PTH_012`, `PTH_013`, `DQ_005b` and `XFL_021` are declared under `DQ_016` when they disappear once IDs are compared without the whitespace. `DQ_005b` claimed "no trip has stop times" for five corpus feeds whose trips match once the whitespace is ignored.
 - **`TRP_004` reports a padded `shape_id` that `shapes.txt` does not define in any form.** Such a trip counted its own `shape_id` as the definition, so the finding was hidden as a whitespace problem.
 - **`STM_021` reports two stops at one coordinate again when `shape_dist_traveled` differs between them.** Since the speed rules use the feed's own distances, such a pair no longer counted as zero distance.
 - **`STM_035` skips two rows with the same `stop_sequence`.** They are one row written twice, which `STM_032` reports (Critical). On a feed with 1.16 million such rows, memory had grown from 0.8 to 3.5 GB.
@@ -3197,6 +3206,7 @@ filters (R2).
   audit (`cargo audit` blocking; `npm audit` reported, non-blocking).
 - GitHub Pages deploy builds from source to guarantee the live site matches `HEAD`.
 
+[0.26.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.22.0...v0.23.0

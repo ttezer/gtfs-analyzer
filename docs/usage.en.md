@@ -2,7 +2,7 @@
 
 🇬🇧 **English** · [Back to README](../README.en.md)
 
-The 630-rule GTFS Validator & Analyzer engine can be reached in nine ways. This page covers installing and using each of them.
+The 676-rule GTFS Validator & Analyzer engine can be reached in nine ways. This page covers installing and using each of them.
 
 ## 1. Browser
 
@@ -179,9 +179,9 @@ To embed validation in your own Rust service, use `gtfs-pipeline` directly — n
 
 ```toml
 [dependencies]
-gtfs-pipeline = "0.25.0"
-gtfs-config   = "0.25.0"
-gtfs-core     = "0.25.0"
+gtfs-pipeline = "0.26.0"
+gtfs-config   = "0.26.0"
+gtfs-core     = "0.26.0"
 ```
 
 ```rust
@@ -221,7 +221,7 @@ Exit codes: `0` clean · `1` matching findings present · `2` feed/config/file e
 
 ## 5. `gtfs-sdk` npm package
 
-`gtfs-sdk` exposes the v0.25.0 validation engine as a typed JavaScript/TypeScript API. The feed is validated with local WASM and never leaves the application:
+`gtfs-sdk` exposes the v0.26.0 validation engine as a typed JavaScript/TypeScript API. The feed is validated with local WASM and never leaves the application:
 
 ```js
 import { validateGtfs } from "gtfs-sdk";

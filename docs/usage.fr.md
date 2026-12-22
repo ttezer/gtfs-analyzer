@@ -2,7 +2,7 @@
 
 🇫🇷 **Français** · [Retour au README](../README.fr.md)
 
-Le moteur de 630 règles de GTFS Validator & Analyzer est accessible de neuf façons. Cette page décrit l’installation et l’usage de chacune.
+Le moteur de 676 règles de GTFS Validator & Analyzer est accessible de neuf façons. Cette page décrit l’installation et l’usage de chacune.
 
 ## 1. Navigateur
 
@@ -179,9 +179,9 @@ Pour intégrer la validation dans votre propre service Rust, utilisez directemen
 
 ```toml
 [dependencies]
-gtfs-pipeline = "0.25.0"
-gtfs-config   = "0.25.0"
-gtfs-core     = "0.25.0"
+gtfs-pipeline = "0.26.0"
+gtfs-config   = "0.26.0"
+gtfs-core     = "0.26.0"
 ```
 
 ```rust
@@ -221,7 +221,7 @@ Codes de sortie : `0` aucun signalement · `1` signalements correspondants prés
 
 ## 5. Paquet npm `gtfs-sdk`
 
-`gtfs-sdk` expose le moteur de validation v0.25.0 sous forme d’API JavaScript/TypeScript typée. Le jeu de données est validé par WASM local et ne quitte jamais l’application :
+`gtfs-sdk` expose le moteur de validation v0.26.0 sous forme d’API JavaScript/TypeScript typée. Le jeu de données est validé par WASM local et ne quitte jamais l’application :
 
 ```js
 import { validateGtfs } from "gtfs-sdk";
