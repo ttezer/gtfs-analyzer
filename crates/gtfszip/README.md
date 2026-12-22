@@ -11,6 +11,8 @@ general-purpose `zip` and `flate2` crates there.
 - Safe Rust only (`#![forbid(unsafe_code)]`).
 - Out of scope: writing archives, encryption, and general-purpose extraction.
 
+Add it to a project with `cargo add gtfszip`.
+
 The API is pre-1.0 and follows the analyzer's version; breaking changes may come in any release.
 
 ```rust,no_run
