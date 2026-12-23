@@ -64,10 +64,49 @@ pub struct GtfsDuplicateGroup {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DuplicateComparisonLimits {
+    /// Bytes the copies compared with the first copy of their name may declare, summed over
+    /// the whole archive.
     pub max_total_decompressed: u64,
     pub max_entry_decompressed: u64,
+    /// `max_ratio` applies above this size, to each entry and to the archive-wide sum. It is also
+    /// the least compressed data the comparisons may read; above it, twice the entry data.
     pub ratio_floor: u64,
     pub max_ratio: u64,
+}
+
+/// Work asked for by the comparisons so far. Central records may share one local entry, so a
+/// few bytes per record can ask for a full decompression each; per-entry limits miss that.
+#[derive(Default)]
+struct ComparisonWork {
+    /// Declared sizes of the copies compared with a first copy.
+    uncompressed: u64,
+    compressed: u64,
+    /// Compressed bytes read from both sides; the first copy is read again for every copy.
+    compressed_read: u64,
+}
+
+impl ComparisonWork {
+    /// Adds one comparison and says whether the archive is still within `limits`.
+    fn add(
+        &mut self,
+        first: &EntryInfo,
+        copy: &EntryInfo,
+        entry_data_len: u64,
+        limits: DuplicateComparisonLimits,
+    ) -> bool {
+        self.uncompressed = self.uncompressed.saturating_add(copy.uncompressed_size);
+        self.compressed = self.compressed.saturating_add(copy.compressed_size);
+        self.compressed_read = self
+            .compressed_read
+            .saturating_add(first.compressed_size)
+            .saturating_add(copy.compressed_size);
+        // Copies that do not overlap and are compressed alike read at most twice the entry data.
+        let max_read = entry_data_len.saturating_mul(2).max(limits.ratio_floor);
+        self.uncompressed <= limits.max_total_decompressed
+            && self.compressed_read <= max_read
+            && !(self.uncompressed > limits.ratio_floor
+                && ratio_exceeded(self.uncompressed, self.compressed, limits.max_ratio))
+    }
 }
 
 impl Default for DuplicateComparisonLimits {
@@ -272,13 +311,14 @@ fn build_duplicate_groups<S: RandomAccessSource>(
         }
     }
     groups.retain(|group| group.copies.len() > 1);
+    let mut work = ComparisonWork::default();
     for group in &mut groups {
         let first = group.copies[0];
         group.comparison = group
             .copies
             .iter()
             .skip(1)
-            .map(|&other| compare_entries(archive, first, other, limits))
+            .map(|&other| compare_entries(archive, first, other, limits, &mut work))
             .find(|result| *result != DuplicateComparison::Identical)
             .unwrap_or(DuplicateComparison::Identical);
     }
@@ -290,6 +330,7 @@ fn compare_entries<S: RandomAccessSource>(
     left_index: usize,
     right_index: usize,
     limits: DuplicateComparisonLimits,
+    work: &mut ComparisonWork,
 ) -> DuplicateComparison {
     let (Some(left_info), Some(right_info)) = (
         archive.entries().get(left_index),
@@ -316,6 +357,9 @@ fn compare_entries<S: RandomAccessSource>(
         {
             return DuplicateComparison::Incomplete(DuplicateIncompleteReason::LimitExceeded);
         }
+    }
+    if !work.add(left_info, right_info, archive.entry_data_len(), limits) {
+        return DuplicateComparison::Incomplete(DuplicateIncompleteReason::LimitExceeded);
     }
 
     let mut left = match archive.open_entry(left_index) {

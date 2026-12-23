@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A small ZIP with very many copies of one file name no longer keeps the validator busy.** The limits on comparing same-named files applied to each copy, so 1,024 records pointing at the same 1 MB file (a 59 KB archive) took 0.74 s to open, growing with every record. They now also cover the whole archive; past them the copies are not called identical (`ARC_038` instead of `ARC_039`), as already happened for a single oversized copy.
+
 ## [0.26.0] - 2026-12-23
 
 Highlights. **Read this first if a publication gate or a script uses the results:**

@@ -872,6 +872,11 @@ impl<S: RandomAccessSource> ZipArchive<S> {
         self.index.entries()
     }
 
+    /// Bytes before the central directory: the most that entries which do not overlap can hold.
+    pub(crate) fn entry_data_len(&self) -> u64 {
+        self.index.central_directory_offset
+    }
+
     pub fn open_stored(&self, index: usize) -> Result<StoredEntryReader<S>> {
         let entry = self
             .index
