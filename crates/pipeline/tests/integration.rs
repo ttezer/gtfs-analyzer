@@ -5105,6 +5105,30 @@ fn arc033_flags_characters_after_a_closing_quote() {
 }
 
 #[test]
+fn arc033_silent_on_a_quoted_header_after_a_bom() {
+    // jbda-shinjobankotsu: every value quoted and a BOM in front. The streamed files (trips,
+    // stop_times, shapes, calendar_dates) kept the BOM, so the first header cell looked unquoted.
+    let mut files = base_files();
+    for (_, body) in files.iter_mut() {
+        let text = std::str::from_utf8(body).unwrap();
+        assert!(!text.contains('"'));
+        let quoted = text
+            .lines()
+            .map(|line| format!("\"{}\"\n", line.replace(',', "\",\"")))
+            .collect::<String>();
+        *body = Box::leak(format!("\u{feff}{quoted}").into_bytes().into_boxed_slice());
+    }
+    match run(&files) {
+        ValidateResult::Ok(vr) => {
+            assert!(has(&vr, "ARC_010"), "the BOM itself is still reported");
+            let hits: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "ARC_033").collect();
+            assert!(hits.is_empty(), "{hits:?}");
+        }
+        other => panic!("Ok beklendi: {other:?}"),
+    }
+}
+
+#[test]
 fn arc033_example_shows_the_whole_cell_as_written() {
     // mdb-1271: `"Gen.a.e.f."nila"-Różana"` was reported as `Gen.a.e.f.` — the example stopped
     // at the stray quote and hid exactly the part the planner must fix.

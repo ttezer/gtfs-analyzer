@@ -2071,6 +2071,12 @@ impl<R: Read> ZipCsvReader<R> {
                     b'"' if out[fi].is_empty() => {
                         in_quotes = true;
                     }
+                    // A quoted header right after a UTF-8 BOM. K1 strips the BOM (`ARC_010`), but this
+                    // reader gets the file from its first byte.
+                    b'"' if self.line == 1 && fi == 0 && out[0] == b"\xEF\xBB\xBF" => {
+                        out[0].clear();
+                        in_quotes = true;
+                    }
                     b'"' => {
                         // 🔴 A quote (`12" Street`) arriving after a field has ALREADY STARTED is a PLAIN CHARACTER,
                         // not the start of a quote. The old code entered quote mode here and swallowed the REST OF THE
@@ -5983,6 +5989,34 @@ mod tests {
             !reader.unclosed,
             "kapanış tırnağından sonraki EOF ARC_013 olmamalı"
         );
+    }
+
+    #[test]
+    fn zip_csv_reader_reads_a_quoted_header_after_a_bom() {
+        /// Hands out one byte per call, so the BOM is split between reads.
+        struct OneByte<'a>(&'a [u8]);
+        impl std::io::Read for OneByte<'_> {
+            fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+                let n = self.0.len().min(out.len()).min(1);
+                out[..n].copy_from_slice(&self.0[..n]);
+                self.0 = &self.0[n..];
+                Ok(n)
+            }
+        }
+        let body = b"\xEF\xBB\xBF\"a,1\",\"b\"\n\"x\",\"y\"\n";
+        let mut reader = ZipCsvReader::new(OneByte(body));
+        let mut fields = Vec::new();
+        assert!(reader.next_record(&mut fields));
+        assert_eq!(fields, vec![b"a,1".to_vec(), b"b".to_vec()]);
+        assert!(reader.next_record(&mut fields));
+        assert_eq!(fields, vec![b"x".to_vec(), b"y".to_vec()]);
+        assert_eq!(reader.rfc, None);
+
+        // Only at the start of the file: elsewhere the quote is still a violation.
+        let mut reader = ZipCsvReader::new(OneByte(b"a,b\n\xEF\xBB\xBF\"x\",y\n"));
+        assert!(reader.next_record(&mut fields));
+        assert!(reader.next_record(&mut fields));
+        assert_eq!(reader.rfc.take().map(|(kind, _, col)| (kind, col)), Some((RFC4180_BARE_QUOTE, 0)));
     }
 
     #[test]
