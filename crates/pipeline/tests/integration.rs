@@ -5177,6 +5177,32 @@ fn a_calendar_finding_is_judged_by_its_own_row_when_the_trip_id_is_repeated() {
     }
 }
 
+/// One CAL_008 is kept per feed. It must be the calendar that ends first, wherever it stands in
+/// calendar.txt, and it must say how many others end soon.
+#[test]
+fn cal008_keeps_the_earliest_end_date_and_counts_the_later_ones() {
+    let mut files = base_files();
+    let calendar = &mut files.iter_mut().find(|(n, _)| *n == "calendar.txt").unwrap().1;
+    let text = std::str::from_utf8(calendar).unwrap().trim_end();
+    *calendar = Box::leak(
+        format!(
+            "{text}\nLATE,1,1,1,1,1,1,1,20260101,20260601\nMID1,1,1,1,1,1,1,1,20260101,20260525\n\
+             SOON,1,1,1,1,1,1,1,20260101,20260520\nMID2,1,1,1,1,1,1,1,20260101,20260525\n"
+        )
+        .into_bytes()
+        .into_boxed_slice(),
+    );
+    let ValidateResult::Ok(vr) = run(&files) else { panic!("a report is expected") };
+    let found: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "CAL_008").collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].observed_value.as_deref(), Some("20260520"));
+    let get = |key: &str| found[0].details.as_ref().and_then(|d| d.get(key).cloned());
+    assert_eq!(get("services").as_deref(), Some("SOON"));
+    assert_eq!(get("later_services").as_deref(), Some("3"));
+    assert_eq!(get("later_end_dates").as_deref(), Some("20260525:2,20260601:1"));
+    assert_eq!(get("last_end_date").as_deref(), Some("20260601"));
+}
+
 #[test]
 fn arc033_example_shows_the_whole_cell_as_written() {
     // mdb-1271: `"Gen.a.e.f."nila"-Różana"` was reported as `Gen.a.e.f.` — the example stopped

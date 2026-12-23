@@ -2118,11 +2118,11 @@ fn aggregate_trf019(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 fn aggregate_cal008(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     let mut groups: std::collections::BTreeMap<String, Vec<gtfs_core::Notice>> =
         std::collections::BTreeMap::new();
-    let mut first_positions = std::collections::BTreeMap::new();
     let mut retained = std::mem::take(notices);
+    let mut first_position = None;
     for (index, notice) in extract_indexed(&mut retained, |n| n.rule_id == "CAL_008") {
         let date = notice.observed_value.clone().unwrap_or_default();
-        first_positions.entry(date.clone()).or_insert(index);
+        first_position.get_or_insert(index);
         groups.entry(date).or_default().push(notice);
     }
     if groups.is_empty() {
@@ -2175,14 +2175,25 @@ fn aggregate_cal008(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
             && aggregate.whitespace_candidate;
         aggregates.push((end_date, aggregate));
     }
-    for (end_date, aggregate) in aggregates.into_iter().rev() {
-        let insert_at = first_positions
-            .get(&end_date)
-            .copied()
-            .unwrap_or(retained.len())
-            .min(retained.len());
-        retained.insert(insert_at, aggregate);
+    // The report keeps one CAL_008 per feed, the first here: the earliest end date. It names the
+    // later ones, whose own summaries are dropped.
+    if let Some(((_, first), later)) = aggregates.split_first_mut() {
+        if let Some((last_end_date, _)) = later.last() {
+            let services = |n: &gtfs_core::Notice| -> usize {
+                let count = n.details.as_ref().and_then(|d| d.get("affected_services"));
+                count.and_then(|c| c.parse().ok()).unwrap_or(1)
+            };
+            let total: usize = later.iter().map(|(_, n)| services(n)).sum();
+            let dates: Vec<String> =
+                later.iter().take(10).map(|(date, n)| format!("{date}:{}", services(n))).collect();
+            let details = first.details.get_or_insert_with(Default::default);
+            details.insert("later_services", total.to_string());
+            details.insert("later_end_dates", dates.join(","));
+            details.insert("last_end_date", last_end_date.clone());
+        }
     }
+    let at = first_position.unwrap_or(retained.len()).min(retained.len());
+    retained.splice(at..at, aggregates.into_iter().map(|(_, aggregate)| aggregate));
     *notices = retained;
 }
 

@@ -548,6 +548,7 @@ const en: LocaleShape = {
     'producer.card.CAL_012.what_detail': "Coming soon: on {n} calendars there is no service on the {gap} days between {from} and {to}; rider apps will not show these trips on those days.",
     'producer.card.CAL_008.what_detail': "{n} calendars end on {date} ({days} days left); after that date their trips no longer show in rider apps.",
     'producer.card.CAL_008.what_date': "{n} calendars end on {date}; after that date their trips no longer show in rider apps.",
+    'producer.card.CAL_008.what_later': "After that, calendars ending soon: {n}, the last on {last}.",
     'producer.card.CAL_009.what_detail': "All {n} calendars in the dataset have ended (the latest on {date}); rider apps show no trips at all.",
     'producer.card.CAL_009.what_count': "All {n} calendars in the dataset have ended; rider apps show no trips at all.",
     'producer.card.CAL_010.what_detail': "Calendar {svc} runs on only {n} days ({first} – {last}).",

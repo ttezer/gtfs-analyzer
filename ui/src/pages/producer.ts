@@ -2711,10 +2711,12 @@ function calRuleText(n: Notice, result: ValidationResult): string | null {
       // The summary opens into its calendars on the planner page; a calendar row has no observed
       // value, so its end date comes from the calendar itself.
       const date = n.observed_value || (svc ? result.name_index.service_days?.[svc]?.[2] : undefined);
-      return d.affected_services && date
-        ? t(d.days_left ? 'producer.card.CAL_008.what_detail' : 'producer.card.CAL_008.what_date', {
-          n: localizedNumber(d.affected_services), date: ymdText(date), days: localizedNumber(d.days_left ?? '') })
-        : null;
+      if (!d.affected_services || !date) return null;
+      const what = t(d.days_left ? 'producer.card.CAL_008.what_detail' : 'producer.card.CAL_008.what_date', {
+        n: localizedNumber(d.affected_services), date: ymdText(date), days: localizedNumber(d.days_left ?? '') });
+      return n.observed_value && d.later_services
+        ? `${what} ${t('producer.card.CAL_008.what_later', { n: localizedNumber(d.later_services), last: ymdText(d.last_end_date) })}`
+        : what;
     }
     case 'CAL_009':
       return n.observed_value

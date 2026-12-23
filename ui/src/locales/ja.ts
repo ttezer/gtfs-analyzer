@@ -547,6 +547,7 @@ const ja: LocaleShape = {
     'producer.card.CAL_012.what_detail': "間もなく：{n}個のカレンダーで、{from}から{to}までの間の{gap}日間は運行がありません。その間、乗客向けアプリにこれらの便は表示されません。",
     'producer.card.CAL_008.what_detail': "{n}個のカレンダーが{date}に終了します（残り{days}日）。それ以降、これらの便は乗客向けアプリに表示されません。",
     'producer.card.CAL_008.what_date': "{n}個のカレンダーが{date}に終了します。それ以降、これらの便は乗客向けアプリに表示されません。",
+    'producer.card.CAL_008.what_later': "その後まもなく終了するカレンダー：{n}個（最後は{last}）。",
     'producer.card.CAL_009.what_detail': "データセットの{n}個のカレンダーはすべて終了しています（最後は{date}）。乗客向けアプリに便は一つも表示されません。",
     'producer.card.CAL_009.what_count': "データセットの{n}個のカレンダーはすべて終了しています。乗客向けアプリに便は一つも表示されません。",
     'producer.card.CAL_010.what_detail': "カレンダー{svc}は{n}日しか運行しません（{first} – {last}）。",

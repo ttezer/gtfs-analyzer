@@ -548,6 +548,7 @@ const fr: LocaleShape = {
     'producer.card.CAL_012.what_detail': "Bientôt : sur {n} calendriers, aucun service pendant les {gap} jours entre le {from} et le {to} ; les applications voyageurs n’afficheront pas ces courses ces jours-là.",
     'producer.card.CAL_008.what_detail': "{n} calendriers se terminent le {date} ({days} jours restants) ; après cette date, leurs courses n’apparaissent plus dans les applications voyageurs.",
     'producer.card.CAL_008.what_date': "{n} calendriers se terminent le {date} ; après cette date, leurs courses n’apparaissent plus dans les applications voyageurs.",
+    'producer.card.CAL_008.what_later': "Ensuite, calendriers se terminant bientôt : {n}, le dernier le {last}.",
     'producer.card.CAL_009.what_detail': "Les {n} calendriers du jeu de données sont tous terminés (le dernier le {date}) ; les applications voyageurs n’affichent aucune course.",
     'producer.card.CAL_009.what_count': "Les {n} calendriers du jeu de données sont tous terminés ; les applications voyageurs n’affichent aucune course.",
     'producer.card.CAL_010.what_detail': "Le calendrier {svc} ne circule que {n} jours ({first} – {last}).",

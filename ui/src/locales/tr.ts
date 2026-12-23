@@ -546,6 +546,7 @@ const tr = {
     'producer.card.CAL_012.what_detail': "Yakın tarihte: {n} takvimde {from} ile {to} arasındaki {gap} günde hiç sefer yok; bu günlerde yolcu uygulamaları bu seferleri göstermez.",
     'producer.card.CAL_008.what_detail': "{n} takvim {date} tarihinde bitiyor ({days} gün kaldı); bu tarihten sonra bu takvimlere bağlı seferler yolcu uygulamalarında görünmez.",
     'producer.card.CAL_008.what_date': "{n} takvim {date} tarihinde bitiyor; bu tarihten sonra bu takvimlere bağlı seferler yolcu uygulamalarında görünmez.",
+    'producer.card.CAL_008.what_later': "Sonrasında yakında biten takvim sayısı: {n}; sonuncusu {last} tarihinde bitiyor.",
     'producer.card.CAL_009.what_detail': "Veri setindeki {n} takvimin hepsinin bitiş tarihi geçmiş (en geç biten {date}); yolcu uygulamalarında hiç sefer görünmez.",
     'producer.card.CAL_009.what_count': "Veri setindeki {n} takvimin hepsinin bitiş tarihi geçmiş; yolcu uygulamalarında hiç sefer görünmez.",
     'producer.card.CAL_010.what_detail': "{svc} takvimi yalnız {n} gün çalışıyor ({first} – {last}).",
