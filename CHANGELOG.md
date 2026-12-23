@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A last line with a single value and no line ending is no longer skipped** in `trips.txt`, `stop_times.txt`, `shapes.txt` and `calendar_dates.txt`. A file cut off in the first column of its last row looked complete; the row is now checked like in every other file. No local feed (1,458) ends this way.
 - **`ARC_033` no longer reports a quoted header that follows a UTF-8 byte order mark.** In `trips.txt`, `stop_times.txt`, `shapes.txt` and `calendar_dates.txt` the mark made the first header cell look unquoted, so a valid file got a "quote in an unquoted field" finding (High) on line 2. Six of 1,458 local feeds.
 - **A small ZIP with very many copies of one file name no longer keeps the validator busy.** The limits on comparing same-named files applied to each copy, so 1,024 records pointing at the same 1 MB file (a 59 KB archive) took 0.74 s to open, growing with every record. They now also cover the whole archive; past them the copies are not called identical (`ARC_038` instead of `ARC_039`), as already happened for a single oversized copy.
 

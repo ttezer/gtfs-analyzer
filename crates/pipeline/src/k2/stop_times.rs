@@ -2005,6 +2005,8 @@ impl<R: Read> ZipCsvReader<R> {
                     continue;
                 }
             } else if self.append_plain_chunk(&mut out[fi]) {
+                // A last line of one field without a line ending is read here in full.
+                started = true;
                 continue;
             }
             let b = match self.next_byte() {
@@ -6017,6 +6019,46 @@ mod tests {
         assert!(reader.next_record(&mut fields));
         assert!(reader.next_record(&mut fields));
         assert_eq!(reader.rfc.take().map(|(kind, _, col)| (kind, col)), Some((RFC4180_BARE_QUOTE, 0)));
+    }
+
+    #[test]
+    fn zip_csv_reader_does_not_depend_on_read_sizes() {
+        // The 64 KiB window can end anywhere: between CR and LF, between two quotes, inside a
+        // multi-byte character. Short reads put a window edge at every such place.
+        struct Short<'a>(&'a [u8], usize);
+        impl std::io::Read for Short<'_> {
+            fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+                let n = self.0.len().min(out.len()).min(self.1);
+                out[..n].copy_from_slice(&self.0[..n]);
+                self.0 = &self.0[n..];
+                Ok(n)
+            }
+        }
+        fn read_all(body: &[u8], step: usize) -> String {
+            let mut reader = ZipCsvReader::new(Short(body, step));
+            let (mut fields, mut seen) = (Vec::new(), String::new());
+            while reader.next_record(&mut fields) {
+                seen += &format!("{} {fields:?} {:?}\n", reader.line(), reader.rfc.take());
+            }
+            seen + &format!("{} {:?}", reader.unclosed, reader.first_invalid_utf8())
+        }
+        const PARTS: [&[u8]; 10] = [
+            b"a", b",", b"\"", b"\"\"", b"\r", b"\n", b"\r\n", b"\xC3\xA9", b"\xEF\xBB\xBF", b"\xFF",
+        ];
+        let mut seed = 0x2026_1224u32;
+        for _ in 0..3_000 {
+            let mut body = Vec::new();
+            for _ in 0..24 {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                body.extend_from_slice(PARTS[seed as usize % PARTS.len()]);
+            }
+            let whole = read_all(&body, usize::MAX);
+            for step in [1, 2, 3, 7] {
+                assert_eq!(read_all(&body, step), whole, "step {step}, body {body:?}");
+            }
+        }
     }
 
     #[test]
