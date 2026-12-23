@@ -5584,7 +5584,8 @@ mod tests {
             let mut reader = ZipCsvReader::new(Cursor::new(body));
             let (mut fields, mut out) = (Vec::new(), Vec::new());
             while reader.next_record(&mut fields) {
-                if fields.len() > 1 {
+                // Blank lines only: a cut-off line of one field is a row.
+                if fields.len() > 1 || !fields[0].is_empty() {
                     out.push((first_line + reader.line() - 1, fields.clone()));
                 }
             }
@@ -5616,14 +5617,24 @@ mod tests {
             if rnd(3) == 0 {
                 body.truncate(body.trim_end().len());
             }
+            if round % 3 == 0 {
+                // A file cut off in the first field of its last row.
+                if !body.ends_with('\n') {
+                    body += eol;
+                }
+                body += "cut";
+            }
             let body = body.into_bytes();
             let (start, lines) = data_start_after_header(&body).expect("header");
             let whole = rows(&body[start..], 1 + lines);
+            if round % 3 == 0 {
+                assert_eq!(whole.last().map(|row| row.1.clone()), Some(vec![b"cut".to_vec()]));
+            }
 
             let check = |pieces: Vec<Vec<(u64, Vec<Vec<u8>>)>>, how: &str| {
                 for pair in pieces.windows(2) {
                     if let (Some(a), Some(b)) = (pair[0].last(), pair[1].first()) {
-                        assert_ne!(a.1[1], b.1[1], "{how}: a trip is in two pieces");
+                        assert_ne!(a.1.get(1), b.1.get(1), "{how}: a trip is in two pieces");
                     }
                 }
                 let text = String::from_utf8_lossy(&body);
