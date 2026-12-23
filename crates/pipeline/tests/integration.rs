@@ -5128,6 +5128,55 @@ fn arc033_silent_on_a_quoted_header_after_a_bom() {
     }
 }
 
+/// The calendar summary is kept on the calendar's first trip. Two calendars whose first trips share
+/// a trip_id used to lose the second summary, with all its trips, to the per-trip deduplication.
+#[test]
+fn trp026_reports_every_calendar_when_first_trips_share_an_id() {
+    let mut files = base_files();
+    let mut append = |name: &str, tail: &str| {
+        let body = &mut files.iter_mut().find(|(n, _)| *n == name).unwrap().1;
+        let text = std::str::from_utf8(body).unwrap().trim_end();
+        *body = Box::leak(format!("{text}\n{tail}").into_bytes().into_boxed_slice());
+    };
+    append(
+        "calendar.txt",
+        "E1,0,0,0,0,0,0,0,20260101,20271231\nE2,0,0,0,0,0,0,0,20260101,20271231\n",
+    );
+    append("trips.txt", "R1,E1,DUP\nR1,E2,DUP\nR1,E2,X1\nR1,E2,X2\n");
+    let ValidateResult::Ok(vr) = run(&files) else { panic!("a report is expected") };
+    let mut found: Vec<_> = vr
+        .notices
+        .iter()
+        .filter(|n| n.rule_id == "TRP_026")
+        .map(|n| {
+            let trips = n.details.as_ref().and_then(|d| d.get("affected_trips").cloned());
+            (n.observed_value.clone().unwrap(), trips.unwrap())
+        })
+        .collect();
+    found.sort();
+    assert_eq!(found, [("E1".into(), "1".into()), ("E2".into(), "3".into())]);
+}
+
+/// A repeated trip_id: one row's service_id only has a stray space, the other row's is really
+/// undefined (TRP_003) or without dates (TRP_026). The second must not be taken for the first.
+#[test]
+fn a_calendar_finding_is_judged_by_its_own_row_when_the_trip_id_is_repeated() {
+    for (rule, service) in [("TRP_003", "NONE"), ("TRP_026", "E1")] {
+        let mut files = base_files();
+        let mut append = |name: &str, tail: String| {
+            let body = &mut files.iter_mut().find(|(n, _)| *n == name).unwrap().1;
+            let text = std::str::from_utf8(body).unwrap().trim_end();
+            *body = Box::leak(format!("{text}\n{tail}").into_bytes().into_boxed_slice());
+        };
+        append("calendar.txt", "E1,0,0,0,0,0,0,0,20260101,20271231\n".into());
+        let calendar = std::str::from_utf8(CALENDAR).unwrap();
+        let used = calendar.lines().nth(1).unwrap().split(',').next().unwrap();
+        append("trips.txt", format!("R1,{service},DUP\nR1, {used},DUP\n"));
+        let ValidateResult::Ok(vr) = run(&files) else { panic!("a report is expected") };
+        assert!(has(&vr, rule), "{rule}: hidden by the other row of the trip");
+    }
+}
+
 #[test]
 fn arc033_example_shows_the_whole_cell_as_written() {
     // mdb-1271: `"Gen.a.e.f."nila"-Różana"` was reported as `Gen.a.e.f.` — the example stopped

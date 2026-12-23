@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **TRP_003 and TRP_026 are no longer hidden by another row with the same trip_id.** When one row's `service_id` only had a stray space, the undefined or undated calendar on the other row was taken for the same whitespace problem and not reported.
+- **TRP_026 no longer loses a calendar when a trip_id is repeated.** When the first trips of two calendars without service dates had the same trip_id, only one calendar was reported and all trips of the other were missing (since 0.26.0).
 - **A file that cannot be read to the end is no longer called empty.** When the data of `stop_times.txt`, `trips.txt` or `shapes.txt` is damaged before the first row, ARC_035 / ARC_009 said that the file has no data rows. The run is still PARTIAL and names the file that could not be read.
 - **A last line with a single value and no line ending is no longer skipped** in `trips.txt`, `stop_times.txt`, `shapes.txt` and `calendar_dates.txt`. A file cut off in the first column of its last row looked complete; the row is now checked like in every other file. No local feed (1,458) ends this way.
 - **`ARC_033` no longer reports a quoted header that follows a UTF-8 byte order mark.** In `trips.txt`, `stop_times.txt`, `shapes.txt` and `calendar_dates.txt` the mark made the first header cell look unquoted, so a valid file got a "quote in an unquoted field" finding (High) on line 2. Six of 1,458 local feeds.

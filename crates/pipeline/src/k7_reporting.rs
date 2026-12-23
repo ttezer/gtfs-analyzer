@@ -505,7 +505,8 @@ impl<'a> JoinWhitespace<'a> {
             }
             // The trip's calendar is undated/undefined raw, but dated/defined after trimming.
             "TRP_026" | "TRP_003" => {
-                let service = self.trips.get(id).map(|t| self.service_of(t))?;
+                // The finding's own service_id: a repeated trip_id can have another one.
+                let service = notice.observed_value.as_deref()?;
                 let (active, file) = *self.service_trimmed.get(bare(service))?;
                 let broken = if notice.rule_id == "TRP_003" {
                     !self.service_raw.contains(service)
