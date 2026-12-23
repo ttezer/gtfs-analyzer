@@ -939,7 +939,8 @@ pub fn validate_shapes_with_limits(
     // `is_zip_stream` list, K1 always left `raw_text` as None; K1's own empty-file check
     // also required `!stream_mode` and never inspected shapes. As a result, a header-only
     // `shapes.txt` produced no finding. The condition was aligned with `stop_times.rs`.
-    if (file.raw_text.is_some() || zip_bytes.is_some()) && total_rows == 0 {
+    let unread = stream_budget.as_ref().is_some_and(|b| b.is_incomplete(&file.name));
+    if (file.raw_text.is_some() || zip_bytes.is_some()) && total_rows == 0 && !unread {
         let mut n = make_k2_notice(
             &mut counter,
             "ARC_009",

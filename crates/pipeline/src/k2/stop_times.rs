@@ -142,9 +142,13 @@ impl StreamBudget {
         (self.incomplete, self.invalid_utf8)
     }
     pub(crate) fn mark_incomplete(&mut self, file: &str) {
-        if !self.incomplete.iter().any(|f| f == file) {
+        if !self.is_incomplete(file) {
             self.incomplete.push(file.to_string());
         }
+    }
+    /// The body was not read to the end, so a missing row does not mean an empty file.
+    pub(crate) fn is_incomplete(&self, file: &str) -> bool {
+        self.incomplete.iter().any(|f| f == file)
     }
     pub(crate) fn limit(&self) -> usize {
         self.remaining.min(self.per_entry)
@@ -4495,7 +4499,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
     // ARC_035: `stop_times.txt` is a REQUIRED file; if it has a header but no data rows, the finding is
     // not "optional file empty" (ARC_009·Bilgi) but "required file empty" (Kritik·Spec). Because this
     // file uses the streaming path, K1's traversal CANNOT SEE it as empty; ownership is transferred here.
-    if (file.raw_text.is_some() || zip_bytes.is_some()) && st.total_rows == 0 {
+    let unread = stream_budget.as_ref().is_some_and(|b| b.is_incomplete(&file.name));
+    if (file.raw_text.is_some() || zip_bytes.is_some()) && st.total_rows == 0 && !unread {
         st.notices.push(make_k2_notice(
             &mut st.counter,
             "ARC_035",
@@ -5837,6 +5842,57 @@ mod tests {
         let mut clean = ZipCsvReader::with_limits(Cursor::new(b"a,b\n1,2\n"), usize::MAX, None);
         while clean.next_record(&mut fields) {}
         assert!(!clean.incomplete(), "a normal EOF is complete");
+    }
+
+    /// A file whose data cannot be read is not an empty file: only a full read without rows is.
+    #[test]
+    fn an_unreadable_streamed_file_is_not_reported_as_empty() {
+        use std::io::Write;
+        for (name, header, rule) in [
+            ("stop_times.txt", "trip_id,stop_id,stop_sequence", "ARC_035"),
+            ("trips.txt", "route_id,service_id,trip_id", "ARC_035"),
+            ("shapes.txt", "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence", "ARC_009"),
+        ] {
+            let run = |zip: &[u8]| {
+                let mut file = make_file(header.split(',').collect(), vec![]);
+                file.name = name.to_string();
+                file.raw_text = None;
+                file.zip_entry_name = Some(name.to_string());
+                let mut budget = StreamBudget::new(1 << 20);
+                let input = Some(zip.into());
+                let notices = match name {
+                    "stop_times.txt" => {
+                        validate_stop_times_with_limits(&file, input, false, None, Some(&mut budget)).1
+                    }
+                    "trips.txt" => {
+                        super::super::trips::validate_trips_with_limits(
+                            &file, input, None, Some(&mut budget),
+                        )
+                        .2
+                    }
+                    _ => {
+                        super::super::shapes::validate_shapes_with_limits(
+                            &file, input, None, Some(&mut budget),
+                        )
+                        .2
+                    }
+                };
+                let empty = notices.iter().any(|n| n.rule_id == rule);
+                (empty, budget.into_parts().0)
+            };
+            let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+            writer.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            writer.write_all(format!("{header}\n").as_bytes()).unwrap();
+            let mut zip = writer.finish().unwrap().into_inner();
+            assert_eq!(run(&zip), (true, vec![]), "{name}: header only");
+
+            // Block type 3 does not exist, so decompression fails at the first byte.
+            let data = 30
+                + usize::from(u16::from_le_bytes([zip[26], zip[27]]))
+                + usize::from(u16::from_le_bytes([zip[28], zip[29]]));
+            zip[data] = 0x07;
+            assert_eq!(run(&zip), (false, vec![name.to_string()]), "{name}: unreadable");
+        }
     }
 
     /// Security review #9: invalid UTF-8 anywhere in a streamed body is located, not

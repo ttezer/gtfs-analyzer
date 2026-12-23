@@ -1054,7 +1054,8 @@ pub fn validate_trips_with_limits(
     // 2026-08-31 — because the file is in `is_zip_stream`, K1's empty-file check never sees it,
     // and K2 had no counterpart. (The 0-byte form was caught by K1's `records.is_empty()` branch;
     // the distinction was invisible.)
-    if (file.raw_text.is_some() || zip_bytes.is_some()) && records.is_empty() {
+    let unread = stream_budget.as_ref().is_some_and(|b| b.is_incomplete(&file.name));
+    if (file.raw_text.is_some() || zip_bytes.is_some()) && records.is_empty() && !unread {
         notices.push(make_k2_notice(
             &mut counter,
             "ARC_035",
