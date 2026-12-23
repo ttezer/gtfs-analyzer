@@ -68,74 +68,74 @@ La page **Pour les planificateurs** de l’application web présente le même r�
 
 ## Nos résultats sur corpus
 
-Chaque version est exécutée sur **l’intégralité du catalogue GTFS Schedule de MobilityDatabase**. Dernière exécution (`47693901364`, 2026-12-06) :
+Chaque version est exécutée sur **l’intégralité du catalogue GTFS Schedule de MobilityDatabase**. Dernière exécution (`51177427109`, 2026-12-22) :
 
 | | |
 |---|---:|
-| Jeux de données tentés | **4 573** |
-| ZIP valides téléchargés | **4 541** |
-| Analyse terminée | **4 541** (sans échec) |
+| Jeux de données tentés | **4 597** |
+| ZIP valides téléchargés | **4 565** |
+| Analyse terminée | **4 565** (sans échec) |
 | Rapport partiel (fichier cassé/manquant ignoré sans risque) | 78 |
-| Pays | 98 |
-| Règles déclenchées | 444 / 658 |
+| Pays | 97 |
+| Règles déclenchées | 445 / 676 |
 | Durée médiane par jeu | **0,04 s** (p90 0,9 s) |
-| Mémoire maximale médiane par jeu | **16 MB** (p90 117 Mo) |
-| Durée totale | 67,3 min |
+| Mémoire maximale médiane par jeu | **17 Mo** (p90 118 Mo) |
+| Durée totale | 65,4 min |
 
-**Vitesse.** L’ensemble du catalogue, 27,9 Go de GTFS compressé, a été validé en **67,3 minutes** sur une machine CI à 4 cœurs :
+**Vitesse.** L’ensemble du catalogue, 27,6 Go de GTFS compressé, a été validé en **65,4 minutes** sur une machine CI à 4 cœurs :
 
 | Durée de validation | Jeux de données | Part |
 |---|---:|---:|
-| Moins de 0,1 seconde | 2 910 | **64,1 %** |
-| Moins de 1 seconde | 4 101 | **90,3 %** |
-| Moins de 10 secondes | 4 473 | **98,5 %** |
-| Moins de 1 minute | 4 532 | **99,8 %** |
+| Moins de 0,1 seconde | 2 907 | **63,7 %** |
+| Moins de 1 seconde | 4 126 | **90,4 %** |
+| Moins de 10 secondes | 4 503 | **98,6 %** |
+| Moins de 1 minute | 4 557 | **99,8 %** |
 
-**99,8 %** des jeux de données sont validés avec les 658 règles en **moins d’une minute**.
+**99,8 %** des jeux de données sont validés avec les 676 règles en **moins d’une minute**.
 
-**Mémoire.** Mémoire maximale par jeu de données : **moyenne 83 Mo, médiane 16 Mo**.
+**Mémoire.** Mémoire maximale par jeu de données : **moyenne 85 Mo, médiane 17 Mo**.
 
 | Mémoire maximale | Jeux de données | Part |
 |---|---:|---:|
-| Moins de 100 Mo | 4 030 | **88,7 %** |
-| Moins de 500 Mo | 4 400 | **96,9 %** |
-| Moins de 1 Go | 4 476 | **98,6 %** |
-| Moins de 4 Go | 4 532 | **99,8 %** |
+| Moins de 100 Mo | 4 044 | **88,6 %** |
+| Moins de 500 Mo | 4 424 | **96,9 %** |
+| Moins de 1 Go | 4 505 | **98,7 %** |
+| Moins de 4 Go | 4 556 | **99,8 %** |
 
 Les plus gros jeux de données se terminent aussi en quelques minutes :
 
 | Jeu de données | ZIP | Décompressé | Durée | Mémoire maximale |
 |---|---:|---:|---:|---:|
-| Suède entière (Trafiklab, `mdb-2939`) | 969 Mo | 4,7 Go | 1 min 10 s | 6,5 Go |
-| Bade-Wurtemberg (NVBW, `mdb-2393`) | 700 Mo | 4,6 Go | 1 min 22 s | 4,4 Go |
-| Allemagne entière (DELFI, `mdb-3215`) | 621 Mo | 5,1 Go | 3 min 36 s | 9,2 Go |
-| Entur (`mdb-1078`) | 567 Mo | 3,5 Go | 53 s | 3,5 Go |
-| Grande-Bretagne entière (BODS, `mdb-2014`) | 2,16 Go | 13,2 Go | 5 min 38 s | 12,9 Go |
-| Tchéquie (`mdb-2904`) | 86 Mo | 0,85 Go | 43 s | 5,1 Go |
+| Suède entière (Trafiklab, `mdb-2939`) | 666 Mo | 3,3 Go | 1 min 12 s | 4,4 Go |
+| Bade-Wurtemberg (NVBW, `mdb-2393`) | 769 Mo | 5,5 Go | 1 min 15 s | 4,7 Go |
+| Allemagne entière (DELFI, `mdb-3215`) | 668 Mo | 5,6 Go | 4 min | 9,8 Go |
+| Entur (`mdb-1078`) | 560 Mo | 3,5 Go | 50 s | 3,5 Go |
+| Grande-Bretagne entière (BODS, `mdb-2014`) | 2,00 Go | 11,9 Go | 3 min 40 s | 12,7 Go |
+| Tchéquie (`mdb-2904`) | 86 Mo | 0,85 Go | 49 s | 5,2 Go |
 
 Les tables de ces jeux de données sont elles aussi énormes ; chaque ligne est lue et contrôlée :
 
 | Jeu de données | `stop_times` | Courses | Points de tracé | Exceptions de calendrier | Correspondances | Durée |
 |---|---:|---:|---:|---:|---:|---:|
-| Allemagne entière (DELFI, `mdb-3215`) | **69,2 millions** | 3,33 millions | 10,5 millions | 392 k | 1,09 million | 3 min 36 s |
-| Suisse entière (SKI+, `mdb-2898`) | **42,6 millions** | 2,61 millions | — | **9,5 millions** | 1,17 million | 1 min 36 s |
-| Bade-Wurtemberg (NVBW, `mdb-2393`) | 6,5 millions | 373 k | **57,5 millions** | 340 k | 106 k | 1 min 22 s |
-| Buenos Aires (Colectivos, `mdb-1220`) | **29,3 millions** | 436 k | 756 k | 95 | — | 23 s |
-| Bogotá (SIMUR, `mdb-3358`) | 9,6 millions | 182 k | 942 k | 126 | — | 14 s |
-| Grande-Bretagne entière (BODS, `mdb-2014`) | **75,6 millions** | 2,39 millions | **105,3 millions** | 290 k | — | 5 min 38 s |
-| Tchéquie (`mdb-2904`) | 9,6 millions | 494 k | — | **4,4 millions** | — | 43 s |
+| Allemagne entière (DELFI, `mdb-3215`) | **75,4 millions** | 3,58 millions | 11,0 millions | 353 k | 1,10 million | 4 min |
+| Suisse entière (SKI+, `mdb-2898`) | **49,8 millions** | 3,05 millions | — | **9,4 millions** | 1,33 million | 2 min 3 s |
+| Bade-Wurtemberg (NVBW, `mdb-2393`) | 6,0 millions | 346 k | **62,3 millions** | 565 k | 100 k | 1 min 15 s |
+| Buenos Aires (Colectivos, `mdb-1220`) | **29,3 millions** | 436 k | 756 k | 95 | — | 32 s |
+| Bogotá (SIMUR, `mdb-3358`) | 9,6 millions | 182 k | 942 k | 126 | — | 15 s |
+| Grande-Bretagne entière (BODS, `mdb-2014`) | **75,6 millions** | 2,79 millions | **80,7 millions** | 293 k | — | 3 min 40 s |
+| Tchéquie (`mdb-2904`) | 9,6 millions | 494 k | — | **4,4 millions** | — | 49 s |
 
-Les 29,3 millions de lignes `stop_times` de Buenos Aires ont été validées en 23 secondes : environ **1,3 million de lignes par seconde**.
+Les 29,3 millions de lignes `stop_times` de Buenos Aires ont été validées en 32 secondes : environ **0,9 million de lignes par seconde**.
 
-Le `gtfs-validator` 9.0.1 de MobilityData a été exécuté sur les mêmes jeux et les mêmes machines. Sur les 4 463 jeux avec un rapport complet, GTFS Analyzer a pris **67 minutes** au total, `gtfs-validator` **326 minutes**.
+Le `gtfs-validator` 9.0.1 de MobilityData a été exécuté sur les mêmes jeux et les mêmes machines. Sur les 4 487 jeux avec un rapport complet, GTFS Analyzer a pris **65 minutes** au total, `gtfs-validator` **324 minutes**.
 
 **Taille.** Il n’y a pas de limite fixe de taille. Le seul plafond est une protection de 16 Go sur les données décompressées contre les bombes zip ; dans le navigateur, ceux qui prennent en charge Memory64 utilisent le moteur WASM64 et c’est la mémoire de l’appareil qui fixe la limite. Dans le navigateur, le ZIP ne peut pas dépasser 4 Gio s’il est déposé comme fichier, ni 2 Gio s’il est chargé depuis une URL.
 
-Le plus gros jeu de données du catalogue, **BODS pour toute la Grande-Bretagne** (`mdb-2014`) : 13,2 Go de données et 75,6 millions de lignes `stop_times` sont validés de bout en bout en **5,5 minutes environ** sur une machine CI de 16 Go ; déposé comme fichier, le jeu s’ouvre aussi **dans le navigateur** (Memory64, mesure de décembre 2026 : ~6,5 minutes, ~13 Go de mémoire WASM).
+Le plus gros jeu de données du catalogue, **BODS pour toute la Grande-Bretagne** (`mdb-2014`) : 11,9 Go de données et 75,6 millions de lignes `stop_times` sont validés de bout en bout en **moins de 4 minutes** sur une machine CI de 16 Go ; déposé comme fichier, le jeu s’ouvre aussi **dans le navigateur** (Memory64, mesure de décembre 2026 : ~6,5 minutes, ~13 Go de mémoire WASM).
 
 Le jeu de données **tchèque** (`mdb-2904`) est réellement défectueux, avec 494 000 courses et 1,07 million de constats : il est validé en **moins d’une minute** et s’ouvre aussi **dans le navigateur**.
 
-Les rapports partiels ne sont pas des échecs : pour les jeux dont les fichiers sont dans un sous-dossier au lieu de la racine du ZIP (48), auxquels il manque un fichier obligatoire (24) ou dont le fichier de géométrie dépasse la limite de sécurité (6), les contrôles indépendants se poursuivent et les contrôles ignorés sont listés dans le rapport. Résultats bruts : [`audit-results/`](audit-results/).
+Les rapports partiels ne sont pas des échecs : pour les jeux dont les fichiers sont dans un sous-dossier au lieu de la racine du ZIP (49), auxquels il manque un fichier obligatoire (23) ou dont le fichier de géométrie dépasse la limite de sécurité (6), les contrôles indépendants se poursuivent et les contrôles ignorés sont listés dans le rapport. Résultats bruts : [`audit-results/`](audit-results/).
 
 ---
 

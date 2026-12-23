@@ -68,74 +68,74 @@ Web uygulamasındaki **Planlamacılar İçin** sayfası, aynı analiz sonucunu t
 
 ## Korpus Sonuçlarımız
 
-Her sürüm, **MobilityDatabase'in tüm GTFS Schedule kataloğuna** karşı koşturulur. Son koşum (`47693901364`, 2026-12-06):
+Her sürüm, **MobilityDatabase'in tüm GTFS Schedule kataloğuna** karşı koşturulur. Son koşum (`51177427109`, 2026-12-22):
 
 | | |
 |---|---:|
-| Denenen feed | **4.573** |
-| İndirilen geçerli ZIP | **4.541** |
-| Analizi tamamlanan | **4.541** (hatasız) |
+| Denenen feed | **4.597** |
+| İndirilen geçerli ZIP | **4.565** |
+| Analizi tamamlanan | **4.565** (hatasız) |
 | Kısmi rapor (bozuk/eksik dosya güvenle atlandı) | 78 |
-| Ülke | 98 |
-| Tetiklenen kural | 444 / 658 |
+| Ülke | 97 |
+| Tetiklenen kural | 445 / 676 |
 | Medyan süre / feed | **0,04 sn** (p90 0,9 sn) |
-| Medyan tepe bellek / feed | **16 MB** (p90 117 MB) |
-| Toplam süre | 67,3 dk |
+| Medyan tepe bellek / feed | **17 MB** (p90 118 MB) |
+| Toplam süre | 65,4 dk |
 
-**Hız.** 27,9 GB'lık sıkıştırılmış GTFS'in tamamı 4 çekirdekli bir CI makinesinde **67,3 dakikada** doğrulandı:
+**Hız.** 27,6 GB'lık sıkıştırılmış GTFS'in tamamı 4 çekirdekli bir CI makinesinde **65,4 dakikada** doğrulandı:
 
 | Doğrulama süresi | Feed sayısı | Oran |
 |---|---:|---:|
-| 0,1 saniyenin altında | 2.910 | **%64,1** |
-| 1 saniyenin altında | 4.101 | **%90,3** |
-| 10 saniyenin altında | 4.473 | **%98,5** |
-| 1 dakikanın altında | 4.532 | **%99,8** |
+| 0,1 saniyenin altında | 2.907 | **%63,7** |
+| 1 saniyenin altında | 4.126 | **%90,4** |
+| 10 saniyenin altında | 4.503 | **%98,6** |
+| 1 dakikanın altında | 4.557 | **%99,8** |
 
-Feed'lerin **%99,8'i**, 658 kuralın tamamıyla **1 dakikanın altında** doğrulanıyor.
+Feed'lerin **%99,8'i**, 676 kuralın tamamıyla **1 dakikanın altında** doğrulanıyor.
 
-**Bellek.** Feed başına tepe bellek: **ortalama 83 MB, medyan 16 MB**.
+**Bellek.** Feed başına tepe bellek: **ortalama 85 MB, medyan 17 MB**.
 
 | Tepe bellek | Feed sayısı | Oran |
 |---|---:|---:|
-| 100 MB'ın altında | 4.030 | **%88,7** |
-| 500 MB'ın altında | 4.400 | **%96,9** |
-| 1 GB'ın altında | 4.472 | **%98,5** |
-| 4 GB'ın altında | 4.532 | **%99,8** |
+| 100 MB'ın altında | 4.044 | **%88,6** |
+| 500 MB'ın altında | 4.424 | **%96,9** |
+| 1 GB'ın altında | 4.505 | **%98,7** |
+| 4 GB'ın altında | 4.556 | **%99,8** |
 
 En büyük feed'ler de birkaç dakikada tamamlanıyor:
 
 | Feed | ZIP | Açılmış | Süre | Tepe bellek |
 |---|---:|---:|---:|---:|
-| İsveç geneli (Trafiklab, `mdb-2939`) | 969 MB | 4,7 GB | 1 dk 10 sn | 6,5 GB |
-| Baden-Württemberg (NVBW, `mdb-2393`) | 700 MB | 4,6 GB | 1 dk 22 sn | 4,4 GB |
-| Almanya geneli (DELFI, `mdb-3215`) | 621 MB | 5,1 GB | 3 dk 36 sn | 9,2 GB |
-| Entur (`mdb-1078`) | 567 MB | 3,5 GB | 53 sn | 3,5 GB |
-| İngiltere geneli (BODS, `mdb-2014`) | 2,16 GB | 13,2 GB | 5 dk 38 sn | 12,9 GB |
-| Çekya (`mdb-2904`) | 86 MB | 0,85 GB | 43 sn | 5,1 GB |
+| İsveç geneli (Trafiklab, `mdb-2939`) | 666 MB | 3,3 GB | 1 dk 12 sn | 4,4 GB |
+| Baden-Württemberg (NVBW, `mdb-2393`) | 769 MB | 5,5 GB | 1 dk 15 sn | 4,7 GB |
+| Almanya geneli (DELFI, `mdb-3215`) | 668 MB | 5,6 GB | 4 dk | 9,8 GB |
+| Entur (`mdb-1078`) | 560 MB | 3,5 GB | 50 sn | 3,5 GB |
+| İngiltere geneli (BODS, `mdb-2014`) | 2,00 GB | 11,9 GB | 3 dk 40 sn | 12,7 GB |
+| Çekya (`mdb-2904`) | 86 MB | 0,85 GB | 49 sn | 5,2 GB |
 
 Bu feed'lerin içindeki tablolar da çok büyük; satırların tamamı okunup denetleniyor:
 
 | Feed | `stop_times` | Sefer | Shape noktası | Takvim istisnası | Aktarma | Süre |
 |---|---:|---:|---:|---:|---:|---:|
-| Almanya geneli (DELFI, `mdb-3215`) | **69,2 milyon** | 3,33 milyon | 10,5 milyon | 392 bin | 1,09 milyon | 3 dk 36 sn |
-| İsviçre geneli (SKI+, `mdb-2898`) | **42,6 milyon** | 2,61 milyon | — | **9,5 milyon** | 1,17 milyon | 1 dk 36 sn |
-| Baden-Württemberg (NVBW, `mdb-2393`) | 6,5 milyon | 373 bin | **57,5 milyon** | 340 bin | 106 bin | 1 dk 22 sn |
-| Buenos Aires (Colectivos, `mdb-1220`) | **29,3 milyon** | 436 bin | 756 bin | 95 | — | 23 sn |
-| Bogotá (SIMUR, `mdb-3358`) | 9,6 milyon | 182 bin | 942 bin | 126 | — | 14 sn |
-| İngiltere geneli (BODS, `mdb-2014`) | **75,6 milyon** | 2,39 milyon | **105,3 milyon** | 290 bin | — | 5 dk 38 sn |
-| Çekya (`mdb-2904`) | 9,6 milyon | 494 bin | — | **4,4 milyon** | — | 43 sn |
+| Almanya geneli (DELFI, `mdb-3215`) | **75,4 milyon** | 3,58 milyon | 11,0 milyon | 353 bin | 1,10 milyon | 4 dk |
+| İsviçre geneli (SKI+, `mdb-2898`) | **49,8 milyon** | 3,05 milyon | — | **9,4 milyon** | 1,33 milyon | 2 dk 3 sn |
+| Baden-Württemberg (NVBW, `mdb-2393`) | 6,0 milyon | 346 bin | **62,3 milyon** | 565 bin | 100 bin | 1 dk 15 sn |
+| Buenos Aires (Colectivos, `mdb-1220`) | **29,3 milyon** | 436 bin | 756 bin | 95 | — | 32 sn |
+| Bogotá (SIMUR, `mdb-3358`) | 9,6 milyon | 182 bin | 942 bin | 126 | — | 15 sn |
+| İngiltere geneli (BODS, `mdb-2014`) | **75,6 milyon** | 2,79 milyon | **80,7 milyon** | 293 bin | — | 3 dk 40 sn |
+| Çekya (`mdb-2904`) | 9,6 milyon | 494 bin | — | **4,4 milyon** | — | 49 sn |
 
-Buenos Aires'in 29,3 milyon `stop_times` satırı 23 saniyede doğrulandı: saniyede yaklaşık **1,3 milyon satır**.
+Buenos Aires'in 29,3 milyon `stop_times` satırı 32 saniyede doğrulandı: saniyede yaklaşık **0,9 milyon satır**.
 
-MobilityData'nın `gtfs-validator` 9.0.1 sürümü aynı feed'lerde, aynı makinelerde koştu. Tam rapor veren 4.463 feed'de GTFS Analyzer toplam **67 dakika**, `gtfs-validator` **326 dakika** sürdü.
+MobilityData'nın `gtfs-validator` 9.0.1 sürümü aynı feed'lerde, aynı makinelerde koştu. Tam rapor veren 4.487 feed'de GTFS Analyzer toplam **65 dakika**, `gtfs-validator` **324 dakika** sürdü.
 
 **Boyut.** Sabit bir feed boyutu sınırı yok. Tek üst sınır, zip bombalarına karşı açılmış veri için konan 16 GB'lık güvenlik korumasıdır; tarayıcıda Memory64 destekleyen tarayıcılarda WASM64 motoru kullanılır ve sınırı cihazın belleği belirler. Tarayıcıda ZIP, dosya olarak bırakılırsa en fazla 4 GiB, URL'den yüklenirse en fazla 2 GiB olabilir.
 
-Kataloğun en büyük feed'i **İngiltere geneli BODS** (`mdb-2014`): 13,2 GB'lık veri ve 75,6 milyon `stop_times` satırı 16 GB'lık bir CI makinesinde **yaklaşık 5,5 dakikada** baştan sona doğrulanır; dosya olarak bırakılırsa **tarayıcıda da** (Memory64, Aralık 2026 ölçümü: ~6,5 dakika, ~13 GB WASM belleği) açılır.
+Kataloğun en büyük feed'i **İngiltere geneli BODS** (`mdb-2014`): 11,9 GB'lık veri ve 75,6 milyon `stop_times` satırı 16 GB'lık bir CI makinesinde **4 dakikanın altında** baştan sona doğrulanır; dosya olarak bırakılırsa **tarayıcıda da** (Memory64, Aralık 2026 ölçümü: ~6,5 dakika, ~13 GB WASM belleği) açılır.
 
 **Çekya** feed'i (`mdb-2904`), 494 bin seferli ve 1,07 milyon bulgu üreten gerçekten bozuk bir feed: **1 dakikanın altında** doğrulanır, **tarayıcıda da** açılır.
 
-Kısmi raporlar hata değildir: dosyaları ZIP kökü yerine alt klasörde olan (48), zorunlu dosyası eksik (24) veya geometri dosyası güvenlik sınırını aşan (6) feed'lerde bağımsız kontroller sürer ve atlanan kontroller raporda listelenir. Ham sonuçlar: [`audit-results/`](audit-results/).
+Kısmi raporlar hata değildir: dosyaları ZIP kökü yerine alt klasörde olan (49), zorunlu dosyası eksik (23) veya geometri dosyası güvenlik sınırını aşan (6) feed'lerde bağımsız kontroller sürer ve atlanan kontroller raporda listelenir. Ham sonuçlar: [`audit-results/`](audit-results/).
 
 ---
 
