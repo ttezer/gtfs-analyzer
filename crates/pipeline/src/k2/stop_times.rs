@@ -2650,6 +2650,55 @@ fn next_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
     }
 }
 
+/// Ends the stream at the first read error and remembers it, so the parallel readers keep the rows
+/// before it like the serial one does. `cut_row` then drops the row the error broke off in.
+#[cfg(feature = "parallel")]
+struct UntilError<R> {
+    inner: R,
+    failed: bool,
+}
+
+#[cfg(feature = "parallel")]
+impl<R: Read> Read for UntilError<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if self.failed {
+            return Ok(0);
+        }
+        match self.inner.read(buf) {
+            Err(e) if e.kind() != io::ErrorKind::Interrupted => {
+                self.failed = true;
+                Ok(0)
+            }
+            read => read,
+        }
+    }
+}
+
+/// Drops the unfinished last row of a body whose reading failed. A CR as the last byte ends its
+/// row, as in the serial reader.
+#[cfg(feature = "parallel")]
+fn cut_row(body: &mut Vec<u8>, quoted: &[usize]) {
+    let done = body.last() == Some(&b'\r') && !in_quotes(quoted, body.len() - 1);
+    if !done {
+        body.truncate(last_row_end(body, 0, quoted).unwrap_or(0));
+    }
+}
+
+/// Appends the whole stream to `body` in the 64 KiB reads of the serial reader. The bytes of the
+/// read that fails are lost, so other sizes would keep a different number of rows.
+#[cfg(feature = "parallel")]
+fn read_body<R: Read>(reader: &mut R, body: &mut Vec<u8>) -> io::Result<()> {
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        match reader.read(&mut buf) {
+            Ok(0) => return Ok(()),
+            Ok(n) => body.extend_from_slice(&buf[..n]),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+}
+
 /// End of the last row in `buf[from..]`.
 #[cfg(feature = "parallel")]
 fn last_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
@@ -4193,12 +4242,15 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 let limits: DecompressionLimits = DEFAULT_DECOMPRESSION_LIMITS;
                                 let compressed_size = entry.compressed_size();
                                 let mut total_decompressed = 0u64;
-                                let mut guarded = GuardedReader::new(
-                                    entry,
-                                    limits,
-                                    &mut total_decompressed,
-                                    compressed_size,
-                                );
+                                let mut guarded = UntilError {
+                                    inner: GuardedReader::new(
+                                        entry,
+                                        limits,
+                                        &mut total_decompressed,
+                                        compressed_size,
+                                    ),
+                                    failed: false,
+                                };
                                 let mut pending = Vec::with_capacity(STREAM_CHUNK_BYTES);
                                 let mut first_chunk = true;
                                 let mut eof = false;
@@ -4207,7 +4259,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     .unwrap_or(2);
                                 let mut next_line = 1u64;
                                 let mut chunk_no = 0usize;
-                                while let Ok(Some((chunk, quoted))) = read_bounded_trip_chunk(
+                                while let Ok(Some((mut chunk, quoted))) = read_bounded_trip_chunk(
                                     &mut guarded,
                                     &mut pending,
                                     STREAM_CHUNK_BYTES,
@@ -4215,6 +4267,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     first_chunk,
                                     &mut eof,
                                 ) {
+                                    if guarded.failed {
+                                        cut_row(&mut chunk, &quoted);
+                                    }
                                     let data_start = if !first_chunk {
                                         0
                                     } else if let Some((start, lines)) =
@@ -4311,10 +4366,10 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         break;
                                     }
                                 }
+                                let failed = guarded.failed;
                                 if let Some(budget) = stream_budget.as_mut() {
-                                    // `eof` stays false when the guard tripped or the deflate
-                                    // stream failed: the loop ended without reaching the end.
-                                    if !eof {
+                                    // The guard tripped or the deflate stream failed.
+                                    if failed || !eof {
                                         budget.mark_incomplete(&file.name);
                                     }
                                     budget.consume(total_decompressed as usize);
@@ -4335,14 +4390,25 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 }
                                 let compressed_size = entry.compressed_size();
                                 let mut total_decompressed = 0u64;
-                                let mut guarded = GuardedReader::new(
-                                    entry,
-                                    limits,
-                                    &mut total_decompressed,
-                                    compressed_size,
-                                );
+                                let mut guarded = UntilError {
+                                    inner: GuardedReader::new(
+                                        entry,
+                                        limits,
+                                        &mut total_decompressed,
+                                        compressed_size,
+                                    ),
+                                    failed: false,
+                                };
                                 let mut body: Vec<u8> = Vec::new();
-                                if guarded.read_to_end(&mut body).is_ok() {
+                                if read_body(&mut guarded, &mut body).is_ok() {
+                                    if guarded.failed {
+                                        let mut quoted = QuotedBreaks::default();
+                                        quoted.scan(&body, true);
+                                        cut_row(&mut body, &quoted.breaks);
+                                        if let Some(budget) = stream_budget.as_mut() {
+                                            budget.mark_incomplete(&file.name);
+                                        }
+                                    }
                                     crate::timing::mem_log("K2 st body read");
                                     if let Err(e) = std::str::from_utf8(&body) {
                                         if let Some(budget) = stream_budget.as_mut() {
@@ -4425,8 +4491,6 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     }
                                     crate::timing::mem_log("K2 st body merged");
                                 } else if let Some(budget) = stream_budget.as_mut() {
-                                    // Guard trip / corrupt body: previously the whole file was
-                                    // silently treated as empty.
                                     budget.mark_incomplete(&file.name);
                                 }
                                 if let Some(budget) = stream_budget.as_mut() {
@@ -5609,6 +5673,45 @@ mod tests {
             next_row.split(|&b| b == b',').next(),
             "a trip was split across chunks"
         );
+    }
+
+    /// Reading that fails half-way keeps the same rows in the parallel readers as in the serial one,
+    /// wherever it breaks off (in a value, inside quotes, between CR and LF).
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn a_broken_stream_keeps_the_rows_the_serial_reader_keeps() {
+        struct Broken<'a>(&'a [u8]);
+        impl Read for Broken<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                if self.0.is_empty() {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "broken"));
+                }
+                self.0.read(buf)
+            }
+        }
+        fn rows<R: Read>(reader: R) -> Vec<Vec<Vec<u8>>> {
+            let mut reader = ZipCsvReader::with_limits(reader, usize::MAX, None);
+            let (mut out, mut row) = (Vec::new(), Vec::new());
+            while reader.next_record(&mut row) {
+                out.push(row.clone());
+            }
+            out
+        }
+        for end in ["\n", "\r\n", "\r"] {
+            let body = ["trip_id,stop_id", "T1,S1", "T1,\"a\nb\r\nc\"", "", "T2,\"x\"\"y\"", "T2,S3", ""].join(end);
+            for cut in 0..=body.len() {
+                let part = &body.as_bytes()[..cut];
+                let mut reader = UntilError { inner: Broken(part), failed: false };
+                let mut kept = Vec::new();
+                read_body(&mut reader, &mut kept).unwrap();
+                assert!(reader.failed);
+                assert_eq!(kept, part);
+                let mut quoted = QuotedBreaks::default();
+                quoted.scan(&kept, true);
+                cut_row(&mut kept, &quoted.breaks);
+                assert_eq!(rows(kept.as_slice()), rows(Broken(part)), "{end:?} cut at {cut}");
+            }
+        }
     }
 
     /// However a body is cut, the pieces must read as the whole body does: same rows, same line

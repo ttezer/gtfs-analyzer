@@ -84,6 +84,9 @@ struct PrefetchReader {
 
 impl Read for PrefetchReader {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if buf.is_empty() {
+            return Ok(0);
+        }
         if self.pos == self.cur.len() {
             match &self.end {
                 Some(End::Eof) => return Ok(0),

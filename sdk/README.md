@@ -20,7 +20,7 @@ The package ships two builds of the same engine and picks one on first use:
 
 | Engine | Chosen when | Input limit |
 |---|---|---|
-| `wasm64-serial` | the runtime supports Memory64: Node.js 24+, current Chrome/Firefox | 2 GiB |
+| `wasm64-serial` | the runtime supports Memory64: Node.js 24+, current Chrome/Firefox | 4 GiB |
 | `wasm32-serial` | otherwise (Node.js 20/22, browsers without Memory64) | 512 MiB |
 
 Both produce the same result. wasm32 is limited to 4 GiB of engine memory, which
