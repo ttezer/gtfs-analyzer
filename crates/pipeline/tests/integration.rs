@@ -10582,6 +10582,57 @@ fn cld_006_and_cld_007_are_one_summary_above_a_hundred_calendars() {
     assert_eq!(at_limit.reports.r5.score, above.reports.r5.score);
 }
 
+/// Each rule has its own limit: 101 calendars for CLD_006 give a summary while 100 for CLD_007
+/// stay one by one. The summary is listed under the agencies whose trips use those calendars.
+#[test]
+fn a_calendar_exception_summary_reaches_only_the_agencies_concerned() {
+    let mut calendar = String::from_utf8(CALENDAR.to_vec()).unwrap();
+    let mut dates = String::from("service_id,date,exception_type\n");
+    let mut trips = String::from("route_id,service_id,trip_id\nR1,SVC1,T1\n");
+    let mut times = String::from_utf8(STOP_TIMES.to_vec()).unwrap();
+    for i in 0..101 {
+        // X100 has no weekly base, so only CLD_006 concerns it.
+        if i < 100 {
+            calendar.push_str(&format!("X{i:03},1,1,1,1,1,1,1,20260301,20260331\n"));
+        }
+        for day in 0..61 {
+            let date = 20260401 + day % 28 + (day / 28) * 100;
+            dates.push_str(&format!("X{i:03},{date},1\n"));
+        }
+        // Agencies 2 and 3 run the calendars; agency 1 runs only SVC1.
+        let route = if i % 2 == 0 { "R2" } else { "R3" };
+        trips.push_str(&format!("{route},X{i:03},TX{i}\n"));
+        times.push_str(&format!("TX{i},08:00:00,08:00:00,S1,1\nTX{i},08:10:00,08:10:00,S2,2\n"));
+    }
+    let files: Vec<(&str, &[u8])> = vec![
+        ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n\
+          1,One,http://one.example,UTC\n2,Two,http://two.example,UTC\n3,Three,http://three.example,UTC\n"),
+        ("stops.txt", STOPS),
+        ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\nR2,2,102,3\nR3,3,103,3\n"),
+        ("trips.txt", trips.as_bytes()),
+        ("stop_times.txt", times.as_bytes()),
+        ("calendar.txt", calendar.as_bytes()),
+        ("calendar_dates.txt", dates.as_bytes()),
+    ];
+    let ValidateResult::Ok(vr) = run(&files) else { panic!("ValidateResult::Ok expected") };
+    let count = |rule: &str| vr.notices.iter().filter(|n| n.rule_id == rule).count();
+    assert_eq!((count("CLD_006"), count("CLD_007")), (1, 100));
+
+    let at = vr.notices.iter().position(|n| n.rule_id == "CLD_006").unwrap() as u32;
+    let details = vr.notices[at as usize].details.as_ref().unwrap();
+    assert_eq!(details.get("trip_count").map(String::as_str), Some("101"));
+    assert_eq!(details.get("route_count").map(String::as_str), Some("2"));
+    let breakdown = &vr.agency_breakdown;
+    let shown: Vec<&str> = breakdown
+        .agencies
+        .iter()
+        .zip(&breakdown.agency_notice_indices)
+        .filter(|(_, indices)| indices.contains(&at))
+        .map(|(agency, _)| agency.as_str())
+        .collect();
+    assert_eq!(shown, ["2", "3"]);
+}
+
 /// FIN date findings carry the window as written and the calendars' real service period, so the
 /// planner card can suggest dates (details only; FIN_010 itself is unchanged).
 #[test]
