@@ -1455,7 +1455,7 @@ fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
         let k1 = parse(sound, &config).expect("K1");
         let mut k2 = validate_k2_with_stream_limit(k1.files, Some(read_by_k2.into()), &config, budget);
         if cut {
-            k2.records.incomplete_files.push("stop_times.txt".to_string());
+            k2.records.mark_file_incomplete("stop_times.txt");
         }
         let unavailable = k1.partial.unavailable_files.clone();
         let files = FileAvailability::from_k1(&k1.present_files, &unavailable);
@@ -1514,7 +1514,7 @@ fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
     assert_eq!(check(&unused, &unused, None), (vec![], of_unread.to_vec(), vec![]), "read to its end");
     assert_eq!(
         check_as(&unused, &unused, None, true),
-        (vec![], vec![], SKIPPED[..3].to_vec()),
+        (vec![], vec![], SKIPPED[..4].to_vec()),
         "cut after some rows"
     );
 }
@@ -1543,7 +1543,9 @@ fn a_file_read_in_part_supports_no_claim_about_what_is_missing_from_it() {
     let run = |cut: Option<&str>| {
         let k1 = parse(&zip, &config).expect("K1");
         let mut k2 = validate_k2_with_stream_limit(k1.files, Some(zip.as_slice().into()), &config, None);
-        k2.records.incomplete_files.extend(cut.map(str::to_string));
+        if let Some(file) = cut {
+            k2.records.mark_file_incomplete(file);
+        }
         let files = FileAvailability::from_k1(&k1.present_files, &k1.partial.unavailable_files);
         let map = build_entity_map(&k2.records).entity_map;
         let k4 = check_cross_ref_with_files(&k2.records, &map, TODAY, &files);
@@ -1573,6 +1575,54 @@ fn a_file_read_in_part_supports_no_claim_about_what_is_missing_from_it() {
         }
         assert!(part.contains("RTS_002"), "{file}: an undefined agency is still reported");
     }
+}
+
+/// What was read in full is still judged: only the trips missing from a cut `trips.txt`, and the
+/// trip or shape in which reading broke off, are left out.
+#[test]
+fn a_file_read_in_part_keeps_the_findings_of_complete_trips_and_shapes() {
+    use gtfs_pipeline::{
+        analyze_k6_with_files, build_derived_with_files, build_entity_map,
+        validate_k2_with_stream_limit, FileAvailability,
+    };
+    // 111 km in one minute on T1, T2 and T7; T7 is not in trips.txt. SH1 and SH2 end far away.
+    let files: Vec<(&str, &[u8])> = vec![
+        ("agency.txt", AGENCY),
+        ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\nS1,One,41.0,29.0\nS2,Two,42.0,29.0\n"),
+        ("routes.txt", ROUTES),
+        ("trips.txt", b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,SH1\nR1,SVC1,T2,SH2\n"),
+        ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT7,08:00:00,08:00:00,S1,1\nT7,08:01:00,08:01:00,S2,2\nT1,08:00:00,08:00:00,S1,1\nT1,08:01:00,08:01:00,S2,2\nT2,09:00:00,09:00:00,S2,1\nT2,09:01:00,09:01:00,S1,2\n"),
+        ("calendar.txt", CALENDAR),
+        ("shapes.txt", b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,41.0,29.0,1\nSH1,41.1,29.0,2\nSH2,41.0,29.0,1\nSH2,41.1,29.0,2\n"),
+    ];
+    let zip = make_zip(&files);
+    let config = ValidatorConfig::default();
+    let found = |cut: Option<&str>, rule: &str| {
+        let k1 = parse(&zip, &config).expect("K1");
+        let mut k2 = validate_k2_with_stream_limit(k1.files, Some(zip.as_slice().into()), &config, None);
+        if let Some(file) = cut {
+            k2.records.mark_file_incomplete(file);
+        }
+        let files = FileAvailability::from_k1(&k1.present_files, &k1.partial.unavailable_files);
+        let map = build_entity_map(&k2.records).entity_map;
+        let k5 = build_derived_with_files(&k2.records, &map, &files);
+        let k6 = analyze_k6_with_files(&k2.records, &k5.derived, &config, TODAY, &files);
+        let mut ids: Vec<String> = k6
+            .notices
+            .iter()
+            .filter(|n| n.rule_id == rule)
+            .filter_map(|n| n.entity_id.as_deref())
+            .map(|id| id.split(':').next().unwrap().to_string())
+            .collect();
+        ids.sort();
+        ids.dedup();
+        ids
+    };
+    assert_eq!(found(None, "STM_012"), ["T1", "T2", "T7"]);
+    assert_eq!(found(Some("trips.txt"), "STM_012"), ["T1", "T2"], "the trip that was read stays");
+    assert_eq!(found(Some("stop_times.txt"), "STM_012"), ["T1", "T7"], "T2 may go on");
+    assert_eq!(found(None, "SHP_014"), ["SH1", "SH2"]);
+    assert_eq!(found(Some("shapes.txt"), "SHP_014"), ["SH1"], "SH2 may go on");
 }
 
 #[test]

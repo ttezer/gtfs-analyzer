@@ -203,6 +203,11 @@ impl ShapeRows {
     pub fn iter_with_dist(&self) -> impl Iterator<Item = (&ShapePoint, Option<f64>)> {
         self.points.iter().enumerate().map(|(i, p)| (p, self.dist(i)))
     }
+    pub fn remove_shape(&mut self, shape_idx: u32) {
+        let mut points = self.points.iter();
+        self.dists.retain(|_| points.next().is_some_and(|p| p.shape_idx != shape_idx));
+        self.points.retain(|p| p.shape_idx != shape_idx);
+    }
     pub fn truncate(&mut self, len: usize) {
         self.points.truncate(len);
         self.dists.truncate(len);

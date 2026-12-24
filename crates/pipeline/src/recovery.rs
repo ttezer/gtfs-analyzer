@@ -6,33 +6,40 @@ use std::collections::HashSet;
 /// or missing, or a figure is out of line with the rest of the feed. When a streamed file breaks
 /// off, the record that would refute the finding may be in the unread part.
 ///
-/// Measured on 2026-12-24 by cutting the file at 60% in 132 real feeds and listing the findings
-/// the sound feed does not have; the reference checks no feed exercised were added from the code.
-/// Rules that are wrong for at most the last trip or shape read (`STM_033`, `SHP_012`, …) are left out.
+/// Measured on 2026-12-24 by cutting the file at 60% in 353 real feed files and listing the
+/// findings the sound feed does not have; reference and calendar checks no feed exercised were
+/// added from the code. `calendar_dates.txt` decides on which days every service runs, so all
+/// checks of activity on a day are listed for it.
+/// Rules about ONE trip or shape do not belong here: `EntityRecords::mark_file_incomplete` leaves
+/// out the trips and shapes that were not read in full, so the others are still judged.
 const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
     ("stop_times.txt", "K4", &[
         "JPN_019", "NTC_010", "SHP_019", "TRF_014", "TRN_010", "TRN_016", "TRP_017", "XFL_002",
-        "XFL_012", "XFL_021",
+        "XFL_012", "XFL_014", "XFL_021",
     ]),
     ("stop_times.txt", "K6", &[
-        "OPR_001", "OPR_005", "STP_020", "VAT_001", "VAT_002", "VAT_003", "VAT_006", "VAT_007",
+        "DQ_005b", "OPR_001", "OPR_005", "SHP_014", "STP_020", "VAT_001", "VAT_002", "VAT_003",
+        "VAT_005", "VAT_006", "VAT_007",
     ]),
     ("trips.txt", "K4", &[
         "ATR_012", "CAL_011", "FRQ_001", "JPN_019", "NTC_008", "RTS_012", "STM_001", "TRF_006",
-        "TRF_007", "TRN_004", "TRN_016", "XFL_015",
+        "TRF_007", "TRN_004", "TRN_016", "XFL_014", "XFL_015",
     ]),
     ("trips.txt", "K5", &["SHP_018"]),
-    // Speed and distance limits depend on the route type, which is unknown without the trip.
     ("trips.txt", "K6", &[
-        "OPR_001", "OPR_004", "OPR_005", "OPR_009", "OPR_013", "SHP_017", "STM_012", "STM_014",
-        "STM_026", "STM_035", "STM_053", "STM_061", "TRP_013", "VAT_002", "VAT_003",
+        "GEO_006", "GEO_007", "OPR_001", "OPR_004", "OPR_005", "OPR_013", "SHP_014", "TRP_013",
+        "VAT_001", "VAT_002", "VAT_003", "VAT_006", "VAT_007",
     ]),
     ("shapes.txt", "K4", &["TRP_004"]),
     ("shapes.txt", "K6", &["GEO_009", "SHP_024"]),
-    ("calendar_dates.txt", "K4", &["CAL_018", "CLD_004", "TRP_003", "XFL_006"]),
+    ("calendar_dates.txt", "K4", &[
+        "BKR_015", "CAL_018", "CLD_004", "JPN_034", "TFR_002", "TRP_003", "XFL_006", "XFL_014",
+    ]),
     ("calendar_dates.txt", "K6", &[
-        "CAL_010", "CAL_013", "CAL_021", "CAL_024", "OPR_001", "OPR_004", "OPR_005", "OPR_011",
-        "RTS_016", "TRP_026",
+        "CAL_007", "CAL_008", "CAL_010", "CAL_012", "CAL_013", "CAL_015", "CAL_017", "CAL_021",
+        "CAL_024", "CAL_026", "CLD_007", "DQ_005", "OPR_001", "OPR_003", "OPR_004", "OPR_005",
+        "OPR_011", "OPR_012", "OPR_016", "OPR_019", "OPR_020", "OPR_021", "OPR_022", "OPR_023",
+        "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_026", "TRP_036", "VAT_001",
     ]),
 ];
 

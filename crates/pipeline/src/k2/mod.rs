@@ -180,6 +180,39 @@ pub struct EntityRecords {
 }
 
 impl EntityRecords {
+    /// Records that `file` could not be read to its end and leaves out what cannot be judged:
+    /// the trip or shape in which reading broke off may go on in the unread part, and stop times
+    /// whose trip was not read have no route type to judge speeds and distances by.
+    ///
+    /// The last trip or shape is left out even when only the closing checksum failed: the reader
+    /// cannot tell that its last row was complete, and data that fails its checksum is not proof.
+    pub fn mark_file_incomplete(&mut self, file: &str) {
+        self.incomplete_files.push(file.to_string());
+        let index = &mut self.stop_times_index;
+        match file {
+            "stop_times.txt" => {
+                let last_line = |&(start, end): &(u32, u32)| {
+                    index.rows[start as usize..end as usize].iter().map(|st| st.line).max()
+                };
+                let last = index.trip_ranges.iter().max_by_key(|(_, range)| last_line(range));
+                if let Some(trip) = last.map(|(trip, _)| trip.clone()) {
+                    index.trip_ranges.remove(&trip);
+                }
+            }
+            "trips.txt" => {
+                let read: rustc_hash::FxHashSet<&str> =
+                    self.trips.iter().map(|t| t.trip_id.as_str()).collect();
+                index.trip_ranges.retain(|trip, _| read.contains(trip.as_str()));
+            }
+            "shapes.txt" => {
+                if let Some(last) = self.shapes.last().map(|point| point.shape_idx()) {
+                    self.shapes.remove_shape(last);
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// `stop_times.txt` failed before it gave a single row; a file read to its end is not unread.
     pub fn stop_times_unread(&self) -> bool {
         self.stop_times_index.total_rows == 0
@@ -774,7 +807,9 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     let (incomplete_streams, invalid_utf8_streams) = stream_budget
         .map(StreamBudget::into_parts)
         .unwrap_or_default();
-    records.incomplete_files.clone_from(&incomplete_streams);
+    for file in &incomplete_streams {
+        records.mark_file_incomplete(file);
+    }
     K2Result {
         records,
         notices,
