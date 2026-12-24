@@ -6071,6 +6071,32 @@ fn whitespace_fare_rule_fk_derivatives_are_suppressed_after_aggregation() {
     }
 }
 
+/// `STM_017` reads only `stop_times.txt`. When `shapes.txt` has distances the summary must not say
+/// that the feed has none (tld-592).
+#[test]
+fn stm_017_summary_names_the_file_without_distances() {
+    let mut files = base_files();
+    files[3] = ("trips.txt", b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,SH1\nR1,SVC1,T2,SH1\n");
+    files[4] = (
+        "stop_times.txt",
+        b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+          T1,08:00:00,08:00:00,S1,1\nT1,08:30:00,08:30:00,S2,2\n\
+          T2,09:00:00,09:00:00,S1,1\nT2,09:30:00,09:30:00,S2,2\n",
+    );
+    files.push((
+        "shapes.txt",
+        b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n\
+          SH1,41.0,29.0,1,0\nSH1,41.1,29.1,2,13.9\n",
+    ));
+    let ValidateResult::Ok(vr) = run(&files) else { panic!("expected Ok") };
+    let found: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "STM_017").collect();
+    assert_eq!(found.len(), 1);
+    assert_eq!(
+        found[0].message,
+        "stop_times.txt has no shape_dist_traveled values: 2 trips of 1 shapes are affected — stop positions cannot be checked on the shape."
+    );
+}
+
 /// `"  45.5"` is a position with a stray space, not a stop without one: `DQ_016` names the space,
 /// so `DQ_005c` counts only the stops whose cells are empty or hold no number.
 #[test]

@@ -10444,7 +10444,7 @@ fn check_remaining_analytics<'a>(
                 if partial_summary {
                     format!("shape_dist_traveled is missing on {n} trips of {n_shapes} shapes while other trips carry it — stop positions cannot be checked on these trips.")
                 } else {
-                    format!("shape_dist_traveled is not used anywhere in the feed: {n} trips of {n_shapes} shapes are affected — stop positions cannot be checked on the shape.")
+                    format!("stop_times.txt has no shape_dist_traveled values: {n} trips of {n_shapes} shapes are affected — stop positions cannot be checked on the shape.")
                 },
                 "Add shape_dist_traveled to every stop_times row, or provide distance data per shape.",
             );

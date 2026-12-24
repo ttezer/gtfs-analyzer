@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`DQ_005c` no longer calls a coordinate with a stray space missing.** A feed that writes `"  45.5"` got "coordinates are missing on 100% of stops" although every stop had one. `DQ_016` still reports the whitespace. Scores of such feeds can rise.
+- **`STM_017` names the file it looks at.** The feed summary said that `shape_dist_traveled` is not used anywhere in the feed, also when `shapes.txt` has it; it now says that `stop_times.txt` has no values. Counts and scores do not change.
 - **`GEO_013` (Info) counts stops whose coordinates have a stray space too,** and no longer a stop that has only a latitude. It was missing when every coordinate of the feed was padded.
 - **HTML report: the line with the feed name starts with "Source:" again,** not with the name of a missing translation.
 - **Website: every page, report and export now says when a feed was read only in part.** The executive report counted "0 publication blockers", the planner page and the HTML report gave a normal verdict, the file list and the file map could call the damaged file clean, and the comparison showed its scores without a word. Golden JSON gets `validation.coverage_complete: false` for such runs; other snapshots are unchanged.

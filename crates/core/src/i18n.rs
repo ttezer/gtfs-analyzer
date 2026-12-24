@@ -1094,6 +1094,19 @@ mod tests {
     }
 
     #[test]
+    fn stm_017_feed_summary_translates_to_turkish() {
+        let translator = Translator::new(Lang::Tr).unwrap().unwrap();
+        let mut n = notice();
+        n.rule_id = "STM_017".to_string();
+        n.message = "stop_times.txt has no shape_dist_traveled values: 615 trips of 21 shapes are affected — stop positions cannot be checked on the shape.".to_string();
+        translator.translate(&mut n);
+        assert_eq!(
+            n.message,
+            "stop_times.txt içinde hiç shape_dist_traveled değeri yok: 21 güzergaha ait 615 sefer etkileniyor — durak konumları güzergah üzerinde doğrulanamıyor."
+        );
+    }
+
+    #[test]
     fn dq_018_field_summary_translates_in_every_language() {
         let summary = || {
             let mut n = notice();
