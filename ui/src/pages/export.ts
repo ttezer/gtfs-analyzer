@@ -1,3 +1,4 @@
+import { isIncomplete } from '../coverage';
 import type { Notice, ValidationResult } from '../types';
 import { SEVERITY_TR, RULE_CLASS_TR, t, tMsg, tRemediation, getLocale, intlLocale } from '../i18n';
 import { augmentRouteLabels } from './fix';
@@ -32,7 +33,7 @@ const ICON: Record<string, string> = {
 };
 
 interface SummaryData {
-  file: string; ts: string; ruleTypes: number; pubScore: number; overallScore: number;
+  file: string; ts: string; ruleTypes: number; pubScore: number; incomplete: boolean; overallScore: number;
   // disp = displayed (capped at 500 per rule); real = actual (corrected by capped_totals).
   disp: { total: number; critical: number; high: number; medium: number; low: number; info: number };
   real: { total: number; critical: number; high: number; medium: number; low: number; info: number };
@@ -65,7 +66,7 @@ function buildSummaryData(result: ValidationResult, fileName: string, ts: string
   const { r5 } = result.reports;
   return {
     file: fileName, ts, ruleTypes: Object.keys(rcDisp).length,
-    pubScore: r5.pub_score, overallScore: r5.score,
+    pubScore: r5.pub_score, overallScore: r5.score, incomplete: isIncomplete(result),
     disp: { total: dispTotal, critical: g(sevDisp, 'CRITICAL'), high: g(sevDisp, 'HIGH'), medium: g(sevDisp, 'MEDIUM'), low: g(sevDisp, 'LOW'), info: g(sevDisp, 'INFO') },
     real: { total: realTotal, critical: g(sevReal, 'CRITICAL'), high: g(sevReal, 'HIGH'), medium: g(sevReal, 'MEDIUM'), low: g(sevReal, 'LOW'), info: g(sevReal, 'INFO') },
     capped: realTotal > dispTotal,
@@ -126,6 +127,7 @@ function summaryMarkdown(d: SummaryData): string {
   const meta = [
     `**${d.file} — ${t('export.summary.title')}**`,
     `${d.ts} · ${t('export.html.pub_score')} ${fmtDec1(d.pubScore)} / ${t('export.html.overall_score')} ${fmtDec1(d.overallScore)} · ${fmtInt(d.ruleTypes)} ${t('export.summary.rule_types')}`,
+    ...(d.incomplete ? [`⚠️ **${t('domain.r1_incomplete_title')}.** ${t('domain.score_incomplete_warn')}`] : []),
   ].join('  \n');
   const head = `| ${t('export.summary.metric')} | ${t('export.summary.capped')} | ${t('export.summary.real')} |\n|---|--:|--:|`;
   const body = summaryRows(d).map(([k, disp, real]) => `| ${k} | ${fmtInt(disp)} | ${fmtInt(real)} |`).join('\n');
@@ -137,7 +139,7 @@ function summaryMarkdown(d: SummaryData): string {
 function summaryPng(d: SummaryData): string {
   const rows = summaryRows(d);
   const dpr = window.devicePixelRatio || 1;
-  const W = 520, rowH = 30, top = 70, bot = 16;
+  const W = 520, rowH = 30, top = d.incomplete ? 90 : 70, bot = 16;
   const H = top + (rows.length + 1) * rowH + bot;  // +1 header row
   const cv = document.createElement('canvas');
   cv.width = W * dpr; cv.height = H * dpr;
@@ -155,6 +157,10 @@ function summaryPng(d: SummaryData): string {
   // Metadata row
   x.fillStyle = '#64748b'; x.font = '12px system-ui, sans-serif';
   x.fillText(`${d.ts} · ${t('export.html.pub_score')} ${fmtDec1(d.pubScore)} · ${t('export.html.overall_score')} ${fmtDec1(d.overallScore)} · ${fmtInt(d.ruleTypes)} ${t('export.summary.rule_types')}`, 18, 48);
+  if (d.incomplete) {
+    x.fillStyle = '#b45309'; x.font = '700 12px system-ui, sans-serif';
+    x.fillText(`⚠ ${t('domain.r1_incomplete_title')}`, 18, 67);
+  }
   // Column headings
   let y = top;
   x.fillStyle = '#94a3b8'; x.font = '600 11px system-ui, sans-serif';
@@ -234,6 +240,7 @@ export function renderExport(
         <h2 class="exp-title">${t('export.title')}</h2>
         <p class="exp-source">${t('export.source')} <code>${escHtml(fileName)}</code></p>
 
+        ${isIncomplete(result) ? `<div class="rpt-score-warn"><strong>${t('domain.r1_incomplete_title')}.</strong> ${t('domain.score_incomplete_warn')}</div>` : ''}
         <div class="exp-stats">
           <div class="exp-stat">
             <span class="exp-stat-icon exp-icon-doc">${ICON.doc}</span>
@@ -386,7 +393,8 @@ const SEVERITY_RANK: Record<string, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2,
 
 export function buildReportHtml(result: ValidationResult, fileName: string, ts: string, examplesPerRule?: number): string {
   const { r1, r5 } = result.reports;
-  const publishLabel = r1.publishable
+  const incomplete = isIncomplete(result);
+  const publishLabel = incomplete ? t('domain.r1_incomplete_title') : r1.publishable
     ? t('export.html.publishable_ok')
     : t('export.html.publishable_blocked');
 
@@ -535,6 +543,8 @@ export function buildReportHtml(result: ValidationResult, fileName: string, ts: 
   <p style="color:#64748b;font-size:.9rem">${t('export.html.source')} ${escHtml(fileName)}</p>
   <p style="color:#64748b;font-size:.82rem">${t('export.summary.datetime')}: ${escHtml(ts)}</p>
   <div class="report-note">${t('export.html.detail_intro')}${result.metrics.gtfs_jp_profile ? ` · ${t('export.html.gtfs_jp_profile')}: ${escHtml(result.metrics.gtfs_jp_profile)}` : ''}</div>
+
+  ${incomplete ? `<div class="report-note" style="border-left:4px solid #d97706;background:#fffbeb;color:#92400e">${t('domain.score_incomplete_warn')}</div>` : ''}
 
   <div class="summary">
     <div class="kpi">

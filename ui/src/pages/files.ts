@@ -78,7 +78,7 @@ function renderFileRow(row: FileSummary, calendarMissing: boolean): string {
       </span>`)
     .join('');
 
-  const clean = row.notices.length === 0;
+  const clean = row.notices.length === 0 && !row.incomplete;
   const scoreDelta = row.scoreDelta < -0.005
     ? `<span class="file-delta-neg">${row.scoreDelta.toFixed(1)} puan</span>`
     : '';
@@ -94,6 +94,7 @@ function renderFileRow(row: FileSummary, calendarMissing: boolean): string {
       ${fileInfo}
     </div>
     <div class="file-row-right">
+      ${row.incomplete ? `<span class="file-badge badge-incomplete">${t('files.badge.incomplete')}</span>` : ''}
       ${clean
         ? `<span class="file-badge badge-clean">${t('files.badge.clean')}</span>`
         : severityBadges}

@@ -1,6 +1,7 @@
+import { incompleteFiles } from '../coverage';
 import { setResult, getState, setConfigDelta, setPage } from '../state';
 import { FATAL_CODE_TR, t, tFatal, getLocale, intlLocale } from '../i18n';
-import type { FatalError, ValidationResult, FileInfo } from '../types';
+import type { FatalError, ValidationResult } from '../types';
 import { renderApp } from '../main';
 import { validateFile } from '../validator-client';
 import { MAX_INPUT_BYTES, type EngineMode } from '../wasm';
@@ -65,7 +66,7 @@ export function renderUpload(root: HTMLElement): void {
         <div class="lp-section-title">${t('upload.files_section')}</div>
         <div id="file-rows" class="lp-rows">
           ${hasResult && state.result!.metrics.file_stats.length > 0
-            ? renderFileStatRows(state.result!.metrics.file_stats)
+            ? renderFileStatRows(state.result!)
             : `<div class="lp-placeholder">${t('upload.no_files')}</div>`}
         </div>
       </div>
@@ -136,16 +137,17 @@ export function renderUpload(root: HTMLElement): void {
 
 // ── File rows ─────────────────────────────────────────────────────────────────
 
-function renderFileStatRows(files: FileInfo[]): string {
-  return files.map(f => {
+function renderFileStatRows(result: ValidationResult): string {
+  const unread = incompleteFiles(result);
+  return result.metrics.file_stats.map(f => {
     const kb = Math.round(f.bytes / 1024);
     const unitKey = t(`file.${f.name}`) !== `file.${f.name}` ? `file.${f.name}` : 'upload.row_unit';
     const label = pluralUnit(t(unitKey), f.rows, unitKey);
     return `
-      <div class="lp-file-row done">
-        <span class="lp-icon">✓</span>
+      <div class="lp-file-row ${unread.has(f.name) ? 'incomplete' : 'done'}">
+        <span class="lp-icon">${unread.has(f.name) ? '!' : '✓'}</span>
         <span class="lp-label">${escHtml(f.name)}</span>
-        <span class="lp-status">${formatCount(f.rows)} ${label} · ${formatSize(kb)}</span>
+        <span class="lp-status">${unread.has(f.name) ? `${escHtml(t('files.badge.incomplete'))} · ` : ''}${formatCount(f.rows)} ${label} · ${formatSize(kb)}</span>
       </div>`;
   }).join('');
 }
@@ -747,7 +749,7 @@ function activateResult(root: HTMLElement, result: ValidationResult): void {
 
   const fileRows = root.querySelector<HTMLElement>('#file-rows');
   if (fileRows && result.metrics.file_stats.length > 0) {
-    fileRows.innerHTML = renderFileStatRows(result.metrics.file_stats);
+    fileRows.innerHTML = renderFileStatRows(result);
   }
 }
 

@@ -1,3 +1,4 @@
+import { isIncomplete } from '../coverage';
 import { t } from '../i18n';
 import type { ValidationResult } from '../types';
 import { escHtml } from '../escape';
@@ -25,7 +26,7 @@ export function renderScoreCompact(result: ValidationResult): string {
   ).join('');
 
   // An unread part cannot cost points, so the score alone would make a damaged feed look clean.
-  const warn = result.reports.r1.coverage_complete === false
+  const warn = isIncomplete(result)
     ? `<div class="rpt-score-warn"><strong>${escHtml(t('domain.r1_incomplete_title'))}.</strong> ${escHtml(t('domain.score_incomplete_warn'))}</div>`
     : '';
 

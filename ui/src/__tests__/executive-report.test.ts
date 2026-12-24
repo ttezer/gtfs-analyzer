@@ -79,6 +79,20 @@ const build = (locale: Locale) => buildExecutiveReportModel({
 });
 
 describe('executive report', () => {
+  it('does not count zero blockers when the validation is incomplete', () => {
+    for (const locale of ['tr', 'en', 'ja', 'fr'] as const) {
+      const partial = result();
+      partial.reports.r1 = { publishable: false, coverage_complete: false, blocker_notice_ids: [] };
+      partial.reports.r9.items = [];
+      const model = buildExecutiveReportModel({ result: partial, fileName: 'x.zip', generatedAt: 'now', locale, appVersion: 'dev', engineMode: 'test' });
+      expect(model.coverageComplete).toBe(false);
+      expect(model.summary).not.toMatch(/^0/);
+      const html = buildExecutiveReportHtml(model);
+      expect(html).not.toContain({ tr: 'Yayın engelli', en: 'Publication blocked', ja: '公開不可', fr: 'Publication bloquée' }[locale]);
+      expect(html).toContain({ tr: 'Yayın kararı verilemedi', en: 'Publishability could not be determined', ja: '公開可否を判定できませんでした', fr: 'Publiabilité indéterminée' }[locale]);
+    }
+  });
+
   it('uses actual capped totals and assigns deterministic priorities', () => {
     const model = build('en');
     expect(model.totals.displayed).toBe(3);

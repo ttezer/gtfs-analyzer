@@ -1,3 +1,4 @@
+import { isIncomplete } from './coverage';
 import type { Locale } from './i18n';
 import { INTL_LOCALE } from './i18n';
 import {
@@ -59,6 +60,7 @@ export interface ExecutiveReportModel {
   appVersion: string;
   engineMode: string;
   publishable: boolean;
+  coverageComplete: boolean;
   summary: string;
   scores: {
     overall: number;
@@ -115,6 +117,8 @@ const REPORT_TEXT = {
     generated: 'Oluşturulma', version: 'GTFS Analyzer sürümü', engine: 'Analiz motoru', printReport: 'Yazdır / PDF Kaydet',
     confidential: 'Karar desteği için hazırlanmıştır',
     executiveSummary: 'Yönetici Özeti',
+    incomplete: 'Yayın kararı verilemedi',
+    summaryIncomplete: 'Feed’in bir kısmı okunamadığı için doğrulama eksik kaldı; skorlar olduğundan yüksek çıkabilir. Okunamayan dosyayı düzeltip analizi yeniden çalıştırın.',
     ready: 'Yayına hazır', blocked: 'Yayın engelli',
     summaryReady: 'Yayın engeli bulunmadı. {findings} bulgu, {rules} kural altında izlenmelidir; Genel Skor {score}/100.',
     summaryBlocked: '{blockers} yayın engeli tespit edildi. Önce P0 maddelerini kapatın ve analizi yeniden çalıştırın.',
@@ -162,6 +166,8 @@ const REPORT_TEXT = {
     generated: 'Generated', version: 'GTFS Analyzer version', engine: 'Analysis engine', printReport: 'Print / Save PDF',
     confidential: 'Prepared for decision support',
     executiveSummary: 'Executive Summary',
+    incomplete: 'Publishability could not be determined',
+    summaryIncomplete: 'Part of the feed could not be read, so the validation is incomplete and the scores may read too high. Fix the unreadable file and rerun the analysis.',
     ready: 'Ready to publish', blocked: 'Publication blocked',
     summaryReady: 'No publication blocker was found. {findings} findings across {rules} rules remain to be managed; Overall Score is {score}/100.',
     summaryBlocked: '{blockers} publication blockers were found. Close P0 items first and rerun the analysis.',
@@ -209,6 +215,8 @@ const REPORT_TEXT = {
     generated: '作成日時', version: 'GTFS Analyzer バージョン', engine: '解析エンジン', printReport: '印刷 / PDF保存',
     confidential: '意思決定支援用',
     executiveSummary: 'エグゼクティブサマリー',
+    incomplete: '公開可否を判定できませんでした',
+    summaryIncomplete: 'フィードの一部を読み取れなかったため検証は不完全で、スコアは実際より高く出ている可能性があります。読み取れなかったファイルを修正し、解析を再実行してください。',
     ready: '公開可能', blocked: '公開不可',
     summaryReady: '公開ブロッカーはありません。{rules}ルール、{findings}件の指摘を管理する必要があり、総合スコアは{score}/100です。',
     summaryBlocked: '{blockers}件の公開ブロッカーがあります。まずP0項目を解消し、解析を再実行してください。',
@@ -256,6 +264,8 @@ const REPORT_TEXT = {
     generated: 'Généré', version: 'Version de GTFS Analyzer', engine: 'Moteur d’analyse', printReport: 'Imprimer / Enregistrer en PDF',
     confidential: 'Préparé pour l’aide à la décision',
     executiveSummary: 'Synthèse',
+    incomplete: 'Publiabilité indéterminée',
+    summaryIncomplete: 'Une partie du flux n’a pas pu être lue : la validation est incomplète et les scores peuvent être trop élevés. Corrigez le fichier illisible, puis relancez l’analyse.',
     ready: 'Prêt à publier', blocked: 'Publication bloquée',
     summaryReady: 'Aucun bloquant pour la publication n’a été trouvé. {findings} signalements répartis sur {rules} règles restent à traiter ; le score global est de {score}/100.',
     summaryBlocked: '{blockers} bloquants pour la publication ont été trouvés. Traitez d’abord les éléments P0, puis relancez l’analyse.',
@@ -483,7 +493,8 @@ export function buildExecutiveReportModel(options: BuildOptions): ExecutiveRepor
   const blockerFindingCount = allFindings
     .filter(finding => finding.priority === 'P0')
     .reduce((sum, finding) => sum + finding.actualCount, 0);
-  const summary = replace(result.reports.r1.publishable ? copy.summaryReady : copy.summaryBlocked, {
+  const coverageComplete = !isIncomplete(result);
+  const summary = replace(!coverageComplete ? copy.summaryIncomplete : result.reports.r1.publishable ? copy.summaryReady : copy.summaryBlocked, {
     findings: number.format(actualTotal),
     rules: number.format(actualByRule.size),
     score: decimal.format(result.reports.r5.score),
@@ -493,6 +504,7 @@ export function buildExecutiveReportModel(options: BuildOptions): ExecutiveRepor
   return {
     locale, fileName, generatedAt, appVersion, engineMode,
     publishable: result.reports.r1.publishable,
+    coverageComplete,
     summary,
     scores: {
       overall: result.reports.r5.score,
@@ -538,6 +550,11 @@ function scoreLevel(score: number, copy: ReportText): string {
 
 export function buildExecutiveReportHtml(model: ExecutiveReportModel): string {
   const copy = REPORT_TEXT[model.locale];
+  const [statusLabel, statusColor, statusBackground] = !model.coverageComplete
+    ? [copy.incomplete, '#b45309', '#fffbeb']
+    : model.publishable
+      ? [copy.ready, 'var(--green)', '#eaf8f2']
+      : [copy.blocked, 'var(--red)', '#fff0f0'];
   const number = new Intl.NumberFormat(INTL_LOCALE[model.locale]);
   const decimal = new Intl.NumberFormat(INTL_LOCALE[model.locale], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const e = (value: string): string => escHtml(value);
@@ -597,7 +614,7 @@ export function buildExecutiveReportHtml(model: ExecutiveReportModel): string {
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${e(copy.reportTitle)} — ${e(model.fileName)}</title>
   <style id="executive-print-layout">
-    :root{--ink:#14213d;--muted:#5f6b7a;--line:#dce3eb;--soft:#f4f7fa;--blue:#076b91;--cyan:#10a4b8;--green:#12a36d;--amber:#e7a117;--red:#d94646;--violet:#7458b3}*{box-sizing:border-box}html{font-size:10.5pt}body{margin:0;color:var(--ink);font-family:Inter,"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:#e9eff4;line-height:1.45}.page{width:210mm;min-height:297mm;margin:8mm auto;padding:17mm 17mm 15mm;background:white;box-shadow:0 8px 30px #23364b28;position:relative}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.02em}.brand-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:grid;place-items:center;color:white}.page-number{position:absolute;bottom:9mm;right:17mm;color:#8793a2;font-size:8pt}.eyebrow{margin:0;color:var(--blue);font-size:8pt;font-weight:800;letter-spacing:.12em;text-transform:uppercase}h1{font-size:31pt;line-height:1.06;margin:20mm 0 4mm;max-width:155mm}h2{font-size:20pt;line-height:1.15;margin:5mm 0 2mm}h3{font-size:12pt;line-height:1.25;margin:1mm 0}h4{font-size:8pt;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin:0 0 1mm}p{margin:0 0 3mm}.muted,.intro{color:var(--muted)}.intro{font-size:11pt;max-width:165mm}.cover{overflow:hidden}.cover:before{content:"";position:absolute;width:100mm;height:100mm;border-radius:50%;right:-35mm;top:-30mm;background:linear-gradient(145deg,#08799f,#11afba)}.cover:after{content:"";position:absolute;width:54mm;height:54mm;border-radius:50%;right:-14mm;top:20mm;border:12mm solid #e2f1f4}.cover .brand,.cover h1,.cover .intro,.cover-meta,.cover .status-panel{position:relative;z-index:1}.cover-meta{margin-top:17mm;border-top:1px solid var(--line);padding-top:6mm;display:grid;grid-template-columns:1.4fr 1fr;gap:4mm 10mm}.cover-meta strong{display:block}.cover-meta span{display:block;color:var(--muted);font-size:8pt;margin-bottom:1mm}.status-panel{margin-top:17mm;padding:8mm;border-radius:5mm;background:${model.publishable ? '#eaf8f2' : '#fff0f0'};border-left:2mm solid ${model.publishable ? 'var(--green)' : 'var(--red)'}}.status-panel strong{display:block;font-size:18pt;color:${model.publishable ? 'var(--green)' : 'var(--red)'};margin-bottom:2mm}.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:5mm}.kpi{padding:5mm;border:1px solid var(--line);border-radius:4mm}.kpi strong{font-size:21pt;display:block}.kpi span{color:var(--muted);font-size:8.5pt}.note{margin-top:6mm;padding:4mm 5mm;border-radius:3mm;background:#eef7fa;color:#315468;font-size:8.5pt}.section-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:4mm;margin-bottom:7mm}.section-head .brand{font-size:8.5pt}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.metric{padding:5mm;border-radius:4mm;background:var(--soft)}.metric strong{font-size:18pt;display:block}.metric span{font-size:8pt;color:var(--muted)}.ranges{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:5mm 0}.ranges div{padding:4mm;border:1px solid var(--line);border-radius:3mm}.ranges span{display:block;color:var(--muted);font-size:8pt}.scores-main{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin:5mm 0}.score{display:flex;align-items:center;gap:4mm;padding:4mm;border:1px solid var(--line);border-radius:4mm}.score strong,.score small{display:block}.score small{color:var(--muted)}.score-ring{--score:0;width:24mm;height:24mm;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--blue) calc(var(--score)*1%),#e8edf2 0);position:relative}.score-ring:after{content:"";position:absolute;inset:3.3mm;border-radius:50%;background:white}.score-ring span{position:relative;z-index:1;font-weight:850}.score-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}.score-grid .score{display:block;text-align:center}.score-grid .score-ring{width:19mm;height:19mm;margin:0 auto 2mm}.finding{border:1px solid var(--line);border-radius:4mm;padding:4mm;margin:0 0 3mm;break-inside:avoid}.finding header{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:4mm}.priority{display:grid;place-items:center;width:12mm;height:12mm;border-radius:3mm;color:white;font-weight:900}.priority-p0{background:var(--red)}.priority-p1{background:var(--amber)}.priority-p2{background:var(--blue)}.finding-count{text-align:right;font-size:16pt}.finding-count small{display:block;color:var(--muted);font-size:7pt;font-weight:500}.finding-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:4mm;margin-top:3mm;padding-top:3mm;border-top:1px solid var(--line)}.finding-grid p{font-size:8.2pt}.finding footer{color:var(--muted);font-size:7.8pt;display:flex;gap:2mm}.coverage{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.coverage-card{padding:5mm;border-radius:4mm;background:var(--soft);border-top:1.5mm solid var(--blue)}.coverage-card:nth-child(2){border-color:var(--cyan)}.coverage-card:nth-child(3){border-color:var(--green)}.coverage-card:nth-child(4){border-color:var(--violet)}.coverage-card strong{font-size:16pt}.coverage-card span{display:block;color:var(--muted);font-size:8.5pt}.insights{margin-top:7mm}.insights li{margin-bottom:3mm;padding-left:2mm}.appendix-grid{display:grid;grid-template-columns:1fr 1fr;gap:7mm}.bar-row{display:grid;grid-template-columns:26mm 1fr 16mm;gap:3mm;align-items:center;margin:2.5mm 0;font-size:8.5pt}.bar-row div{height:2.5mm;background:#e8edf2;border-radius:2mm;overflow:hidden}.bar-row i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:2mm}.bar-row strong{text-align:right}.footer-note{margin-top:8mm;padding-top:4mm;border-top:1px solid var(--line);font-size:8pt;color:var(--muted)}.empty{padding:10mm;background:var(--soft);border-radius:4mm}.capped{color:#8b5a00;background:#fff8df;padding:3mm;border-radius:3mm;font-size:8pt;margin-top:4mm}@page{size:A4;margin:0}@media print{body{background:white}.page{margin:0;box-shadow:none;page-break-after:always}.page:last-child{page-break-after:auto}}@media screen and (max-width:850px){.page{width:100%;min-height:auto;margin:0;padding:24px}.cover:before,.cover:after{display:none}.finding-grid,.appendix-grid{grid-template-columns:1fr}.score-grid{grid-template-columns:1fr 1fr}}
+    :root{--ink:#14213d;--muted:#5f6b7a;--line:#dce3eb;--soft:#f4f7fa;--blue:#076b91;--cyan:#10a4b8;--green:#12a36d;--amber:#e7a117;--red:#d94646;--violet:#7458b3}*{box-sizing:border-box}html{font-size:10.5pt}body{margin:0;color:var(--ink);font-family:Inter,"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:#e9eff4;line-height:1.45}.page{width:210mm;min-height:297mm;margin:8mm auto;padding:17mm 17mm 15mm;background:white;box-shadow:0 8px 30px #23364b28;position:relative}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.02em}.brand-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:grid;place-items:center;color:white}.page-number{position:absolute;bottom:9mm;right:17mm;color:#8793a2;font-size:8pt}.eyebrow{margin:0;color:var(--blue);font-size:8pt;font-weight:800;letter-spacing:.12em;text-transform:uppercase}h1{font-size:31pt;line-height:1.06;margin:20mm 0 4mm;max-width:155mm}h2{font-size:20pt;line-height:1.15;margin:5mm 0 2mm}h3{font-size:12pt;line-height:1.25;margin:1mm 0}h4{font-size:8pt;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin:0 0 1mm}p{margin:0 0 3mm}.muted,.intro{color:var(--muted)}.intro{font-size:11pt;max-width:165mm}.cover{overflow:hidden}.cover:before{content:"";position:absolute;width:100mm;height:100mm;border-radius:50%;right:-35mm;top:-30mm;background:linear-gradient(145deg,#08799f,#11afba)}.cover:after{content:"";position:absolute;width:54mm;height:54mm;border-radius:50%;right:-14mm;top:20mm;border:12mm solid #e2f1f4}.cover .brand,.cover h1,.cover .intro,.cover-meta,.cover .status-panel{position:relative;z-index:1}.cover-meta{margin-top:17mm;border-top:1px solid var(--line);padding-top:6mm;display:grid;grid-template-columns:1.4fr 1fr;gap:4mm 10mm}.cover-meta strong{display:block}.cover-meta span{display:block;color:var(--muted);font-size:8pt;margin-bottom:1mm}.status-panel{margin-top:17mm;padding:8mm;border-radius:5mm;background:${statusBackground};border-left:2mm solid ${statusColor}}.status-panel strong{display:block;font-size:18pt;color:${statusColor};margin-bottom:2mm}.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:5mm}.kpi{padding:5mm;border:1px solid var(--line);border-radius:4mm}.kpi strong{font-size:21pt;display:block}.kpi span{color:var(--muted);font-size:8.5pt}.note{margin-top:6mm;padding:4mm 5mm;border-radius:3mm;background:#eef7fa;color:#315468;font-size:8.5pt}.section-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:4mm;margin-bottom:7mm}.section-head .brand{font-size:8.5pt}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.metric{padding:5mm;border-radius:4mm;background:var(--soft)}.metric strong{font-size:18pt;display:block}.metric span{font-size:8pt;color:var(--muted)}.ranges{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:5mm 0}.ranges div{padding:4mm;border:1px solid var(--line);border-radius:3mm}.ranges span{display:block;color:var(--muted);font-size:8pt}.scores-main{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin:5mm 0}.score{display:flex;align-items:center;gap:4mm;padding:4mm;border:1px solid var(--line);border-radius:4mm}.score strong,.score small{display:block}.score small{color:var(--muted)}.score-ring{--score:0;width:24mm;height:24mm;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--blue) calc(var(--score)*1%),#e8edf2 0);position:relative}.score-ring:after{content:"";position:absolute;inset:3.3mm;border-radius:50%;background:white}.score-ring span{position:relative;z-index:1;font-weight:850}.score-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}.score-grid .score{display:block;text-align:center}.score-grid .score-ring{width:19mm;height:19mm;margin:0 auto 2mm}.finding{border:1px solid var(--line);border-radius:4mm;padding:4mm;margin:0 0 3mm;break-inside:avoid}.finding header{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:4mm}.priority{display:grid;place-items:center;width:12mm;height:12mm;border-radius:3mm;color:white;font-weight:900}.priority-p0{background:var(--red)}.priority-p1{background:var(--amber)}.priority-p2{background:var(--blue)}.finding-count{text-align:right;font-size:16pt}.finding-count small{display:block;color:var(--muted);font-size:7pt;font-weight:500}.finding-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:4mm;margin-top:3mm;padding-top:3mm;border-top:1px solid var(--line)}.finding-grid p{font-size:8.2pt}.finding footer{color:var(--muted);font-size:7.8pt;display:flex;gap:2mm}.coverage{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.coverage-card{padding:5mm;border-radius:4mm;background:var(--soft);border-top:1.5mm solid var(--blue)}.coverage-card:nth-child(2){border-color:var(--cyan)}.coverage-card:nth-child(3){border-color:var(--green)}.coverage-card:nth-child(4){border-color:var(--violet)}.coverage-card strong{font-size:16pt}.coverage-card span{display:block;color:var(--muted);font-size:8.5pt}.insights{margin-top:7mm}.insights li{margin-bottom:3mm;padding-left:2mm}.appendix-grid{display:grid;grid-template-columns:1fr 1fr;gap:7mm}.bar-row{display:grid;grid-template-columns:26mm 1fr 16mm;gap:3mm;align-items:center;margin:2.5mm 0;font-size:8.5pt}.bar-row div{height:2.5mm;background:#e8edf2;border-radius:2mm;overflow:hidden}.bar-row i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:2mm}.bar-row strong{text-align:right}.footer-note{margin-top:8mm;padding-top:4mm;border-top:1px solid var(--line);font-size:8pt;color:var(--muted)}.empty{padding:10mm;background:var(--soft);border-radius:4mm}.capped{color:#8b5a00;background:#fff8df;padding:3mm;border-radius:3mm;font-size:8pt;margin-top:4mm}@page{size:A4;margin:0}@media print{body{background:white}.page{margin:0;box-shadow:none;page-break-after:always}.page:last-child{page-break-after:auto}}@media screen and (max-width:850px){.page{width:100%;min-height:auto;margin:0;padding:24px}.cover:before,.cover:after{display:none}.finding-grid,.appendix-grid{grid-template-columns:1fr}.score-grid{grid-template-columns:1fr 1fr}}
     *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
     .page{overflow:hidden;border-top:2.5mm solid var(--blue)}
     .section-head{align-items:center;border:0;border-left:2mm solid var(--blue);padding:3mm 4mm;background:linear-gradient(90deg,#edf8fb 0,#fff 72%);border-radius:0 3mm 3mm 0}
@@ -620,8 +637,8 @@ export function buildExecutiveReportHtml(model: ExecutiveReportModel): string {
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     .page { overflow: hidden; border-top: 2.5mm solid var(--blue); }
     .print-action { position: fixed; z-index: 20; top: 16px; right: 18px; padding: 10px 16px; border: 0; border-radius: 9px; background: var(--blue); color: #fff; box-shadow: 0 5px 18px #12354b40; font: 700 14px system-ui, sans-serif; cursor: pointer; }
-    .status-panel { margin-top: 17mm; padding: 8mm; border-radius: 5mm; background: ${model.publishable ? '#eaf8f2' : '#fff0f0'}; border-left: 2mm solid ${model.publishable ? 'var(--green)' : 'var(--red)'}; }
-    .status-panel strong { display: block; margin-bottom: 2mm; color: ${model.publishable ? 'var(--green)' : 'var(--red)'}; font-size: 18pt; }
+    .status-panel { margin-top: 17mm; padding: 8mm; border-radius: 5mm; background: ${statusBackground}; border-left: 2mm solid ${statusColor}; }
+    .status-panel strong { display: block; margin-bottom: 2mm; color: ${statusColor}; font-size: 18pt; }
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 5mm; }
     .kpi { padding: 5mm; border: 1px solid var(--line); border-radius: 4mm; }
     .kpi strong { display: block; font-size: 21pt; }
@@ -748,13 +765,13 @@ export function buildExecutiveReportHtml(model: ExecutiveReportModel): string {
       <div><span>${e(copy.version)}</span><strong>${e(model.appVersion)}</strong></div>
       <div><span>${e(copy.engine)}</span><strong>${e(model.engineMode || copy.unknown)}</strong></div>
     </div>
-    <div class="status-panel"><strong>${e(model.publishable ? copy.ready : copy.blocked)}</strong><p>${e(model.summary)}</p></div>
+    <div class="status-panel"><strong>${e(statusLabel)}</strong><p>${e(model.summary)}</p></div>
     <div class="page-number">01</div>
   </section>
 
   <section class="page">
     <div class="section-head"><div><p class="eyebrow">01</p><h2>${e(copy.executiveSummary)}</h2></div><div class="brand"><span class="brand-mark">GA</span>GTFS Analyzer</div></div>
-    <div class="status-panel" style="margin-top:0"><strong>${e(model.publishable ? copy.ready : copy.blocked)}</strong><p>${e(model.summary)}</p></div>
+    <div class="status-panel" style="margin-top:0"><strong>${e(statusLabel)}</strong><p>${e(model.summary)}</p></div>
     <div class="kpi-grid">
       <div class="kpi"><strong>${n(model.totals.actual)}</strong><span>${e(copy.actualFindings)}</span></div>
       <div class="kpi"><strong>${n(model.totals.ruleTypes)}</strong><span>${e(copy.ruleTypes)}</span></div>

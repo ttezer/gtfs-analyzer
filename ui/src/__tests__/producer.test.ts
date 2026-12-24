@@ -153,6 +153,8 @@ describe('Üretici kartı görünümü', () => {
     const root = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
     renderProducer(root, r);
     expect(root.innerHTML).toContain('Kontrol eksik kaldı');
+    expect(root.innerHTML).toContain('Yayın kararı verilemedi');
+    expect(root.innerHTML).not.toContain('0 konu yayını engelliyor');
     expect(root.innerHTML).not.toContain('motor metni');
   });
 

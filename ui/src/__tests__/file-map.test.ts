@@ -164,6 +164,19 @@ describe('GTFS file map schema', () => {
 });
 
 describe('file summaries', () => {
+  it('marks a file that was not read to its end, even without findings', () => {
+    const result = validationResult([]);
+    result.metrics.file_stats = ['trips.txt', 'stop_times.txt'].map((name) => ({ name, rows: 1, bytes: 1 }));
+    result.partial = {
+      root_structural_errors: ["'stop_times.txt' could not be read to the end (decompression limit or read error); later rows were not validated"],
+      unavailable_files: ['agency.txt'],
+      skipped_stages: [],
+    };
+    const incomplete = buildFileSummaries(result).filter((s) => s.incomplete).map((s) => s.name);
+    // agency.txt is absent and stays "missing".
+    expect(incomplete).toEqual(['stop_times.txt']);
+  });
+
   it('aggregates severity counts and marks absent optional files as missing for the map', () => {
     const result = validationResult([
       notice('n1', 'CAL_006', 'calendar.txt', 'LOW'),

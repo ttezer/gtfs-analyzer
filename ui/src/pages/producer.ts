@@ -7461,7 +7461,9 @@ export function renderProducer(root: HTMLElement, fullResult: ValidationResult):
     for (const id of k[dim]) if (!labels[dim].has(id) && known[dim](id)) labels[dim].set(id, entityLabelOf(dim, id, result));
   }
 
-  const verdict = m.publishable
+  const verdict = !m.coverageComplete
+    ? `<div class="planner-verdict bad"><h2>${t('domain.r1_incomplete_title')}</h2>${m.blockers.length ? `<p>${t('producer.not_publishable', { n: m.blockers.length })}</p>` : ''}</div>`
+    : m.publishable
     ? `<div class="planner-verdict ok"><h2>${t('domain.r1_ok_title')}</h2><p>${t('producer.planner_verdict', { n: groups.length })}</p></div>`
     : `<div class="planner-verdict bad"><h2>${t('domain.r1_blocked_title')}</h2><p>${t('producer.not_publishable', { n: m.blockers.length })} ${t('producer.not_publishable_desc')}</p></div>`;
   const sevCounts = SEVERITY_ORDER

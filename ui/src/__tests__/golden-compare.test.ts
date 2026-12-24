@@ -38,6 +38,16 @@ function mockResult(): ValidationResult {
 }
 
 describe('Golden comparison', () => {
+  it('carries an incomplete validation, and leaves complete snapshots as they were', () => {
+    const at = new Date('2026-06-28T10:00:00Z');
+    const partial = mockResult();
+    partial.reports.r1 = { publishable: false, coverage_complete: false, blocker_notice_ids: [] };
+    expect(parseGolden(buildGoldenSnapshot(partial, 'x.zip', at, '')).incomplete).toBe(true);
+    const complete = buildGoldenSnapshot(mockResult(), 'x.zip', at, '');
+    expect(complete).not.toContain('coverage_complete');
+    expect(parseGolden(complete).incomplete).toBeFalsy();
+  });
+
   it('classifies fixed, decreased, increased, new and same rules', () => {
     const changes = compareGolden(run({ A: 10, B: 10, C: 10, E: 4 }), run({ B: 5, C: 15, D: 2, E: 4 }));
     expect(Object.fromEntries(changes.map(c => [c.id, c.kind]))).toEqual({ A: 'fixed', B: 'decreased', C: 'increased', D: 'new', E: 'same' });

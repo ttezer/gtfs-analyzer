@@ -66,6 +66,16 @@ function result(notices: Notice[]): ValidationResult {
 }
 
 describe('detailed export report', () => {
+  it('says that the validation is incomplete instead of giving a verdict', () => {
+    const partial = result([]);
+    partial.reports.r1 = { publishable: false, coverage_complete: false, blocker_notice_ids: [] };
+    const html = buildReportHtml(partial, 'feed.zip', 'now');
+    expect(html).toContain('Yayın kararı verilemedi');
+    expect(html).toContain('EKSİK KAPSAMLI');
+    expect(html).not.toContain('Yayınlanması Tavsiye Edilmez');
+    expect(buildReportHtml(result([]), 'feed.zip', 'now')).not.toContain('EKSİK KAPSAMLI');
+  });
+
   it('includes actionable evidence in the downloaded HTML report', () => {
     const html = buildReportHtml(result([notice('n-1')]), 'feed.zip', '2026-08-31 12:00:00');
 

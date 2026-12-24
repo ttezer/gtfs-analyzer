@@ -1,3 +1,4 @@
+import { isIncomplete } from './coverage';
 import type { R5Report, RuleClass, Severity, ValidationResult } from './types';
 
 export const GOLDEN_SCHEMA = 'gtfs-analyzer-golden/5';
@@ -19,6 +20,8 @@ export interface GoldenRun {
   noticeTotal: number;
   configDelta: string;
   legacy: boolean;
+  /** Part of the feed was not validated, so the scores are not comparable. */
+  incomplete?: boolean;
 }
 
 export type ChangeKind = 'fixed' | 'decreased' | 'increased' | 'new' | 'same';
@@ -79,6 +82,8 @@ export function buildGoldenSnapshot(
     engine: { runtime: 'browser', mode: engineMode },
     feed: { file_name: fileName, files, metrics },
     validation: {
+      // Written only when false: complete snapshots keep their bytes.
+      ...(isIncomplete(result) ? { coverage_complete: false } : {}),
       config_delta: configDelta || '', scores: buildGoldenScores(result.reports.r5),
       notice_total_actual: Object.values(rules).reduce((sum, r) => sum + r.count, 0),
       severity_counts: severityCounts, class_counts: classCounts, rule_counts: rules,
@@ -119,6 +124,7 @@ export function parseGolden(text: string): GoldenRun {
       severityCounts: Object.fromEntries(Object.entries(obj(validation.severity_counts)).map(([k, v]) => [k, num(v)])),
       classCounts: Object.fromEntries(Object.entries(obj(validation.class_counts)).map(([k, v]) => [k, num(v)])),
       rules, noticeTotal: num(validation.notice_total_actual), configDelta: String(validation.config_delta ?? ''), legacy: false,
+      incomplete: validation.coverage_complete === false,
     };
   }
   if (schema === 'gtfs-analyzer-golden/3' || schema === 'gtfs-analyzer-golden/2' || schema === 'gtfs-analyzer-golden/1') {

@@ -417,7 +417,9 @@ function buildFileNodeElement(
       ? 'missing'
       : noticeCount > 0
         ? (summary?.worstSeverity ?? 'INFO').toLowerCase()
-        : 'clean';
+        : summary?.incomplete
+          ? 'medium'
+          : 'clean';
     return {
       data: {
         id: fileId,
@@ -426,7 +428,7 @@ function buildFileNodeElement(
         parent: `group-${group}`,
         label: summary?.unknown
           ? `${fileId}\n${t('fileMap.nonSpec')} | ${noticeCount.toLocaleString()} ${t('fileMap.findings')}`
-          : `${fileId}\n${rows.toLocaleString()} ${t('fileMap.rows')} | ${noticeCount.toLocaleString()} ${t('fileMap.findings')}`,
+          : `${fileId}\n${summary?.incomplete ? t('files.badge.incomplete') : `${rows.toLocaleString()} ${t('fileMap.rows')}`} | ${noticeCount.toLocaleString()} ${t('fileMap.findings')}`,
         present: summary?.info || summary?.unknown ? 'true' : 'false',
         status,
         count_CRITICAL: summary?.severityCounts.CRITICAL ?? 0,
@@ -816,7 +818,9 @@ function renderFilePanel(
   const grouped = groupNotices(summary.notices);
   const status = summary.missing
     ? t('fileMap.missing')
-    : summary.notices.length === 0
+    : summary.incomplete
+      ? t('files.badge.incomplete')
+      : summary.notices.length === 0
       ? t('fileMap.clean')
       : t('fileMap.hasFindings');
   const info = summary.unknown
@@ -838,7 +842,7 @@ function renderFilePanel(
         </h3>
         ${summary.unknown ? `<span class="file-map-non-spec-badge">${t('fileMap.nonSpec')}</span>` : ''}
       </div>
-      <span class="file-map-status ${summary.missing ? 'missing' : summary.notices.length ? 'issues' : 'clean'}">${status}</span>
+      <span class="file-map-status ${summary.missing ? 'missing' : summary.notices.length || summary.incomplete ? 'issues' : 'clean'}">${status}</span>
     </div>
     <p class="file-map-meta">${info}</p>
     <div class="file-map-severity-grid">

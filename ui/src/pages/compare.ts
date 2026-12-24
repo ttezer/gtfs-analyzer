@@ -71,6 +71,7 @@ function renderReport(host: HTMLElement, before: GoldenRun, now: GoldenRun): voi
   host.className = '';
   host.innerHTML = `
     ${feedMismatch(before, now) ? `<div class="compare-warning">${t('compare.feed_warning')}: <strong>${esc(before.feedName)}</strong> ≠ <strong>${esc(now.feedName)}</strong></div>` : ''}
+    ${before.incomplete || now.incomplete ? `<div class="compare-warning">${t('compare.incomplete_warning', { run: [before.incomplete ? t('compare.before') : '', now.incomplete ? t('compare.now') : ''].filter(Boolean).join(' + ') })}</div>` : ''}
     ${dateRangeChanged(before, now) ? `<div class="compare-warning">${t('compare.date_warning')}</div>` : ''}
     ${configChanged(before, now) ? `<div class="compare-warning">${t('compare.config_warning')}</div>` : ''}
     ${before.legacy ? `<div class="compare-warning">${t('compare.legacy_warning')}</div>` : ''}

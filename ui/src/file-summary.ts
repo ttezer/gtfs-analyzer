@@ -1,3 +1,4 @@
+import { incompleteFiles } from './coverage';
 import type { FileInfo, Notice, Severity, ValidationResult } from './types';
 import { SEVERITY_RANK } from './severity-order';
 
@@ -31,6 +32,8 @@ export interface FileSummary {
   worstSeverity: Severity | null;
   scoreDelta: number;
   missing: boolean;
+  /** Present, but not read to its end: no findings does not mean clean. */
+  incomplete: boolean;
   required: boolean;
   unknown: boolean;
   general: boolean;
@@ -72,6 +75,7 @@ export function buildFileSummaries(
     metrics.file_stats.map((file) => [file.name, file]),
   );
   const presentSet = new Set(statsMap.keys());
+  const unread = incompleteFiles(result);
   const allNames = new Set<string>([
     ...statsMap.keys(),
     ...fileNotices.keys(),
@@ -96,6 +100,7 @@ export function buildFileSummaries(
         0,
       ),
       missing: !present && isSpec,
+      incomplete: present && unread.has(name),
       required: REQUIRED_FILE_SET.has(name) || CALENDAR_FILE_SET.has(name),
       unknown: !present && !isSpec,
       general: false,
@@ -127,6 +132,7 @@ export function buildFileSummaries(
       0,
     ),
     missing: false,
+    incomplete: false,
     required: false,
     unknown: false,
     general: true,
