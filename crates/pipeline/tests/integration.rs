@@ -6095,11 +6095,17 @@ fn padded_coordinates_are_not_counted_as_missing_positions() {
     assert_eq!(missing(&padded), None, "every stop has a position");
     assert!(padded.notices.iter().any(|n| n.rule_id == "DQ_016"), "the whitespace is still reported");
 
+    let with_position = |vr: &gtfs_core::ValidationResult| {
+        vr.notices.iter().find(|n| n.rule_id == "GEO_013").and_then(|n| n.observed_value.clone())
+    };
+    assert_eq!(with_position(&padded).as_deref(), Some("2"), "GEO_013 counts the same positions");
+
     // One padded, one empty, one without a number, one of spaces only: three of four are missing.
     let mixed = run_stops(
         b"stop_id,stop_name,stop_lat,stop_lon\nS1,Stop1,  41.0, 29.0\nS2,Stop2,,\nS3,Stop3,north,29.1\nS4,Stop4,41.2,   \n",
     );
     assert_eq!(missing(&mixed).as_deref(), Some("3"));
+    assert_eq!(with_position(&mixed).as_deref(), Some("1"));
 }
 
 /// Fixed-width export pads the final column with whitespace: `end_date` = `"20271231    "`.

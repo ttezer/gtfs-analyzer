@@ -1382,15 +1382,6 @@ fn route_type_vehicle_mode(route_type: u32) -> u32 {
     }
 }
 
-/// A stop without a usable position (DQ_005c). A number with surrounding whitespace is a position:
-/// the strict parser leaves the coordinate empty, but `DQ_016` already names the whitespace.
-fn lacks_position(stop: &crate::k2::stops::StopRecord) -> bool {
-    let missing = |value: Option<f64>, field: &str| {
-        value.is_none() && !bare(stop.row.get(field).unwrap_or("")).parse::<f64>().is_ok_and(f64::is_finite)
-    };
-    missing(stop.stop_lat, "stop_lat") || missing(stop.stop_lon, "stop_lon")
-}
-
 /// Read a raw CSV column without a typed field (e.g. `parent_station`, the K4 `row_field` counterpart).
 fn row_field_local<'a>(row: &'a crate::k2::common::RowMap, key: &str) -> &'a str {
     row.get(key).unwrap_or("").trim()
@@ -11210,7 +11201,7 @@ fn check_remaining_analytics<'a>(
         let n_stops_with_coords = records
             .stops
             .iter()
-            .filter(|s| s.stop_lat.is_some())
+            .filter(|s| recoverable_stop_coord(s).is_some())
             .count();
         if n_stops_with_coords > 0 {
             let mut n = k6_notice(
@@ -11353,7 +11344,7 @@ fn check_remaining_analytics<'a>(
             let without_coords = records
                 .stops
                 .iter()
-                .filter(|s| lacks_position(s))
+                .filter(|s| recoverable_stop_coord(s).is_none())
                 .count();
             let ratio = without_coords as f64 / records.stops.len() as f64;
             if ratio > 0.5 {
@@ -11383,7 +11374,7 @@ fn check_remaining_analytics<'a>(
                     let mut missing: Vec<_> = records
                         .stops
                         .iter()
-                        .filter(|s| lacks_position(s))
+                        .filter(|s| recoverable_stop_coord(s).is_none())
                         .collect();
                     missing.sort_by_key(|s| s.line);
                     for (i, stop) in missing.into_iter().take(DQ005C_EXAMPLES).enumerate() {
