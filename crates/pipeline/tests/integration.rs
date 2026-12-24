@@ -6071,6 +6071,37 @@ fn whitespace_fare_rule_fk_derivatives_are_suppressed_after_aggregation() {
     }
 }
 
+/// `"  45.5"` is a position with a stray space, not a stop without one: `DQ_016` names the space,
+/// so `DQ_005c` counts only the stops whose cells are empty or hold no number.
+#[test]
+fn padded_coordinates_are_not_counted_as_missing_positions() {
+    let run_stops = |stops: &'static [u8]| {
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops);
+        match run(&files) {
+            ValidateResult::Ok(vr) => vr,
+            other => panic!("expected Ok, got {other:?}"),
+        }
+    };
+    let missing = |vr: &gtfs_core::ValidationResult| {
+        vr.notices
+            .iter()
+            .find(|n| n.rule_id == "DQ_005c")
+            .and_then(|n| n.details.as_ref())
+            .and_then(|d| d.get("missing_count").map(|v| v.to_string()))
+    };
+
+    let padded = run_stops(b"stop_id,stop_name,stop_lat,stop_lon\nS1,Stop1,  41.0, 29.0\nS2,Stop2,41.1 ,29.1\n");
+    assert_eq!(missing(&padded), None, "every stop has a position");
+    assert!(padded.notices.iter().any(|n| n.rule_id == "DQ_016"), "the whitespace is still reported");
+
+    // One padded, one empty, one without a number, one of spaces only: three of four are missing.
+    let mixed = run_stops(
+        b"stop_id,stop_name,stop_lat,stop_lon\nS1,Stop1,  41.0, 29.0\nS2,Stop2,,\nS3,Stop3,north,29.1\nS4,Stop4,41.2,   \n",
+    );
+    assert_eq!(missing(&mixed).as_deref(), Some("3"));
+}
+
 /// Fixed-width export pads the final column with whitespace: `end_date` = `"20271231    "`.
 /// The provision (`CAL_004`) uses the raw value and suppresses it under `DQ_016`; but if
 /// `None` is written to the calendar record, service is treated as "no active day" and every
