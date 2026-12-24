@@ -92,6 +92,7 @@ function buildDebugBundle(result: ValidationResult, fileName: string, fileSize: 
     feed: { file_name: fileName, size_bytes: fileSize },
     config_delta: getState().configDelta || null,
     result_summary: {
+      coverage_complete: !s.incomplete,
       scores: {
         score: s.overallScore, pub_score: s.pubScore,
         spec: result.reports.r5.spec_score, interop: result.reports.r5.interop_score,
@@ -540,7 +541,7 @@ export function buildReportHtml(result: ValidationResult, fileName: string, ts: 
 </head>
 <body>
   <h1>${t('export.html.h1')}</h1>
-  <p style="color:#64748b;font-size:.9rem">${t('export.html.source')} ${escHtml(fileName)}</p>
+  <p style="color:#64748b;font-size:.9rem">${t('export.source')} ${escHtml(fileName)}</p>
   <p style="color:#64748b;font-size:.82rem">${t('export.summary.datetime')}: ${escHtml(ts)}</p>
   <div class="report-note">${t('export.html.detail_intro')}${result.metrics.gtfs_jp_profile ? ` · ${t('export.html.gtfs_jp_profile')}: ${escHtml(result.metrics.gtfs_jp_profile)}` : ''}</div>
 

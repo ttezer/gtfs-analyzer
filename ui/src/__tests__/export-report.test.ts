@@ -71,6 +71,8 @@ describe('detailed export report', () => {
     partial.reports.r1 = { publishable: false, coverage_complete: false, blocker_notice_ids: [] };
     const html = buildReportHtml(partial, 'feed.zip', 'now');
     expect(html).toContain('Yayın kararı verilemedi');
+    // A missing translation shows its key.
+    expect(html).not.toMatch(/>\s*export\.[a-z]/);
     expect(html).toContain('EKSİK KAPSAMLI');
     expect(html).not.toContain('Yayınlanması Tavsiye Edilmez');
     expect(buildReportHtml(result([]), 'feed.zip', 'now')).not.toContain('EKSİK KAPSAMLI');
