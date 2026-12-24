@@ -811,6 +811,7 @@ pub fn validate_trips_with_limits(
     let mut rfc_acc = crate::k1_parse::Rfc4180Acc::default();
     let mut scan = super::stop_times::CsvScanState::default();
     let mut zip_unclosed = false;
+    let mut stream_truncated = false;
 
     // ── Driver: zip_bytes → ZIP stream; raw_text → string stream; rows → fallback ──
     if let Some(zb) = zip_bytes {
@@ -897,6 +898,7 @@ pub fn validate_trips_with_limits(
                             }
                             budget.consume(csv_reader.bytes_read());
                         }
+                        stream_truncated |= csv_reader.truncated();
                     }
                 }
             }
@@ -1054,7 +1056,9 @@ pub fn validate_trips_with_limits(
     // 2026-08-31 — because the file is in `is_zip_stream`, K1's empty-file check never sees it,
     // and K2 had no counterpart. (The 0-byte form was caught by K1's `records.is_empty()` branch;
     // the distinction was invisible.)
-    let unread = stream_budget.as_ref().is_some_and(|b| b.is_incomplete(&file.name));
+    // A row budget of zero stops before the first data row (`stream_truncated`), as in shapes.rs.
+    let unread = stream_truncated
+        || stream_budget.as_ref().is_some_and(|b| b.is_incomplete(&file.name));
     if (file.raw_text.is_some() || zip_bytes.is_some()) && records.is_empty() && !unread {
         notices.push(make_k2_notice(
             &mut counter,

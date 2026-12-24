@@ -5937,6 +5937,29 @@ fn speed_checks_span_untimed_intermediate_stops() {
     }
 }
 
+/// With a row budget of zero no data row is looked at, so nothing is known about the file being
+/// empty: `ARC_035` / `ARC_009` stay silent for all streamed files.
+#[test]
+fn a_row_budget_of_zero_does_not_make_streamed_files_empty() {
+    let mut files = base_files();
+    files.push((
+        "shapes.txt",
+        b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,41.0,29.0,1\nSH1,41.1,29.1,2\n",
+    ));
+    let zip = make_zip(&files);
+    let cfg = ValidatorConfig::default();
+    let k1 = parse(&zip, &cfg).unwrap();
+    let k2 =
+        gtfs_pipeline::k2::validate_with_stream_limit(k1.files, Some(zip.as_slice().into()), &cfg, Some(0));
+    let empty: Vec<_> = k2
+        .notices
+        .iter()
+        .filter(|n| n.rule_id == "ARC_035" || n.rule_id == "ARC_009")
+        .map(|n| (&n.rule_id, &n.file))
+        .collect();
+    assert!(empty.is_empty(), "{empty:?}");
+}
+
 /// Two stops at one coordinate stay `STM_021` when `shape_dist_traveled` puts them apart on the
 /// shape (mdb-508, mdb-914: 10–20 m); the written distance does not make the position right.
 #[test]

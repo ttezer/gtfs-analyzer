@@ -1831,10 +1831,11 @@ impl<R: Read> ZipCsvReader<R> {
     }
 
     /// For a reader that gets a piece of the body after the header row: its first record is a data
-    /// row, so a byte order mark there is data.
+    /// row, so a byte order mark there is data and the header counts as read in the row budget.
     #[cfg(feature = "parallel")]
     pub(crate) fn after_header(mut self) -> Self {
         self.at_file_start = false;
+        self.records_seen = 1;
         self
     }
 
@@ -2155,6 +2156,8 @@ struct StChunk {
     rfc: crate::k1_parse::Rfc4180Acc,
     /// issue #84: whether an unclosed quote was seen in this chunk (`ARC_013`).
     unclosed: bool,
+    /// The row budget ended this piece before its last row.
+    truncated: bool,
     notices: Vec<Notice>,
     /// STM_018/019: temporary findings used to make a deterministic decision at the end of the loop
     /// instead of emitting one notice per row at high volume.
@@ -2979,9 +2982,6 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
         }
     }
 
-    #[cfg(feature = "parallel")]
-    let stream_truncated = false;
-    #[cfg(not(feature = "parallel"))]
     let mut stream_truncated = false;
     {
         // Row handler—called from both stream (raw_text) and rows paths.
@@ -4385,6 +4385,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                 }
                                                 process(&mut c, &row, line);
                                             }
+                                            c.truncated = rdr.truncated();
                                             c
                                         })
                                         .collect();
@@ -4395,6 +4396,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     let mut it = parts.into_iter();
                                     if let Some(first) = it.next() {
                                         st = first;
+                                        // With a row budget the body is one piece.
+                                        stream_truncated |= st.truncated;
                                         st.rfc.close_piece();
                                         // Room for all parts at once: growing by doubling kept up to
                                         // half of the list empty.
@@ -5910,7 +5913,7 @@ mod tests {
 
     /// The parallel paths read the rows after the header with readers of their own. None of them
     /// starts at the start of the file: a byte order mark there is data, so the quote after it is
-    /// a violation.
+    /// a violation, and the header is already counted in the row budget.
     #[test]
     fn a_reader_of_a_piece_does_not_take_its_first_row_for_the_header() {
         use std::io::Write;
@@ -5942,6 +5945,11 @@ mod tests {
         for trips in [1, 20, 2_000] {
             let rows = trips * 2;
             assert_eq!(run(trips, None), (rows, Some(format!("rows={rows}")), rows), "{trips} trips");
+        }
+        for max in [0, 1, 3] {
+            let (read, _, total) = run(20, Some(max));
+            // One more than the budget says that the file has more rows (`ARC_022`).
+            assert_eq!((read, total), (max, max + 1), "row budget {max}");
         }
     }
 
