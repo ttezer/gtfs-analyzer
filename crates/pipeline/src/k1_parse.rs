@@ -4713,6 +4713,10 @@ fn check_polygon_rings(
     } else {
         topology_budget.skipped = true;
     }
+    // A vertex written twice in a row is legal and common; it hides a spike from the checks below.
+    for ring in &mut all_rings {
+        ring.dedup();
+    }
     if let Some(outer) = all_rings.first().filter(|_| topology_affordable) {
         // ── OpenGIS SFS 6.1.11 polygon-validity requirements ────────────────────
         // (1) rings are simple · (3) no two rings CROSS (they may touch at one point)
@@ -4725,7 +4729,12 @@ fn check_polygon_rings(
         // not reject non-conforming geometry. Treating orientation as a violation would repeat
         // the `PTH_017` trap → IT IS DELIBERATELY NOT MEASURED.
         let mut bad: Option<Loc011Failure> = None;
-        if !ring_is_simple(outer) {
+        if let Some(i) = all_rings.iter().position(|r| r.len() < 4 && r.first() == r.last()) {
+            bad = Some(Loc011Failure::new(
+                format!("issue=ring_without_area; ring={i}"),
+                format!("ring {i} has fewer than three different points"),
+            ));
+        } else if !ring_is_simple(outer) {
             bad = Some(Loc011Failure::new(
                 "issue=outer_ring_self_intersection",
                 "the outer ring crosses itself",
@@ -4924,14 +4933,14 @@ fn rings_cross(r1: &[(f64, f64)], r2: &[(f64, f64)]) -> bool {
     false
 }
 
-/// At HOW MANY POINTS do two rings touch (number of contact points)?
+/// The DIFFERENT points at which two rings touch.
 ///
 /// OpenGIS SFS 6.1.11 item 3 permits rings to be tangent at **one point**; item 5 requires the
 /// interior to be CONNECTED. The count does not decide by itself — [`interior_disconnection`]
 /// applies the cycle criterion.
-fn ring_contact_points(a: &[(f64, f64)], b: &[(f64, f64)]) -> usize {
+fn ring_contact_points(a: &[(f64, f64)], b: &[(f64, f64)]) -> Vec<(f64, f64)> {
     if bboxes_disjoint(ring_bbox(a), ring_bbox(b)) {
-        return 0;
+        return Vec::new();
     }
     // There are two forms of contact and BOTH must count:
     //   (1) shared VERTEX — both rings write the same coordinate
@@ -4960,7 +4969,7 @@ fn ring_contact_points(a: &[(f64, f64)], b: &[(f64, f64)]) -> usize {
             seen.push(p);
         }
     }
-    seen.len()
+    seen
 }
 
 /// Is point `p` ON segment `s`–`e`?
@@ -4994,25 +5003,9 @@ fn point_on_segment(p: (f64, f64), s: (f64, f64), e: (f64, f64)) -> bool {
 /// 🔴 MEASUREMENT LESSON (2026-08-07): the first version skipped only |i−j| ≤ 1 and produced
 /// false positives in THREE of the 6 corpus feeds carrying `locations.geojson` — the same
 /// coordinate was written THREE times consecutively (84 vertices in mdb-2045), so 189 and 191
-/// were considered "not adjacent". The ring is now CLEANED of consecutive repeats first; adjacency
-/// is decided on the cleaned sequence. The protection written by guess failed on real data.
+/// were considered "not adjacent". The CALLER now removes consecutive repeats from every ring first;
+/// adjacency is decided on the cleaned sequence. The protection written by guess failed on real data.
 fn ring_touches_itself(pts: &[(f64, f64)]) -> bool {
-    // Remove consecutive duplicate vertices (cyclically, including the closing point).
-    let mut pts: Vec<(f64, f64)> = {
-        let body = &pts[..pts.len().saturating_sub(1)]; // closing copy
-        let mut out: Vec<(f64, f64)> = Vec::with_capacity(body.len());
-        for &p in body {
-            if out.last() != Some(&p) {
-                out.push(p);
-            }
-        }
-        while out.len() > 1 && out.first() == out.last() {
-            out.pop();
-        }
-        out
-    };
-    pts.push(*pts.first().unwrap_or(&(0.0, 0.0))); // close the ring again
-    let pts = &pts[..];
     let n = pts.len().saturating_sub(1);
     if n < 4 {
         return false;
@@ -5045,10 +5038,13 @@ fn ring_touches_itself(pts: &[(f64, f64)]) -> bool {
 
 /// OpenGIS SFS 6.1.11 item 5 — *"the interior of every Polygon is a connected point set"*.
 ///
-/// CRITERION: the multigraph whose nodes are rings and whose edges are CONTACT POINTS must be
-/// ACYCLIC (a forest). One contact does not split the interior — it can be walked around; as soon
-/// as contacts close a cycle, a closed curve forms and splits the interior into two components.
-/// (JTS `ConnectedInteriorTester` uses the same criterion.)
+/// CRITERION: the graph that links every ring to the CONTACT POINTS on it must be ACYCLIC (a
+/// forest). One contact does not split the interior — it can be walked around; as soon as contacts
+/// close a cycle, a closed curve forms and splits the interior into two components.
+///
+/// The points are nodes of their own because several rings may meet at ONE point, which encloses
+/// nothing. Linking the rings directly counted three such rings as a cycle and rejected a valid
+/// polygon (74 of 40,000 generated polygons against the verdict of JTS, 2026-12-24).
 ///
 /// 🔴 Until 2026-08-07 (issue #74), only the SPECIAL CASE was measured: "two rings touch at two
 /// points" — two parallel edges in graph terms, the shortest cycle. The TRIANGLE cycle closed by
@@ -5092,13 +5088,14 @@ fn interior_disconnection(rings: &[Vec<(f64, f64)>]) -> Option<Loc011Failure> {
         }
         root
     }
+    // Nodes: the rings, then one per different contact point.
+    let mut points: Vec<(f64, f64)> = Vec::new();
+    let mut linked: std::collections::HashSet<(usize, usize)> = Default::default();
     for i in 0..rings.len() {
         for j in (i + 1)..rings.len() {
             let contacts = ring_contact_points(&rings[i], &rings[j]);
-            if contacts == 0 {
-                continue;
-            }
-            if contacts > 1 {
+            if contacts.len() > 1 {
+                let contacts = contacts.len();
                 return Some(Loc011Failure::new(
                     format!("issue=multiple_ring_contacts; rings={i},{j}; contacts={contacts}"),
                     format!(
@@ -5108,17 +5105,31 @@ fn interior_disconnection(rings: &[Vec<(f64, f64)>]) -> Option<Loc011Failure> {
                     ),
                 ));
             }
-            let (ri, rj) = (find(&mut parent, i), find(&mut parent, j));
-            if ri == rj {
-                return Some(Loc011Failure::new(
-                    format!("issue=ring_contact_cycle; rings={i},{j}"),
-                    format!(
-                        "ring contacts form a cycle (the contact of {} and {} closes the chain) — the interior is split",
-                        label(i), label(j)
-                    ),
-                ));
+            let Some(&point) = contacts.first() else {
+                continue;
+            };
+            let node = rings.len()
+                + points.iter().position(|&p| p == point).unwrap_or_else(|| {
+                    points.push(point);
+                    parent.push(parent.len());
+                    points.len() - 1
+                });
+            for ring in [i, j] {
+                if !linked.insert((ring, node)) {
+                    continue;
+                }
+                let (a, b) = (find(&mut parent, ring), find(&mut parent, node));
+                if a == b {
+                    return Some(Loc011Failure::new(
+                        format!("issue=ring_contact_cycle; rings={i},{j}"),
+                        format!(
+                            "ring contacts form a cycle (the contact of {} and {} closes the chain) — the interior is split",
+                            label(i), label(j)
+                        ),
+                    ));
+                }
+                parent[a] = b;
             }
-            parent[ri] = rj;
         }
     }
     None

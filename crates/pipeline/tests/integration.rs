@@ -5235,6 +5235,32 @@ fn loc011_flags_ring_that_touches_itself() {
     );
 }
 
+/// Several rings may meet at ONE point: that encloses nothing, so the polygon is valid (JTS agrees).
+#[test]
+fn loc011_silent_when_rings_meet_at_one_point() {
+    for rings in [
+        // two holes and the shell at (0,6)
+        "[[0,0],[10,0],[10,10],[0,10],[0,0]],[[0,6],[2,1],[8,4],[0,6]],[[0,6],[3,7],[9,8],[0,6]]",
+        // three holes at (5,5)
+        "[[0,0],[10,0],[10,10],[0,10],[0,0]],[[5,5],[7,5],[7,6],[5,5]],[[5,5],[5,7],[4,7],[5,5]],[[5,5],[3,5],[3,4],[5,5]]",
+    ] {
+        assert!(!loc011_fires(&format!(r#"{{"type":"Polygon","coordinates":[{rings}]}}"#)), "{rings}");
+    }
+}
+
+/// A vertex written twice in a row must not hide a spike, and a ring needs three points.
+#[test]
+fn loc011_looks_through_repeated_vertices() {
+    for ring in [
+        "[1,2],[5,6],[5,6],[3,4],[4,4],[1,2]",
+        "[2,3],[1,2],[2,2],[2,2],[0,2],[2,3]",
+        "[3,2],[3,2],[3,2],[3,2]",
+        "[3,2],[4,2],[4,2],[3,2]",
+    ] {
+        assert!(loc011_fires(&format!(r#"{{"type":"Polygon","coordinates":[[{ring}]]}}"#)), "{ring}");
+    }
+}
+
 #[test]
 fn loc011_silent_on_duplicate_consecutive_vertex() {
     // A CONSECUTIVE repeated coordinate (zero-length edge) is common in real data and is
