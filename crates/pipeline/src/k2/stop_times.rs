@@ -2028,6 +2028,12 @@ impl<R: Read> ZipCsvReader<R> {
             let b = match self.next_byte() {
                 Some(b) => b,
                 None => {
+                    // Reading failed in the middle of this record. Its rest is unknown, so it is
+                    // not a row: a cut time, id or quote would be reported as a feed defect.
+                    if self.incomplete {
+                        out.clear();
+                        return false;
+                    }
                     // issue #84: input ended INSIDE QUOTES without seeing a closing quote →
                     // the record never closed and the rest of the file may have been swallowed into this field.
                     if in_quotes {
@@ -2072,6 +2078,10 @@ impl<R: Read> ZipCsvReader<R> {
                             }
                             in_quotes = false;
                             self.pending = Some(other);
+                        }
+                        None if self.incomplete => {
+                            out.clear();
+                            return false;
                         }
                         None => {
                             // This quote was already a closing quote. EOF immediately afterward is valid CSV; the final record
@@ -5858,6 +5868,26 @@ mod tests {
         let mut clean = ZipCsvReader::with_limits(Cursor::new(b"a,b\n1,2\n"), usize::MAX, None);
         while clean.next_record(&mut fields) {}
         assert!(!clean.incomplete(), "a normal EOF is complete");
+
+        // The record in which reading failed is not a row; one that merely ends the file is.
+        for (body, rows) in [("a,b\n1,2\n3,08:0", 2), ("a,b\n1,\"x", 1), ("a,b\n1,\"x\"", 1)] {
+            let mut cut = ZipCsvReader::with_limits(
+                FailAfter(body.as_bytes().to_vec(), false),
+                usize::MAX,
+                None,
+            );
+            let mut read = 0;
+            while cut.next_record(&mut fields) {
+                read += 1;
+            }
+            assert_eq!((read, cut.unclosed, cut.incomplete()), (rows, false, true), "{body}");
+            let mut whole = ZipCsvReader::with_limits(Cursor::new(body), usize::MAX, None);
+            let mut read = 0;
+            while whole.next_record(&mut fields) {
+                read += 1;
+            }
+            assert_eq!(read, rows + 1, "{body}");
+        }
     }
 
     /// A file whose data cannot be read is not an empty file: only a full read without rows is.
