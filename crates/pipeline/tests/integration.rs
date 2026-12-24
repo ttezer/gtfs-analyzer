@@ -1451,9 +1451,10 @@ fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
         "K4::XFL_002", "K4::XFL_012", "K6::STP_020", "K6::DQ_005b", "K6::DQ_009", "K6::TRP_036",
     ];
     let config = ValidatorConfig::default();
-    let check = |sound: &[u8], read_by_k2: &[u8], budget: Option<usize>| {
+    let check_as = |sound: &[u8], read_by_k2: &[u8], budget: Option<usize>, cut: bool| {
         let k1 = parse(sound, &config).expect("K1");
-        let k2 = validate_k2_with_stream_limit(k1.files, Some(read_by_k2.into()), &config, budget);
+        let mut k2 = validate_k2_with_stream_limit(k1.files, Some(read_by_k2.into()), &config, budget);
+        k2.records.stop_times_incomplete |= cut;
         let unavailable = k1.partial.unavailable_files.clone();
         let files = FileAvailability::from_k1(&k1.present_files, &unavailable);
         let map = build_entity_map(&k2.records).entity_map;
@@ -1470,6 +1471,7 @@ fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
             .collect();
         (k2.incomplete_streams, found, skipped)
     };
+    let check = |sound: &[u8], read_by_k2: &[u8], budget| check_as(sound, read_by_k2, budget, false);
 
     let sound = make_zip(&base_files());
     assert_eq!(check(&sound, &sound, None), (vec![], vec![], vec![]), "sound file");
@@ -1495,6 +1497,24 @@ fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
     // A row budget is the caller's choice, not a read error.
     let (incomplete, _, skipped) = check(&sound, &sound, Some(0));
     assert_eq!((incomplete, skipped), (vec![], vec![]), "row budget");
+
+    // Cut after some rows: a route, trip or stop missing from them may be in the unread part.
+    // How many rows survive depends on the build (serial or parallel), so the cut is set here.
+    let mut files = base_files();
+    let routes = [ROUTES, b"R9,1,9,Nine,3\n"].concat();
+    let trips = [TRIPS, b"R9,SVC1,T9\n"].concat();
+    let stops = [STOPS, b"S9,Nine,41.5,29.5\n"].concat();
+    files[1] = ("stops.txt", &stops);
+    files[2] = ("routes.txt", &routes);
+    files[3] = ("trips.txt", &trips);
+    let unused = make_zip(&files);
+    let of_unread = ["XFL_002", "XFL_012", "STP_020"];
+    assert_eq!(check(&unused, &unused, None), (vec![], of_unread.to_vec(), vec![]), "read to its end");
+    assert_eq!(
+        check_as(&unused, &unused, None, true),
+        (vec![], vec![], SKIPPED[..3].to_vec()),
+        "cut after some rows"
+    );
 }
 
 #[test]

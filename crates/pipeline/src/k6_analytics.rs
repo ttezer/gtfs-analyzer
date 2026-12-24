@@ -296,9 +296,12 @@ pub fn analyze_with_files(
     let mut task_names: Vec<&str> = Vec::new();
     let mut skipped_checks = Vec::new();
     record_data_quality_skips(availability, config, today_yyyymmdd, &mut skipped_checks);
-    if records.stop_times_unread {
-        // The first three would claim that nothing has stop times; TRP_036 finds nothing.
-        for name in ["K6::STP_020", "K6::DQ_005b", "K6::DQ_009", "K6::TRP_036"] {
+    if records.stop_times_incomplete {
+        mark_skipped_check(&mut skipped_checks, "K6::STP_020");
+    }
+    if records.stop_times_unread() {
+        // The first two would claim that no trip has stop times; TRP_036 finds nothing.
+        for name in ["K6::DQ_005b", "K6::DQ_009", "K6::TRP_036"] {
             mark_skipped_check(&mut skipped_checks, name);
         }
     }
@@ -8037,7 +8040,7 @@ fn check_data_quality(
     if trips_usable
         && stop_times_usable
         && records.stop_times_index.total_rows == 0
-        && !records.stop_times_unread
+        && !records.stop_times_unread()
         && !records.trips.is_empty()
     {
         notices.push(k6_notice(
@@ -11282,7 +11285,7 @@ fn check_remaining_analytics<'a>(
 
     // ── DQ_005b: no trip in the feed has stop_times ──────────────────────────
     {
-        if !records.trips.is_empty() && !records.stop_times_unread {
+        if !records.trips.is_empty() && !records.stop_times_unread() {
             let trips_without = records
                 .trips
                 .iter()
@@ -11680,7 +11683,7 @@ fn check_remaining_analytics<'a>(
     }
 
     // ── STP_020: physical stop never used in stop_times ─────────────────────
-    if !records.stop_times_unread {
+    if !records.stop_times_incomplete {
         let _t20 = Timer::start("K6::rem::stp_020");
         let mut used_stops: FxHashSet<&str> = records
             .stop_times_index

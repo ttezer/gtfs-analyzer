@@ -173,10 +173,17 @@ pub struct EntityRecords {
     /// The lib.rs file_stats loop uses these counters instead of K1 rows.len()==0.
     /// When a new file is streamed, add it here; lib.rs needs no change.
     pub streaming_row_counts: FxHashMap<String, u64>,
-    /// `stop_times.txt` could not be read and gave no row at all. Its index is empty then, but
-    /// "no trip has stop times" is not a fact about the feed: rules that claim it are skipped.
-    /// False for a file read to its end and for one cut by the caller's row budget.
-    pub stop_times_unread: bool,
+    /// `stop_times.txt` could not be read to its end (read error or decompression limit). What
+    /// is missing from its index may be in the unread part, so rules that claim an absence
+    /// are skipped. False for a file cut by the caller's row budget.
+    pub stop_times_incomplete: bool,
+}
+
+impl EntityRecords {
+    /// `stop_times.txt` failed before it gave a single row; a file read to its end is not unread.
+    pub fn stop_times_unread(&self) -> bool {
+        self.stop_times_incomplete && self.stop_times_index.total_rows == 0
+    }
 }
 
 /// Computes the single GTFS-JP detection predicate shared by K2, K4 and K7.
@@ -766,8 +773,8 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     let (incomplete_streams, invalid_utf8_streams) = stream_budget
         .map(StreamBudget::into_parts)
         .unwrap_or_default();
-    records.stop_times_unread = records.stop_times_index.total_rows == 0
-        && incomplete_streams.iter().any(|file| file == "stop_times.txt");
+    records.stop_times_incomplete =
+        incomplete_streams.iter().any(|file| file == "stop_times.txt");
     K2Result {
         records,
         notices,
