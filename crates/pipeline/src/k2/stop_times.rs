@@ -2171,6 +2171,7 @@ struct StChunk {
     /// issue #84: whether an unclosed quote was seen in this chunk (`ARC_013`).
     unclosed: bool,
     /// The row budget ended this piece before its last row.
+    #[cfg(feature = "parallel")]
     truncated: bool,
     notices: Vec<Notice>,
     /// STM_018/019: temporary findings used to make a deterministic decision at the end of the loop
