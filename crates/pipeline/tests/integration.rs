@@ -1454,7 +1454,9 @@ fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
     let check_as = |sound: &[u8], read_by_k2: &[u8], budget: Option<usize>, cut: bool| {
         let k1 = parse(sound, &config).expect("K1");
         let mut k2 = validate_k2_with_stream_limit(k1.files, Some(read_by_k2.into()), &config, budget);
-        k2.records.stop_times_incomplete |= cut;
+        if cut {
+            k2.records.incomplete_files.push("stop_times.txt".to_string());
+        }
         let unavailable = k1.partial.unavailable_files.clone();
         let files = FileAvailability::from_k1(&k1.present_files, &unavailable);
         let map = build_entity_map(&k2.records).entity_map;
@@ -1515,6 +1517,62 @@ fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
         (vec![], vec![], SKIPPED[..3].to_vec()),
         "cut after some rows"
     );
+}
+
+/// The same for every streamed file: what looks undefined or unused may be in the unread part.
+/// Findings that do not need the rest of the file stay.
+#[test]
+fn a_file_read_in_part_supports_no_claim_about_what_is_missing_from_it() {
+    use gtfs_pipeline::{
+        analyze_k6_with_files, build_derived_with_files, build_entity_map,
+        check_cross_ref_with_files, validate_k2_with_stream_limit, FileAvailability,
+    };
+    let files: Vec<(&str, &[u8])> = vec![
+        ("agency.txt", AGENCY),
+        ("stops.txt", STOPS),
+        ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\nR8,1,108,3\nR9,NOPE,109,3\n"),
+        ("trips.txt", b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,SH1\nR1,GONE,T2,SH9\nR9,SVC1,T3,SH1\n"),
+        ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\nT7,08:00:00,08:00:00,S1,1\nT7,08:10:00,08:10:00,S2,2\n"),
+        ("calendar.txt", CALENDAR),
+        ("calendar_dates.txt", b"service_id,date,exception_type\nX2,20260515,2\n"),
+        ("shapes.txt", b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,41.0,29.0,1\nSH1,41.1,29.1,2\nSH5,41.0,29.0,1\nSH5,41.1,29.1,2\n"),
+        ("frequencies.txt", b"trip_id,start_time,end_time,headway_secs\nT3,10:00:00,11:00:00,600\nT6,10:00:00,11:00:00,600\n"),
+    ];
+    let zip = make_zip(&files);
+    let config = ValidatorConfig::default();
+    let run = |cut: Option<&str>| {
+        let k1 = parse(&zip, &config).expect("K1");
+        let mut k2 = validate_k2_with_stream_limit(k1.files, Some(zip.as_slice().into()), &config, None);
+        k2.records.incomplete_files.extend(cut.map(str::to_string));
+        let files = FileAvailability::from_k1(&k1.present_files, &k1.partial.unavailable_files);
+        let map = build_entity_map(&k2.records).entity_map;
+        let k4 = check_cross_ref_with_files(&k2.records, &map, TODAY, &files);
+        let k5 = build_derived_with_files(&k2.records, &map, &files);
+        let k6 = analyze_k6_with_files(&k2.records, &k5.derived, &config, TODAY, &files);
+        let ids: std::collections::BTreeSet<String> = [k4.notices, k5.notices, k6.notices]
+            .concat()
+            .into_iter()
+            .map(|n| n.rule_id.to_string())
+            .collect();
+        (ids, [k4.skipped_checks, k5.skipped_checks, k6.skipped_checks].concat())
+    };
+    let (whole, whole_skipped) = run(None);
+    for (file, claims) in [
+        ("stop_times.txt", &["K4::TRP_017", "K4::XFL_002"][..]),
+        ("trips.txt", &["K4::FRQ_001", "K4::RTS_012", "K4::STM_001", "K5::SHP_018"][..]),
+        ("shapes.txt", &["K4::TRP_004"][..]),
+        ("calendar_dates.txt", &["K4::TRP_003", "K4::XFL_006"][..]),
+    ] {
+        let (part, skipped) = run(Some(file));
+        for claim in claims {
+            let rule = &claim[4..];
+            assert!(whole.contains(rule), "{file}: {rule} is true when the file was read");
+            assert!(!whole_skipped.iter().any(|s| s == claim), "{file}: {claim}");
+            assert!(!part.contains(rule), "{file}: {rule} cannot be known");
+            assert!(skipped.iter().any(|s| s == claim), "{file}: {claim} must be named");
+        }
+        assert!(part.contains("RTS_002"), "{file}: an undefined agency is still reported");
+    }
 }
 
 #[test]

@@ -440,10 +440,6 @@ pub fn check_with_files_and_whitespace_roots(
         "K4::xfl",
         availability.all(&["routes.txt", "trips.txt", "stop_times.txt"]),
         {
-            if records.stop_times_incomplete {
-                skipped_checks.push("K4::XFL_002".to_string());
-                skipped_checks.push("K4::XFL_012".to_string());
-            }
             check_xfl(
                 records,
                 map,
@@ -612,6 +608,7 @@ pub fn check_with_files_and_whitespace_roots(
         }
     }
 
+    crate::recovery::drop_unprovable_findings(records, "K4", &mut notices, &mut skipped_checks);
     K4Result {
         notices,
         skipped_checks,
@@ -7500,7 +7497,7 @@ fn check_xfl(
     let ti_xfl = &records.trip_interns;
 
     // XFL_002: every trip has a stop_times record.
-    if !records.stop_times_incomplete {
+    {
         for rec in &records.trips {
             // A whitespace-only id is a missing id (TRP_001), not a trip without times (2026-12-17).
             if rec.trip_id.trim().is_empty() {
@@ -8118,7 +8115,7 @@ fn check_xfl(
     }
 
     // XFL_012: route has trips, but none of its trips has a stop_times record.
-    if !records.stop_times_incomplete {
+    {
         let mut route_trip_ids: HashMap<&str, Vec<&str>> = HashMap::new();
         for t in &records.trips {
             if !ti_xfl.route_id(t).is_empty() && !t.trip_id.is_empty() {

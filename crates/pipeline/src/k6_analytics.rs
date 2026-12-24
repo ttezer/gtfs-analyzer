@@ -296,9 +296,6 @@ pub fn analyze_with_files(
     let mut task_names: Vec<&str> = Vec::new();
     let mut skipped_checks = Vec::new();
     record_data_quality_skips(availability, config, today_yyyymmdd, &mut skipped_checks);
-    if records.stop_times_incomplete {
-        mark_skipped_check(&mut skipped_checks, "K6::STP_020");
-    }
     if records.stop_times_unread() {
         // The first two would claim that no trip has stop times; TRP_036 finds nothing.
         for name in ["K6::DQ_005b", "K6::DQ_009", "K6::TRP_036"] {
@@ -615,6 +612,7 @@ pub fn analyze_with_files(
     for p in parts {
         notices.extend(p);
     }
+    crate::recovery::drop_unprovable_findings(records, "K6", &mut notices, &mut skipped_checks);
     // Renumber → EXACT IDs (k6/{rule}#{N}) through the single-threaded global ctr.
     // Because merge order is fixed (canonical), parallel and serial runs are indistinguishable.
     for (i, n) in notices.iter_mut().enumerate() {
@@ -11683,7 +11681,7 @@ fn check_remaining_analytics<'a>(
     }
 
     // ── STP_020: physical stop never used in stop_times ─────────────────────
-    if !records.stop_times_incomplete {
+    {
         let _t20 = Timer::start("K6::rem::stp_020");
         let mut used_stops: FxHashSet<&str> = records
             .stop_times_index
