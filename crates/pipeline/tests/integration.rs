@@ -11151,3 +11151,75 @@ fn shp_025_is_one_finding_per_shape_with_its_trip_count() {
         Some("1")
     );
 }
+
+/// A header without trip_id left the parallel reader without a place to cut, and it read nothing.
+#[test]
+fn stop_times_without_trip_id_column_is_not_called_empty() {
+    let body = String::from_utf8(STOP_TIMES.to_vec()).unwrap().replacen("trip_id", "tripid", 1);
+    let mut files = base_files();
+    files.retain(|(n, _)| *n != "stop_times.txt");
+    files.push(("stop_times.txt", body.as_bytes()));
+    let ValidateResult::Ok(r) = validate_bytes(&make_zip(&files), &ValidatorConfig::default(), TODAY) else {
+        panic!("fatal")
+    };
+    assert!(r.notices.iter().any(|n| n.rule_id == "ARC_011"));
+    for rule in ["ARC_035", "DQ_009"] {
+        assert!(!r.notices.iter().any(|n| n.rule_id == rule), "{rule}");
+    }
+}
+
+/// A byte order mark followed by a blank line was taken for the header row of a streamed file.
+#[test]
+fn blank_line_after_the_byte_order_mark_is_not_the_header() {
+    let shapes: &[u8] = b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,41.0,29.0,1\nSH1,41.1,29.1,2\n";
+    let dates: &[u8] = b"service_id,date,exception_type\nSVC1,20260704,2\n";
+    for name in ["trips.txt", "stop_times.txt", "shapes.txt", "calendar_dates.txt"] {
+        let mut files = base_files();
+        files.push(("shapes.txt", shapes));
+        files.push(("calendar_dates.txt", dates));
+        let mut body = b"\xEF\xBB\xBF\n".to_vec();
+        for (n, content) in &files {
+            if *n == name {
+                body.extend_from_slice(content);
+            }
+        }
+        for file in &mut files {
+            if file.0 == name {
+                file.1 = &body;
+            }
+        }
+        let ValidateResult::Ok(r) = validate_bytes(&make_zip(&files), &ValidatorConfig::default(), TODAY) else {
+            panic!("fatal")
+        };
+        assert!(!r.notices.iter().any(|n| n.rule_id == "ARC_034"), "{name}");
+    }
+}
+
+/// A repeated trip_id put one trip into several blocks: the block shown changed from run to run,
+/// and two rows of one trip were reported as overlapping each other.
+#[test]
+fn trp022_with_a_repeated_trip_id_is_stable_and_never_compares_a_trip_with_itself() {
+    let mut trips = String::from("route_id,service_id,trip_id,block_id\n");
+    let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+    for trip in ["T1", "T2"] {
+        times += &format!("{trip},08:00:00,08:00:00,S1,1\n{trip},08:10:00,08:10:00,S2,2\n");
+    }
+    for block in 10..30 {
+        trips += &format!("R1,SVC1,T1,B{block}\nR1,SVC1,T2,B{block}\n");
+    }
+    trips += "R1,SVC1,T1,A0\nR1,SVC1,T1,A0\n";
+    let mut files = base_files();
+    files.retain(|(n, _)| !matches!(*n, "trips.txt" | "stop_times.txt"));
+    files.push(("trips.txt", trips.as_bytes()));
+    files.push(("stop_times.txt", times.as_bytes()));
+    let zip = make_zip(&files);
+    for _ in 0..8 {
+        let ValidateResult::Ok(r) = validate_bytes(&zip, &ValidatorConfig::default(), TODAY) else {
+            panic!("fatal")
+        };
+        let found: Vec<_> = r.notices.iter().filter(|n| n.rule_id == "TRP_022").collect();
+        assert_eq!(found.len(), 1);
+        assert!(found[0].message.contains("'B10'"), "{}", found[0].message);
+        assert_eq!(found[0].observed_value.as_deref(), Some("T1 / T2"));
+    }
+}

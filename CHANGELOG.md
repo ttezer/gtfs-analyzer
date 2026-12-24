@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **CLI: a `stop_times.txt` without a `trip_id` column is no longer called empty.** The parallel reader read none of its rows, so `ARC_035` ("no data rows") and `DQ_009` came on top of the missing column (`ARC_011`), and the score was lower than on the website and in the SDK.
+- **A blank line after the UTF-8 byte order mark is no longer taken for the header row** in `trips.txt`, `shapes.txt` and `calendar_dates.txt`, and in `stop_times.txt` in the SDK and on the website. The real header was read as data (`ARC_034`).
+- **`TRP_022` gives the same result in every run when a `trip_id` is repeated,** and no longer reports a trip as overlapping itself.
 - **`LOC_011` accepts polygons whose rings all meet at one point.** The shared point was counted once per pair of rings and looked like a closed loop, so a valid polygon got a Critical finding that blocks publication. The rule also finds two cases it missed: a line that goes out and back when its tip is written twice, and a ring with fewer than three different points. 80,000 generated polygons now give the same answer as the JTS library; no local feed is affected.
 - **A root cause that hides a publication blocker is labelled as a blocker in R9.** An invalid `location_type` (`STP_008`, High) explains `STP_012` (Critical), so R9 lists only the first; the feed was not publishable and no R9 item said why. Scores do not change.
 - **A rule whose findings have different severities counts with the worst one.** `STM_028` is Info on rail and High otherwise; the score and the R9 priority took whichever trip came first. No local feed changes its score.

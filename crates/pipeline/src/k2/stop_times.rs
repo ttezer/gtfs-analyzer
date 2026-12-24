@@ -1966,6 +1966,10 @@ impl<R: Read> ZipCsvReader<R> {
     /// Field contents, field count, and order are exactly the same.
     pub(crate) fn next_record(&mut self, out: &mut Vec<Vec<u8>>) -> bool {
         let more = self.next_record_raw(out);
+        // A byte order mark alone on line 1 is a blank line before the header, not the header.
+        if more && self.at_file_start && self.line == 1 && out.len() == 1 && out[0] == b"\xEF\xBB\xBF" {
+            out[0].clear();
+        }
         // K1 only checks the first bytes of a streamed file; every later record is checked
         // here so invalid bytes are reported instead of silently becoming U+FFFD
         // (security review 11-12, #9). Line 1 is the header.
@@ -2480,12 +2484,14 @@ fn split_chunk_at_trip_boundaries(
     quoted: &[usize],
 ) -> (Vec<(usize, usize, u64)>, u64) {
     let whole = |from: usize| first_line + count_lines(body, from, body.len(), quoted);
-    let Some(tcol) = trip_col else {
-        return (Vec::new(), whole(data_start.min(body.len())));
-    };
     if data_start > body.len() {
         return (Vec::new(), first_line);
     }
+    // Without a trip_id column there is no trip change to cut at. The rows are still read, as in
+    // the serial build: dropping them made ARC_035 call a full file empty.
+    let Some(tcol) = trip_col else {
+        return (vec![(data_start, body.len(), first_line)], whole(data_start));
+    };
     if n <= 1 || body.len() - data_start < PARALLEL_SPLIT_MIN_BYTES {
         return (vec![(data_start, body.len(), first_line)], whole(data_start));
     }

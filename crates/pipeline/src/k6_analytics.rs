@@ -6575,12 +6575,17 @@ fn check_operational_analytics(
         // Without this guard, large variant-service blocks such as TriMet produced 201k+ FPs (MD: 908, us: 201,476).
         let mut svc_overlap_cache: HashMap<(&str, &str), bool> = HashMap::new();
 
-        for (block_id, trips) in &block_trips {
+        // Sorted: with a repeated trip_id several blocks give a finding for one trip and only the
+        // first is kept, so map order would change the output from run to run.
+        let mut blocks: Vec<_> = block_trips.iter().collect();
+        blocks.sort_unstable_by_key(|(block_id, _)| **block_id);
+        for (block_id, trips) in blocks {
             for i in 0..trips.len() {
                 for j in (i + 1)..trips.len() {
                     let (tid_a, dep_a, arr_a, svc_a) = trips[i];
                     let (tid_b, dep_b, arr_b, svc_b) = trips[j];
-                    if dep_a < arr_b && dep_b < arr_a {
+                    // Two rows of one trip_id are a duplicate key, not two trips.
+                    if tid_a != tid_b && dep_a < arr_b && dep_b < arr_a {
                         // Same service → definitely the same day. Different service → calendars must overlap.
                         if svc_a != svc_b {
                             let key = if svc_a < svc_b {
