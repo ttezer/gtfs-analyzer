@@ -302,6 +302,10 @@ pub fn analyze_with_files(
             mark_skipped_check(&mut skipped_checks, name);
         }
     }
+    if stop_times_incomplete(records) && !availability.present("shapes.txt") {
+        // An unread trip with continuous pickup would make shapes.txt required, not recommended.
+        mark_skipped_check(&mut skipped_checks, "K6::ARC_020");
+    }
     macro_rules! add_task {
         ($name:literal, $condition:expr, $body:expr) => {
             if $condition {
@@ -7772,6 +7776,10 @@ fn mark_skipped_check(skipped_checks: &mut Vec<String>, name: &str) {
     }
 }
 
+fn stop_times_incomplete(records: &EntityRecords) -> bool {
+    records.incomplete_files.iter().any(|file| file == "stop_times.txt")
+}
+
 fn record_data_quality_skips(
     availability: &FileAvailability<'_>,
     config: &ValidatorConfig,
@@ -9060,7 +9068,9 @@ fn check_data_quality(
         let continuous_shape_required = records.routes.iter().any(|r| {
             matches!(r.continuous_pickup, Some(0) | Some(2) | Some(3))
                 || matches!(r.continuous_drop_off, Some(0) | Some(2) | Some(3))
-        }) || !records.stop_times_index.continuous_trips.is_empty();
+        }) || !records.stop_times_index.continuous_trips.is_empty()
+            // Cannot be known: named in `skipped_checks`.
+            || stop_times_incomplete(records);
         let missing_shapes = if availability.has_inventory() {
             !availability.present("shapes.txt")
                 && !feed_is_demand_responsive_only(records)

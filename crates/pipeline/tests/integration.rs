@@ -1621,6 +1621,24 @@ fn a_file_read_in_part_keeps_the_findings_of_complete_trips_and_shapes() {
     assert_eq!(found(None, "STM_012"), ["T1", "T2", "T7"]);
     assert_eq!(found(Some("trips.txt"), "STM_012"), ["T1", "T2"], "the trip that was read stays");
     assert_eq!(found(Some("stop_times.txt"), "STM_012"), ["T1", "T7"], "T2 may go on");
+    // A trip in the unread part may have continuous pickup, which makes shapes.txt required.
+    let without_shapes: Vec<_> = files.iter().filter(|f| f.0 != "shapes.txt").copied().collect();
+    let zip = make_zip(&without_shapes);
+    let recommended = |cut: bool| {
+        let k1 = parse(&zip, &config).expect("K1");
+        let mut k2 = validate_k2_with_stream_limit(k1.files, Some(zip.as_slice().into()), &config, None);
+        if cut {
+            k2.records.mark_file_incomplete("stop_times.txt");
+        }
+        let files = FileAvailability::from_k1(&k1.present_files, &k1.partial.unavailable_files);
+        let map = build_entity_map(&k2.records).entity_map;
+        let k5 = build_derived_with_files(&k2.records, &map, &files);
+        let k6 = analyze_k6_with_files(&k2.records, &k5.derived, &config, TODAY, &files);
+        let file = k6.notices.iter().find(|n| n.rule_id == "ARC_020").and_then(|n| n.file.clone());
+        (file, k6.skipped_checks.iter().any(|c| c == "K6::ARC_020"))
+    };
+    assert_eq!(recommended(false), (Some("shapes.txt/feed_info.txt".into()), false));
+    assert_eq!(recommended(true), (Some("feed_info.txt".into()), true));
     assert_eq!(found(None, "SHP_014"), ["SH1", "SH2"]);
     assert_eq!(found(Some("shapes.txt"), "SHP_014"), ["SH1"], "SH2 may go on");
 }
