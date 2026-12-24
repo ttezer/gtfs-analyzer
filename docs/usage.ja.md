@@ -123,7 +123,7 @@ cargo run -p gtfs-analyzer -- validate feed.zip --json
 `--json --max-notices-per-rule 500` を使ってください。R1/R5/R9 は全 notice から
 計算され、切り詰めたルールの実数は `capped_totals` に記録されます。
 
-**終了コード：** `0` 通知なし · `1` 通知ありまたは `PARTIAL` レポート · `2` 致命的エラーまたは config/ファイルエラー。`PARTIAL` レポートでは利用できない入力を安全にスキップし、独立した検査を続行します。JSON には `status: "partial"`、`validation_status: "PARTIAL"`、`partial` の範囲が含まれます。`partial.skipped_checks` は前提条件が利用できず実行されなかった K4/K5/K6 の検査ファミリーと個別ルールを示し、`partial.skipped_stages` は大まかなステージメタデータのために保持されます。`--fail-on*` を指定した場合、`1` は一致する通知があるときのみ返り、その他の指摘は報告されますが実行を失敗させません。JSON モードでは stdout は JSON のみ、エラーは stderr。
+**終了コード：** `0` 通知なし · `1` 通知ありまたは `PARTIAL` レポート · `2` 致命的エラーまたは config/ファイルエラー。`PARTIAL` レポートでは利用できない入力を安全にスキップし、独立した検査を続行します。JSON には `status: "partial"`、`validation_status: "PARTIAL"`、`partial` の範囲が含まれます。`partial.skipped_checks` は前提条件が利用できず実行されなかった K4/K5/K6 の検査ファミリーと個別ルールを示し、`partial.skipped_stages` は大まかなステージメタデータのために保持されます。`--fail-on*` を指定した場合、`1` は一致する通知があるとき、または `PARTIAL` レポートのときのみ返り、その他の指摘は報告されますが実行を失敗させません。JSON モードでは stdout は JSON のみ、エラーは stderr。
 
 ```bash
 # CI ゲート：公式 GTFS Spec 違反のみで失敗させる

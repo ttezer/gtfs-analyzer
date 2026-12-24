@@ -149,6 +149,14 @@ export interface NameIndex {
   trip_stop_sequences?: Record<string, number[]>;
   shape_trips: Record<string, string>;
   route_shapes: Record<string, string[]>;
+  /** route_id → [route_color, route_text_color], six hex digits without `#`; the text color may be empty. */
+  route_colors?: Record<string, [string, string]>;
+  /** service_id → [Mon..Sun mask, start YYYYMMDD, end YYYYMMDD, number of calendar_dates exceptions]. */
+  service_days?: Record<string, [string, string, string, string]>;
+  /** route_id → route_long_name, where it differs from the name in `routes`. */
+  route_long_names?: Record<string, string>;
+  /** stop_id → stop_code, non-empty values only. */
+  stop_codes?: Record<string, string>;
   map_data_deferred: boolean;
 }
 

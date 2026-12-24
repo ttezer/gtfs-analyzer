@@ -1123,3 +1123,48 @@ fn rule_filter_renumbers_agency_notice_indices() {
         assert_eq!(kept, expected, "agency {agency}");
     }
 }
+
+/// The exit code stays 0 (see above), so a typo is only visible on stderr.
+#[test]
+fn unknown_rule_filter_warns_on_stderr() {
+    for id in ["YOK_999", "arc_011"] {
+        let out = validate(&feed_with_critical(), &["--json", "--rule", id]);
+        assert!(stderr_of(&out).contains(id), "{}", stderr_of(&out));
+        assert_eq!(json_of(&out)["notices"].as_array().unwrap().len(), 0);
+    }
+    let out = validate(&feed_with_critical(), &["--json", "--rule", "ARC_011"]);
+    assert!(stderr_of(&out).is_empty());
+}
+
+/// STM_004 comes once per trip with its rows in `instance_count`; a filter that keeps all of the
+/// rule's notices must not turn 3 rows into 1.
+#[test]
+fn filter_keeps_the_real_count_of_grouped_findings() {
+    let mut files = base_files(b"route_id,service_id,trip_id\nR1,SVC1,T1\n");
+    for file in &mut files {
+        if file.0 == "stop_times.txt" {
+            file.1 = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,bad,S1,1\nT1,08:10:00,bad,S2,2\nT1,08:20:00,bad,S1,3\n";
+        }
+    }
+    let feed = write_feed("grouped", &files);
+    let affected = |extra: &[&str]| {
+        let json = json_of(&validate(&feed, extra));
+        json["reports"]["r9"]["items"].as_array().unwrap().iter()
+            .find(|item| item["rule_id"] == "STM_004")
+            .map(|item| item["affected_instance_count"].clone())
+    };
+    let full = affected(&["--json"]);
+    assert_eq!(full, Some(serde_json::json!(3)));
+    assert_eq!(affected(&["--json", "--rule", "STM_004"]), full);
+}
+
+/// Reduced coverage is never a pass, whatever `--fail-on*` asks for.
+#[test]
+fn partial_run_exits_1_with_fail_on() {
+    let feed = feed_partial();
+    let json = json_of(&validate(&feed, &["--json"]));
+    assert_eq!(json["status"], "partial");
+    let out = validate(&feed, &["--json", "--rule", "ARC_039", "--fail-on", "critical"]);
+    assert_eq!(json_of(&out)["notices"].as_array().unwrap().len(), 0);
+    assert_eq!(code(&out), 1);
+}

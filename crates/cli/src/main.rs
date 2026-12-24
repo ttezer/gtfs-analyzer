@@ -358,6 +358,10 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
     if args.pretty && !args.json && !args.compact_json {
         return cli_error("--pretty requires --json or --compact-json".to_owned());
     }
+    if let Some(rule) = args.rule.as_deref().filter(|rule| gtfs_rules::get_rule(rule).is_none()) {
+        // Exit code and output stay as they were: scripts depend on them.
+        eprintln!("warning: --rule: '{rule}' is not a known rule id; no notice can match");
+    }
     let zip_bytes = match read_feed(&args.feed) {
         Ok(bytes) => bytes,
         Err(err) => return cli_error(err),
@@ -413,6 +417,9 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
         classes: args.class.iter().copied().map(Into::into).collect(),
     };
     apply_filters(&mut result, &filters);
+    // Decided before the cap: a finding left out of the output still fails the run.
+    let fail_on_class: Vec<RuleClass> = args.fail_on_class.iter().copied().map(Into::into).collect();
+    let exit = exit_code(&result, args.fail_on.map(Into::into), &fail_on_class);
     if let (Some(cap), ValidateResult::Ok(vr)) = (args.max_notices_per_rule, &mut result) {
         cap_notices_per_rule(vr, cap);
     }
@@ -433,16 +440,7 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
             return cli_error(err);
         }
         gtfs_pipeline::diagnostic_mem_log("CLI after JSON write");
-        return exit_code(
-            &result,
-            args.fail_on.map(Into::into),
-            &args
-                .fail_on_class
-                .iter()
-                .copied()
-                .map(Into::into)
-                .collect::<Vec<RuleClass>>(),
-        );
+        return exit;
     }
 
     let rendered = if args.compact_json {
@@ -458,16 +456,7 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
         return cli_error(err);
     }
 
-    exit_code(
-        &result,
-        args.fail_on.map(Into::into),
-        &args
-            .fail_on_class
-            .iter()
-            .copied()
-            .map(Into::into)
-            .collect::<Vec<RuleClass>>(),
-    )
+    exit
 }
 
 fn load_config(path: Option<&PathBuf>) -> Result<ValidatorConfig, String> {
@@ -525,10 +514,26 @@ fn prune_reports(vr: &mut ValidationResult) {
         .items
         .retain(|item| kept_notice_ids.contains(item.notice_id.as_str()));
 
+    let instances: BTreeMap<&str, u32> = vr
+        .notices
+        .iter()
+        .filter_map(|n| {
+            let count = n.details.as_ref()?.get("instance_count")?.parse().ok()?;
+            Some((n.id.as_str(), count))
+        })
+        .collect();
     for item in &mut vr.reports.r9.items {
+        let before = item.notice_ids.len();
         item.notice_ids
             .retain(|id| kept_notice_ids.contains(id.as_str()));
-        item.affected_instance_count = item.notice_ids.len() as u32;
+        if item.notice_ids.len() != before {
+            // One finding may stand for many rows (`instance_count`).
+            item.affected_instance_count = item
+                .notice_ids
+                .iter()
+                .map(|id| instances.get(id.as_str()).copied().filter(|&c| c > 0).unwrap_or(1))
+                .sum();
+        }
     }
     vr.reports
         .r9
