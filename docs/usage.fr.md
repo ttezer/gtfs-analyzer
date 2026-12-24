@@ -8,7 +8,7 @@ Le moteur de 676 règles de GTFS Validator & Analyzer est accessible de neuf fa�
 
 GTFS Validator & Analyzer est une application web — aucune installation nécessaire. Ouvrez la version en ligne dans votre navigateur et téléversez votre fichier ZIP GTFS.
 
-Le moteur d’exécution est choisi automatiquement selon les capacités du navigateur : ceux qui prennent en charge Memory64 utilisent **WASM64**, les autres **WASM32** ; il n’y a pas de limite fixe de taille. Le moteur actif est indiqué sur l’écran de téléversement. Pour le diagnostic, utilisez `?wasm32=1`, `?wasm64=1` ou `?serial=1`.
+Le moteur d’exécution est choisi automatiquement selon les capacités du navigateur : ceux qui prennent en charge Memory64 utilisent **WASM64**, les autres **WASM32** ; le ZIP peut atteindre 4 Gio avec WASM64 et 2 Gio avec WASM32, dans la limite de la mémoire du navigateur. Le moteur actif est indiqué sur l’écran de téléversement. Pour le diagnostic, utilisez `?wasm32=1`, `?wasm64=1` ou `?serial=1`.
 
 **→ [https://ttezer.github.io/gtfs-analyzer/](https://ttezer.github.io/gtfs-analyzer/)**
 

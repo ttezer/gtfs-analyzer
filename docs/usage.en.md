@@ -8,7 +8,7 @@ The 676-rule GTFS Validator & Analyzer engine can be reached in nine ways. This 
 
 GTFS Validator & Analyzer is a web application — no installation required. Open the live version in your browser and upload your GTFS zip file.
 
-The runtime is selected automatically from browser capabilities: browsers with Memory64 use **WASM64**, all others use **WASM32**; there is no fixed feed size limit. The active engine is shown on the upload screen. For diagnostics, use `?wasm32=1`, `?wasm64=1`, or `?serial=1`.
+The runtime is selected automatically from browser capabilities: browsers with Memory64 use **WASM64**, all others use **WASM32**; the ZIP may be up to 4 GiB with WASM64 and 2 GiB with WASM32, as far as the browser has memory for it. The active engine is shown on the upload screen. For diagnostics, use `?wasm32=1`, `?wasm64=1`, or `?serial=1`.
 
 **→ [https://ttezer.github.io/gtfs-analyzer/](https://ttezer.github.io/gtfs-analyzer/)**
 

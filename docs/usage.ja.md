@@ -8,7 +8,7 @@ GTFS Validator & Analyzer の 676 ルールのエンジンには 9 つの方法�
 
 GTFS Analyzer は Web アプリケーションです — インストール不要です。ブラウザでライブ版を開き、GTFS の zip ファイルをアップロードしてください。
 
-実行エンジンはブラウザの機能に応じて自動選択されます。Memory64 対応環境では **WASM64**、それ以外では **WASM32** を使用し、フィードサイズの固定上限はありません。使用中のエンジンは画面に表示されます。診断用に `?wasm32=1`、`?wasm64=1`、`?serial=1` を使用できます。
+実行エンジンはブラウザの機能に応じて自動選択されます。Memory64 対応環境では **WASM64**、それ以外では **WASM32** を使用し、ZIP の上限は WASM64 で 4 GiB、WASM32 で 2 GiB です（ブラウザのメモリが足りる場合）。使用中のエンジンは画面に表示されます。診断用に `?wasm32=1`、`?wasm64=1`、`?serial=1` を使用できます。
 
 **→ [https://ttezer.github.io/gtfs-analyzer/](https://ttezer.github.io/gtfs-analyzer/)**
 

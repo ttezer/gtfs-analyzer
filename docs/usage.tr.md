@@ -9,7 +9,7 @@ GTFS Validator & Analyzer'ın 676 kurallı motoruna dokuz yoldan erişilir. Bu s
 GTFS Validator & Analyzer bir web uygulamasıdır; kurulum gerektirmez. Canlı sürümü tarayıcıda açıp GTFS zip dosyanızı yükleyin.
 
 Motor tarayıcı yeteneğine göre otomatik seçilir: Memory64 destekleniyorsa **WASM64**,
-desteklenmiyorsa **WASM32** kullanılır; sabit bir feed boyutu sınırı yoktur. Aktif motor yükleme
+desteklenmiyorsa **WASM32** kullanılır; ZIP, tarayıcının belleği yettiği sürece WASM64'te en çok 4 GiB, WASM32'de 2 GiB olabilir. Aktif motor yükleme
 ekranında gösterilir. Hata ayıklamak için `?wasm32=1`, `?wasm64=1` veya `?serial=1` kullanılabilir.
 
 **→ [https://ttezer.github.io/gtfs-analyzer/](https://ttezer.github.io/gtfs-analyzer/)**
