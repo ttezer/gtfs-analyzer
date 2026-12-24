@@ -1438,6 +1438,65 @@ fn malformed_stop_times_does_not_produce_empty_stop_time_findings() {
     }
 }
 
+/// K1 reads only the start of a large streamed file, so damage can surface first in K2. A small
+/// feed reproduces that: K1 reads the sound archive, K2 a copy whose stop_times data is damaged.
+#[test]
+fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
+    use gtfs_pipeline::{
+        analyze_k6_with_files, build_derived_with_files, build_entity_map,
+        check_cross_ref_with_files, validate_k2_with_stream_limit, FileAvailability,
+    };
+    const FALSE_CLAIMS: [&str; 5] = ["XFL_002", "XFL_012", "STP_020", "DQ_005b", "DQ_009"];
+    const SKIPPED: [&str; 6] = [
+        "K4::XFL_002", "K4::XFL_012", "K6::STP_020", "K6::DQ_005b", "K6::DQ_009", "K6::TRP_036",
+    ];
+    let config = ValidatorConfig::default();
+    let check = |sound: &[u8], read_by_k2: &[u8], budget: Option<usize>| {
+        let k1 = parse(sound, &config).expect("K1");
+        let k2 = validate_k2_with_stream_limit(k1.files, Some(read_by_k2.into()), &config, budget);
+        let unavailable = k1.partial.unavailable_files.clone();
+        let files = FileAvailability::from_k1(&k1.present_files, &unavailable);
+        let map = build_entity_map(&k2.records).entity_map;
+        let k4 = check_cross_ref_with_files(&k2.records, &map, TODAY, &files);
+        let derived = build_derived_with_files(&k2.records, &map, &files).derived;
+        let k6 = analyze_k6_with_files(&k2.records, &derived, &config, TODAY, &files);
+        let found: Vec<&str> = FALSE_CLAIMS
+            .into_iter()
+            .filter(|id| k4.notices.iter().chain(&k6.notices).any(|n| n.rule_id == *id))
+            .collect();
+        let skipped: Vec<&str> = SKIPPED
+            .into_iter()
+            .filter(|id| k4.skipped_checks.iter().chain(&k6.skipped_checks).any(|s| s == id))
+            .collect();
+        (k2.incomplete_streams, found, skipped)
+    };
+
+    let sound = make_zip(&base_files());
+    assert_eq!(check(&sound, &sound, None), (vec![], vec![], vec![]), "sound file");
+
+    // Block type 3 does not exist, so decompression fails at the first byte.
+    let mut damaged = sound.clone();
+    let name = b"stop_times.txt";
+    let at = damaged.windows(name.len()).position(|w| w == name).unwrap();
+    let extra = usize::from(u16::from_le_bytes([damaged[at - 2], damaged[at - 1]]));
+    damaged[at + name.len() + extra] = 0x07;
+    assert_eq!(
+        check(&sound, &damaged, None),
+        (vec!["stop_times.txt".to_string()], vec![], SKIPPED.to_vec()),
+        "unreadable file"
+    );
+
+    // Read to its end and really without rows: every claim is true and nothing is skipped.
+    let mut files = base_files();
+    files[4] = ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+    let empty = make_zip(&files);
+    assert_eq!(check(&empty, &empty, None), (vec![], FALSE_CLAIMS.to_vec(), vec![]), "empty file");
+
+    // A row budget is the caller's choice, not a read error.
+    let (incomplete, _, skipped) = check(&sound, &sound, Some(0));
+    assert_eq!((incomplete, skipped), (vec![], vec![]), "row budget");
+}
+
 #[test]
 fn malformed_stops_does_not_produce_stop_count_quality_findings() {
     let mut files = base_files();
