@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Browser: a large file that could not be read to its end now makes the result PARTIAL.** The path that keeps a feed loaded for new settings (used by the website) did not pass this on, so damage after the first 16 MB of a streamed file could come out as a complete, publishable result. The same path now also reports invalid UTF-8 found there. The CLI was not affected.
 - **Rust API: a row budget is applied the same way in the parallel build.** `validate_with_stream_limit` read one row of `stop_times.txt` more than the budget, and with a budget of zero a filled `trips.txt` got `ARC_035` ("no data rows"). The CLI, the SDK and the site set no row budget and are not affected.
 - **`STM_021` finds two stops at one coordinate whatever their times are.** The pair was missed when a row had no time, when both rows had the same time or when the times ran backwards. The rule stays Info and does not change scores; 10 of 1,398 local feeds get new findings, one of them 163 stop pairs.
 - **CAL_008 now names the calendar that ends first.** With several end dates inside the warning period it showed the one written first in `calendar.txt`, even when another calendar ended earlier, and did not mention the rest. The finding now carries the later dates as `later_services`, `later_end_dates` and `last_end_date`.

@@ -126,3 +126,24 @@ fn wasm_carries_custom_headers_into_jp_namespace_validation() {
         "both WASM K2 paths must be checked for merge ordering"
     );
 }
+
+/// Both paths must turn a streamed file that K2 could not read to its end into PARTIAL coverage.
+/// The cached path (used by the site) did not, so a damaged feed came out as fully validated.
+#[test]
+fn every_wasm_path_applies_the_k2_stream_outcome_before_later_stages() {
+    let code = code_only(SRC);
+    let paths: Vec<&str> = code
+        .split("let mut k2 = validate_k2_with_whitespace_roots(")
+        .skip(1)
+        .collect();
+    assert_eq!(paths.len(), 2);
+    for path in paths {
+        let outcome = path
+            .find("apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2);")
+            .expect("each K2 path must apply the stream outcome");
+        let availability = path
+            .find("FileAvailability::from_k1(")
+            .expect("each K2 path must build the availability");
+        assert!(outcome < availability, "later stages must see the outcome");
+    }
+}
