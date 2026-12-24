@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Website: the score summary on the start page now says when a feed was read only in part.** It showed the scores without a word, up to a green 100, and only the report page explained that the validation was incomplete.
 - **CLI: a `stop_times.txt` without a `trip_id` column is no longer called empty.** The parallel reader read none of its rows, so `ARC_035` ("no data rows") and `DQ_009` came on top of the missing column (`ARC_011`), and the score was lower than on the website and in the SDK.
 - **A blank line after the UTF-8 byte order mark is no longer taken for the header row** in `trips.txt`, `shapes.txt` and `calendar_dates.txt`, and in `stop_times.txt` in the SDK and on the website. The real header was read as data (`ARC_034`).
 - **CLI: a `stop_times.txt` that breaks off keeps the rows before the damage,** as on the website and in the SDK. The parallel reader dropped the whole file, so defects in the readable part went unreported. The run is still PARTIAL and not publishable.
