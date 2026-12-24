@@ -5963,6 +5963,38 @@ fn stm021_fires_when_shape_distance_separates_two_stops_at_one_coordinate() {
     }
 }
 
+/// Two stops at one coordinate are a stops.txt problem: `STM_021` needs no travel time, so rows
+/// without times, with one shared time or with times running backwards still give the finding.
+#[test]
+fn stm021_does_not_depend_on_the_times_of_the_two_rows() {
+    for (case, a, b) in [
+        ("timed", "08:00:00,08:00:00", "08:01:00,08:01:00"),
+        ("first row untimed", ",", "08:01:00,08:01:00"),
+        ("second row untimed", "08:00:00,08:00:00", ","),
+        ("both rows untimed", ",", ","),
+        ("same minute", "08:01:00,08:01:00", "08:01:00,08:01:00"),
+        ("same second", "08:01:07,08:01:07", "08:01:07,08:01:07"),
+        ("backwards", "08:05:00,08:05:00", "08:04:00,08:04:00"),
+    ] {
+        let times = format!(
+            "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+             T1,07:50:00,07:50:00,S0,1\nT1,{a},A,2\nT1,{b},B,3\nT1,08:20:00,08:20:00,S3,4\n"
+        );
+        let mut files = base_files();
+        files[1] = (
+            "stops.txt",
+            b"stop_id,stop_name,stop_lat,stop_lon\nS0,Start,40.95,28.95\nA,A,41.0,29.0\n\
+              B,B,41.0,29.0\nS3,End,41.05,29.05\n",
+        );
+        files[4] = ("stop_times.txt", times.as_bytes());
+        let ValidateResult::Ok(vr) = run(&files) else {
+            panic!("ValidateResult::Ok expected: {case}");
+        };
+        let found = vr.notices.iter().filter(|n| n.rule_id == "STM_021").count();
+        assert_eq!(found, 1, "{case}");
+    }
+}
+
 /// A U-turn between the two sides of a divided road (MK81A, Antalya): the stops are 34 m apart
 /// but the shape runs 1.2 km south and back, 2.48 km, in 55 s (≈162 km/h). The guessed
 /// projection is 75× the straight line, so the 4× guard drops it; the feed's own

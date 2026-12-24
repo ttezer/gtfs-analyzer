@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **`STM_021` finds two stops at one coordinate whatever their times are.** The pair was missed when a row had no time, when both rows had the same time or when the times ran backwards. The rule stays Info and does not change scores; 10 of 1,398 local feeds get new findings, one of them 163 stop pairs.
 - **CAL_008 now names the calendar that ends first.** With several end dates inside the warning period it showed the one written first in `calendar.txt`, even when another calendar ended earlier, and did not mention the rest. The finding now carries the later dates as `later_services`, `later_end_dates` and `last_end_date`.
 - **TRP_003 and TRP_026 are no longer hidden by another row with the same trip_id.** When one row's `service_id` only had a stray space, the undefined or undated calendar on the other row was taken for the same whitespace problem and not reported.
 - **TRP_026 no longer loses a calendar when a trip_id is repeated.** When the first trips of two calendars without service dates had the same trip_id, only one calendar was reported and all trips of the other were missing (since 0.26.0).

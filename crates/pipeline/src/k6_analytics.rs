@@ -3010,6 +3010,30 @@ fn check_speed_and_duration<'a>(
                     continue;
                 }
 
+                // STM_021: two different stops at one coordinate. A stops.txt problem, so it is
+                // checked before the time guards below, like STM_035: rows without times or with
+                // one shared time used to hide the pair. The stops' own positions decide;
+                // shape_dist_traveled can differ between them (mdb-508, mdb-914).
+                if coords_buf[i].is_some() && coords_buf[i + 1].is_some() && leg_buf[i] < 1e-6 {
+                    let mut n = k6_notice(
+                        ctr, "STM_021", EntityType::Trip,
+                        Some(trip_id.to_string()), Some(trip_id.to_string()),
+                        "stop_times.txt", Some(b.line as u64), Some("stop_id"),
+                        Some(format!("{} → {}", idx.stop_id_of(a), idx.stop_id_of(b))),
+                        Some("> 0 m".to_string()),
+                        format!("trip_id '{trip_id}'{dep_suffix} stop_sequence {}-{}: distance 0: '{}' and '{}' are different stops at the same coordinate.",
+                            a.stop_sequence().unwrap_or(0), b.stop_sequence().unwrap_or(0), idx.stop_id_of(a), idx.stop_id_of(b)),
+                        "Verify stop coordinates in stops.txt; consecutive distinct stops should not be at the same location.",
+                    );
+                    let mut d = std::collections::BTreeMap::new();
+                    d.insert("stop_a".to_string(), idx.stop_id_of(a).to_string());
+                    d.insert("stop_b".to_string(), idx.stop_id_of(b).to_string());
+                    add_segment_context(&mut d, idx, stimes, i);
+                    n.details = Some(d.into());
+                    notices.push(n);
+                    continue;
+                }
+
                 let dep_a = a.departure_time().map(hms_to_secs);
                 let arr_b = b.arrival_time().map(hms_to_secs);
 
@@ -3140,33 +3164,6 @@ fn check_speed_and_duration<'a>(
                     .filter(|&d| d <= 4.0 * haver_km.max(0.05))
                     .map(|d| d.max(haver_km))
                     .unwrap_or(haver_km));
-
-                // The stops' own positions decide, not only dist_km: shape_dist_traveled can differ
-                // between two stops written at one coordinate (mdb-508, mdb-914).
-                if haver_km < 1e-6 || dist_km < 1e-6 {
-                    // Same stop_id was handled above as STM_035; a zero distance here is two
-                    // different stops at one coordinate.
-                    {
-                        // STM_021: different stop_ids at the same coordinates — a real data error.
-                        let mut n = k6_notice(
-                        ctr, "STM_021", EntityType::Trip,
-                        Some(trip_id.to_string()), Some(trip_id.to_string()),
-                        "stop_times.txt", Some(b.line as u64), Some("stop_id"),
-                        Some(format!("{} → {}", idx.stop_id_of(a), idx.stop_id_of(b))),
-                        Some("> 0 m".to_string()),
-                        format!("trip_id '{trip_id}'{dep_suffix} stop_sequence {}-{}: distance 0: '{}' and '{}' are different stops at the same coordinate.",
-                            a.stop_sequence().unwrap_or(0), b.stop_sequence().unwrap_or(0), idx.stop_id_of(a), idx.stop_id_of(b)),
-                        "Verify stop coordinates in stops.txt; consecutive distinct stops should not be at the same location.",
-                    );
-                        let mut d = std::collections::BTreeMap::new();
-                        d.insert("stop_a".to_string(), idx.stop_id_of(a).to_string());
-                        d.insert("stop_b".to_string(), idx.stop_id_of(b).to_string());
-                        add_segment_context(&mut d, idx, stimes, i);
-                        n.details = Some(d.into());
-                        notices.push(n);
-                    }
-                    continue;
-                }
 
                 timed_segments += 1;
                 // STM_025: <10s is not an error by itself; speed rules assess physical consistency.
