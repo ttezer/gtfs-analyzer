@@ -6071,6 +6071,36 @@ fn whitespace_fare_rule_fk_derivatives_are_suppressed_after_aggregation() {
     }
 }
 
+/// One finding per first route is kept: a same-name partner must not hide a real duplicate.
+#[test]
+fn vat_001_identical_partner_comes_before_a_same_name_one() {
+    let mut files = base_files();
+    let stops: String = (1..=5).map(|i| format!("P{i},P{i},41.{i},29.0\n")).collect();
+    let stops = format!("stop_id,stop_name,stop_lat,stop_lon\n{stops}");
+    let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+    for (trip, hour) in [("TA", 8), ("TB", 9), ("TC", 8)] {
+        for i in 1..=5 {
+            times += &format!("{trip},{hour:02}:{i}0:00,{hour:02}:{i}0:00,P{i},{i}\n");
+        }
+    }
+    let routes = b"route_id,agency_id,route_short_name,route_type\nRA,1,1,3\nRB,1,1,3\nRC,1,3,3\n";
+    let trips = b"route_id,service_id,trip_id\nRA,SVC1,TA\nRB,SVC1,TB\nRC,SVC1,TC\n";
+    for (name, body) in [
+        ("stops.txt", stops.as_bytes()),
+        ("routes.txt", routes.as_slice()),
+        ("trips.txt", trips.as_slice()),
+        ("stop_times.txt", times.as_bytes()),
+    ] {
+        files.iter_mut().find(|f| f.0 == name).unwrap().1 = body;
+    }
+    let ValidateResult::Ok(vr) = run(&files) else { panic!("expected Ok") };
+    let found: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "VAT_001").collect();
+    assert_eq!(found.len(), 1);
+    let d = found[0].details.as_ref().unwrap();
+    assert_eq!(d.get("route_b").map(|v| v.to_string()).as_deref(), Some("RC"));
+    assert_eq!(d.get("identical_trips").map(|v| v.to_string()).as_deref(), Some("1"));
+}
+
 /// `STM_017` reads only `stop_times.txt`. When `shapes.txt` has distances the summary must not say
 /// that the feed has none (tld-592).
 #[test]
@@ -9659,6 +9689,8 @@ fn analytics_findings_carry_planner_context() {
     let mut line7 = line.clone();
     line7.push("A7");
     add("R2-1", "R2", "", &line7, 36000, 120);
+    // The same trip as R1-00: only then are two similar routes a likely duplicate (VAT_001).
+    add("R2-2", "R2", "", &line, 36000, 120);
     add("R3-1", "R3", "SH1", &["A1", "B1", "B2"], 36000, 120);
     add("R4-1", "R4", "SH1", &["A1", "C1", "C2"], 36000, 120);
     add("R5-1", "R5", "SH1", &["N1", "D1", "D2"], 36000, 120);
@@ -9684,6 +9716,7 @@ fn analytics_findings_carry_planner_context() {
     assert_eq!(get(&d, "stops_a").as_deref(), Some("6"));
     assert_eq!(get(&d, "only_b").as_deref(), Some("A7"));
     assert_eq!(get(&d, "only_a"), None);
+    assert_eq!(get(&d, "identical_trips").as_deref(), Some("1"));
     for rule in ["VAT_002", "VAT_007"] {
         let d = find(&vr, rule);
         assert_eq!(get(&d, "nearby_stop_id").as_deref(), Some("N1"), "{rule}");
@@ -9706,8 +9739,8 @@ fn analytics_findings_carry_planner_context() {
     assert_eq!(get(&d, "cluster_0_nearest_stop_id").as_deref(), Some("A7"));
     let d = find(&vr, "VAT_006");
     assert_eq!(get(&d, "trips").as_deref(), Some("50"));
-    assert_eq!(get(&d, "total_trips").as_deref(), Some("55"));
-    assert_eq!(get(&d, "other_0_trips").as_deref(), Some("1"));
+    assert_eq!(get(&d, "total_trips").as_deref(), Some("56"));
+    assert_eq!(get(&d, "other_0_trips").as_deref(), Some("2"));
     assert_eq!(get(&d, "other_0_route_id").as_deref(), Some("R2"));
     let d = find(&vr, "VAT_008");
     assert_eq!(get(&d, "routes").as_deref(), Some("R3,R4,R5"));

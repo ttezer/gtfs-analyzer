@@ -2198,12 +2198,12 @@ fn fixtures() -> Vec<Fixture> {
 
         // ── VAT group (entity analytics, k6). VAT_006 (≥50 trips) inline bloat →
         //    left in debt. ─────────────────────────────────────────────────────
-        // VAT_001: two routes (same route_type) share >=85% of stops (route >=5 stops).
+        // VAT_001: two routes (same route_type) share >=85% of stops (route >=5 stops) and a trip.
         fx("VAT_001", vec![
             ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,Stop1,41.0,29.0\nS2,Stop2,41.1,29.1\nS3,Stop3,41.2,29.2\nS4,Stop4,41.3,29.3\nS5,Stop5,41.4,29.4\n"),
             ("routes.txt", "route_id,agency_id,route_short_name,route_type\nR1,1,101,3\nR2,1,102,3\n"),
             ("trips.txt", "route_id,service_id,trip_id\nR1,SVC1,T1\nR2,SVC1,T2\n"),
-            ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\nT1,08:20:00,08:20:00,S3,3\nT1,08:30:00,08:30:00,S4,4\nT1,08:40:00,08:40:00,S5,5\nT2,09:00:00,09:00:00,S1,1\nT2,09:10:00,09:10:00,S2,2\nT2,09:20:00,09:20:00,S3,3\nT2,09:30:00,09:30:00,S4,4\nT2,09:40:00,09:40:00,S5,5\n"),
+            ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\nT1,08:20:00,08:20:00,S3,3\nT1,08:30:00,08:30:00,S4,4\nT1,08:40:00,08:40:00,S5,5\nT2,08:00:00,08:00:00,S1,1\nT2,08:10:00,08:10:00,S2,2\nT2,08:20:00,08:20:00,S3,3\nT2,08:30:00,08:30:00,S4,4\nT2,08:40:00,08:40:00,S5,5\n"),
         ]),
         // VAT_002: stop has >=4 routes but no transfers are defined (transfer hub).
         // Four routes pass through S1 AND a route absent from S1 (R5) passes through S9

@@ -2447,7 +2447,9 @@ function vatRuleText(n: Notice, result: ValidationResult): string | null {
           nb: localizedNumber(d.stops_b || '—'), pct: localizedNumber(pct),
         }),
         diff > 0 ? t('producer.card.VAT_001.what_diff', { n: localizedNumber(String(diff)) }) : t('producer.card.VAT_001.what_same'),
-      ].join(' ');
+        d.identical_trips ? t('producer.card.VAT_001.what_identical', { a: label(a), b: label(b), n: localizedNumber(d.identical_trips) })
+          : d.message_variant === 'same_name' ? t('producer.card.VAT_001.what_same_name') : '',
+      ].filter(Boolean).join(' ');
     }
     case 'VAT_002':
     case 'VAT_007': {
@@ -4009,7 +4011,7 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
         ? t('producer.card.vat_transfer_action', {
           stop: result.name_index.stops?.[n.entity_id] || n.entity_id, near: result.name_index.stops?.[d.nearby_stop_id] || d.nearby_stop_id,
         })
-        : t(`producer.card.${g.ruleId}.action`);
+        : t(`producer.card.${g.ruleId}.action${g.ruleId === 'VAT_001' && d.message_variant === 'same_name' ? '_same_name' : ''}`);
       return { title: t(`producer.card.${g.ruleId}.title`), what, action };
     }
     case 'TRP_001': case 'TRP_002': case 'TRP_003': case 'TRP_004': case 'TRP_005': case 'TRP_006': case 'TRP_007':

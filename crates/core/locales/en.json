@@ -588,7 +588,8 @@
     "DQ_020": "Recommended field '{field}' is missing or empty in '{file}' ({observed_value} rows).",
     "DQ_021": "{observed_value} duplicate primary-key findings in '{entity_id}'.",
     "DQ_022": "{observed_value} of stops share the same stop_name — possible placeholder or test data.",
-    "VAT_001": "Routes '{entity_id}' and '{route_b}' share most stops ({observed_value}) — possible duplicate.",
+    "VAT_001": "Routes '{entity_id}' and '{route_b}' share most stops ({observed_value}); identical trips on the same days: {identical_trips} — probable duplicate.",
+    "VAT_001.same_name": "Routes '{entity_id}' and '{route_b}' have the same name and share most stops ({observed_value}) — one route may be split over several route_ids.",
     "VAT_002": "Stop '{entity_id}': potential transfer hub — many routes pass ({routes}) but no transfers are defined.",
     "VAT_003": "Trip '{entity_id}': trip duration is a statistical outlier ({observed_value}).",
     "VAT_005": "Isolated stop clusters disconnected from the main network (the largest trip-connected set of stops) — these stops are connected among themselves but no trip links them to the main network.",
@@ -1508,6 +1509,7 @@
     "CAL_024": "Update the service calendar or publish a new feed.",
     "TRP_031": "Assign a valid route_id to every trip.",
     "VAT_001": "Merge the two routes or differentiate them with distinct alignments.",
+    "VAT_001.same_name": "Put the trips under one route_id; if these are separate services, give the routes different names.",
     "VAT_002": "Review whether an explicit transfer in transfers.txt is needed for this stop.",
     "VAT_003": "Review the stop_times.txt values and trip routes for this statistical outlier.",
     "VAT_005": "Verify that disconnected stops are linked to trips and that stop_times records are correct.",
@@ -5991,7 +5993,7 @@
     },
     "VAT_001": {
       "title": "Two routes on almost the same path",
-      "what": "Two routes of the same type serve largely the same stops; they may be two copies of the same route.",
+      "what": "Two routes of the same type serve largely the same stops and have the same trips or the same name; they may be two records of one route.",
       "action": "If they really are separate routes this is fine; if they are copies, merge them."
     },
     "VAT_002": {

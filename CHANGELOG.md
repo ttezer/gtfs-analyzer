@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`DQ_005c` no longer calls a coordinate with a stray space missing.** A feed that writes `"  45.5"` got "coordinates are missing on 100% of stops" although every stop had one. `DQ_016` still reports the whitespace. Scores of such feeds can rise.
+- **`VAT_001` reports two routes only with identical trips or the same name.** Sharing 85% of the stops was enough to be called a probable duplicate, also for the two directions of a line and for lines with their own timetable. Now the routes must also have trips with the same stops and times on a common day (`details.identical_trips`), or the same short or long name; the second case has its own message, that one route may be split over several `route_id`s (`details.message_variant: same_name`). 809 local feeds: 1,240 → 432 findings, 162 → 77 feeds.
 - **`STM_017` names the file it looks at.** The feed summary said that `shape_dist_traveled` is not used anywhere in the feed, also when `shapes.txt` has it; it now says that `stop_times.txt` has no values. Counts and scores do not change.
 - **`GEO_013` (Info) counts stops whose coordinates have a stray space too,** and no longer a stop that has only a latitude. It was missing when every coordinate of the feed was padded.
 - **HTML report: the line with the feed name starts with "Source:" again,** not with the name of a missing translation.

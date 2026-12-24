@@ -530,6 +530,7 @@
     "CAL_026": "feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.",
     "AGN_019": "İkisini de kontrol edin: agency_timezone kuruluşun hizmet verdiği yerin saat dilimi olmalı, durak koordinatları da durakların gerçek yeri olmalı.",
     "VAT_001": "İki hattı birleştirin ya da güzergahları ayırt edilir biçimde farklılaştırın.",
+    "VAT_001.same_name": "Seferleri tek route_id altında toplayın; ayrı hizmetlerse hatlara farklı ad verin.",
     "VAT_002": "transfers.txt'e bu durak için aktarma kayıtları ekleyin (transfer_type=2 ile bekleme süresi belirtin).",
     "VAT_003": "stop_times.txt zaman değerlerini ve sefer güzergahını doğrulayın.",
     "VAT_005": "Ayrı bir servis bölgesi değilse, ortak durakların başka rotalarla aynı stop_id'yi paylaştığını veya bağlantı seferlerinin tanımlı olduğunu kontrol edin (sık neden: aynı yerin platform-özel ayrı stop_id'lerle modellenmesi).",
@@ -3240,7 +3241,8 @@
       "{field} '{raw}' cannot be read as a decimal number.": "{field} '{raw}' ondalık sayı olarak okunamıyor."
     },
     "VAT_001": {
-      "Routes {a0} and {a1} share {a2}% of their stops — probably a duplicate route.": "{a0} ve {a1} hatları %{a2} oranda aynı durağı paylaşıyor — muhtemel kopya hat."
+      "Routes {a} and {b} share {pct}% of their stops; identical trips on the same days: {same} — probably a duplicate route.": "{a} ve {b} hatları %{pct} oranda aynı durağı paylaşıyor; aynı günlerde özdeş sefer: {same} — muhtemel kopya hat.",
+      "Routes {a} and {b} have the same name and share {pct}% of their stops — one route may be split over several route_ids.": "{a} ve {b} hatlarının adı aynı ve duraklarının %{pct} kadarı ortak — tek hat birden çok route_id'ye bölünmüş olabilir."
     },
     "VAT_002": {
       "{a0} routes pass stop '{name}' (code: '{stop_id}') ({routes_label_str}); no transfer is defined in transfers.txt.": "'{name}' (kod: '{stop_id}') durağından {a0} hat geçiyor ({routes_label_str}); transfers.txt'te aktarma tanımlı değil."
@@ -7301,7 +7303,7 @@
     },
     "VAT_001": {
       "title": "İki hat neredeyse aynı güzergâhta",
-      "what": "Aynı türdeki iki hat büyük ölçüde aynı duraklardan geçiyor; aynı hattın iki kopyası olabilir.",
+      "what": "Aynı türdeki iki hat büyük ölçüde aynı duraklardan geçiyor ve seferleri ya da adları aynı; tek hattın iki kaydı olabilir.",
       "action": "Gerçekten ayrı hatlarsa sorun yok; kopyaysa birleştirin."
     },
     "VAT_002": {

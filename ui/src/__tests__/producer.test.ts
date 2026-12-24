@@ -1346,13 +1346,22 @@ describe('Üretici kartı görünümü', () => {
 
     // VAT_001: both routes by number, the shared and the differing stops; both routes drawn.
     let out = render(notice('a', 'VAT_001', 'MEDIUM', { entity_type: 'Route', entity_id: 'R1', observed_value: 'Jaccard=50%',
-      details: { routes: 'R1,R2', route_b: 'R2', shared_stops: '2', stops_a: '3', stops_b: '3', only_a: 'S3', only_b: 'S4' } }));
+      details: { routes: 'R1,R2', route_b: 'R2', shared_stops: '2', stops_a: '3', stops_b: '3', only_a: 'S3', only_b: 'S4', identical_trips: '4' } }));
+    expect(out.html).toContain('10 hattının 4 seferi, 20 hattında aynı günlerde, aynı duraklarda ve aynı saatlerde de var.');
+    expect(out.html).toContain('kopyaysa birleştirin');
     expect(out.html).toContain('10 ve 20 hatları aynı türde ve durakları büyük ölçüde ortak: 2 durak iki hatta da var (10: 3 durak, 20: 3 durak; benzerlik %50).');
     expect(out.html).toContain('İki hat yalnız 2 durakta ayrılıyor');
     expect(out.html).toContain('<tr class="bad"><td>Çarşı (S3)</td><td>✓</td><td>—</td></tr>');
     expect(out.html).toContain('<tr class="bad"><td>Liman (S4)</td><td>—</td><td>✓</td></tr>');
     expect(out.map.opts?.extraPolylines).toHaveLength(2);
     expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(2);
+
+    // The same name without identical trips: one route split over two records, with its own advice.
+    out = render(notice('a', 'VAT_001', 'MEDIUM', { entity_type: 'Route', entity_id: 'R1', observed_value: 'Jaccard=100%',
+      details: { routes: 'R1,R2', route_b: 'R2', shared_stops: '3', stops_a: '3', stops_b: '3', message_variant: 'same_name' } }));
+    expect(out.html).toContain('İki hattın adı aynı ama özdeş seferleri yok');
+    expect(out.html).toContain('ayrı hizmetlerse adlarını ayırın');
+    expect(out.html).not.toContain('kopyaysa birleştirin');
 
     // VAT_002: the nearby stop a transfer could link, its distance and routes; both stops red, linked.
     out = render(notice('a', 'VAT_002', 'INFO', { entity_type: 'Stop', entity_id: 'S1', observed_value: '2 routes',

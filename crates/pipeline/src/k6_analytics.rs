@@ -15183,6 +15183,89 @@ const VAT005_NEAREST_PROBE: usize = 20;
 const VAT006_OTHERS: usize = 5;
 const VAT008_ROUTES: usize = 20;
 
+/// VAT_001: for each pair, how many trips of the first route have an identical trip on the second:
+/// the same stops at the same times, on at least one common day. As in `TRP_036`, two
+/// frequency-based trips match only when their windows overlap, and never match a plain trip.
+fn identical_trips_between(
+    records: &EntityRecords,
+    derived: &DerivedData,
+    idx: &StopTimesIndex<'_>,
+    route_list: &[(&str, &FxHashSet<&str>, u32)],
+    pairs: &[(usize, usize, usize, f64)],
+) -> Vec<usize> {
+    use std::hash::{Hash, Hasher};
+    type Rows<'r> = &'r [CompactStopTime];
+    /// (trip_id, service_id, rows) by the hash of the rows.
+    type TripsByHash<'r> = FxHashMap<u64, Vec<(&'r str, &'r str, Rows<'r>)>>;
+    fn time(st: &CompactStopTime) -> Option<(u32, u32, u32)> {
+        st.departure_time().or_else(|| st.arrival_time())
+    }
+    fn identical(a: Rows<'_>, b: Rows<'_>) -> bool {
+        a.len() == b.len()
+            && a.iter().zip(b).all(|(x, y)| x.stop_idx == y.stop_idx && time(x) == time(y))
+    }
+
+    if pairs.is_empty() {
+        return Vec::new();
+    }
+    // Trips of the routes in question, by a hash of their stops and times.
+    let ti = &records.trip_interns;
+    let mut by_route: FxHashMap<&str, TripsByHash<'_>> = pairs
+        .iter()
+        .flat_map(|&(i, j, _, _)| [i, j])
+        .map(|i| (route_list[i].0, FxHashMap::default()))
+        .collect();
+    for t in &records.trips {
+        let Some(trips) = by_route.get_mut(ti.route_id(t)) else { continue };
+        let Some(&rows) = idx.by_trip.get(t.trip_id.as_str()) else { continue };
+        // Without a single time there is nothing to compare.
+        if rows.iter().all(|st| time(st).is_none()) {
+            continue;
+        }
+        let mut h = rustc_hash::FxHasher::default();
+        for st in rows {
+            (st.stop_idx, time(st)).hash(&mut h);
+        }
+        trips.entry(h.finish()).or_default().push((t.trip_id.as_str(), ti.service_id(t), rows));
+    }
+
+    let secs = |(h, m, s): (u32, u32, u32)| h * 3600 + m * 60 + s;
+    let mut windows: FxHashMap<&str, Vec<(u32, u32)>> = FxHashMap::default();
+    for f in &records.frequencies {
+        if let (Some(from), Some(to)) = (f.start_time, f.end_time) {
+            windows.entry(f.trip_id.as_str()).or_default().push((secs(from), secs(to)));
+        }
+    }
+    let windows_meet = |a: &str, b: &str| match (windows.get(a), windows.get(b)) {
+        (None, None) => true,
+        (Some(x), Some(y)) => x.iter().any(|&(s1, e1)| y.iter().any(|&(s2, e2)| s1 < e2 && s2 < e1)),
+        _ => false,
+    };
+    let active = &derived.calendar_bitmap.active_dates;
+    let mut common_day: FxHashMap<(&str, &str), bool> = FxHashMap::default();
+    pairs
+        .iter()
+        .map(|&(i, j, _, _)| {
+            let (a, b) = (&by_route[route_list[i].0], &by_route[route_list[j].0]);
+            let mut n = 0;
+            for (hash, trips) in a {
+                let Some(others) = b.get(hash) else { continue };
+                for &(trip, svc, rows) in trips {
+                    n += usize::from(others.iter().any(|&(other, other_svc, other_rows)| {
+                        *common_day.entry((svc, other_svc)).or_insert_with(|| {
+                            svc == other_svc
+                                || matches!((active.get(svc), active.get(other_svc)),
+                                    (Some(x), Some(y)) if !x.is_disjoint(y))
+                        }) && windows_meet(trip, other)
+                            && identical(rows, other_rows)
+                    }));
+                }
+            }
+            n
+        })
+        .collect()
+}
+
 fn check_vat_analytics(
     records: &EntityRecords,
     derived: &DerivedData,
@@ -15312,6 +15395,8 @@ fn check_vat_analytics(
         // same feed could name other routes after an unrelated change.
         route_list.sort_unstable_by_key(|&(rid, _, _)| rid);
 
+        // (route a, route b, shared stops, Jaccard); indices into `route_list`.
+        let mut pairs: Vec<(usize, usize, usize, f64)> = Vec::new();
         // O(n²) → skip on large feeds.
         if route_list.len() <= 300 {
             for i in 0..route_list.len() {
@@ -15347,62 +15432,104 @@ fn check_vat_analytics(
                     {
                         continue;
                     }
-
-                    let la = route_label.get(rid_a).copied().unwrap_or(rid_a);
-                    let lb = route_label.get(rid_b).copied().unwrap_or(rid_b);
-                    // If the label differs from route_id, show route_id too (so two different routes
-                    // with the same short name do not produce an indistinguishable message like "'20' and '20'").
-                    let disp = |rid: &str, label: &str| {
-                        if label == rid {
-                            format!("'{rid}'")
-                        } else {
-                            format!("'{label}' (route_id '{rid}')")
-                        }
-                    };
-                    let mut n = k6_notice(
-                        ctr,
-                        "VAT_001",
-                        EntityType::Route,
-                        Some(rid_a.to_string()),
-                        Some(rid_a.to_string()),
-                        "routes.txt",
-                        None,
-                        Some("route_id"),
-                        Some(format!("Jaccard={:.0}%", jaccard * 100.0)),
-                        None,
-                        format!("Routes {} and {} share {:.0}% of their stops — probably a duplicate route.",
-                            disp(rid_a, la), disp(rid_b, lb), jaccard * 100.0),
-                        "Merge the two routes or differentiate them with distinct alignments.",
-                    );
-                    // Map: provide both routes so they can be drawn in different colors.
-                    // route_b: lets the EN/JA message template name the second route (details
-                    // keys become parameters in tMsg).
-                    let mut d = std::collections::BTreeMap::new();
-                    d.insert("routes".to_string(), format!("{rid_a},{rid_b}"));
-                    d.insert("route_b".to_string(), rid_b.to_string());
-                    // Planner context: how many stops they share and which stops only one serves.
-                    d.insert("shared_stops".to_string(), inter.to_string());
-                    d.insert("stops_a".to_string(), stops_a.len().to_string());
-                    d.insert("stops_b".to_string(), stops_b.len().to_string());
-                    let only = |x: &FxHashSet<&str>, y: &FxHashSet<&str>| -> String {
-                        let mut v: Vec<&str> =
-                            x.iter().copied().filter(|s| !y.contains(s)).collect();
-                        v.sort_unstable();
-                        v.truncate(VAT001_ONLY_EXAMPLES);
-                        v.join(",")
-                    };
-                    let only_a = only(stops_a, stops_b);
-                    let only_b = only(stops_b, stops_a);
-                    if !only_a.is_empty() {
-                        d.insert("only_a".to_string(), only_a);
-                    }
-                    if !only_b.is_empty() {
-                        d.insert("only_b".to_string(), only_b);
-                    }
-                    n.details = Some(d.into());
-                    notices.push(n);
+                    pairs.push((i, j, inter, jaccard));
                 }
             }
+        }
+        // Shared stops alone do not make a duplicate: the two directions of a line and two lines
+        // with their own timetables share them too. Of 1,240 findings in 162 local feeds
+        // (2026-12-25) 812 had neither an identical trip nor a common name. Report only those two cases.
+        let same_trips = identical_trips_between(records, derived, idx, &route_list, &pairs);
+        let route_names: FxHashMap<&str, [String; 2]> = records
+            .routes
+            .iter()
+            .map(|r| {
+                let norm = |v: &Option<String>| v.as_deref().unwrap_or("").trim().to_lowercase();
+                (r.route_id.as_str(), [norm(&r.route_short_name), norm(&r.route_long_name)])
+            })
+            .collect();
+        let same_name = |a: &str, b: &str| match (route_names.get(a), route_names.get(b)) {
+            (Some(x), Some(y)) => x.iter().zip(y).any(|(p, q)| !p.is_empty() && p == q),
+            _ => false,
+        };
+        // Dedup keeps one finding per first route: its identical pair goes before a same-name one.
+        let mut found: Vec<_> = pairs.into_iter().zip(same_trips).collect();
+        found.sort_by_key(|&((i, ..), same)| (i, same == 0));
+        for ((i, j, inter, jaccard), same) in found {
+            let (rid_a, stops_a, _) = route_list[i];
+            let (rid_b, stops_b, _) = route_list[j];
+            if same == 0 && !same_name(rid_a, rid_b) {
+                continue;
+            }
+            let la = route_label.get(rid_a).copied().unwrap_or(rid_a);
+            let lb = route_label.get(rid_b).copied().unwrap_or(rid_b);
+            // If the label differs from route_id, show route_id too (so two different routes
+            // with the same short name do not produce an indistinguishable message like "'20' and '20'").
+            let disp = |rid: &str, label: &str| {
+                if label == rid {
+                    format!("'{rid}'")
+                } else {
+                    format!("'{label}' (route_id '{rid}')")
+                }
+            };
+            let (a, b, pct) = (disp(rid_a, la), disp(rid_b, lb), jaccard * 100.0);
+            let (message, remediation) = if same > 0 {
+                (
+                    format!("Routes {a} and {b} share {pct:.0}% of their stops; identical trips on the same days: {same} — probably a duplicate route."),
+                    "Merge the two routes or differentiate them with distinct alignments.",
+                )
+            } else {
+                (
+                    format!("Routes {a} and {b} have the same name and share {pct:.0}% of their stops — one route may be split over several route_ids."),
+                    "Put the trips under one route_id; if these are separate services, give the routes different names.",
+                )
+            };
+            let mut n = k6_notice(
+                ctr,
+                "VAT_001",
+                EntityType::Route,
+                Some(rid_a.to_string()),
+                Some(rid_a.to_string()),
+                "routes.txt",
+                None,
+                Some("route_id"),
+                Some(format!("Jaccard={:.0}%", jaccard * 100.0)),
+                None,
+                message,
+                remediation,
+            );
+            // Map: provide both routes so they can be drawn in different colors.
+            // route_b: lets the EN/JA message template name the second route (details
+            // keys become parameters in tMsg).
+            let mut d = std::collections::BTreeMap::new();
+            d.insert("routes".to_string(), format!("{rid_a},{rid_b}"));
+            d.insert("route_b".to_string(), rid_b.to_string());
+            if same > 0 {
+                d.insert("identical_trips".to_string(), same.to_string());
+            } else {
+                d.insert("message_variant".to_string(), "same_name".to_string());
+            }
+            // Planner context: how many stops they share and which stops only one serves.
+            d.insert("shared_stops".to_string(), inter.to_string());
+            d.insert("stops_a".to_string(), stops_a.len().to_string());
+            d.insert("stops_b".to_string(), stops_b.len().to_string());
+            let only = |x: &FxHashSet<&str>, y: &FxHashSet<&str>| -> String {
+                let mut v: Vec<&str> =
+                    x.iter().copied().filter(|s| !y.contains(s)).collect();
+                v.sort_unstable();
+                v.truncate(VAT001_ONLY_EXAMPLES);
+                v.join(",")
+            };
+            let only_a = only(stops_a, stops_b);
+            let only_b = only(stops_b, stops_a);
+            if !only_a.is_empty() {
+                d.insert("only_a".to_string(), only_a);
+            }
+            if !only_b.is_empty() {
+                d.insert("only_b".to_string(), only_b);
+            }
+            n.details = Some(d.into());
+            notices.push(n);
         }
     }
 
@@ -25033,8 +25160,8 @@ mod tests {
                         "T2",
                         i,
                         &format!("S{i}"),
-                        (h, 5, 0),
-                        (h, 5, 0),
+                        (h, 0, 0),
+                        (h, 0, 0),
                         i as u64 + 10,
                     ),
                 ]
@@ -25053,6 +25180,131 @@ mod tests {
             result.notices.iter().any(|n| n.rule_id == "VAT_001"),
             "VAT_001 olmalı"
         );
+    }
+
+    /// Two routes over the same six stops; `(trip, route, service, first stop at the far end, hour)`.
+    fn vat_001_feed(
+        names: [(&str, &str); 2],
+        trips: &[(&str, &str, &str, bool, u32)],
+        active: &[(&str, &[u32])],
+        frequencies: Vec<FrequencyRecord>,
+    ) -> Vec<Notice> {
+        let mut routes = vec![route("R1", 3), route("R2", 3)];
+        for (r, (short, long)) in routes.iter_mut().zip(names) {
+            r.route_short_name = Some(short.to_string());
+            r.route_long_name = Some(long.to_string());
+        }
+        let trip_records = trips
+            .iter()
+            .map(|&(t, r, svc, _, _)| trip_with_service(t, r, svc))
+            .collect();
+        let records = crate::k2::EntityRecords {
+            stops: (1..=6)
+                .map(|i| stop(&format!("S{i}"), 41.0 + i as f64 * 0.01, 29.0))
+                .collect(),
+            routes,
+            trips: trip_records,
+            trip_interns: take_ti(),
+            stop_times: trips
+                .iter()
+                .flat_map(|&(t, _, _, back, h)| {
+                    (1..=6u32).map(move |i| {
+                        let s = if back { 7 - i } else { i };
+                        stoptime(t, i, &format!("S{s}"), (h, i * 5, 0), (h, i * 5, 0), 2)
+                    })
+                })
+                .collect(),
+            frequencies,
+            ..Default::default()
+        };
+        let mut derived = empty_derived();
+        for (svc, days) in active {
+            derived
+                .calendar_bitmap
+                .active_dates
+                .insert(svc.to_string(), days.iter().copied().collect());
+        }
+        analyze(&records, &derived, &default_config(), 20260514)
+            .notices
+            .into_iter()
+            .filter(|n| n.rule_id == "VAT_001")
+            .collect()
+    }
+
+    #[test]
+    fn vat_001_needs_identical_trips_or_the_same_name() {
+        let other = [("1", "North"), ("2", "South")];
+        // The two directions of a line, and two lines at different hours: separate routes.
+        for t2 in [("T2", "R2", "A", true, 8), ("T2", "R2", "A", false, 9)] {
+            let found = vat_001_feed(other, &[("T1", "R1", "A", false, 8), t2], &[], vec![]);
+            assert!(found.is_empty(), "{t2:?}: {found:?}");
+        }
+        // The same stops at the same times on the same days.
+        let found = vat_001_feed(
+            other,
+            &[("T1", "R1", "A", false, 8), ("T2", "R2", "A", false, 8), ("T3", "R1", "A", false, 9)],
+            &[],
+            vec![],
+        );
+        assert_eq!(found.len(), 1);
+        assert_eq!(
+            found[0].message,
+            "Routes '1' (route_id 'R1') and '2' (route_id 'R2') share 100% of their stops; identical trips on the same days: 1 — probably a duplicate route."
+        );
+        let d = found[0].details.as_ref().unwrap();
+        assert_eq!(d.get("identical_trips").map(String::as_str), Some("1"));
+        assert_eq!(d.get("message_variant"), None);
+        // The same name, in any letter case, without an identical trip: a split route.
+        for names in [[("1", "a"), ("1", "b")], [("1", "Loop"), ("2", " LOOP ")]] {
+            let found = vat_001_feed(
+                names,
+                &[("T1", "R1", "A", false, 8), ("T2", "R2", "A", false, 9)],
+                &[],
+                vec![],
+            );
+            assert_eq!(found.len(), 1, "{names:?}");
+            assert!(found[0].message.contains("have the same name"), "{}", found[0].message);
+            let d = found[0].details.as_ref().unwrap();
+            assert_eq!(d.get("message_variant").map(String::as_str), Some("same_name"));
+        }
+        // Empty names are not "the same name".
+        let found = vat_001_feed(
+            [("", ""), ("", "")],
+            &[("T1", "R1", "A", false, 8), ("T2", "R2", "A", false, 9)],
+            &[],
+            vec![],
+        );
+        assert!(found.is_empty(), "{found:?}");
+    }
+
+    #[test]
+    fn vat_001_identical_trips_must_run_together() {
+        let other = [("1", "North"), ("2", "South")];
+        // The routes share day 2, but the trips at 08:00 do not.
+        let trips = [
+            ("T1", "R1", "A", false, 8),
+            ("T2", "R2", "B", false, 8),
+            ("T3", "R2", "A", false, 9),
+        ];
+        let days: [(&str, &[u32]); 2] = [("A", &[20260601]), ("B", &[20260602])];
+        assert!(vat_001_feed(other, &trips, &days, vec![]).is_empty());
+        let days: [(&str, &[u32]); 2] = [("A", &[20260601]), ("B", &[20260601, 20260602])];
+        assert_eq!(vat_001_feed(other, &trips, &days, vec![]).len(), 1);
+        // Frequency trips repeat a template: only overlapping windows show the same departures.
+        let window = |t: &str, from: u32, to: u32| FrequencyRecord {
+            trip_id: t.into(),
+            start_time: Some((from, 0, 0)),
+            end_time: Some((to, 0, 0)),
+            headway_secs: Some(600),
+            exact_times: None,
+            row: Default::default(),
+            line: 2,
+        };
+        let trips = [("T1", "R1", "A", false, 0), ("T2", "R2", "A", false, 0)];
+        let apart = vec![window("T1", 6, 9), window("T2", 9, 12)];
+        assert!(vat_001_feed(other, &trips, &[], apart).is_empty());
+        let together = vec![window("T1", 6, 9), window("T2", 8, 12)];
+        assert_eq!(vat_001_feed(other, &trips, &[], together).len(), 1);
     }
 
     #[test]

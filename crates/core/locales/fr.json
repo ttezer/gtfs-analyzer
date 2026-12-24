@@ -588,7 +588,8 @@
     "DQ_020": "Le champ recommandé « {field} » est absent ou vide dans « {file} » ({observed_value} lignes).",
     "DQ_021": "Doublons de clé primaire dans « {entity_id} » : {observed_value}.",
     "DQ_022": "{observed_value} des arrêts partagent le même stop_name — données de remplissage ou de test possibles.",
-    "VAT_001": "Les lignes « {entity_id} » et « {route_b} » partagent la plupart de leurs arrêts ({observed_value}) — doublon possible.",
+    "VAT_001": "Les lignes « {entity_id} » et « {route_b} » partagent la plupart de leurs arrêts ({observed_value}) ; courses identiques aux mêmes dates : {identical_trips} — doublon probable.",
+    "VAT_001.same_name": "Les lignes « {entity_id} » et « {route_b} » portent le même nom et partagent la plupart de leurs arrêts ({observed_value}) — une même ligne est peut-être répartie sur plusieurs route_id.",
     "VAT_002": "Arrêt « {entity_id} » : pôle de correspondance potentiel — de nombreuses lignes y passent ({routes}) mais aucune correspondance n’est définie.",
     "VAT_003": "Course « {entity_id} » : la durée de la course est une valeur statistiquement aberrante ({observed_value}).",
     "VAT_005": "Grappes d’arrêts isolées, déconnectées du réseau principal (le plus grand ensemble d’arrêts reliés par des courses) — ces arrêts sont reliés entre eux mais aucune course ne les rattache au réseau principal.",
@@ -879,6 +880,7 @@
     "CAL_024": "Mettez à jour le calendrier de service ou publiez un nouveau jeu de données.",
     "TRP_031": "Attribuez un route_id valide à chaque course.",
     "VAT_001": "Fusionnez les deux lignes, ou différenciez-les par des tracés distincts.",
+    "VAT_001.same_name": "Regroupez les courses sous un seul route_id ; si ce sont des services distincts, donnez aux lignes des noms différents.",
     "VAT_002": "Vérifiez si une correspondance explicite dans transfers.txt est nécessaire pour cet arrêt.",
     "VAT_003": "Vérifiez les valeurs de stop_times.txt et les parcours associés à cette valeur aberrante.",
     "VAT_005": "Vérifiez que les arrêts déconnectés sont rattachés à des courses et que les enregistrements stop_times sont corrects.",
@@ -5362,7 +5364,7 @@
     },
     "VAT_001": {
       "title": "Deux lignes presque identiques",
-      "what": "Deux lignes du même mode desservent en grande partie les mêmes arrêts ; il peut s’agir de copies.",
+      "what": "Deux lignes du même mode desservent en grande partie les mêmes arrêts et ont les mêmes courses ou le même nom ; il peut s’agir d’une seule ligne enregistrée deux fois.",
       "action": "Si ce sont vraiment des lignes distinctes, c’est normal ; sinon fusionnez-les."
     },
     "VAT_002": {
