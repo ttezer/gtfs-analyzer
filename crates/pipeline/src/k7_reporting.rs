@@ -1113,6 +1113,21 @@ where
     (kept, totals)
 }
 
+/// The line of a finding, or what it is about when it has none (a service, a location group):
+/// without that, one such finding would stand for all of them and hide the rest.
+fn write_place(buf: &mut String, n: &Notice) {
+    use std::fmt::Write as _;
+    match n.line {
+        Some(line) => {
+            let _ = write!(buf, "{line}");
+        }
+        None => {
+            buf.push_str("id:");
+            buf.push_str(n.entity_id.as_deref().unwrap_or(""));
+        }
+    }
+}
+
 // \x00 is used as the separator — GTFS IDs, file names, and field names cannot contain
 // a null byte, preventing collisions caused by characters such as '|' in entity_id/file/field.
 fn write_dedup_key(buf: &mut String, n: &Notice, level: DedupLevel) {
@@ -1140,8 +1155,7 @@ fn write_dedup_key(buf: &mut String, n: &Notice, level: DedupLevel) {
                 buf.push(SEP);
                 buf.push_str(f);
                 buf.push(SEP);
-                use std::fmt::Write as _;
-                let _ = write!(buf, "{}", n.line.unwrap_or(0));
+                write_place(buf, n);
             }
             None => {
                 buf.push_str(&n.rule_id);
@@ -1156,8 +1170,7 @@ fn write_dedup_key(buf: &mut String, n: &Notice, level: DedupLevel) {
                 buf.push(SEP);
                 buf.push_str(f);
                 buf.push(SEP);
-                use std::fmt::Write as _;
-                let _ = write!(buf, "{}", n.line.unwrap_or(0));
+                write_place(buf, n);
                 buf.push(SEP);
                 buf.push_str(n.field.as_deref().unwrap_or(""));
             }
@@ -2380,6 +2393,20 @@ mod tests {
         n2.entity_type = EntityType::Stop;
         n2.entity_id = Some("X".into()); // same ID, different type
         assert_eq!(dedup(vec![n1, n2]).len(), 2);
+    }
+
+    #[test]
+    fn dedup_without_a_line_keeps_each_entity() {
+        // CLD_006/CLD_007 judge a service and have no line: one service hid all the others.
+        let of = |service: &str| {
+            let mut n = notice(service, "CLD_006", Severity::Bilgi, RuleClass::Analytics);
+            n.file = Some("calendar_dates.txt".into());
+            n.entity_id = Some(service.into());
+            n
+        };
+        assert_eq!(dedup(vec![of("A"), of("B"), of("A")]).len(), 2);
+        let (kept, totals) = dedup_and_cap_by_rule(vec![of("A"), of("B"), of("A")], |_| 1);
+        assert_eq!((kept.len(), totals["CLD_006"]), (1, 2));
     }
 
     // Row dedup: file=None → must not deduplicate; each notice remains distinct
