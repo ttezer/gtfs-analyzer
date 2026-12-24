@@ -1542,7 +1542,7 @@ fn build_r9(notices: &[Notice], resolution: &SymptomResolution) -> R9Report {
         .into_iter()
         .map(|(rule_id, indices)| {
             let first = &notices[indices[0]];
-            let severity = first.severity;
+            let severity = indices.iter().map(|&i| notices[i].severity).min().unwrap_or(first.severity);
             let rule_class = get_rule(rule_id)
                 .map(|m| m.rule_class)
                 .unwrap_or(first.rule_class);
@@ -1560,6 +1560,14 @@ fn build_r9(notices: &[Notice], resolution: &SymptomResolution) -> R9Report {
 
             // Closure set: all notices that close when this R9 item is selected (root + downstream)
             let closure = closure_notice_indices_for_group(&indices, notices, resolution);
+
+            // A root may hide the finding that blocks publication (STP_008 hides STP_012): then
+            // this item is what stands between the feed and publication.
+            if !labels.contains(&R9Label::Blocker)
+                && closure.iter().any(|&i| is_pub_relevant(&notices[i]))
+            {
+                labels.insert(0, R9Label::Blocker);
+            }
 
             // R5 overall score improvement: R5 recomputed without the closure set, with the
             // same per-rule saturating penalty as class_score. Because instance_multiplier
@@ -1802,7 +1810,7 @@ fn notice_score_weight(notice: &Notice, has_opr011: bool, has_stm033: bool) -> f
         .unwrap_or(1.0)
 }
 
-/// Per-rule input of the R5 class score: class, `severity × score_weight` of the first
+/// Per-rule input of the R5 class score: class, `severity × score_weight` of the worst
 /// notice (as in class_score) and notice count.
 struct R5RulePenalty {
     class: RuleClass,
@@ -1814,17 +1822,15 @@ fn r5_rule_penalties(notices: &[Notice]) -> HashMap<&str, R5RulePenalty> {
     let mut rules: HashMap<&str, R5RulePenalty> = HashMap::new();
     let key_rules = present_key_rules(notices);
     for n in notices.iter().filter(|n| !shadowed_in_score(n, &key_rules)) {
-        rules
+        let weight = n.severity.weight()
+            * get_rule(&n.rule_id)
+                .map(|meta| meta.score_weight)
+                .unwrap_or(1.0);
+        let rule = rules
             .entry(n.rule_id.as_str())
-            .or_insert_with(|| R5RulePenalty {
-                class: n.rule_class,
-                weight: n.severity.weight()
-                    * get_rule(&n.rule_id)
-                        .map(|meta| meta.score_weight)
-                        .unwrap_or(1.0),
-                count: 0,
-            })
-            .count += score_instances(n);
+            .or_insert(R5RulePenalty { class: n.rule_class, weight, count: 0 });
+        rule.weight = rule.weight.max(weight);
+        rule.count += score_instances(n);
     }
     rules
 }
@@ -1873,12 +1879,10 @@ fn class_score(notices: &[Notice], class: RuleClass) -> f64 {
         .iter()
         .filter(|n| n.rule_class == class && !shadowed_in_score(n, &key_rules))
     {
-        let e = per_rule.entry(n.rule_id.as_str()).or_insert_with(|| {
-            (
-                n.severity.weight() * notice_score_weight(n, has_opr011, has_stm033),
-                0,
-            )
-        });
+        // A rule may lower the severity of some findings (STM_028 on rail): the worst one counts.
+        let weight = n.severity.weight() * notice_score_weight(n, has_opr011, has_stm033);
+        let e = per_rule.entry(n.rule_id.as_str()).or_insert((weight, 0));
+        e.0 = e.0.max(weight);
         e.1 += score_instances(n);
     }
     let penalty: f64 = per_rule
@@ -2586,6 +2590,36 @@ mod tests {
             r9.items.iter().all(|i| i.rule_id != "GEO_002"),
             "semptom R9'da görünmemeli"
         );
+    }
+
+    #[test]
+    fn r9_root_that_hides_a_publication_blocker_is_a_blocker() {
+        // STP_008 (High) hides STP_012 (Critical): R1 said "not publishable", R9 named no blocker.
+        let mut root = notice("r", "STP_008", Severity::Yuksek, RuleClass::Spec);
+        root.scope_key = Some("S1".into());
+        root.blocks = vec!["STP_012".into()];
+        let mut hidden = notice("h", "STP_012", Severity::Kritik, RuleClass::Spec);
+        hidden.scope_key = Some("S1".into());
+        let all = vec![root, hidden];
+        let r9 = build_r9(&all, &resolve_symptoms(&all));
+        assert_eq!(r9.items.len(), 1);
+        assert_eq!(r9.items[0].labels[0], R9Label::Blocker);
+        let r9 = build_r9(&all[..1], &resolve_symptoms(&all[..1]));
+        assert!(!r9.items[0].labels.contains(&R9Label::Blocker));
+    }
+
+    #[test]
+    fn a_rule_with_two_severities_counts_with_the_worst() {
+        // STM_028 is Info for rail and High otherwise; the order of trip ids must not decide.
+        let rail = notice("a", "STM_028", Severity::Bilgi, RuleClass::Analytics);
+        let bus = notice("b", "STM_028", Severity::Yuksek, RuleClass::Analytics);
+        let score = |all: &[Notice]| {
+            let r9 = build_r9(all, &resolve_symptoms(all));
+            (build_r5(all).analytics_score, r9.items[0].priority_score, r9.items[0].score_delta)
+        };
+        let expected = score(&[bus.clone(), rail.clone()]);
+        assert!(expected.0 < 100.0);
+        assert_eq!(score(&[rail, bus]), expected);
     }
 
     #[test]
