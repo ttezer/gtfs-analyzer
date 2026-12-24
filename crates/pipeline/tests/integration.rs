@@ -10525,6 +10525,63 @@ fn cld_006_carries_the_calendars_trip_and_route_usage() {
     }
 }
 
+/// CLD_006/CLD_007: up to 100 calendars each get their own finding; above that the feed gets one
+/// summary per rule (mdb-2898: 112,450 findings, 110 MB of JSON).
+#[test]
+fn cld_006_and_cld_007_are_one_summary_above_a_hundred_calendars() {
+    let run_with = |services: usize| {
+        let mut calendar = String::from(
+            "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+             SVC1,1,1,1,1,1,1,1,20260101,20261231\n",
+        );
+        let mut dates = String::from("service_id,date,exception_type\n");
+        for i in 0..services {
+            calendar.push_str(&format!("X{i:03},1,1,1,1,1,1,1,20260301,20260331\n"));
+            // X007 has the most.
+            let days = if i == 7 { 80 } else { 61 };
+            for day in 0..days {
+                let date = 20260401 + day % 28 + (day / 28) * 100;
+                dates.push_str(&format!("X{i:03},{date},1\n"));
+            }
+        }
+        let mut files: Vec<(&str, &[u8])> =
+            base_files().into_iter().filter(|(n, _)| *n != "calendar.txt").collect();
+        files.push(("calendar.txt", Box::leak(calendar.into_bytes().into_boxed_slice())));
+        files.push(("calendar_dates.txt", Box::leak(dates.into_bytes().into_boxed_slice())));
+        match run(&files) {
+            ValidateResult::Ok(vr) => vr,
+            other => panic!("ValidateResult::Ok expected, got: {other:?}"),
+        }
+    };
+    let at_limit = run_with(100);
+    let above = run_with(101);
+    for rule in ["CLD_006", "CLD_007"] {
+        let of = |vr: &gtfs_core::ValidationResult| -> Vec<gtfs_core::Notice> {
+            vr.notices.iter().filter(|n| n.rule_id == rule).cloned().collect()
+        };
+        let each = of(&at_limit);
+        assert_eq!(each.len(), 100, "{rule}: one per calendar up to the limit");
+        assert!(each.iter().all(|n| n.entity_id.is_some()), "{rule}");
+
+        let all = of(&above);
+        assert_eq!(all.len(), 1, "{rule}: one summary above the limit");
+        let summary = &all[0];
+        assert_eq!(summary.entity_type, gtfs_core::EntityType::Feed, "{rule}");
+        assert_eq!(summary.entity_id, None, "{rule}");
+        assert_eq!(summary.observed_value.as_deref(), Some("101"), "{rule}");
+        let d = summary.details.as_ref().expect("details");
+        let get = |k: &str| d.get(k).map(String::as_str);
+        assert_eq!(get("affected_services"), Some("101"), "{rule}");
+        assert_eq!(get("instance_count"), Some("101"), "{rule}");
+        assert_eq!(get("max_exceptions"), Some("80"), "{rule}");
+        assert_eq!(get("example_services"), Some("X007, X000, X001, X002, X003"), "{rule}");
+        assert_eq!(get("trip_count"), Some("0"), "{rule}: no trip runs on them");
+        assert_eq!(get("services"), None, "{rule}: the full list stays out of the report");
+        assert!(summary.message.contains("101") && summary.message.contains("'X007'"), "{rule}: {}", summary.message);
+    }
+    assert_eq!(at_limit.reports.r5.score, above.reports.r5.score);
+}
+
 /// FIN date findings carry the window as written and the calendars' real service period, so the
 /// planner card can suggest dates (details only; FIN_010 itself is unchanged).
 #[test]

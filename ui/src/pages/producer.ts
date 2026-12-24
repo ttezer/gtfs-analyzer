@@ -2669,6 +2669,12 @@ function cldText(n: Notice): string | null {
     case 'CLD_005': return svc ? t('producer.card.CLD_005.what_detail', { svc, date: n.observed_value ?? '—' }) : null;
     case 'CLD_006':
     case 'CLD_007':
+      // Above 100 calendars the engine gives one summary; its example rows carry no own count.
+      if (d.affected_services) {
+        return t(`producer.card.${n.rule_id}.what_many`, {
+          n: localizedNumber(d.affected_services), svc: d.max_service ?? '—', count: localizedNumber(d.max_exceptions ?? ''),
+        });
+      }
       return svc && count ? t(`producer.card.${n.rule_id}.what_detail`, { svc, count: localizedNumber(count) }) : null;
     default: return null;
   }

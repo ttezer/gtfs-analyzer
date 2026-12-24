@@ -630,10 +630,12 @@ const tr = {
     'producer.card.CLD_006.what': "Bir takvimde 60'tan fazla özel gün kaydı var. Bilgi amaçlıdır.",
     'producer.card.CLD_006.action': "Düzenli çalışma günlerini haftalık takvimle tanımlayıp özel günleri yalnızca istisnalar için kullanmayı değerlendirin.",
     'producer.card.CLD_006.what_detail': "„{svc}“ takviminde {count} özel gün kaydı var (60'tan fazla).",
+    'producer.card.CLD_006.what_many': "{n} takvimin her birinde 60'tan fazla özel gün kaydı var; en çok kayıt „{svc}“ takviminde ({count}).",
     'producer.card.CLD_007.title': "Takvim neredeyse tamamen istisnalarla kurulmuş",
     'producer.card.CLD_007.what': "Bir takvimin çalışma günlerinin çoğu tek tek özel gün olarak girilmiş. Bilgi amaçlıdır.",
     'producer.card.CLD_007.action': "Düzenli günleri haftalık takvimle tanımlamayı değerlendirin.",
     'producer.card.CLD_007.what_detail': "„{svc}“ takviminde {count} özel gün tanımı var; çalışma günlerinin çoğu tek tek girilmiş.",
+    'producer.card.CLD_007.what_many': "{n} takvimde çalışma günlerinin çoğu tek tek özel gün olarak girilmiş; en çok kayıt „{svc}“ takviminde ({count}).",
     'producer.card.DQ_003.title': "Hat açıklaması eksik",
     'producer.card.DQ_003.what': "Hatlarda yolcuya ek bilgi veren açıklama alanı boş.",
     'producer.card.DQ_003.action': "İsterseniz hatlara çalışma saati, güzergâh notu gibi kısa bir açıklama ekleyin.",
@@ -6572,9 +6574,11 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Date {year}-{month}-{day} of service_id \'{a0}\' is outside the plausible year range.': 'service_id \'{a0}\' için tarih {year}-{month}-{day} makul yıl aralığı dışında.',
   },
   'CLD_006': {
+    '{n} services have more than 60 exception days each; \'{sid}\' has the most, {max}.': '{n} servisin her birinde 60\'tan fazla istisna günü var; en çoğu \'{sid}\' servisinde ({max}).',
     'Service \'{sid}\' has {count} exception days; this may be too many.': '\'{sid}\' servisinin {count} istisna günü var; bu çok fazla olabilir.',
   },
   'CLD_007': {
+    '{n} services define special days for more than half of their active days; \'{sid}\' has the most, {max}.': '{n} serviste özel gün sayısı aktif günlerin yarısından fazla; en çoğu \'{sid}\' servisinde ({max}).',
     'Calendar \'{service_id}\' defines {count} special days — many deviations from the base schedule.': '\'{service_id}\' takviminde {count} özel gün tanımı — temel programdan çok sapma.',
   },
   'DQ_003': {

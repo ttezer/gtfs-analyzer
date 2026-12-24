@@ -2197,6 +2197,72 @@ fn aggregate_cal008(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     *notices = retained;
 }
 
+/// CLD_006/CLD_007 findings a feed may have before one summary replaces them.
+const CALENDAR_EXCEPTION_FINDINGS: usize = 100;
+
+/// CLD_006 and CLD_007 judge one calendar each. In a feed where more than
+/// [`CALENDAR_EXCEPTION_FINDINGS`] calendars are concerned, that is how the feed is built rather
+/// than a list of calendars to fix, so each rule gives one summary (mdb-2898: 112,450 findings,
+/// 110 MB of JSON). `details.services` holds every calendar for [`annotate_calendar_usage`];
+/// [`drop_calendar_exception_lists`] removes it afterwards.
+fn aggregate_calendar_exceptions(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
+    for rule in ["CLD_006", "CLD_007"] {
+        if notices.iter().filter(|n| n.rule_id == rule).count() <= CALENDAR_EXCEPTION_FINDINGS {
+            continue;
+        }
+        let (first_position, mut matched) = extract_first(notices, |n| n.rule_id == rule);
+        // The calendar with the most exceptions first; equal ones by service_id.
+        let mut services: Vec<(u32, String)> = matched
+            .iter()
+            .map(|n| {
+                let observed = n.observed_value.as_deref().unwrap_or_default();
+                let count = observed.split(' ').next().and_then(|c| c.parse().ok()).unwrap_or(0);
+                (count, n.entity_id.clone().unwrap_or_default())
+            })
+            .collect();
+        services.sort_unstable_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let total = services.len();
+        let (max, top) = services[0].clone();
+        let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+        let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+
+        let mut summary = take_representative(&mut matched, resolver);
+        summary.entity_type = gtfs_core::EntityType::Feed;
+        summary.entity_id = None;
+        summary.scope_key = None;
+        summary.service_id = None;
+        summary.observed_value = Some(total.to_string());
+        summary.expected_value = None;
+        summary.message = if rule == "CLD_006" {
+            format!("{total} services have more than 60 exception days each; '{top}' has the most, {max}.")
+        } else {
+            format!("{total} services define special days for more than half of their active days; '{top}' has the most, {max}.")
+        };
+        let ids: Vec<&str> = services.iter().map(|(_, id)| id.as_str()).collect();
+        let details = summary.details.get_or_insert_with(Default::default);
+        details.insert("message_variant", "feed_summary");
+        details.insert("affected_services", total.to_string());
+        details.insert("instance_count", total.to_string());
+        details.insert("max_exceptions", max.to_string());
+        details.insert("max_service", top.clone());
+        details.insert("example_services", ids[..ids.len().min(5)].join(", "));
+        details.insert("services", ids.join(","));
+        summary.whitespace_derived = whitespace_derived;
+        summary.whitespace_candidate = whitespace_candidate;
+        let at = first_position.unwrap_or(notices.len()).min(notices.len());
+        notices.insert(at, summary);
+    }
+}
+
+/// The full calendar list only serves the usage counts; the report keeps the examples.
+fn drop_calendar_exception_lists(notices: &mut [gtfs_core::Notice]) {
+    for notice in notices.iter_mut().filter(|n| n.rule_id == "CLD_006" || n.rule_id == "CLD_007") {
+        if let Some(details) = notice.details.as_mut() {
+            details.remove("services");
+        }
+    }
+}
+
 fn aggregate_ggl001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     let mut retained = std::mem::take(notices);
     let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "GGL_001");
@@ -2709,7 +2775,9 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("GGL_001", aggregate_ggl001);
     {
         let _t = crate::timing::Timer::start("aggregate::calendar_usage");
+        aggregate_calendar_exceptions(all, &resolver);
         annotate_calendar_usage(all, records);
+        drop_calendar_exception_lists(all);
     }
     annotate_arc033_groups(all, records);
     {

@@ -1998,9 +1998,11 @@
       "Date {year}-{month}-{day} of service_id '{a0}' is outside the plausible year range.": "service_id '{a0}' için tarih {year}-{month}-{day} makul yıl aralığı dışında."
     },
     "CLD_006": {
+      "{n} services have more than 60 exception days each; '{sid}' has the most, {max}.": "{n} servisin her birinde 60'tan fazla istisna günü var; en çoğu '{sid}' servisinde ({max}).",
       "Service '{sid}' has {count} exception days; this may be too many.": "'{sid}' servisinin {count} istisna günü var; bu çok fazla olabilir."
     },
     "CLD_007": {
+      "{n} services define special days for more than half of their active days; '{sid}' has the most, {max}.": "{n} serviste özel gün sayısı aktif günlerin yarısından fazla; en çoğu '{sid}' servisinde ({max}).",
       "Calendar '{service_id}' defines {count} special days — many deviations from the base schedule.": "'{service_id}' takviminde {count} özel gün tanımı — temel programdan çok sapma."
     },
     "DQ_003": {

@@ -4056,6 +4056,14 @@ describe('Takvim istisnası kartları (CLD)', () => {
       .toContain('„WK“ takviminde 75 özel gün kaydı var (60&#39;tan fazla).');
   });
 
+  it.each(['CLD_006', 'CLD_007'])('%s özeti takvim sayısını ve en çok kaydı olan takvimi söyler', (rule) => {
+    const html = render(notice('a', rule, 'INFO', { entity_type: 'Feed', entity_id: null, file: 'calendar_dates.txt', observed_value: '415',
+      details: { affected_services: '415', max_service: 'WK9', max_exceptions: '82', example_services: 'WK9, WK1', trip_count: '14', route_count: '2' } }));
+    expect(html).toContain('415 takvim');
+    expect(html).toContain('„WK9“ takviminde (82)');
+    expect(html).not.toContain('{');
+  });
+
   it('CLD_007 sayıyı motorun değerinden okur', () => {
     expect(render(notice('a', 'CLD_007', 'INFO', { entity_type: 'Service', entity_id: 'WK', file: 'calendar_dates.txt', observed_value: '120 exception' })))
       .toContain('„WK“ takviminde 120 özel gün tanımı var');
