@@ -1168,3 +1168,25 @@ fn partial_run_exits_1_with_fail_on() {
     assert_eq!(json_of(&out)["notices"].as_array().unwrap().len(), 0);
     assert_eq!(code(&out), 1);
 }
+
+/// STM_028 is Info for the rail trip and High for the bus trip. A cap of one keeps the rail
+/// finding only; the hidden High one must still fail the run.
+#[test]
+fn fail_on_sees_findings_left_out_by_the_cap() {
+    let mut files = base_files(b"route_id,service_id,trip_id\nR0,SVC1,A_RAIL\nR1,SVC1,B_BUS\n");
+    for file in &mut files {
+        match file.0 {
+            "routes.txt" => file.1 = b"route_id,agency_id,route_short_name,route_type\nR0,A1,0,2\nR1,A1,1,3\n",
+            "stop_times.txt" => file.1 = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nA_RAIL,01:00:00,01:00:00,S1,1\nA_RAIL,90:00:00,90:00:00,S2,2\nB_BUS,01:00:00,01:00:00,S1,1\nB_BUS,90:00:00,90:00:00,S2,2\n",
+            _ => {}
+        }
+    }
+    let feed = write_feed("mixed-severity-cap", &files);
+    let args = ["--json", "--rule", "STM_028", "--fail-on", "high"];
+    let full = validate(&feed, &args);
+    assert_eq!(json_of(&full)["notices"].as_array().unwrap().len(), 2);
+    assert_eq!(code(&full), 1);
+    let capped = validate(&feed, &[&args[..], &["--max-notices-per-rule", "1"]].concat());
+    assert_eq!(json_of(&capped)["notices"][0]["severity"], "INFO");
+    assert_eq!(code(&capped), 1);
+}
