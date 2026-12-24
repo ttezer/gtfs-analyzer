@@ -1793,6 +1793,8 @@ pub(crate) struct ZipCsvReader<R: Read> {
     /// File line on which the last record starts; see `CsvScanState::line`.
     line: u64,
     lines_read: u64,
+    /// False for a piece of the body: its first record is not the header.
+    at_file_start: bool,
 }
 
 impl<R: Read> ZipCsvReader<R> {
@@ -1815,6 +1817,7 @@ impl<R: Read> ZipCsvReader<R> {
             first_invalid_utf8: None,
             line: 0,
             lines_read: 0,
+            at_file_start: true,
         }
     }
 
@@ -1825,6 +1828,14 @@ impl<R: Read> ZipCsvReader<R> {
         reader.max_bytes = Some(max_bytes);
         reader.max_data_rows = max_data_rows;
         reader
+    }
+
+    /// For a reader that gets a piece of the body after the header row: its first record is a data
+    /// row, so a byte order mark there is data.
+    #[cfg(feature = "parallel")]
+    pub(crate) fn after_header(mut self) -> Self {
+        self.at_file_start = false;
+        self
     }
 
     /// Line on which the last record starts, counted from the first byte given to this reader.
@@ -2078,8 +2089,8 @@ impl<R: Read> ZipCsvReader<R> {
                         in_quotes = true;
                     }
                     // A quoted header right after a UTF-8 BOM. K1 strips the BOM (`ARC_010`), but this
-                    // reader gets the file from its first byte.
-                    b'"' if self.line == 1 && fi == 0 && out[0] == b"\xEF\xBB\xBF" => {
+                    // reader gets the file from its first byte (a piece reader does not: `after_header`).
+                    b'"' if self.at_file_start && self.line == 1 && fi == 0 && out[0] == b"\xEF\xBB\xBF" => {
                         out[0].clear();
                         in_quotes = true;
                     }
@@ -4238,7 +4249,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                 Cursor::new(&chunk[bs..be]),
                                                 stream_limit,
                                                 None,
-                                            );
+                                            )
+                                                .after_header();
                                             let mut fields: Vec<Vec<u8>> =
                                                 Vec::with_capacity(header_count + 1);
                                             while rdr.next_record(&mut fields) {
@@ -4348,7 +4360,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                 Cursor::new(&body[bs..be]),
                                                 stream_limit,
                                                 max_data_rows,
-                                            );
+                                            )
+                                                .after_header();
                                             let mut fields: Vec<Vec<u8>> =
                                                 Vec::with_capacity(header_count + 1);
                                             while rdr.next_record(&mut fields) {
@@ -5892,6 +5905,43 @@ mod tests {
                 + usize::from(u16::from_le_bytes([zip[28], zip[29]]));
             zip[data] = 0x07;
             assert_eq!(run(&zip), (false, vec![name.to_string()]), "{name}: unreadable");
+        }
+    }
+
+    /// The parallel paths read the rows after the header with readers of their own. None of them
+    /// starts at the start of the file: a byte order mark there is data, so the quote after it is
+    /// a violation.
+    #[test]
+    fn a_reader_of_a_piece_does_not_take_its_first_row_for_the_header() {
+        use std::io::Write;
+        let run = |trips: usize, max_rows: Option<usize>| {
+            let mut body = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+            for trip in 0..trips {
+                body += &format!("\u{feff}\"T{trip}\",08:00:00,08:00:00,S1,1\n");
+                body += &format!("\u{feff}\"T{trip}\",08:10:00,08:10:00,S2,2\n");
+            }
+            let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+            writer.start_file("stop_times.txt", zip::write::SimpleFileOptions::default()).unwrap();
+            writer.write_all(body.as_bytes()).unwrap();
+            let zip = writer.finish().unwrap().into_inner();
+            let header = body.lines().next().unwrap().split(',').collect();
+            let mut file = make_file(header, vec![]);
+            file.raw_text = None;
+            file.zip_entry_name = Some("stop_times.txt".to_string());
+            let mut budget = StreamBudget::new(8 << 20);
+            let (index, notices) = validate_stop_times_with_limits(
+                &file, Some(zip.as_slice().into()), false, max_rows, Some(&mut budget),
+            );
+            let quotes = notices
+                .iter()
+                .find(|n| n.rule_id == "ARC_033")
+                .and_then(|n| Some(n.observed_value.as_ref()?.split(';').next()?.to_string()));
+            (index.rows.len(), quotes, index.total_rows)
+        };
+        // One piece, several pieces of one body, and several chunks of a streamed body.
+        for trips in [1, 20, 2_000] {
+            let rows = trips * 2;
+            assert_eq!(run(trips, None), (rows, Some(format!("rows={rows}")), rows), "{trips} trips");
         }
     }
 
