@@ -1,5 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
+use crate::service_days::DateSet;
+
 use gtfs_core::{EntityType, Notice};
 
 use crate::k2::EntityRecords;
@@ -32,7 +34,7 @@ pub struct ShapeSegments {
 #[derive(Debug, Default)]
 pub struct CalendarBitmap {
     /// service_id → set of active YYYYMMDD dates
-    pub active_dates: HashMap<String, HashSet<u32>>,
+    pub active_dates: HashMap<String, DateSet>,
 }
 
 /// K5 spatial index — consumed by K6 STP_016/017.
@@ -234,7 +236,8 @@ pub(crate) fn jdn_to_yyyymmdd(jdn: u32) -> u32 {
 }
 
 fn build_calendar_bitmap(records: &EntityRecords, derived: &mut DerivedData) {
-    // calendar.txt: base schedule
+    // calendar.txt: base schedule, (first day, last day, weekdays) per row.
+    let mut rows: HashMap<&str, Vec<(u32, u32, u8)>> = HashMap::new();
     for rec in &records.calendars {
         if rec.service_id.is_empty() {
             continue;
@@ -248,45 +251,26 @@ fn build_calendar_bitmap(records: &EntityRecords, derived: &mut DerivedData) {
         if end_jdn < start_jdn {
             continue; // CAL_005 is already caught in K2
         }
-
-        let set = derived
-            .calendar_bitmap
-            .active_dates
-            .entry(rec.service_id.to_string())
-            .or_default();
-
-        let mut jdn = start_jdn;
-        while jdn <= end_jdn {
-            // JDN % 7: 0=Mon … 6=Sun — same order as calendar.txt days[]
-            let dow = (jdn % 7) as usize;
-            if rec.days[dow] == Some(1) {
-                set.insert(jdn_to_yyyymmdd(jdn));
-            }
-            jdn += 1;
-        }
+        // JDN % 7: 0=Mon … 6=Sun — same order as calendar.txt days[]
+        let weekdays = (0..7).filter(|&dow| rec.days[dow] == Some(1)).fold(0, |w, dow| w | 1 << dow);
+        rows.entry(rec.service_id.as_str()).or_default().push((start_jdn, end_jdn, weekdays));
     }
 
-    // calendar_dates.txt: exception overlay.
-    // First add all exception_type=1 (added) dates, then remove exception_type=2 (removed) dates.
+    // calendar_dates.txt: exception overlay. A service with only removed dates has no entry.
     // ⚠️ Conflict behavior: when the same (service_id, date) is both added and removed,
     // removed wins regardless of CSV row order. Valid GTFS feeds should not contain this conflict.
-    for (svc, dates) in &records.calendar_dates.added {
-        let set = derived
-            .calendar_bitmap
-            .active_dates
-            .entry(svc.to_string())
-            .or_default();
-        for &d in dates {
-            set.insert(d);
-        }
+    let exceptions = &records.calendar_dates;
+    for svc in exceptions.added.keys() {
+        rows.entry(svc.as_str()).or_default();
     }
-    for (svc, dates) in &records.calendar_dates.removed {
-        if let Some(set) = derived.calendar_bitmap.active_dates.get_mut(svc.as_str()) {
-            for &d in dates {
-                set.remove(&d);
-            }
-        }
-    }
+    derived.calendar_bitmap.active_dates = rows
+        .into_iter()
+        .map(|(svc, rows)| {
+            let added = exceptions.added.get(svc).map_or(&[][..], |d| d);
+            let removed = exceptions.removed.get(svc).map_or(&[][..], |d| d);
+            (svc.to_string(), DateSet::new(&rows, added, removed))
+        })
+        .collect();
 }
 
 // ── WP-08a: Shape geometry ────────────────────────────────────────────────────

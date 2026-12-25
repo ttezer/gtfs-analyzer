@@ -764,7 +764,7 @@ fn gtfs_jp_future_only_date(
         .calendar_bitmap
         .active_dates
         .values()
-        .flat_map(|dates| dates.iter().copied())
+        .filter_map(|dates| dates.first())
         .min()?;
     (first > today_yyyymmdd).then_some(first)
 }
@@ -4380,13 +4380,9 @@ fn check_calendar_analytics(
         let mut lo = u32::MAX;
         let mut hi = 0u32;
         for dates in derived.calendar_bitmap.active_dates.values() {
-            for &d in dates {
-                if d < lo {
-                    lo = d;
-                }
-                if d > hi {
-                    hi = d;
-                }
+            if let (Some(first), Some(last)) = (dates.first(), dates.last()) {
+                lo = lo.min(first);
+                hi = hi.max(last);
             }
         }
         if hi == 0 {
@@ -4400,8 +4396,7 @@ fn check_calendar_analytics(
         if dates.is_empty() {
             continue;
         }
-        let mut sorted: Vec<u32> = dates.iter().copied().collect();
-        sorted.sort_unstable();
+        let sorted: Vec<u32> = dates.iter().collect();
 
         let total_days = sorted.len() as u32;
 
@@ -4648,7 +4643,7 @@ fn check_calendar_analytics(
                 let Some(dates) = derived.calendar_bitmap.active_dates.get(service_id) else {
                     continue;
                 };
-                let (Some(&first), Some(&last)) = (dates.iter().min(), dates.iter().max()) else {
+                let (Some(first), Some(last)) = (dates.first(), dates.last()) else {
                     continue;
                 };
                 // Fully future services are also evaluated: this is an Interop class for MD parity,
@@ -4762,7 +4757,7 @@ fn check_calendar_analytics(
             .calendar_bitmap
             .active_dates
             .values()
-            .flat_map(|s| s.iter().copied())
+            .filter_map(|s| s.first())
             .min();
         if let Some(first) = min_date {
             if first > today_yyyymmdd {
@@ -4816,20 +4811,16 @@ fn check_calendar_analytics(
         // has not started. A past service also counts as "feed started"; staleness is measured by CAL_013.
         let feed_has_started = derived.calendar_bitmap.active_dates.values().any(|dates| {
             dates
-                .iter()
-                .copied()
-                .min()
+                .first()
                 .is_some_and(|min_d| min_d <= today_yyyymmdd)
         });
         // Determinism: HashMap iteration is unordered → collect and sort by service_id.
         let mut future_services: Vec<(&str, u32)> = Vec::new();
 
         for (service_id, dates) in &derived.calendar_bitmap.active_dates {
-            if dates.is_empty() {
+            let (Some(min_svc), Some(max_svc)) = (dates.first(), dates.last()) else {
                 continue;
-            }
-            let min_svc = dates.iter().copied().min().unwrap();
-            let max_svc = dates.iter().copied().max().unwrap();
+            };
             if min_svc > today_yyyymmdd {
                 if !feed_has_started {
                     future_services.push((service_id.as_str(), min_svc));
@@ -4894,7 +4885,7 @@ fn check_calendar_analytics(
             .calendar_bitmap
             .active_dates
             .values()
-            .flat_map(|s| s.iter().copied())
+            .filter_map(|s| s.last())
             .max();
         if let Some(last) = max_date {
             let last_jdn = yyyymmdd_to_jdn(last);
@@ -4911,7 +4902,7 @@ fn check_calendar_analytics(
                     .calendar_bitmap
                     .active_dates
                     .iter()
-                    .filter(|(_, dates)| dates.iter().any(|&d| yyyymmdd_to_jdn(d) > far_future_jdn))
+                    .filter(|(_, dates)| dates.last().is_some_and(|d| yyyymmdd_to_jdn(d) > far_future_jdn))
                     .map(|(service, _)| service.as_str())
                     .collect();
                 far.sort_unstable();
@@ -6257,10 +6248,9 @@ fn check_operational_analytics(
     if today_yyyymmdd > 0 && !records.trips.is_empty() && !future_only_jp {
         let today_jdn = yyyymmdd_to_jdn(today_yyyymmdd);
         let active_in_7days = derived.calendar_bitmap.active_dates.values().any(|dates| {
-            dates.iter().any(|&d| {
-                let djdn = yyyymmdd_to_jdn(d);
-                djdn >= today_jdn && djdn < today_jdn + 7
-            })
+            dates
+                .first_from(today_yyyymmdd)
+                .is_some_and(|d| yyyymmdd_to_jdn(d) < today_jdn + 7)
         });
         if !active_in_7days {
             let mut n023 = k6_notice(
@@ -6275,8 +6265,7 @@ fn check_operational_analytics(
                 .calendar_bitmap
                 .active_dates
                 .values()
-                .flat_map(|dates| dates.iter().copied())
-                .filter(|&d| yyyymmdd_to_jdn(d) >= today_jdn + 7)
+                .filter_map(|dates| dates.first_from(jdn_to_yyyymmdd(today_jdn + 7)))
                 .min();
             if let Some(next) = next {
                 n023.details
@@ -6305,10 +6294,9 @@ fn check_operational_analytics(
                 let dates = derived.calendar_bitmap.active_dates.get(service);
                 let active_in_7 = dates
                     .map(|dates| {
-                        dates.iter().any(|&d| {
-                            let djdn = yyyymmdd_to_jdn(d);
-                            djdn >= today_jdn && djdn < today_jdn + 7
-                        })
+                        dates
+                            .first_from(today_yyyymmdd)
+                            .is_some_and(|d| yyyymmdd_to_jdn(d) < today_jdn + 7)
                     })
                     .unwrap_or(false);
                 // A service not yet started (first active day after today) is not a defect:
@@ -6316,7 +6304,7 @@ fn check_operational_analytics(
                 // winter service). Same rationale as CAL_017; if the entire feed is future, the
                 // condition is already reported by CAL_015/CAL_017/TRP_023.
                 let not_started = dates
-                    .and_then(|dates| dates.iter().copied().min())
+                    .and_then(|dates| dates.first())
                     .is_some_and(|first| first > today_yyyymmdd);
                 !active_in_7 && !not_started
             });
@@ -6344,13 +6332,7 @@ fn check_operational_analytics(
                 .calendar_bitmap
                 .active_dates
                 .get(service_id)
-                .and_then(|dates| {
-                    dates
-                        .iter()
-                        .copied()
-                        .filter(|&d| yyyymmdd_to_jdn(d) >= today_jdn + 7)
-                        .min()
-                });
+                .and_then(|dates| dates.first_from(jdn_to_yyyymmdd(today_jdn + 7)));
             if let Some(next) = next_active {
                 notice
                     .details
@@ -6667,7 +6649,7 @@ fn check_operational_analytics(
             }
         }
 
-        let mut block_trips: HashMap<&str, Vec<(&str, u32, u32, &str)>> = HashMap::new();
+        let mut block_trips: HashMap<&str, Vec<BlockTrip<'_>>> = HashMap::new();
         for t in &records.trips {
             let Some(bid) = ti_opr.block_id(t) else {
                 continue;
@@ -6675,72 +6657,41 @@ fn check_operational_analytics(
             let Some(&(dep, arr)) = trip_range.get(t.trip_id.as_str()) else {
                 continue;
             };
-            block_trips.entry(bid).or_default().push((
-                t.trip_id.as_str(),
+            block_trips.entry(bid).or_default().push(BlockTrip {
+                trip_id: t.trip_id.as_str(),
                 dep,
                 arr,
-                ti_opr.service_id(t),
-            ));
+                service: ti_opr.service_id(t),
+            });
         }
-
-        // Calendar-overlap cache (#29): two trips with DIFFERENT service_ids in the same block
-        // truly overlap only when active on the SAME day — one vehicle runs only one on different days.
-        // Without this guard, large variant-service blocks such as TriMet produced 201k+ FPs (MD: 908, us: 201,476).
-        let mut svc_overlap_cache: HashMap<(&str, &str), bool> = HashMap::new();
 
         // Sorted: with a repeated trip_id several blocks give a finding for one trip and only the
         // first is kept, so map order would change the output from run to run.
         let mut blocks: Vec<_> = block_trips.iter().collect();
         blocks.sort_unstable_by_key(|(block_id, _)| **block_id);
         for (block_id, trips) in blocks {
-            for i in 0..trips.len() {
-                for j in (i + 1)..trips.len() {
-                    let (tid_a, dep_a, arr_a, svc_a) = trips[i];
-                    let (tid_b, dep_b, arr_b, svc_b) = trips[j];
-                    // Two rows of one trip_id are a duplicate key, not two trips.
-                    if tid_a != tid_b && dep_a < arr_b && dep_b < arr_a {
-                        // Same service → definitely the same day. Different service → calendars must overlap.
-                        if svc_a != svc_b {
-                            let key = if svc_a < svc_b {
-                                (svc_a, svc_b)
-                            } else {
-                                (svc_b, svc_a)
-                            };
-                            let same_day =
-                                *svc_overlap_cache.entry(key).or_insert_with(|| {
-                                    match (
-                                        derived.calendar_bitmap.active_dates.get(svc_a),
-                                        derived.calendar_bitmap.active_dates.get(svc_b),
-                                    ) {
-                                        (Some(a), Some(b)) => a.intersection(b).next().is_some(),
-                                        _ => false,
-                                    }
-                                });
-                            if !same_day {
-                                continue;
-                            }
-                        }
-                        let mut n022 = k6_notice(
-                            ctr, "TRP_022", EntityType::Trip,
-                            Some(tid_a.to_string()), Some(tid_a.to_string()),
-                            "trips.txt", None, Some("block_id"),
-                            Some(format!("{tid_a} / {tid_b}")),
-                            None,
-                            format!("Within block_id '{block_id}', the times of trips '{tid_a}' and '{tid_b}' overlap."),
-                            "Arrange trips in the same vehicle block so their times do not overlap.",
-                        );
-                        // Planner context: the block, the other trip and both trips' start and end.
-                        let hm = |s: u32| format!("{:02}:{:02}", s / 3600, s / 60 % 60);
-                        let details = n022.details.get_or_insert_with(Default::default);
-                        details.insert("block_id", block_id.to_string());
-                        details.insert("other_trip_id", tid_b.to_string());
-                        details.insert("start", hm(dep_a));
-                        details.insert("end", hm(arr_a));
-                        details.insert("other_start", hm(dep_b));
-                        details.insert("other_end", hm(arr_b));
-                        notices.push(n022);
-                    }
-                }
+            for (a, b) in block_conflicts(trips, &derived.calendar_bitmap.active_dates) {
+                let BlockTrip { trip_id: tid_a, dep: dep_a, arr: arr_a, .. } = trips[a];
+                let BlockTrip { trip_id: tid_b, dep: dep_b, arr: arr_b, .. } = trips[b];
+                let mut n022 = k6_notice(
+                    ctr, "TRP_022", EntityType::Trip,
+                    Some(tid_a.to_string()), Some(tid_a.to_string()),
+                    "trips.txt", None, Some("block_id"),
+                    Some(format!("{tid_a} / {tid_b}")),
+                    None,
+                    format!("Within block_id '{block_id}', the times of trips '{tid_a}' and '{tid_b}' overlap."),
+                    "Arrange trips in the same vehicle block so their times do not overlap.",
+                );
+                // Planner context: the block, the other trip and both trips' start and end.
+                let hm = |s: u32| format!("{:02}:{:02}", s / 3600, s / 60 % 60);
+                let details = n022.details.get_or_insert_with(Default::default);
+                details.insert("block_id", block_id.to_string());
+                details.insert("other_trip_id", tid_b.to_string());
+                details.insert("start", hm(dep_a));
+                details.insert("end", hm(arr_a));
+                details.insert("other_start", hm(dep_b));
+                details.insert("other_end", hm(arr_b));
+                notices.push(n022);
             }
         }
     }
@@ -8073,7 +8024,7 @@ fn check_data_quality(
             .calendar_bitmap
             .active_dates
             .values()
-            .any(|dates| dates.iter().any(|&d| d >= today_yyyymmdd))
+            .any(|dates| dates.last().is_some_and(|d| d >= today_yyyymmdd))
     } else {
         !derived.calendar_bitmap.active_dates.is_empty()
     };
@@ -8099,7 +8050,7 @@ fn check_data_quality(
             .calendar_bitmap
             .active_dates
             .iter()
-            .filter_map(|(service, dates)| dates.iter().max().map(|&d| (d, service.as_str())))
+            .filter_map(|(service, dates)| dates.last().map(|d| (d, service.as_str())))
             .max_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(a.1)));
         if let Some(n) = notices.last_mut() {
             let details = n.details.get_or_insert_with(Default::default);
@@ -8601,7 +8552,7 @@ fn check_data_quality(
                     let mut first: Option<(u32, &str)> = None;
                     let mut last: Option<(u32, &str)> = None;
                     for (service, dates) in &derived.calendar_bitmap.active_dates {
-                        let (Some(&lo), Some(&hi)) = (dates.iter().min(), dates.iter().max())
+                        let (Some(lo), Some(hi)) = (dates.first(), dates.last())
                         else {
                             continue;
                         };
@@ -9498,9 +9449,9 @@ fn cal_026_feed_period_beyond_service(
     let mut last = 0u32;
     for service_id in service_trip_counts.keys() {
         if let Some(dates) = derived.calendar_bitmap.active_dates.get(*service_id) {
-            for &d in dates {
-                first = first.min(d);
-                last = last.max(d);
+            if let (Some(lo), Some(hi)) = (dates.first(), dates.last()) {
+                first = first.min(lo);
+                last = last.max(hi);
             }
         }
     }
@@ -9861,20 +9812,17 @@ fn trp_036_duplicate_trips(
         for &k in std::iter::once(j).chain(v) {
             let svc = ti.service_id(trips[k].1);
             service_days.entry(svc).or_insert_with(|| {
-                let mut d: Vec<u32> = derived
+                derived
                     .calendar_bitmap
                     .active_dates
                     .get(svc)
-                    .map(|d| d.iter().copied().collect())
-                    .unwrap_or_default();
+                    .into_iter()
+                    .flatten()
                 // Only days from the validation date on: a day in the past shows a rider
                 // nothing (corpus 12-02: stale calendar_dates holidays years before the calendar
                 // made 41 of 95 feeds report; 33,132 → 13,053 extra records). 0 = no date known.
-                if today_yyyymmdd > 0 {
-                    d.retain(|&x| x >= today_yyyymmdd);
-                }
-                d.sort_unstable();
-                d
+                    .filter(|&d| d >= today_yyyymmdd)
+                    .collect::<Vec<u32>>()
             });
         }
     }
@@ -14161,18 +14109,13 @@ fn check_linked_trip_continuations(
                     else {
                         continue;
                     };
-                    let (small, large) = if days_a.len() <= days_b.len() {
-                        (days_a, days_b)
-                    } else {
-                        (days_b, days_a)
-                    };
-                    if let Some(day) = small.iter().filter(|d| large.contains(*d)).min() {
+                    if let Some(day) = days_a.first_shared(days_b) {
                         return Some((
                             trip_a.to_string(),
                             svc_a.to_string(),
                             trip_b.to_string(),
                             svc_b.to_string(),
-                            *day,
+                            day,
                             line_b,
                         ));
                     }
@@ -14254,7 +14197,7 @@ fn fin_date_context(findings: &mut [Notice], records: &EntityRecords, derived: &
     let mut first: Option<(u32, &str)> = None;
     let mut last: Option<(u32, &str)> = None;
     for (service, dates) in &derived.calendar_bitmap.active_dates {
-        let (Some(&lo), Some(&hi)) = (dates.iter().min(), dates.iter().max()) else {
+        let (Some(lo), Some(hi)) = (dates.first(), dates.last()) else {
             continue;
         };
         let service = service.as_str();
@@ -14735,7 +14678,7 @@ fn check_calendar_override_analytics(
             let has_weekend = service_ids.iter().any(|&svc| {
                 *weekend_services.entry(svc).or_insert_with(|| {
                     derived.calendar_bitmap.active_dates.get(svc).is_some_and(|dates| {
-                        dates.iter().any(|&d| {
+                        dates.iter().any(|d| {
                             let jdn = yyyymmdd_to_jdn(d);
                             jdn % 7 == 5 || jdn % 7 == 6 // Cumartesi=5, Pazar=6
                         })
@@ -14780,8 +14723,7 @@ fn check_calendar_override_analytics(
             if !used_services_12.contains(svc_id.as_str()) {
                 continue;
             }
-            let mut sorted: Vec<u32> = dates.iter().copied().collect();
-            sorted.sort_unstable();
+            let sorted: Vec<u32> = dates.iter().collect();
             let mut max_gap = 0u32;
             let mut gap_start = 0u32;
             let mut gap_end = 0u32;
@@ -15351,6 +15293,90 @@ struct SameTimetable<'r> {
     days: DaySet,
 }
 
+/// A trip of a block: its first departure and last arrival in seconds, and its service.
+struct BlockTrip<'a> {
+    trip_id: &'a str,
+    dep: u32,
+    arr: u32,
+    service: &'a str,
+}
+
+/// TRP_022: for each trip of a block, the first later trip that one vehicle cannot also run.
+///
+/// Trips of DIFFERENT services conflict only when both run on the SAME day (#29): without that,
+/// blocks shared by variant services gave 201k+ false findings on TriMet (MD: 908).
+///
+/// The report keeps one finding per trip, so the search stops at the first conflict. A finding for
+/// every pair, dropped later, took 2 GB for a block of 2,000 trips (a 137 KB feed).
+fn block_conflicts(
+    trips: &[BlockTrip<'_>],
+    active_dates: &HashMap<String, crate::service_days::DateSet>,
+) -> Vec<(usize, usize)> {
+    const CHUNK: usize = 64;
+    /// Up to this many services every answer is kept; above it, those of the current service.
+    const ALL_PAIRS: usize = 1024;
+
+    // Earliest departure and latest arrival of each chunk: most chunks need no closer look.
+    let bounds: Vec<(u32, u32)> = trips
+        .chunks(CHUNK)
+        .map(|c| c.iter().fold((u32::MAX, 0), |(dep, arr), t| (dep.min(t.dep), arr.max(t.arr))))
+        .collect();
+    let mut numbers: FxHashMap<&str, usize> = FxHashMap::default();
+    let mut days = Vec::new();
+    let service: Vec<usize> = trips
+        .iter()
+        .map(|t| {
+            *numbers.entry(t.service).or_insert_with(|| {
+                days.push(active_dates.get(t.service));
+                days.len() - 1
+            })
+        })
+        .collect();
+    let all_pairs = days.len() <= ALL_PAIRS;
+    // None = not compared yet.
+    let mut known: Vec<Option<bool>> = vec![None; days.len() * if all_pairs { days.len() } else { 1 }];
+    let mut row_of = usize::MAX;
+
+    let mut found = Vec::new();
+    for (i, a) in trips.iter().enumerate() {
+        let sa = service[i];
+        if !all_pairs && row_of != sa {
+            known.fill(None);
+            row_of = sa;
+        }
+        let row = if all_pairs { sa * days.len() } else { 0 };
+        let mut j = i + 1;
+        while j < trips.len() {
+            let (dep, arr) = bounds[j / CHUNK];
+            let end = ((j / CHUNK + 1) * CHUNK).min(trips.len());
+            if a.dep >= arr || dep >= a.arr {
+                j = end;
+                continue;
+            }
+            let hit = (j..end).find(|&j| {
+                let b = &trips[j];
+                // Two rows of one trip_id are a duplicate key, not two trips.
+                a.dep < b.arr
+                    && b.dep < a.arr
+                    && a.trip_id != b.trip_id
+                    && (service[j] == sa
+                        || *known[row + service[j]].get_or_insert_with(|| {
+                            match (days[sa], days[service[j]]) {
+                                (Some(a), Some(b)) => a.first_shared(b).is_some(),
+                                _ => false,
+                            }
+                        }))
+            });
+            if let Some(j) = hit {
+                found.push((i, j));
+                break;
+            }
+            j = end;
+        }
+    }
+    found
+}
+
 /// Days as sorted (block, 64 days) pairs. Only blocks with a day are kept: a year takes six or
 /// seven, and services that each run on their own date do not cost services × dates.
 #[derive(Default)]
@@ -15449,7 +15475,7 @@ fn identical_trips_between(
         for &svc in group.plain.keys().chain(group.windowed.iter().map(|(svc, _)| svc)) {
             service_days
                 .entry(svc)
-                .or_insert_with(|| DaySet::from_dates(active.get(svc).into_iter().flatten().copied()));
+                .or_insert_with(|| DaySet::from_dates(active.get(svc).into_iter().flatten()));
         }
         let blocks = group.plain.keys().flat_map(|svc| &service_days[svc].0).copied().collect();
         group.days = DaySet::from_blocks(blocks);
@@ -15592,7 +15618,7 @@ fn check_vat_analytics(
                 }
                 for &y in sb {
                     if let Some(db) = active.get(y) {
-                        if da.intersection(db).next().is_some() {
+                        if da.first_shared(db).is_some() {
                             return true;
                         }
                     }
@@ -17325,6 +17351,61 @@ mod tests {
             "örnek sefer en küçük satırlı sefer olmalı: {}",
             found[0].message
         );
+    }
+
+    #[test]
+    fn block_conflicts_are_the_first_of_comparing_every_pair() {
+        let mut seed = 20_261_225u64;
+        let mut next = |n: u32| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed >> 20) as u32 % n
+        };
+        let names: Vec<String> = (0..1400).map(|i| format!("X{i}")).collect();
+        let (mut with, mut without) = (0, 0);
+        for round in 0..400 {
+            // Every 100th block has more services than answers are kept for.
+            let many = round % 100 == 99;
+            let services = if many { 1400 } else { 1 + next(8) as usize };
+            let active: HashMap<String, crate::service_days::DateSet> = names[..services]
+                .iter()
+                .filter_map(|s| {
+                    let days = (0..next(3)).map(|_| 20260101 + next(28)).collect();
+                    (next(6) > 0).then(|| (s.clone(), days))
+                })
+                .collect();
+            let trips: Vec<BlockTrip<'_>> = (0..if many { 1500 } else { next(300) })
+                .map(|i| {
+                    let dep = next(40_000);
+                    BlockTrip {
+                        trip_id: &names[if next(20) == 0 { 0 } else { i as usize % 1400 }],
+                        dep,
+                        // Some trips last no time or run backwards.
+                        arr: (dep + next(600)).saturating_sub(60),
+                        service: &names[next(services as u32) as usize],
+                    }
+                })
+                .collect();
+            let expected: Vec<(usize, usize)> = (0..trips.len())
+                .filter_map(|i| {
+                    let a = &trips[i];
+                    let j = (i + 1..trips.len()).find(|&j| {
+                        let b = &trips[j];
+                        let same_day = a.service == b.service
+                            || active.get(a.service).zip(active.get(b.service)).is_some_and(
+                                |(x, y)| x.iter().any(|d| y.contains(&d)),
+                            );
+                        a.trip_id != b.trip_id && a.dep < b.arr && b.dep < a.arr && same_day
+                    })?;
+                    Some((i, j))
+                })
+                .collect();
+            with += expected.len();
+            without += trips.len() - expected.len();
+            assert_eq!(block_conflicts(&trips, &active), expected, "round {round}");
+        }
+        assert!(with > 1000 && without > 1000, "{with} / {without}");
     }
 
     // ── OPR_008 ───────────────────────────────────────────────────────────────
@@ -19166,7 +19247,7 @@ mod tests {
         // mdb-1077 ships calendar_dates.txt without calendar.txt; findings must not name a
         // file that is absent from the feed.
         use crate::k5_derived::CalendarBitmap;
-        let active = |dates: &[u32]| dates.iter().copied().collect::<HashSet<u32>>();
+        let active = |dates: &[u32]| dates.iter().copied().collect::<crate::service_days::DateSet>();
         let derived = DerivedData {
             calendar_bitmap: CalendarBitmap {
                 active_dates: [
@@ -19451,7 +19532,7 @@ mod tests {
             calendar_dates,
             ..Default::default()
         };
-        let active_dates: std::collections::HashSet<u32> =
+        let active_dates: crate::service_days::DateSet =
             [20260518, 20260519, 20260520, 20260521].into_iter().collect();
         let derived = DerivedData {
             calendar_bitmap: CalendarBitmap {
@@ -19511,7 +19592,7 @@ mod tests {
     fn cal_010_uses_a_ratio_on_short_feed_windows() {
         use crate::k5_derived::CalendarBitmap;
         // Window 20260728–20260813 = 17 days (July 28–31 + August 1–13).
-        let full: std::collections::HashSet<u32> = (28..=31u32)
+        let full: crate::service_days::DateSet = (28..=31u32)
             .map(|d| 20260700 + d)
             .chain((1..=13u32).map(|d| 20260800 + d))
             .collect();
@@ -19812,11 +19893,9 @@ mod tests {
         use crate::k5_derived::CalendarBitmap;
         let mut derived = DerivedData::default();
         // Past gap (Jan→Feb 2026, today=May 2026): CAL_007 yes, CAL_012 no.
-        let mut dates = std::collections::HashSet::new();
-        dates.insert(20260101u32);
-        dates.insert(20260201u32);
+        let dates = [20260101u32, 20260201u32];
         derived.calendar_bitmap = CalendarBitmap {
-            active_dates: [("SVC".to_string(), dates)].into_iter().collect(),
+            active_dates: [("SVC".to_string(), dates.into_iter().collect())].into_iter().collect(),
         };
         let records = crate::k2::EntityRecords::default();
         let result = analyze(&records, &derived, &default_config(), 20260514);
@@ -19880,7 +19959,7 @@ mod tests {
         use crate::k5_derived::CalendarBitmap;
         let mut derived = DerivedData::default();
         // SVC calendar was active only in the past → not in the next 7 days (20260514+).
-        let dates: std::collections::HashSet<u32> = [20260101u32, 20260201].into_iter().collect();
+        let dates: crate::service_days::DateSet = [20260101u32, 20260201].into_iter().collect();
         derived.calendar_bitmap = CalendarBitmap {
             active_dates: [("SVC".to_string(), dates)].into_iter().collect(),
         };
@@ -19922,11 +20001,9 @@ mod tests {
         use crate::k5_derived::CalendarBitmap;
         let mut derived = DerivedData::default();
         // Near-future gap (today=20260514, gap 20260516→20260601 = 15 days > threshold 7).
-        let mut dates = std::collections::HashSet::new();
-        dates.insert(20260516u32);
-        dates.insert(20260601u32);
+        let dates = [20260516u32, 20260601u32];
         derived.calendar_bitmap = CalendarBitmap {
-            active_dates: [("SVC".to_string(), dates)].into_iter().collect(),
+            active_dates: [("SVC".to_string(), dates.into_iter().collect())].into_iter().collect(),
         };
         let records = crate::k2::EntityRecords::default();
         let result = analyze(&records, &derived, &default_config(), 20260514);
@@ -19947,8 +20024,8 @@ mod tests {
         let mut derived = DerivedData::default();
         // Two service_ids share the same past gap (20260101→20260201, ~30 days ≥ big_gap_days)
         // (#30): ONE notice per gap signature instead of 2 CAL_007 notices per service.
-        let dates_a: std::collections::HashSet<u32> = [20260101u32, 20260201].into_iter().collect();
-        let dates_b: std::collections::HashSet<u32> = [20260101u32, 20260201].into_iter().collect();
+        let dates_a: crate::service_days::DateSet = [20260101u32, 20260201].into_iter().collect();
+        let dates_b: crate::service_days::DateSet = [20260101u32, 20260201].into_iter().collect();
         derived.calendar_bitmap = CalendarBitmap {
             active_dates: [
                 ("SVC_A".to_string(), dates_a),
@@ -19989,7 +20066,7 @@ mod tests {
         use crate::k5_derived::CalendarBitmap;
         let mut derived = DerivedData::default();
         // 20260101 → 20260112 = 10-day gap (< 14).
-        let dates: std::collections::HashSet<u32> = [20260101u32, 20260112].into_iter().collect();
+        let dates: crate::service_days::DateSet = [20260101u32, 20260112].into_iter().collect();
         derived.calendar_bitmap = CalendarBitmap {
             active_dates: [("SVC".to_string(), dates)].into_iter().collect(),
         };
@@ -20039,7 +20116,7 @@ mod tests {
         use crate::k5_derived::CalendarBitmap;
         // today=20260514, N=7 → pencere [20260514..20260521].
         // SVC covers today (20260510 ≤ today ≤ 20260601) but has no active day in the window.
-        let dates: std::collections::HashSet<u32> = [20260510u32, 20260601].into_iter().collect();
+        let dates: crate::service_days::DateSet = [20260510u32, 20260601].into_iter().collect();
         let derived = DerivedData {
             calendar_bitmap: CalendarBitmap {
                 active_dates: [("SVC".to_string(), dates)].into_iter().collect(),
@@ -20062,7 +20139,7 @@ mod tests {
     fn cal_021_requires_trips() {
         use crate::k5_derived::CalendarBitmap;
         let mut derived = DerivedData::default();
-        let dates: std::collections::HashSet<u32> = [20260510u32, 20260601].into_iter().collect();
+        let dates: crate::service_days::DateSet = [20260510u32, 20260601].into_iter().collect();
         derived.calendar_bitmap = CalendarBitmap {
             active_dates: [("SVC".to_string(), dates)].into_iter().collect(),
         };
@@ -20079,7 +20156,7 @@ mod tests {
         use crate::k5_derived::CalendarBitmap;
         // (a) active on a nearby day → no CAL_021.
         let mut derived = DerivedData::default();
-        let active: std::collections::HashSet<u32> = [20260514u32, 20260515].into_iter().collect();
+        let active: crate::service_days::DateSet = [20260514u32, 20260515].into_iter().collect();
         derived.calendar_bitmap = CalendarBitmap {
             active_dates: [("SVC".to_string(), active)].into_iter().collect(),
         };
@@ -20096,7 +20173,7 @@ mod tests {
 
         // (b) entirely in the past → does not span today → no CAL_021 (CAL_013's domain).
         let mut derived2 = DerivedData::default();
-        let past: std::collections::HashSet<u32> = [20251201u32, 20251231].into_iter().collect();
+        let past: crate::service_days::DateSet = [20251201u32, 20251231].into_iter().collect();
         derived2.calendar_bitmap = CalendarBitmap {
             active_dates: [("SVC".to_string(), past)].into_iter().collect(),
         };
@@ -20114,12 +20191,10 @@ mod tests {
         use crate::k2::calendar_dates::CalendarDateIndex;
         use crate::k5_derived::CalendarBitmap;
         // All dates are in the past: max_date = 20251231 < today = 20260514.
-        let mut dates = std::collections::HashSet::new();
-        dates.insert(20251201u32);
-        dates.insert(20251231u32);
+        let dates = [20251201u32, 20251231u32];
         let derived = DerivedData {
             calendar_bitmap: CalendarBitmap {
-                active_dates: [("EXPIRED_SVC".to_string(), dates)].into_iter().collect(),
+                active_dates: [("EXPIRED_SVC".to_string(), dates.into_iter().collect())].into_iter().collect(),
             },
             ..Default::default()
         };
@@ -20142,12 +20217,10 @@ mod tests {
         use crate::k2::calendar_dates::CalendarDateIndex;
         use crate::k5_derived::CalendarBitmap;
         // Gelecekte tarih var
-        let mut dates = std::collections::HashSet::new();
-        dates.insert(20260601u32);
-        dates.insert(20260630u32);
+        let dates = [20260601u32, 20260630u32];
         let derived = DerivedData {
             calendar_bitmap: CalendarBitmap {
-                active_dates: [("ACTIVE_SVC".to_string(), dates)].into_iter().collect(),
+                active_dates: [("ACTIVE_SVC".to_string(), dates.into_iter().collect())].into_iter().collect(),
             },
             ..Default::default()
         };
@@ -22869,10 +22942,10 @@ mod tests {
         let mut derived = empty_derived();
         for t in &records.trips {
             let svc = records.trip_interns.service_id(t);
-            let days: HashSet<u32> = match svc {
+            let days: crate::service_days::DateSet = match svc {
                 "TUE" => [20260106].into_iter().collect(),
                 "WEEK" => (20260105..=20260109).collect(),
-                "DEAD" => HashSet::new(),
+                "DEAD" => Default::default(),
                 _ => [20260105].into_iter().collect(),
             };
             derived.calendar_bitmap.active_dates.insert(svc.to_string(), days);

@@ -2,6 +2,7 @@
 //! The index holds trip first departures; exact frequency slots are expanded locally.
 //! A profile is analysed once regardless of how many dates share its active service set.
 
+use crate::service_days::{days_by_sets, DateSet};
 use super::*;
 use std::rc::Rc;
 
@@ -140,26 +141,17 @@ pub(super) fn direction_key(direction: Option<u32>) -> &'static str {
 /// Only date and service IDs are indexed; no trip rows are copied for each day.
 pub(super) fn active_service_profiles<'a>(
     services: impl IntoIterator<Item = &'a str>,
-    active_dates: &HashMap<String, HashSet<u32>>,
+    active_dates: &HashMap<String, DateSet>,
 ) -> BTreeMap<Vec<&'a str>, Vec<u32>> {
-    let mut by_date: HashMap<u32, Vec<&str>> = HashMap::new();
-    for service in services {
-        if let Some(dates) = active_dates.get(service) {
-            for &date in dates {
-                by_date.entry(date).or_default().push(service);
-            }
-        }
-    }
-    let mut profiles: BTreeMap<Vec<&str>, Vec<u32>> = BTreeMap::new();
-    for (date, mut services) in by_date {
-        services.sort_unstable();
-        services.dedup();
-        profiles.entry(services).or_default().push(date);
-    }
-    for dates in profiles.values_mut() {
-        dates.sort_unstable();
-    }
-    profiles
+    let mut services: Vec<&str> = services.into_iter().collect();
+    services.sort_unstable();
+    services.dedup();
+    services.retain(|&service| active_dates.contains_key(service));
+    let sets: Vec<&DateSet> = services.iter().map(|&service| &active_dates[service]).collect();
+    days_by_sets(&sets)
+        .into_iter()
+        .map(|(members, days)| (members.into_iter().map(|i| services[i]).collect(), days))
+        .collect()
 }
 
 /// The days on which one set of services is active together.
@@ -176,7 +168,7 @@ type SharedProfiles<'a> = Rc<[DayProfile<'a>]>;
 /// their days again for each route took over 10 s (mdb-1924, mdb-2933). A list is kept only until
 /// its last use.
 pub(super) struct DayProfiles<'a> {
-    active_dates: &'a HashMap<String, HashSet<u32>>,
+    active_dates: &'a HashMap<String, DateSet>,
     /// Service list → (uses left, profiles once computed).
     lists: HashMap<Vec<&'a str>, (usize, Option<SharedProfiles<'a>>)>,
 }
@@ -184,7 +176,7 @@ pub(super) struct DayProfiles<'a> {
 impl<'a> DayProfiles<'a> {
     /// `lists` holds one entry per later [`DayProfiles::take`] call.
     pub(super) fn new(
-        active_dates: &'a HashMap<String, HashSet<u32>>,
+        active_dates: &'a HashMap<String, DateSet>,
         lists: impl Iterator<Item = Vec<&'a str>>,
     ) -> Self {
         let mut counted = HashMap::new();
@@ -592,8 +584,8 @@ mod tests {
     #[test]
     fn day_profiles_are_shared_by_equal_service_lists_only() {
         let active = HashMap::from([
-            ("a".to_string(), HashSet::from([1, 2, 3])),
-            ("b".to_string(), HashSet::from([3, 4])),
+            ("a".to_string(), DateSet::from([20260101, 20260102, 20260103])),
+            ("b".to_string(), DateSet::from([20260103, 20260104])),
         ]);
         let lists = [vec!["a", "b"], vec!["b", "a"], vec!["b"]];
         let mut profiles = DayProfiles::new(&active, lists.iter().cloned());
@@ -604,12 +596,16 @@ mod tests {
         };
         assert_eq!(
             view(&first),
-            [("a".into(), vec![1, 2]), ("a+b".into(), vec![3]), ("b".into(), vec![4])]
+            [
+                ("a".into(), vec![20260101, 20260102]),
+                ("a+b".into(), vec![20260103]),
+                ("b".into(), vec![20260104]),
+            ]
         );
-        assert_eq!(view(&only_b), [("b".into(), vec![3, 4])]);
+        assert_eq!(view(&only_b), [("b".into(), vec![20260103, 20260104])]);
         // Nothing is kept after the last use, and a list nobody announced still works.
         assert!(profiles.lists.values().all(|(left, kept)| *left == 0 && kept.is_none()));
-        assert_eq!(view(&profiles.take(vec!["a"])), [("a".into(), vec![1, 2, 3])]);
+        assert_eq!(view(&profiles.take(vec!["a"])), [("a".into(), vec![20260101, 20260102, 20260103])]);
         // Shared days count once, overlapping lists too.
         let days = |p: &SharedProfiles<'_>| p.iter().map(|d| d.dates.clone()).collect::<Vec<_>>();
         assert_eq!(distinct_days([days(&first), days(&second)].concat()), 4);

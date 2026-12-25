@@ -19,6 +19,7 @@ mod jp_holidays;
 mod phone;
 mod phone_regions;
 pub mod recovery;
+pub mod service_days;
 pub mod validation_date;
 pub mod zone_longitude;
 pub mod zone_offset;

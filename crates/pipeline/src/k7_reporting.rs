@@ -11,6 +11,7 @@ use gtfs_rules::get_rule;
 use crate::whitespace_fk::{bare, is_reference_rule, PaddedReferences};
 use crate::k2::{detect_gtfs_jp, EntityRecords, GTFS_JP_FILES};
 use crate::k5_derived::DerivedData;
+use crate::service_days::distinct_days;
 use crate::WhitespaceSuppressions;
 
 // ── Output type ───────────────────────────────────────────────────────────────
@@ -413,7 +414,7 @@ impl<'a> JoinWhitespace<'a> {
         let service_weekend_raw: FxHashSet<&'a str> = active
             .iter()
             .filter(|(_, dates)| {
-                dates.iter().any(|&d| {
+                dates.iter().any(|d| {
                     let jdn = crate::k6_analytics::yyyymmdd_to_jdn(d);
                     jdn % 7 == 5 || jdn % 7 == 6
                 })
@@ -1967,17 +1968,12 @@ fn build_metrics(
         n
     };
 
-    let all_dates: FxHashSet<u32> = derived
-        .calendar_bitmap
-        .active_dates
-        .values()
-        .flat_map(|dates| dates.iter().copied())
-        .collect();
-    let active_service_days = all_dates.len() as u32;
+    let calendars = &derived.calendar_bitmap.active_dates;
+    let active_service_days = distinct_days(calendars.values()) as u32;
 
-    // Actual service coverage range (YYYYMMDD min/max). all_dates values are already YYYYMMDD.
-    let service_start_date = all_dates.iter().min().copied();
-    let service_end_date = all_dates.iter().max().copied();
+    // Actual service coverage range (YYYYMMDD min/max).
+    let service_start_date = calendars.values().filter_map(|dates| dates.first()).min();
+    let service_end_date = calendars.values().filter_map(|dates| dates.last()).max();
 
     // Feed validity window (feed_info.txt) — (y,m,d) tuple → YYYYMMDD u32.
     let yyyymmdd = |(y, m, d): (u32, u32, u32)| y * 10000 + m * 100 + d;
@@ -2049,16 +2045,10 @@ fn build_metrics(
         .sum();
     // Average over the dates on which at least one trip runs: a calendar row that no trip
     // uses (or a service whose trips were all removed) must not dilute the average.
-    let trip_days: FxHashSet<u32> = unique_trips
-        .values()
-        .copied()
-        .collect::<FxHashSet<&str>>()
-        .into_iter()
-        .filter_map(|svc| derived.calendar_bitmap.active_dates.get(svc))
-        .flat_map(|dates| dates.iter().copied())
-        .collect();
-    let avg_daily_trips = if !trip_days.is_empty() {
-        total_trip_days as f64 / trip_days.len() as f64
+    let trip_services: FxHashSet<&str> = unique_trips.values().copied().collect();
+    let trip_days = distinct_days(trip_services.iter().filter_map(|&svc| calendars.get(svc)));
+    let avg_daily_trips = if trip_days > 0 {
+        total_trip_days as f64 / trip_days as f64
     } else {
         0.0
     };

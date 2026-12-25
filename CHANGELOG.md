@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Long service calendars and large vehicle blocks no longer use gigabytes of memory.** Service days are kept as date ranges instead of one entry per day, and `TRP_022` looks for the one overlap per trip that is reported instead of building every pair. The findings do not change.
 - **`SHP_017` no longer takes minutes on a shape that passes its stops thousands of times.** A constructed 6 MB feed did not finish in 9 minutes. The findings do not change.
 - **`STM_014` measures out-and-back lines within one drive.** When the shape passes a stop more than once, the two stops of a segment could be matched to different passes, and 390 m was measured as 1137 m (136 km/h instead of 47). `OPR_008` uses the same distance.
 - **`VAT_005` counts all isolated stops.** The count stopped at 200, the length of the stop list. The full count is also in `details.isolated_stop_count`.
