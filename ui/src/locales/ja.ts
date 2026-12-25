@@ -4116,7 +4116,7 @@ const ja: LocaleShape = {
     'STM_014': "路線'{route_label}'（方向{direction_id}）：停留所{stop_a}〜{stop_b}間の速度が{trip_count}便で超過しています — {observed_value}（制限：{expected_value}）。",
     'STM_015': "便'{entity_id}'：最初の停留所にarrival_timeがありません。",
     'STM_016': "便'{entity_id}'：最後の停留所にarrival_timeがありません。",
-    'STM_017': "経路の形状（shapes.txt）を使う便のstop_timesにshape_dist_traveledがないため、停留所が経路上のどこにあるか確認できません。",
+    'STM_017': "経路の形状（shapes.txt）を使う便のstop_timesにshape_dist_traveledがないため、停留所が経路上のどこにあるかは座標から推定するしかありません。",
     'STM_018': "便'{entity_id}'：stop_timesのcontinuous_pickup'{observed_value}'が無効です。",
     'STM_019': "便'{entity_id}'：stop_timesのcontinuous_drop_off'{observed_value}'が無効です。",
     'STM_020': "便'{entity_id}'：移動時間ゼロで距離が200m超（{observed_value}）。",

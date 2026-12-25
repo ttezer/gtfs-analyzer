@@ -1085,11 +1085,11 @@ mod tests {
         let translator = Translator::new(Lang::Tr).unwrap().unwrap();
         let mut n = notice();
         n.rule_id = "STM_017".to_string();
-        n.message = "shape_dist_traveled is missing on 120 trips of 4 shapes while other trips carry it — stop positions cannot be checked on these trips.".to_string();
+        n.message = "shape_dist_traveled is missing on 120 trips of 4 shapes while other trips carry it — where the stops of these trips lie on the shape can only be estimated from coordinates.".to_string();
         translator.translate(&mut n);
         assert_eq!(
             n.message,
-            "shape_dist_traveled başka seferlerde varken 4 güzergaha ait 120 seferde eksik — bu seferlerde durak konumları doğrulanamıyor."
+            "shape_dist_traveled başka seferlerde varken 4 güzergaha ait 120 seferde eksik — bu seferlerde durakların güzergah üzerindeki yeri yalnız koordinatlardan tahmin edilebiliyor."
         );
     }
 
@@ -1098,11 +1098,11 @@ mod tests {
         let translator = Translator::new(Lang::Tr).unwrap().unwrap();
         let mut n = notice();
         n.rule_id = "STM_017".to_string();
-        n.message = "stop_times.txt has no shape_dist_traveled values: 615 trips of 21 shapes are affected — stop positions cannot be checked on the shape.".to_string();
+        n.message = "stop_times.txt has no shape_dist_traveled values: 615 trips of 21 shapes are affected — where their stops lie on the shape can only be estimated from coordinates.".to_string();
         translator.translate(&mut n);
         assert_eq!(
             n.message,
-            "stop_times.txt içinde hiç shape_dist_traveled değeri yok: 21 güzergaha ait 615 sefer etkileniyor — durak konumları güzergah üzerinde doğrulanamıyor."
+            "stop_times.txt içinde hiç shape_dist_traveled değeri yok: 21 güzergaha ait 615 sefer etkileniyor — durakların güzergah üzerindeki yeri yalnız koordinatlardan tahmin edilebiliyor."
         );
     }
 

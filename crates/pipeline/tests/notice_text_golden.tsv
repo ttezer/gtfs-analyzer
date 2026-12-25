@@ -687,8 +687,8 @@ en	CAL_015	All calendar dates in the future (no active trips today)	The feed's e
 en	CAL_015	All calendar dates in the future (no active trips today)	The feed's earliest service date is 20260520; that date has not come yet — no trips exist for today.	Review the feed publishing schedule or fix calendar.txt.
 en	CAL_015	All calendar dates in the future (no active trips today)	The feed's earliest service date is 20260522; that date has not come yet — no trips exist for today.	Review the feed publishing schedule or fix calendar.txt.
 en	CAL_015	All calendar dates in the future (no active trips today)	The feed's earliest service date is 20270101; that date has not come yet — no trips exist for today.	Review the feed publishing schedule or fix calendar.txt.
-en	CAL_016	Service extends to a very distant future date	The feed's latest service date is 20290101 — more than 2 years from today; this data may be broken.	Limit the service calendar to a realistic end date.
 en	CAL_016	Service extends to a very distant future date	The feed's latest service date is 20300101 — more than 2 years from today; this data may be broken.	Limit the service calendar to a realistic end date.
+en	CAL_016	Service extends to a very distant future date	The feed's latest service date is 20300531 — more than 2 years from today; this data may be broken.	Limit the service calendar to a realistic end date.
 en	CAL_016	Service extends to a very distant future date	The feed's latest service date is 30000601 — more than 2 years from today; this data may be broken.	Limit the service calendar to a realistic end date.
 en	CAL_017	Calendar has not yet started (all active dates in the future)	Calendar 'SVC1' has not started yet; the earliest active date is 20260516. No service in the feed is active today.	Review the calendar start date or calendar_dates.txt entries.
 en	CAL_017	Calendar has not yet started (all active dates in the future)	Calendar 'SVC1' has not started yet; the earliest active date is 20260518. No service in the feed is active today.	Review the calendar start date or calendar_dates.txt entries.
@@ -700,8 +700,8 @@ en	CAL_018	Service has no active weekdays (all days 0, none overridden by calend
 en	CAL_020	Feed validity window exceeds 5 years	The feed validity window is 2921 days (~8 years) — an unrealistic time span.	Limit feed_start_date and feed_end_date to a realistic service period (typically 1–2 years).
 en	CAL_021	Active today but no service in the upcoming days	Service 'SVC1' covers today but has no active day in the next 7 days (1 trips affected).	If the lack of upcoming service is intentional, ignore; otherwise add near-term active days via calendar/calendar_dates.
 en	CAL_022	service_id missing	service_id is required.	Fill in the service_id field.
-en	CAL_023	Calendar end_date far in the future (suspect)	The end_date of calendar 'SVC1' is 20290101 — 3 years or more from today; it may be suspicious/low-quality data (a placeholder date).	Set end_date to the actual service end; far-future dates are usually placeholders or errors.
 en	CAL_023	Calendar end_date far in the future (suspect)	The end_date of calendar 'SVC1' is 20300101 — 3 years or more from today; it may be suspicious/low-quality data (a placeholder date).	Set end_date to the actual service end; far-future dates are usually placeholders or errors.
+en	CAL_023	Calendar end_date far in the future (suspect)	The end_date of calendar 'SVC1' is 20300601 — 3 years or more from today; it may be suspicious/low-quality data (a placeholder date).	Set end_date to the actual service end; far-future dates are usually placeholders or errors.
 en	CAL_024	Calendar inactive in the next 7 days	Calendar '' is not active in the next 7 days — 1 trips affected.	Update the service calendar or publish a new feed.
 en	CAL_024	Calendar inactive in the next 7 days	Calendar 'S1' is not active in the next 7 days — 1 trips affected.	Update the service calendar or publish a new feed.
 en	CAL_024	Calendar inactive in the next 7 days	Calendar 'SVC' is not active in the next 7 days — 1 trips affected.	Update the service calendar or publish a new feed.
@@ -1420,9 +1420,9 @@ en	STM_014	Excessive speed in segment	Route 'R' direction -, trip 'T1': speed be
 en	STM_015	First stop is missing arrival_time	arrival_time is missing at the first stop of trip_id 'T1'.	Enter an arrival_time for the first stop_times row.
 en	STM_016	Last stop is missing arrival_time	arrival_time is missing at the last stop of trip_id 'T1' departing 08:00.	Enter an arrival_time for the last stop_times row.
 en	STM_016	Last stop is missing arrival_time	arrival_time is missing at the last stop of trip_id 'T1'.	Enter an arrival_time for the last stop_times row.
-en	STM_017	Shape distance missing in stop times	Route 'R1' trip 08:00 has no shape distance (shape_dist_traveled) — stop positions cannot be checked. (id: T1)	Add shape_dist_traveled to all stop_times rows or remove it from all of them.
-en	STM_017	Shape distance missing in stop times	stop_times.txt has no shape_dist_traveled values: 3 trips of 1 shapes are affected — stop positions cannot be checked on the shape.	Add shape_dist_traveled to all stop_times rows or remove it from all of them.
-en	STM_017	Shape distance missing in stop times	stop_times.txt has no shape_dist_traveled values: 6 trips of 1 shapes are affected — stop positions cannot be checked on the shape.	Add shape_dist_traveled to all stop_times rows or remove it from all of them.
+en	STM_017	Shape distance missing in stop times	Route 'R1' trip 08:00 has no shape distance (shape_dist_traveled) — where its stops lie on the shape can only be estimated from coordinates. (id: T1)	Add shape_dist_traveled to all stop_times rows or remove it from all of them.
+en	STM_017	Shape distance missing in stop times	stop_times.txt has no shape_dist_traveled values: 3 trips of 1 shapes are affected — where their stops lie on the shape can only be estimated from coordinates.	Add shape_dist_traveled to all stop_times rows or remove it from all of them.
+en	STM_017	Shape distance missing in stop times	stop_times.txt has no shape_dist_traveled values: 6 trips of 1 shapes are affected — where their stops lie on the shape can only be estimated from coordinates.	Add shape_dist_traveled to all stop_times rows or remove it from all of them.
 en	STM_018	continuous_pickup invalid (stop_times)	continuous_pickup must be one of 0, 1, 2, 3. (id: T1)	Set the field to a valid GTFS pickup/drop-off enum value (0–3).
 en	STM_019	continuous_drop_off invalid (stop_times)	continuous_drop_off must be one of 0, 1, 2, 3. (id: T1)	Set the field to a valid GTFS pickup/drop-off enum value (0–3).
 en	STM_020	Zero travel time (distance > 200m)	Route 'R1' trip 08:00 has, between stops 1 and 2, a distance of 556m but a travel time of 0. (id: T1)	Verify departure/arrival times; travel time between consecutive stops cannot be zero.
@@ -2498,8 +2498,8 @@ fr	CAL_015	Toutes les dates du calendrier sont futures (aucune course active auj
 fr	CAL_015	Toutes les dates du calendrier sont futures (aucune course active aujourd’hui)	La première date de service du jeu de données est 20260520 — aucune course n’est active aujourd’hui.	Revoyez le calendrier de publication du jeu de données ou corrigez calendar.txt.
 fr	CAL_015	Toutes les dates du calendrier sont futures (aucune course active aujourd’hui)	La première date de service du jeu de données est 20260522 — aucune course n’est active aujourd’hui.	Revoyez le calendrier de publication du jeu de données ou corrigez calendar.txt.
 fr	CAL_015	Toutes les dates du calendrier sont futures (aucune course active aujourd’hui)	La première date de service du jeu de données est 20270101 — aucune course n’est active aujourd’hui.	Revoyez le calendrier de publication du jeu de données ou corrigez calendar.txt.
-fr	CAL_016	Le service s’étend jusqu’à une date très lointaine	La dernière date de service du jeu de données est 20290101 — plus de 2 ans dans le futur.	Limitez le calendrier de service à une date de fin réaliste.
 fr	CAL_016	Le service s’étend jusqu’à une date très lointaine	La dernière date de service du jeu de données est 20300101 — plus de 2 ans dans le futur.	Limitez le calendrier de service à une date de fin réaliste.
+fr	CAL_016	Le service s’étend jusqu’à une date très lointaine	La dernière date de service du jeu de données est 20300531 — plus de 2 ans dans le futur.	Limitez le calendrier de service à une date de fin réaliste.
 fr	CAL_016	Le service s’étend jusqu’à une date très lointaine	La dernière date de service du jeu de données est 30000601 — plus de 2 ans dans le futur.	Limitez le calendrier de service à une date de fin réaliste.
 fr	CAL_017	Le calendrier n’a pas encore commencé (toutes les dates actives sont futures)	Service « SVC1 » : toutes les dates actives sont futures (la plus proche : 20260516).	Revoyez la date de début du calendrier ou les entrées de calendar_dates.txt.
 fr	CAL_017	Le calendrier n’a pas encore commencé (toutes les dates actives sont futures)	Service « SVC1 » : toutes les dates actives sont futures (la plus proche : 20260518).	Revoyez la date de début du calendrier ou les entrées de calendar_dates.txt.
@@ -2511,8 +2511,8 @@ fr	CAL_018	Le service n’a aucun jour de semaine actif (tous les jours à 0, au
 fr	CAL_020	La fenêtre de validité du jeu de données dépasse 5 ans	La fenêtre de validité du jeu de données couvre 8 years — durée irréaliste pour un jeu de données de transport.	Limitez feed_start_date et feed_end_date à une période de service réaliste (généralement 1 à 2 ans).
 fr	CAL_021	Actif aujourd’hui mais aucun service dans les jours à venir	Le service « SVC1 » est actif aujourd’hui mais n’a aucun service programmé dans la fenêtre à venir.	Si l’absence de service à venir est intentionnelle, ignorez ; sinon ajoutez des jours actifs à court terme via calendar ou calendar_dates.
 fr	CAL_022	service_id manquant	calendar.txt : service_id est absent.	Renseignez le champ service_id.
-fr	CAL_023	end_date du calendrier très lointaine (suspect)	Service « SVC1 » : end_date 20290101 est très lointaine (attendu < 20290101) ; valeur de remplissage ou donnée de faible qualité probable.	Mettez end_date à la date réelle de fin de service ; les dates très lointaines sont généralement des valeurs de remplissage ou des erreurs.
-fr	CAL_023	end_date du calendrier très lointaine (suspect)	Service « SVC1 » : end_date 20300101 est très lointaine (attendu < 20290101) ; valeur de remplissage ou donnée de faible qualité probable.	Mettez end_date à la date réelle de fin de service ; les dates très lointaines sont généralement des valeurs de remplissage ou des erreurs.
+fr	CAL_023	end_date du calendrier très lointaine (suspect)	Service « SVC1 » : end_date 20300101 est très lointaine (attendu < 20290515) ; valeur de remplissage ou donnée de faible qualité probable.	Mettez end_date à la date réelle de fin de service ; les dates très lointaines sont généralement des valeurs de remplissage ou des erreurs.
+fr	CAL_023	end_date du calendrier très lointaine (suspect)	Service « SVC1 » : end_date 20300601 est très lointaine (attendu < 20290515) ; valeur de remplissage ou donnée de faible qualité probable.	Mettez end_date à la date réelle de fin de service ; les dates très lointaines sont généralement des valeurs de remplissage ou des erreurs.
 fr	CAL_024	Calendrier inactif dans les 7 prochains jours	Le service « S1 » n’a aucune date active dans les 7 prochains jours ; 1 courses sont concernées.	Mettez à jour le calendrier de service ou publiez un nouveau jeu de données.
 fr	CAL_024	Calendrier inactif dans les 7 prochains jours	Le service « SVC1 » n’a aucune date active dans les 7 prochains jours ; 1 courses sont concernées.	Mettez à jour le calendrier de service ou publiez un nouveau jeu de données.
 fr	CAL_024	Calendrier inactif dans les 7 prochains jours	Le service « SVCX » n’a aucune date active dans les 7 prochains jours ; 1 courses sont concernées.	Mettez à jour le calendrier de service ou publiez un nouveau jeu de données.
@@ -3110,7 +3110,7 @@ fr	STM_014	Vitesse excessive sur un segment	Ligne « 3 » (sens -) : seuil
 fr	STM_014	Vitesse excessive sur un segment	Ligne « R » (sens -) : seuil de vitesse dépassé entre les arrêts A et B sur 1 course(s) — 133.4 km/h (A → B) (limite : ≤ 120 km/h).	Vérifiez les horodatages ou les coordonnées des arrêts ; la vitesse entre deux stop_times consécutifs dépasse le seuil.
 fr	STM_015	arrival_time manquant au premier arrêt	Course « T1 » : arrival_time est absent au premier arrêt.	Renseignez un arrival_time pour le premier enregistrement stop_times.
 fr	STM_016	arrival_time manquant au dernier arrêt	Course « T1 » : arrival_time est absent au dernier arrêt.	Renseignez un arrival_time pour le dernier enregistrement stop_times.
-fr	STM_017	Distance de tracé manquante dans les horaires d’arrêt	shape_dist_traveled est absent dans stop_times pour des courses qui référencent un tracé, la position des arrêts le long du tracé ne peut donc pas être vérifiée.	Ajoutez shape_dist_traveled à tous les enregistrements stop_times, ou retirez-le de tous.
+fr	STM_017	Distance de tracé manquante dans les horaires d’arrêt	shape_dist_traveled est absent dans stop_times pour des courses qui référencent un tracé, la position des arrêts le long du tracé ne peut donc être estimée qu’à partir des coordonnées.	Ajoutez shape_dist_traveled à tous les enregistrements stop_times, ou retirez-le de tous.
 fr	STM_018	continuous_pickup invalide (stop_times)	Course « T1 » : continuous_pickup « 9 » est invalide dans stop_times.	Mettez le champ à une valeur d’énumération GTFS valide de prise en charge/dépose (0–3).
 fr	STM_019	continuous_drop_off invalide (stop_times)	Course « T1 » : continuous_drop_off « 9 » est invalide dans stop_times.	Mettez le champ à une valeur d’énumération GTFS valide de prise en charge/dépose (0–3).
 fr	STM_020	Temps de parcours nul (distance > 200 m)	Course « T1 » : temps de parcours nul avec une distance > 200 m (duration=0s; distance=556m).	Vérifiez les heures de départ et d’arrivée ; le temps de parcours entre deux arrêts consécutifs ne peut pas être nul.
@@ -4151,8 +4151,8 @@ ja	CAL_015	フィードの最初のサービス日が将来（本日アクティ
 ja	CAL_015	フィードの最初のサービス日が将来（本日アクティブな便なし）	フィードの最初のサービス日は20260520です — 今日は有効な便がありません。	フィードの公開スケジュールを見直すか、calendar.txtを修正してください。
 ja	CAL_015	フィードの最初のサービス日が将来（本日アクティブな便なし）	フィードの最初のサービス日は20260522です — 今日は有効な便がありません。	フィードの公開スケジュールを見直すか、calendar.txtを修正してください。
 ja	CAL_015	フィードの最初のサービス日が将来（本日アクティブな便なし）	フィードの最初のサービス日は20270101です — 今日は有効な便がありません。	フィードの公開スケジュールを見直すか、calendar.txtを修正してください。
-ja	CAL_016	サービスが2年以上先まで続く	フィードの最後のサービス日は20290101です — 2年以上先の未来です。	サービスカレンダーを現実的な終了日に制限してください。
 ja	CAL_016	サービスが2年以上先まで続く	フィードの最後のサービス日は20300101です — 2年以上先の未来です。	サービスカレンダーを現実的な終了日に制限してください。
+ja	CAL_016	サービスが2年以上先まで続く	フィードの最後のサービス日は20300531です — 2年以上先の未来です。	サービスカレンダーを現実的な終了日に制限してください。
 ja	CAL_016	サービスが2年以上先まで続く	フィードの最後のサービス日は30000601です — 2年以上先の未来です。	サービスカレンダーを現実的な終了日に制限してください。
 ja	CAL_017	カレンダーがまだ開始していない（すべてのアクティブ日が将来）	サービス'SVC1'：すべての有効日が未来にあります（最初：20260516）。	カレンダーの開始日またはcalendar_dates.txtのエントリーを確認してください。
 ja	CAL_017	カレンダーがまだ開始していない（すべてのアクティブ日が将来）	サービス'SVC1'：すべての有効日が未来にあります（最初：20260518）。	カレンダーの開始日またはcalendar_dates.txtのエントリーを確認してください。
@@ -4164,8 +4164,8 @@ ja	CAL_018	アクティブな曜日なし（全曜日0、calendar_dates上書き
 ja	CAL_020	フィード有効期間が5年超	フィードの有効期間が8 yearsに及びます — 交通フィードとして非現実的な長さです。	feed_start_dateとfeed_end_dateを現実的なサービス期間（通常1〜2年）に制限してください。
 ja	CAL_021	本日は有効だが今後数日間運行なし	サービス'SVC1'は本日は有効ですが、今後の期間に運行予定がありません。	今後の運行がないのが意図的でなければ、calendar/calendar_datesで近い日付に運行日を追加してください。
 ja	CAL_022	service_idが不足	calendar.txt：service_idがありません。	service_idフィールドを入力してください。
-ja	CAL_023	カレンダーのend_dateが遠い未来（疑わしい）	サービス「SVC1」：end_date 20290101 が遠い未来です（期待値：< 20290101）。プレースホルダーまたは低品質データの可能性があります。	end_dateを実際のサービス終了日に設定してください。遠い未来の日付は通常プレースホルダーか誤りです。
-ja	CAL_023	カレンダーのend_dateが遠い未来（疑わしい）	サービス「SVC1」：end_date 20300101 が遠い未来です（期待値：< 20290101）。プレースホルダーまたは低品質データの可能性があります。	end_dateを実際のサービス終了日に設定してください。遠い未来の日付は通常プレースホルダーか誤りです。
+ja	CAL_023	カレンダーのend_dateが遠い未来（疑わしい）	サービス「SVC1」：end_date 20300101 が遠い未来です（期待値：< 20290515）。プレースホルダーまたは低品質データの可能性があります。	end_dateを実際のサービス終了日に設定してください。遠い未来の日付は通常プレースホルダーか誤りです。
+ja	CAL_023	カレンダーのend_dateが遠い未来（疑わしい）	サービス「SVC1」：end_date 20300601 が遠い未来です（期待値：< 20290515）。プレースホルダーまたは低品質データの可能性があります。	end_dateを実際のサービス終了日に設定してください。遠い未来の日付は通常プレースホルダーか誤りです。
 ja	CAL_024	今後7日間にアクティブでないカレンダー	サービス''は今後7日間に運行日がありません（1便）。	運休中など意図したものであれば対応不要です。そうでなければcalendar.txt・calendar_dates.txtの日付を確認してください。
 ja	CAL_024	今後7日間にアクティブでないカレンダー	サービス'S1'は今後7日間に運行日がありません（1便）。	運休中など意図したものであれば対応不要です。そうでなければcalendar.txt・calendar_dates.txtの日付を確認してください。
 ja	CAL_024	今後7日間にアクティブでないカレンダー	サービス'SVC'は今後7日間に運行日がありません（1便）。	運休中など意図したものであれば対応不要です。そうでなければcalendar.txt・calendar_dates.txtの日付を確認してください。
@@ -4763,7 +4763,7 @@ ja	STM_014	セグメントで速度超過	路線'3'（方向-）：停留所S4�
 ja	STM_014	セグメントで速度超過	路線'R'（方向-）：停留所A〜B間の速度が1便で超過しています — 133.4 km/h (A → B)（制限：≤ 120 km/h）。	タイムスタンプまたは停留所座標を確認してください。連続するstop_times間の速度が閾値を超えています。
 ja	STM_015	最初の停留所にarrival_timeがない	便'T1'：最初の停留所にarrival_timeがありません。	最初のstop_timesの行にarrival_timeを入力してください。
 ja	STM_016	最後の停留所にarrival_timeがない	便'T1'：最後の停留所にarrival_timeがありません。	最後のstop_timesの行にarrival_timeを入力してください。
-ja	STM_017	stop_timesにshape_dist_traveledなし	経路の形状（shapes.txt）を使う便のstop_timesにshape_dist_traveledがないため、停留所が経路上のどこにあるか確認できません。	任意項目です。入力する場合は、その便のすべての行に入力してください。
+ja	STM_017	stop_timesにshape_dist_traveledなし	経路の形状（shapes.txt）を使う便のstop_timesにshape_dist_traveledがないため、停留所が経路上のどこにあるかは座標から推定するしかありません。	任意項目です。入力する場合は、その便のすべての行に入力してください。
 ja	STM_018	stop_timesのcontinuous_pickupが無効	便'T1'：stop_timesのcontinuous_pickup'9'が無効です。	フィールドを有効なGTFS乗降列挙値（0〜3）に設定してください。
 ja	STM_019	stop_timesのcontinuous_drop_offが無効	便'T1'：stop_timesのcontinuous_drop_off'9'が無効です。	フィールドを有効なGTFS乗降列挙値（0〜3）に設定してください。
 ja	STM_020	距離 > 200mでの走行時間ゼロ	便'T1'：移動時間ゼロで距離が200m超（duration=0s; distance=556m）。	出発/到着時刻を確認してください。連続する停留所間の移動時間はゼロにできません。
@@ -5808,8 +5808,8 @@ tr	CAL_015	Tüm takvim tarihleri gelecekte (bugün aktif sefer yok)	Feed'in en e
 tr	CAL_015	Tüm takvim tarihleri gelecekte (bugün aktif sefer yok)	Feed'in en erken servis tarihi 20260520; bu tarih henüz gelmedi — seferler bugün için mevcut değil.	Feed yayınlama zamanlamasını gözden geçirin ya da calendar.txt'i düzeltin.
 tr	CAL_015	Tüm takvim tarihleri gelecekte (bugün aktif sefer yok)	Feed'in en erken servis tarihi 20260522; bu tarih henüz gelmedi — seferler bugün için mevcut değil.	Feed yayınlama zamanlamasını gözden geçirin ya da calendar.txt'i düzeltin.
 tr	CAL_015	Tüm takvim tarihleri gelecekte (bugün aktif sefer yok)	Feed'in en erken servis tarihi 20270101; bu tarih henüz gelmedi — seferler bugün için mevcut değil.	Feed yayınlama zamanlamasını gözden geçirin ya da calendar.txt'i düzeltin.
-tr	CAL_016	Servis çok uzak bir gelecek tarihine kadar uzanıyor	Feed'in en son servis tarihi 20290101 — bugünden 2 yıldan fazla ileride; bu veri bozuk olabilir.	Servis takvimini gerçekçi bir bitiş tarihiyle sınırlandırın.
 tr	CAL_016	Servis çok uzak bir gelecek tarihine kadar uzanıyor	Feed'in en son servis tarihi 20300101 — bugünden 2 yıldan fazla ileride; bu veri bozuk olabilir.	Servis takvimini gerçekçi bir bitiş tarihiyle sınırlandırın.
+tr	CAL_016	Servis çok uzak bir gelecek tarihine kadar uzanıyor	Feed'in en son servis tarihi 20300531 — bugünden 2 yıldan fazla ileride; bu veri bozuk olabilir.	Servis takvimini gerçekçi bir bitiş tarihiyle sınırlandırın.
 tr	CAL_016	Servis çok uzak bir gelecek tarihine kadar uzanıyor	Feed'in en son servis tarihi 30000601 — bugünden 2 yıldan fazla ileride; bu veri bozuk olabilir.	Servis takvimini gerçekçi bir bitiş tarihiyle sınırlandırın.
 tr	CAL_017	Takvim henüz başlamamış (tüm aktif tarihler gelecekte)	'SVC1' takvimi henüz başlamamış; en erken aktif tarih 20260516. Feed'de bugün aktif olan hiçbir servis yok.	Takvim başlangıç tarihini veya calendar_dates.txt girişlerini gözden geçirin.
 tr	CAL_017	Takvim henüz başlamamış (tüm aktif tarihler gelecekte)	'SVC1' takvimi henüz başlamamış; en erken aktif tarih 20260518. Feed'de bugün aktif olan hiçbir servis yok.	Takvim başlangıç tarihini veya calendar_dates.txt girişlerini gözden geçirin.
@@ -5821,8 +5821,8 @@ tr	CAL_018	Servisin aktif haftanın günü yok (tüm günler 0, calendar_dates i
 tr	CAL_020	Feed geçerlilik penceresi 5 yılı aşıyor	Feed geçerlilik penceresi 2921 gün (~8 yıl) — gerçekçi olmayan zaman dilimi.	feed_start_date ve feed_end_date değerlerini gerçekçi hizmet dönemine göre düzenleyin.
 tr	CAL_021	Servis bugünü kapsıyor ama yakın günlerde aktif sefer yok	'SVC1' servisi bugünü kapsıyor ama önümüzdeki 7 günde aktif günü yok (1 sefer etkileniyor).	Yakın günlerde sefer olmaması kasıtlıysa yok sayın; değilse calendar/calendar_dates ile yakın tarihlere aktif gün ekleyin.
 tr	CAL_022	service_id eksik	service_id zorunludur.	service_id alanını doldurun.
-tr	CAL_023	Takvim end_date çok ileri (şüpheli)	'SVC1' takviminin end_date'i 20290101 — bugünden 3 yıl veya daha fazla ileri; şüpheli/düşük-kaliteli veri (yer-tutucu tarih) olabilir.	end_date'i gerçek servis bitiş tarihine güncelleyin; uzak-gelecek tarihler genelde yer-tutucu veya hatalıdır.
 tr	CAL_023	Takvim end_date çok ileri (şüpheli)	'SVC1' takviminin end_date'i 20300101 — bugünden 3 yıl veya daha fazla ileri; şüpheli/düşük-kaliteli veri (yer-tutucu tarih) olabilir.	end_date'i gerçek servis bitiş tarihine güncelleyin; uzak-gelecek tarihler genelde yer-tutucu veya hatalıdır.
+tr	CAL_023	Takvim end_date çok ileri (şüpheli)	'SVC1' takviminin end_date'i 20300601 — bugünden 3 yıl veya daha fazla ileri; şüpheli/düşük-kaliteli veri (yer-tutucu tarih) olabilir.	end_date'i gerçek servis bitiş tarihine güncelleyin; uzak-gelecek tarihler genelde yer-tutucu veya hatalıdır.
 tr	CAL_024	Takvim önümüzdeki 7 günde aktif değil	'' takvimi önümüzdeki 7 günde aktif değil — 1 sefer etkileniyor.	calendar.txt veya calendar_dates.txt'i güncelleyin ya da yeni bir feed yayınlayın.
 tr	CAL_024	Takvim önümüzdeki 7 günde aktif değil	'S1' takvimi önümüzdeki 7 günde aktif değil — 1 sefer etkileniyor.	calendar.txt veya calendar_dates.txt'i güncelleyin ya da yeni bir feed yayınlayın.
 tr	CAL_024	Takvim önümüzdeki 7 günde aktif değil	'SVC' takvimi önümüzdeki 7 günde aktif değil — 1 sefer etkileniyor.	calendar.txt veya calendar_dates.txt'i güncelleyin ya da yeni bir feed yayınlayın.
@@ -6526,9 +6526,9 @@ tr	STM_014	Segmentte aşırı hız	'R' kodlu hattın - yönünde 'T1' seferinde 
 tr	STM_015	İlk durakta arrival_time eksik	trip_id 'T1' seferinin ilk durağında arrival_time eksik.	İlk stop_times satırına arrival_time girin.
 tr	STM_016	Son durakta arrival_time eksik	trip_id 'T1' 08:00 kalkışlı seferinin son durağında arrival_time eksik.	Son stop_times satırına arrival_time girin.
 tr	STM_016	Son durakta arrival_time eksik	trip_id 'T1' seferinin son durağında arrival_time eksik.	Son stop_times satırına arrival_time girin.
-tr	STM_017	Sefer saatlerinde güzergah mesafesi eksik	'R1' hattının 08:00 seferinde güzergah mesafe bilgisi (shape_dist_traveled) eksik — durak konumları doğrulanamıyor.	Tüm stop_times satırlarına shape_dist_traveled ekleyin ya da tümünden kaldırın.
-tr	STM_017	Sefer saatlerinde güzergah mesafesi eksik	stop_times.txt içinde hiç shape_dist_traveled değeri yok: 1 güzergaha ait 3 sefer etkileniyor — durak konumları güzergah üzerinde doğrulanamıyor.	Tüm stop_times satırlarına shape_dist_traveled ekleyin ya da güzergah bazlı mesafe verisi sağlayın.
-tr	STM_017	Sefer saatlerinde güzergah mesafesi eksik	stop_times.txt içinde hiç shape_dist_traveled değeri yok: 1 güzergaha ait 6 sefer etkileniyor — durak konumları güzergah üzerinde doğrulanamıyor.	Tüm stop_times satırlarına shape_dist_traveled ekleyin ya da güzergah bazlı mesafe verisi sağlayın.
+tr	STM_017	Sefer saatlerinde güzergah mesafesi eksik	'R1' hattının 08:00 seferinde güzergah mesafe bilgisi (shape_dist_traveled) eksik — durakların güzergah üzerindeki yeri yalnız koordinatlardan tahmin edilebiliyor.	Tüm stop_times satırlarına shape_dist_traveled ekleyin ya da tümünden kaldırın.
+tr	STM_017	Sefer saatlerinde güzergah mesafesi eksik	stop_times.txt içinde hiç shape_dist_traveled değeri yok: 1 güzergaha ait 3 sefer etkileniyor — durakların güzergah üzerindeki yeri yalnız koordinatlardan tahmin edilebiliyor.	Tüm stop_times satırlarına shape_dist_traveled ekleyin ya da güzergah bazlı mesafe verisi sağlayın.
+tr	STM_017	Sefer saatlerinde güzergah mesafesi eksik	stop_times.txt içinde hiç shape_dist_traveled değeri yok: 1 güzergaha ait 6 sefer etkileniyor — durakların güzergah üzerindeki yeri yalnız koordinatlardan tahmin edilebiliyor.	Tüm stop_times satırlarına shape_dist_traveled ekleyin ya da güzergah bazlı mesafe verisi sağlayın.
 tr	STM_018	continuous_pickup geçersiz (stop_times)	continuous_pickup 0, 1, 2 veya 3 olmalıdır.	Alanı geçerli bir GTFS biniş/iniş enum değerine (0-3) ayarlayın.
 tr	STM_019	continuous_drop_off geçersiz (stop_times)	continuous_drop_off 0, 1, 2 veya 3 olmalıdır.	Alanı geçerli bir GTFS biniş/iniş enum değerine (0-3) ayarlayın.
 tr	STM_020	Sıfır geçiş süresi (mesafe > 200m)	'R1' hattının 08:00 seferinde 1. ve 2. duraklar arası 556m mesafe var ama geçiş süresi 0 girilmiş.	Kalkış/varış zamanlarını doğrulayın; ardışık duraklar arasında geçiş süresi sıfır olamaz.

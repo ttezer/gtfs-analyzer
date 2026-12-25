@@ -6136,6 +6136,27 @@ fn vat_001_identical_partner_comes_before_a_same_name_one() {
     assert_eq!(d.get("identical_trips").map(|v| v.to_string()).as_deref(), Some("1"));
 }
 
+/// "3 years or more from today" is a date, not a difference of year numbers: 2029-09-05 is 2.7 years
+/// after 2026-12-25 (mdb-2808).
+#[test]
+fn cal_023_counts_full_years_from_today() {
+    let fires = |end: u32| {
+        let calendar = format!(
+            "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+             SVC1,1,1,1,1,1,1,1,20260101,{end}\n"
+        );
+        let mut files: Vec<(&str, &[u8])> = base_files();
+        for f in files.iter_mut().filter(|f| f.0 == "calendar.txt") {
+            f.1 = calendar.as_bytes();
+        }
+        let ValidateResult::Ok(vr) = run(&files) else { panic!("expected Ok") };
+        vr.notices.iter().any(|n| n.rule_id == "CAL_023")
+    };
+    let limit = TODAY + 3 * 10_000;
+    assert!(!fires(limit - 1), "one day short of three years");
+    assert!(fires(limit), "exactly three years");
+}
+
 /// `STM_017` reads only `stop_times.txt`. When `shapes.txt` has distances the summary must not say
 /// that the feed has none (tld-592).
 #[test]
@@ -6158,7 +6179,7 @@ fn stm_017_summary_names_the_file_without_distances() {
     assert_eq!(found.len(), 1);
     assert_eq!(
         found[0].message,
-        "stop_times.txt has no shape_dist_traveled values: 2 trips of 1 shapes are affected — stop positions cannot be checked on the shape."
+        "stop_times.txt has no shape_dist_traveled values: 2 trips of 1 shapes are affected — where their stops lie on the shape can only be estimated from coordinates."
     );
 }
 

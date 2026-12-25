@@ -2446,6 +2446,10 @@ fn check_speed_and_duration<'a>(
     let mut leg_buf: Vec<f64> = Vec::new();
     let mut arc_buf: Vec<Option<f64>> = Vec::new();
     let mut sdt_buf: Vec<Option<f64>> = Vec::new();
+    // Per stop: the last trip that called there and at which row. A second call in one trip makes the
+    // stop's place on the shape ambiguous (`arc_cache` holds one place per stop).
+    let mut last_call: Vec<(u32, u32)> = vec![(0, 0); coord_at.len()];
+    let mut trip_no = 0u32;
 
     // STM_014 aggregation: (route_id, direction, stop_a, stop_b) → segment summary.
     // NO emission inside the loop; emit one by one in sorted order after the loop.
@@ -2812,6 +2816,16 @@ fn check_speed_and_duration<'a>(
                 arc_buf.extend(
                     stimes.iter().map(|s| arc_cache.get(&arc_key(shape, s.stop_idx)).copied()),
                 );
+                trip_no += 1;
+                for (row, s) in stimes.iter().enumerate() {
+                    if let Some(call) = last_call.get_mut(s.stop_idx as usize) {
+                        let (trip, first) = std::mem::replace(call, (trip_no, row as u32));
+                        if trip == trip_no {
+                            arc_buf[first as usize] = None;
+                            arc_buf[row] = None;
+                        }
+                    }
+                }
             }
             sdt_buf.clear();
             if let Some(shape) = trip_shape.filter(|_| !sdt_cache.is_empty()) {
@@ -3152,7 +3166,7 @@ fn check_speed_and_duration<'a>(
                     .unwrap_or_else(|| trip_shape
                     .and_then(|_| {
                         // Precomputed above for every stop with coordinates on a shape of >= 2
-                        // points; a missing entry is exactly the former "no projection" case.
+                        // points. Missing: no projection, or the trip calls at the stop twice.
                         let arc_a = arc_buf[i]?;
                         let arc_b = arc_buf[i + 1]?;
                         let d = (arc_b - arc_a).abs();
@@ -4468,17 +4482,17 @@ fn check_calendar_analytics(
         let end_yyyymmdd = ey * 10000 + em * 100 + ed;
 
         if today_yyyymmdd > 0 {
-            // CAL_023: end_date is max_calendar_future_years or more years after today →
+            // CAL_023: end_date is max_calendar_future_years or more full years after today →
             // suspicious/low-quality data (e.g. 2050/2099 placeholder dates).
             // Use `>=` so dates exactly at the boundary are included ("three years or more").
-            let today_year = today_yyyymmdd / 10000;
-            if ey >= today_year + config.max_calendar_future_years {
+            let limit = today_yyyymmdd.saturating_add(config.max_calendar_future_years.saturating_mul(10_000));
+            if end_yyyymmdd >= limit {
                 notices.push(k6_notice(
                     ctr, "CAL_023", EntityType::Service,
                     Some(cal.service_id.clone()), Some(cal.service_id.clone()),
                     "calendar.txt", Some(cal.line), Some("end_date"),
                     Some(format!("{end_yyyymmdd}")),
-                    Some(format!("< {}0101", today_year + config.max_calendar_future_years)),
+                    Some(format!("< {limit}")),
                     format!("The end_date of calendar '{}' is {end_yyyymmdd} — {} years or more from today; it may be suspicious/low-quality data (a placeholder date).",
                         cal.service_id, config.max_calendar_future_years),
                     "Set end_date to the actual service end; far-future dates are usually placeholders or errors.",
@@ -10128,7 +10142,6 @@ fn check_remaining_analytics<'a>(
     let _tb = Timer::start("K6::rem::build_maps");
     // Built ONCE at K6 entry (see ShapeIndex) — only borrowed here.
     let shape_coords = shape_idx;
-    let shape_bbox = &shape_idx.bbox;
 
     // ── stop_id → (lat, lon) ──────────────────────────────────────────────────
     let stop_coords: FxHashMap<&str, (f64, f64)> = records
@@ -10442,9 +10455,9 @@ fn check_remaining_analytics<'a>(
                 Some(n.to_string()),
                 None,
                 if partial_summary {
-                    format!("shape_dist_traveled is missing on {n} trips of {n_shapes} shapes while other trips carry it — stop positions cannot be checked on these trips.")
+                    format!("shape_dist_traveled is missing on {n} trips of {n_shapes} shapes while other trips carry it — where the stops of these trips lie on the shape can only be estimated from coordinates.")
                 } else {
-                    format!("stop_times.txt has no shape_dist_traveled values: {n} trips of {n_shapes} shapes are affected — stop positions cannot be checked on the shape.")
+                    format!("stop_times.txt has no shape_dist_traveled values: {n} trips of {n_shapes} shapes are affected — where their stops lie on the shape can only be estimated from coordinates.")
                 },
                 "Add shape_dist_traveled to every stop_times row, or provide distance data per shape.",
             );
@@ -10493,7 +10506,7 @@ fn check_remaining_analytics<'a>(
                     Some("shape_dist_traveled"),
                     None,
                     None,
-                    format!("Route '{}' trip{dep_infix} has no shape distance (shape_dist_traveled) — stop positions cannot be checked.", route),
+                    format!("Route '{}' trip{dep_infix} has no shape distance (shape_dist_traveled) — where its stops lie on the shape can only be estimated from coordinates.", route),
                     "Add shape_dist_traveled to every stop_times row, or remove it from all of them.",
                 );
                 if let Some(service_id) =
@@ -10660,8 +10673,9 @@ fn check_remaining_analytics<'a>(
             let scale_lon = 111.0 * cos_lat;
 
             // Calculate distance for every shape — the Option-1 filter compares all distances.
-            // Because the threshold varies PER SHAPE (rail/urban), carry the bbox margin, safe_sq
-            // shortcut, and Option-1 comparison with the threshold; measure each shape by its own threshold.
+            // Because the threshold varies PER SHAPE (rail/urban), carry the safe_sq shortcut and
+            // Option-1 comparison with the threshold; measure each shape by its own threshold. The
+            // message prints the distance, so it is never the distance to the shape's box.
             let dists: Vec<(&str, f64, f64)> = shape_ids
                 .iter()
                 .filter_map(|&shape_idx| {
@@ -10671,25 +10685,8 @@ fn check_remaining_analytics<'a>(
                         return None;
                     }
                     let threshold_km = stop_shape_threshold_m(sid, rail_shapes, config) / 1000.0;
-                    let margin_lat_g = threshold_km / 111.0;
-                    let margin_lon = threshold_km / scale_lon;
                     let safe_sq = threshold_km * threshold_km * 0.98;
-                    let d = if let Some(&[bmin_la, bmax_la, bmin_lo, bmax_lo]) = shape_bbox.get(sid)
-                    {
-                        if slat < bmin_la - margin_lat_g
-                            || slat > bmax_la + margin_lat_g
-                            || slon < bmin_lo - margin_lon
-                            || slon > bmax_lo + margin_lon
-                        {
-                            let clat = slat.clamp(bmin_la, bmax_la);
-                            let clon = slon.clamp(bmin_lo, bmax_lo);
-                            haversine_km(slat, slon, clat, clon)
-                        } else {
-                            seg_min_dist_km(pts, slat, slon, scale_lon, safe_sq)
-                        }
-                    } else {
-                        seg_min_dist_km(pts, slat, slon, scale_lon, safe_sq)
-                    };
+                    let d = seg_min_dist_km(pts, slat, slon, scale_lon, safe_sq);
                     Some((sid, d, threshold_km))
                 })
                 .collect();
@@ -22076,6 +22073,75 @@ mod tests {
             !result.notices.iter().any(|n| n.rule_id == "GEO_009"),
             "shape'i bir raylı hat da kullanıyorsa rail eşiği geçerli olmalı"
         );
+    }
+
+    /// The distance is to the shape, not to the box around it: 804 m, not 222 m (mdb-1033).
+    #[test]
+    fn geo_009_measures_a_stop_outside_the_shape_box_to_the_shape() {
+        use crate::k2::shapes::ShapePointRecord;
+        let mut shape_ti = ShapeInternTable::new();
+        let mut records = records_with(
+            vec![stop("P1", 40.998, 29.01)],
+            vec![route("R1", 3)],
+            vec![trip_sh("T1", "R1", "S1")],
+            vec![stoptime("T1", 1, "P1", (8, 0, 0), (8, 0, 0), 2)],
+        );
+        records.shapes = [(41.0, 29.0), (41.01, 29.01)]
+            .iter()
+            .enumerate()
+            .map(|(i, &(lat, lon))| {
+                let n = i as u32 + 1;
+                ShapePointRecord::new(shape_ti.intern("S1"), Some(lat), Some(lon), Some(n), None, n + 1)
+            })
+            .collect::<Vec<_>>()
+            .into();
+        records.shape_interns = shape_ti;
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let n = result.notices.iter().find(|n| n.rule_id == "GEO_009").expect("GEO_009");
+        let metres: f64 = n.observed_value.as_deref().unwrap().split('m').next().unwrap().parse().unwrap();
+        assert!((800.0..808.0).contains(&metres), "{metres}");
+    }
+
+    /// A trip that calls at a stop twice: its place on the shape is ambiguous, so the speed uses the
+    /// straight line. X → M → X → Y read X → Y as 1.2 km instead of 304 m (mdb-1033, 137 km/h for 35).
+    #[test]
+    fn stm_014_does_not_guess_the_shape_place_of_a_repeated_stop() {
+        use crate::k2::shapes::ShapePointRecord;
+        let speeds = |last: (u32, u32, u32)| {
+            let mut shape_ti = ShapeInternTable::new();
+            let (x, m, y) = ((41.0, 29.0), (41.00395, 29.0), (41.0, 28.99638));
+            let mut records = records_with(
+                vec![stop("X", x.0, x.1), stop("M", m.0, m.1), stop("Y", y.0, y.1)],
+                vec![route("R1", 3)],
+                vec![trip_sh("T1", "R1", "S1")],
+                vec![
+                    stoptime("T1", 1, "X", (8, 0, 0), (8, 0, 0), 2),
+                    stoptime("T1", 2, "M", (8, 1, 0), (8, 1, 0), 3),
+                    stoptime("T1", 3, "X", (8, 2, 0), (8, 2, 0), 4),
+                    stoptime("T1", 4, "Y", last, last, 5),
+                ],
+            );
+            records.shapes = [x, m, x, y]
+                .iter()
+                .enumerate()
+                .map(|(i, &(lat, lon))| {
+                    let n = i as u32 + 1;
+                    ShapePointRecord::new(shape_ti.intern("S1"), Some(lat), Some(lon), Some(n), None, n + 1)
+                })
+                .collect::<Vec<_>>()
+                .into();
+            records.shape_interns = shape_ti;
+            let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+            result
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == "STM_014")
+                .map(|n| n.details.as_ref().unwrap().get("distance_max_meters").unwrap().to_string())
+                .collect::<Vec<_>>()
+        };
+        assert!(speeds((8, 2, 31)).is_empty(), "{:?}", speeds((8, 2, 31)));
+        // Too fast in a straight line as well: still reported, with the distance it can prove.
+        assert_eq!(speeds((8, 2, 8)), ["304"]);
     }
 
     #[test]

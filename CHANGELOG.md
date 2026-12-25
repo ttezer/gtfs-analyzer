@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **`CAL_023` counts full years from today.** It compared only the year numbers, so on 2026-12-25 an end date of 2029-09-05 was "3 years or more" away. The expected value is now today's date plus the limit.
+- **`STM_014` no longer guesses where a stop that a trip serves twice lies on the shape.** The place of the other call could be taken, and 304 m in 31 seconds was reported as 137 km/h. Such segments use the straight line unless `shape_dist_traveled` gives the place. `OPR_008` uses the same distance.
+- **`GEO_009` prints the distance to the shape.** For a stop outside the box around the shape it printed the distance to that box, which is shorter. The number of findings does not change.
+- **`STM_017` no longer says that stop positions cannot be checked.** Without `shape_dist_traveled` they can still be estimated from coordinates. Counts and scores do not change.
 - **`DQ_005c` no longer calls a coordinate with a stray space missing.** A feed that writes `"  45.5"` got "coordinates are missing on 100% of stops" although every stop had one. `DQ_016` still reports the whitespace. Scores of such feeds can rise.
 - **`VAT_001` reports two routes only with identical trips or the same name.** Sharing 85% of the stops was enough to be called a probable duplicate, also for the two directions of a line and for lines with their own timetable. Now the routes must also have trips with the same stops and times on a common day (`details.identical_trips`), or the same short or long name; the second case has its own message, that one route may be split over several `route_id`s (`details.message_variant: same_name`). 809 local feeds: 1,240 → 432 findings, 162 → 77 feeds.
 - **`STM_017` names the file it looks at.** The feed summary said that `shape_dist_traveled` is not used anywhere in the feed, also when `shapes.txt` has it; it now says that `stop_times.txt` has no values. Counts and scores do not change.

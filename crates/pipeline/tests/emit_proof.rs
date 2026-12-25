@@ -1553,9 +1553,8 @@ fn fixtures() -> Vec<Fixture> {
         fx("CAL_026", vec![("feed_info.txt", "feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date\nPub,https://x.example,en,20250101,20290101\n")]),
         // CAL_021: covers today but has no active day in the next 7 days.
         fx_rm("CAL_021", vec![("calendar_dates.txt", "service_id,date,exception_type\nSVC1,20260101,1\nSVC1,20261231,1\n")], vec!["calendar.txt"]),
-        // CAL_023: end_date >= today_year+3 (including the boundary year; e.g. 2026+3=2029
-        // is exactly on the threshold).
-        fx("CAL_023", vec![("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,1,1,1,1,1,0,0,20260101,20290101\n")]),
+        // CAL_023: end_date is three full years or more after today.
+        fx("CAL_023", vec![("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,1,1,1,1,1,0,0,20260101,20300601\n")]),
         // CAL_024: service is inactive in the next 7 days (per service).
         fx("CAL_024", vec![("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,1,1,1,1,1,1,1,20260401,20260630\n"), ("calendar_dates.txt", "service_id,date,exception_type\nSVC1,20260515,2\nSVC1,20260516,2\nSVC1,20260517,2\nSVC1,20260518,2\nSVC1,20260519,2\nSVC1,20260520,2\nSVC1,20260521,2\n")]),
 

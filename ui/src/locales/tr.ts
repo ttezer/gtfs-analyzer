@@ -7372,9 +7372,9 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'arrival_time is missing at the last stop of trip_id \'{trip_id}\'{f_dep_suffix}.': 'trip_id \'{trip_id}\'{f_dep_suffix} seferinin son durağında arrival_time eksik.',
   },
   'STM_017': {
-    'Route \'{a0}\' trip{dep_infix} has no shape distance (shape_dist_traveled) — stop positions cannot be checked.': '\'{a0}\' hattının{dep_infix} seferinde güzergah mesafe bilgisi (shape_dist_traveled) eksik — durak konumları doğrulanamıyor.',
-    'stop_times.txt has no shape_dist_traveled values: {n} trips of {n_shapes} shapes are affected — stop positions cannot be checked on the shape.': 'stop_times.txt içinde hiç shape_dist_traveled değeri yok: {n_shapes} güzergaha ait {n} sefer etkileniyor — durak konumları güzergah üzerinde doğrulanamıyor.',
-    'shape_dist_traveled is missing on {n} trips of {n_shapes} shapes while other trips carry it — stop positions cannot be checked on these trips.': 'shape_dist_traveled başka seferlerde varken {n_shapes} güzergaha ait {n} seferde eksik — bu seferlerde durak konumları doğrulanamıyor.',
+    'Route \'{a0}\' trip{dep_infix} has no shape distance (shape_dist_traveled) — where its stops lie on the shape can only be estimated from coordinates.': '\'{a0}\' hattının{dep_infix} seferinde güzergah mesafe bilgisi (shape_dist_traveled) eksik — durakların güzergah üzerindeki yeri yalnız koordinatlardan tahmin edilebiliyor.',
+    'stop_times.txt has no shape_dist_traveled values: {n} trips of {n_shapes} shapes are affected — where their stops lie on the shape can only be estimated from coordinates.': 'stop_times.txt içinde hiç shape_dist_traveled değeri yok: {n_shapes} güzergaha ait {n} sefer etkileniyor — durakların güzergah üzerindeki yeri yalnız koordinatlardan tahmin edilebiliyor.',
+    'shape_dist_traveled is missing on {n} trips of {n_shapes} shapes while other trips carry it — where the stops of these trips lie on the shape can only be estimated from coordinates.': 'shape_dist_traveled başka seferlerde varken {n_shapes} güzergaha ait {n} seferde eksik — bu seferlerde durakların güzergah üzerindeki yeri yalnız koordinatlardan tahmin edilebiliyor.',
   },
   'STM_018': {
     '{n} stop_times rows: continuous_pickup is outside 0-3 — the same enum violation repeats at high volume.': '{n} stop_times satırında continuous_pickup alanı 0-3 dışında — aynı enum ihlali yüksek hacimde tekrarlanıyor.',

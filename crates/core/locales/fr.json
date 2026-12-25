@@ -208,7 +208,7 @@
     "STM_014": "Ligne « {route_label} » (sens {direction_id}) : seuil de vitesse dépassé entre les arrêts {stop_a} et {stop_b} sur {trip_count} course(s) — {observed_value} (limite : {expected_value}).",
     "STM_015": "Course « {entity_id} » : arrival_time est absent au premier arrêt.",
     "STM_016": "Course « {entity_id} » : arrival_time est absent au dernier arrêt.",
-    "STM_017": "shape_dist_traveled est absent dans stop_times pour des courses qui référencent un tracé, la position des arrêts le long du tracé ne peut donc pas être vérifiée.",
+    "STM_017": "shape_dist_traveled est absent dans stop_times pour des courses qui référencent un tracé, la position des arrêts le long du tracé ne peut donc être estimée qu’à partir des coordonnées.",
     "STM_018": "Course « {entity_id} » : continuous_pickup « {observed_value} » est invalide dans stop_times.",
     "STM_019": "Course « {entity_id} » : continuous_drop_off « {observed_value} » est invalide dans stop_times.",
     "STM_020": "Course « {entity_id} » : temps de parcours nul avec une distance > 200 m ({observed_value}).",
