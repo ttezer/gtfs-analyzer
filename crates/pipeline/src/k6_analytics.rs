@@ -1640,12 +1640,13 @@ const FAR_PAIR_LONG_KM: f64 = 10.0 * FAR_STOP_MIN_KM;
 /// than `FAR_STOP_MIN_KM` apart: (speed, distance, first row, second row), the first pair on a tie.
 /// `cum`: km from the first stop to each row along the stops.
 ///
-/// The path from row i to any later row is at most `total - cum[i]`, so once `threshold * Δt`
-/// reaches that, no later row can be too fast. In long trips a block of rows is skipped when even
-/// its longest distance in its shortest time is not faster than the pair already found.
+/// The path from row i to any later row is at most `total - cum[i]`, so when no later row arrives
+/// earlier, the search ends once `threshold * Δt` reaches that. In long trips a block of rows is
+/// skipped when even its longest distance in its shortest time is not faster than the pair already
+/// found.
 ///
-/// A distance of 100 km can be split where the trip stops, and one part is at least as fast as the
-/// whole. Trips with more than `FAR_PAIR_LONG_TRIP` calls, which no real feed has, rely on that.
+/// In trips with more than `FAR_PAIR_LONG_TRIP` calls, which no real feed has, the search from a
+/// row also ends at the first pair above `FAR_PAIR_LONG_KM`; it can miss a longer pair there.
 fn fastest_far_pair(
     stimes: &[CompactStopTime],
     coords: &[Option<(f64, f64)>],
@@ -1654,15 +1655,18 @@ fn fastest_far_pair(
 ) -> Option<(f64, f64, usize, usize)> {
     let total_km = cum.last().copied().unwrap_or(0.0);
     let long = stimes.len() > FAR_PAIR_LONG_TRIP;
-    // (earliest, latest) arrival of each block; (MAX, 0) without any.
-    let blocks: Vec<(u32, u32)> = if stimes.len() < 4 * FAR_PAIR_BLOCK {
+    let in_order = stimes.iter().filter_map(|st| st.arrival_time()).map(hms_to_secs).is_sorted();
+    // The arrivals of each block, earliest first.
+    let blocks: Vec<Vec<u32>> = if stimes.len() < 4 * FAR_PAIR_BLOCK {
         Vec::new()
     } else {
         stimes
             .chunks(FAR_PAIR_BLOCK)
             .map(|rows| {
-                let times = rows.iter().filter_map(|st| st.arrival_time()).map(hms_to_secs);
-                times.fold((u32::MAX, 0), |(lo, hi), t| (lo.min(t), hi.max(t)))
+                let mut times: Vec<u32> =
+                    rows.iter().filter_map(|st| st.arrival_time()).map(hms_to_secs).collect();
+                times.sort_unstable();
+                times
             })
             .collect()
     };
@@ -1680,20 +1684,21 @@ fn fastest_far_pair(
         }
         let mut j = i + 2;
         while j < stimes.len() {
-            if let Some(&(earliest, latest)) =
+            if let Some(times) =
                 blocks.get(j / FAR_PAIR_BLOCK).filter(|_| j.is_multiple_of(FAR_PAIR_BLOCK))
             {
                 let next = j + FAR_PAIR_BLOCK;
-                if latest <= dep {
+                let Some(&first) = times.get(times.partition_point(|&t| t <= dep)) else {
                     j = next;
                     continue;
+                };
+                let hours = (first - dep) as f64 / 3600.0;
+                if in_order && threshold * hours >= remaining_km {
+                    break;
                 }
-                let hours = |t: u32| (t - dep) as f64 / 3600.0;
                 let far_km = cum[next.min(stimes.len()) - 1] - cum[i];
-                let limit = worst.map_or(threshold, |w| w.0);
-                // The bound that ends the search must not be reached inside a skipped block.
-                if threshold * hours(latest) < remaining_km
-                    && (far_km <= FAR_STOP_MIN_KM || far_km / hours(earliest.max(dep + 1)) <= limit)
+                if far_km <= FAR_STOP_MIN_KM
+                    || far_km / hours <= worst.map_or(threshold, |w| w.0)
                 {
                     j = next;
                     continue;
@@ -1709,7 +1714,7 @@ fn fastest_far_pair(
             }
             let dt_h = (arr - dep) as f64 / 3600.0;
             // HARD BOUND: no later pair can violate the rule.
-            if threshold * dt_h >= remaining_km {
+            if in_order && threshold * dt_h >= remaining_km {
                 break;
             }
             if coords[row].is_none() {
@@ -17533,7 +17538,7 @@ mod tests {
         for round in 0..300 {
             let n = if round % 3 == 0 { 2 + next(40) } else { 200 + next(500) } as usize;
             // Steady, stop and go, or times that also run backwards.
-            let kind = next(4);
+            let kind = next(5);
             let mut t = 20_000 + next(5000);
             let mut stimes: Vec<CompactStopTime> = Vec::new();
             for _ in 0..n {
@@ -17541,6 +17546,7 @@ mod tests {
                     0 => t + 30,
                     1 => t + next(3) * 60,
                     2 => (t + next(90)).saturating_sub(next(60)),
+                    3 => (t + next(120)).saturating_sub(if next(20) == 0 { next(3000) } else { 0 }),
                     _ => t + if next(80) == 0 { 3600 } else { next(40) },
                 };
                 let mut row = CompactStopTime { arrival_secs: t, departure_secs: t + next(3) * 10, ..Default::default() };
@@ -17573,9 +17579,6 @@ mod tests {
                         continue;
                     }
                     let hours = (arr - dep) as f64 / 3600.0;
-                    if threshold * hours >= total - cum[i] {
-                        break;
-                    }
                     let km = cum[j] - cum[i];
                     let speed = km / hours;
                     if coords[j].is_some()
@@ -17590,6 +17593,20 @@ mod tests {
             *if expected.is_some() { &mut with } else { &mut without } += 1;
         }
         assert!(with > 50 && without > 50, "{with} {without}");
+    }
+
+    /// Row 2 arrives so late that no pair after it could be too fast, but row 3 arrives before it.
+    #[test]
+    fn a_far_pair_after_a_time_that_runs_backwards_is_found() {
+        let row = |arrival_secs, departure_secs| CompactStopTime {
+            arrival_secs,
+            departure_secs,
+            ..Default::default()
+        };
+        let stimes = [row(173, 173), row(u32::MAX, u32::MAX), row(652, 652), row(579, 579)];
+        let coords = [Some((0.0, 0.0)), None, Some((0.0, 0.0)), Some((0.0, 0.0))];
+        let worst = fastest_far_pair(&stimes, &coords, &[0.0, 0.0, 3.0, 14.0], 120.0);
+        assert_eq!(worst.map(|(_, km, i, j)| (km, i, j)), Some((14.0, 0, 3)));
     }
 
     #[test]
