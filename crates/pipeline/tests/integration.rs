@@ -11641,3 +11641,136 @@ fn trp022_with_a_repeated_trip_id_is_stable_and_never_compares_a_trip_with_itsel
         assert_eq!(found[0].observed_value.as_deref(), Some("T1 / T2"));
     }
 }
+
+/// The findings of one rule for the base feed with some files replaced or added.
+fn findings_with(changes: &[(&'static str, &'static [u8])], rule: &str) -> Vec<gtfs_core::Notice> {
+    let mut files = base_files();
+    for &(name, body) in changes {
+        match files.iter_mut().find(|(n, _)| *n == name) {
+            Some(slot) => slot.1 = body,
+            None => files.push((name, body)),
+        }
+    }
+    match run(&files) {
+        ValidateResult::Ok(vr) => vr.notices.into_iter().filter(|n| n.rule_id == rule).collect(),
+        other => panic!("ValidateResult::Ok beklendi, gelen: {other:?}"),
+    }
+}
+
+fn detail(n: &gtfs_core::Notice, key: &str) -> Option<String> {
+    n.details.as_ref().and_then(|d| d.get(key)).map(|v| v.to_string())
+}
+
+#[test]
+fn trn001_is_informational_only_for_an_unofficial_file_in_the_archive() {
+    // GTFS: "producers sometimes add extra fields that are outside the official specification
+    // and these unofficial fields may be translated."
+    const HEAD: &[u8] = b"pattern_id,pattern_name\nP1,North\n";
+    let only = findings_with(
+        &[
+            ("pattern_x.txt", HEAD),
+            ("translations.txt", b"table_name,field_name,language,translation,record_id\npattern_x,pattern_name,en,North,P1\npattern_x,pattern_name,fr,Nord,P1\n"),
+        ],
+        "TRN_001",
+    );
+    assert_eq!(only.len(), 1, "{only:?}");
+    assert_eq!(only[0].severity, gtfs_core::Severity::Bilgi);
+    assert_eq!(only[0].observed_value.as_deref(), Some("2"));
+    assert_eq!(detail(&only[0], "message_variant").as_deref(), Some("unofficial_file"));
+
+    // A name with no file behind it and a name with the extension stay Critical.
+    for body in [
+        &b"table_name,field_name,language,translation,record_id\npattern_y,pattern_name,en,North,P1\n"[..],
+        &b"table_name,field_name,language,translation,record_id\nstops.txt,stop_name,en,North,S1\n"[..],
+    ] {
+        let found = findings_with(&[("pattern_x.txt", HEAD), ("translations.txt", body)], "TRN_001");
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].severity, gtfs_core::Severity::Kritik, "{found:?}");
+    }
+
+    // Both kinds: the Critical finding counts only the rows that are wrong.
+    let mixed = findings_with(
+        &[
+            ("pattern_x.txt", HEAD),
+            ("translations.txt", b"table_name,field_name,language,translation,record_id\npattern_x,pattern_name,en,North,P1\nstop,stop_name,en,A,S1\n"),
+        ],
+        "TRN_001",
+    );
+    assert_eq!(mixed.len(), 1, "{mixed:?}");
+    assert_eq!(mixed[0].severity, gtfs_core::Severity::Kritik);
+    assert_eq!(mixed[0].observed_value.as_deref(), Some("1"));
+    assert_eq!(detail(&mixed[0], "example_table_names").as_deref(), Some("stop"));
+}
+
+#[test]
+fn midnight_rules_do_not_name_a_time_when_the_gap_is_long() {
+    let wrap = findings_with(
+        &[("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,18:49:00,18:49:00,S1,1\nT1,09:04:00,09:04:00,S2,2\n")],
+        "STM_048",
+    );
+    assert_eq!(wrap.len(), 1, "{wrap:?}");
+    assert_eq!(wrap[0].severity, gtfs_core::Severity::Kritik);
+    assert_eq!(wrap[0].expected_value, None);
+    assert_eq!(detail(&wrap[0], "expected_time"), None);
+    assert_eq!(detail(&wrap[0], "message_variant").as_deref(), Some("check_times"));
+    assert!(!wrap[0].message.contains("33:04"), "{}", wrap[0].message);
+
+    let dwell = findings_with(
+        &[("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,18:00:00,18:00:00,S1,1\nT1,18:49:00,09:04:00,S2,2\n")],
+        "STM_049",
+    );
+    assert_eq!(dwell.len(), 1, "{dwell:?}");
+    assert_eq!(dwell[0].expected_value, None);
+    assert_eq!(detail(&dwell[0], "message_variant").as_deref(), Some("check_times"));
+
+    // A normal midnight crossing keeps its exact advice.
+    let near = findings_with(
+        &[("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,23:50:00,23:50:00,S1,1\nT1,00:10:00,00:10:00,S2,2\n")],
+        "STM_048",
+    );
+    assert_eq!(near[0].expected_value.as_deref(), Some("24:10:00"));
+    assert_eq!(detail(&near[0], "message_variant"), None);
+}
+
+#[test]
+fn stm047_does_not_ask_for_times_on_rows_with_a_pickup_window() {
+    // GTFS: arrival_time and departure_time are forbidden when a pickup/drop-off window is given.
+    const FLEX: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,timepoint,start_pickup_drop_off_window,end_pickup_drop_off_window,pickup_type,drop_off_type\n\
+T1,,,S1,1,1,08:00:00,10:00:00,2,2\nT1,,,S2,2,1,08:00:00,10:00:00,2,2\n";
+    let flex = findings_with(&[("stop_times.txt", FLEX)], "STM_047");
+    assert_eq!(flex.len(), 1, "{flex:?}");
+    assert_eq!(flex[0].observed_value.as_deref(), Some("2"));
+    assert_eq!(detail(&flex[0], "message_variant").as_deref(), Some("flex_window"));
+    assert!(flex[0].message.contains("forbidden"), "{}", flex[0].message);
+    assert!(!flex[0].remediation.contains("Provide"), "{}", flex[0].remediation);
+
+    const MIXED: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,timepoint,start_pickup_drop_off_window,end_pickup_drop_off_window,pickup_type,drop_off_type\n\
+T1,,,S1,1,1,08:00:00,10:00:00,2,2\nT1,,,S2,2,1,,,0,0\n";
+    let mixed = findings_with(&[("stop_times.txt", MIXED)], "STM_047");
+    assert_eq!(mixed.len(), 1, "{mixed:?}");
+    assert_eq!(detail(&mixed[0], "message_variant").as_deref(), Some("mixed_window"));
+    assert!(mixed[0].remediation.contains("Provide") && mixed[0].remediation.contains("window"), "{}", mixed[0].remediation);
+}
+
+#[test]
+fn short_texts_state_what_the_row_shows() {
+    let dates = findings_with(
+        &[("calendar_dates.txt", b"service_id,date,exception_type\nSVC,20260231,1\n")],
+        "CLD_002",
+    );
+    assert!(dates.iter().any(|n| n.message.contains("is not a calendar date")), "{dates:?}");
+
+    let order = findings_with(
+        &[("calendar.txt", b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC,1,1,1,1,1,1,1,20260101,00200131\n")],
+        "CAL_005",
+    );
+    assert!(order.iter().any(|n| n.message.contains("(00200131)")), "{order:?}");
+
+    let language = findings_with(
+        &[("translations.txt", b"table_name,field_name,language,translation,record_id\nstops,stop_name,,North,S1\n")],
+        "TRN_003",
+    );
+    assert_eq!(language.len(), 1, "{language:?}");
+    assert_eq!(language[0].message, "language is empty.");
+    assert_eq!(detail(&language[0], "message_variant").as_deref(), Some("missing"));
+}

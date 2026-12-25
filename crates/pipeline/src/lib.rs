@@ -741,7 +741,7 @@ fn aggregate_arc012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
         aggregate.expected_value = Some("file-level aggregate".to_string());
         aggregate.message = match severity_key {
             4 => format!(
-                "In {file}, {affected_rows} rows omit trailing optional columns."
+                "In {file}, {affected_rows} rows omit trailing columns."
             ),
             _ => match &cause {
                 Some(((kind, column), _)) if kind == "decimal_comma" => format!(
@@ -1094,6 +1094,25 @@ fn aggregate_stm047(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
         aggregate.message = format!(
             "For trip_id '{trip_id}', times are missing on {affected_rows} exact time point rows."
         );
+        // Rows with a pickup/drop-off window: GTFS forbids the times there, so timepoint is wrong.
+        let window_rows = std::iter::once(&aggregate)
+            .chain(matches.iter())
+            .filter(|n| n.details.as_ref().is_some_and(|d| d.contains_key("window")))
+            .count();
+        let window_variant = if window_rows == affected_rows {
+            aggregate.expected_value = Some("timepoint=0 or empty".to_string());
+            aggregate.message = format!(
+                "For trip_id '{trip_id}', {affected_rows} rows have timepoint=1 and a pickup/drop-off window; arrival_time and departure_time are forbidden on these rows."
+            );
+            aggregate.remediation =
+                "Set timepoint to 0 or leave it empty on rows with a pickup/drop-off window.".into();
+            Some("flex_window")
+        } else if window_rows > 0 {
+            aggregate.remediation = "Provide the missing times on exact time points (timepoint=1). On rows with a pickup/drop-off window, set timepoint to 0 or leave it empty instead.".into();
+            Some("mixed_window")
+        } else {
+            None
+        };
         // Planner examples: the rows' stops, sequences, the time that is there and the missing
         // side, in stop order, at most 50 (the row details are replaced by the trip summary).
         let mut rows: Vec<&gtfs_core::NoticeDetails> = std::iter::once(&aggregate)
@@ -1117,6 +1136,9 @@ fn aggregate_stm047(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
                 let missing = variant.strip_prefix("missing_").unwrap_or(variant);
                 details.insert(format!("example_{i}_missing"), missing.to_string());
             }
+        }
+        if let Some(variant) = window_variant {
+            details.insert("message_variant".to_string(), variant.to_string());
         }
         aggregate.details = Some(details.into());
         aggregate.service_id = None;
@@ -1383,12 +1405,36 @@ fn aggregate_trp026(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     *notices = retained;
 }
 
-fn aggregate_trn001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
+/// True when `table` names a file that is in the archive but not in the GTFS specification.
+/// GTFS: "producers sometimes add extra fields that are outside the official specification and
+/// these unofficial fields may be translated", so such a translation is not an error.
+fn is_unofficial_archive_table(table: &str, records: &EntityRecords) -> bool {
+    let file = format!("{table}.txt");
+    records.gtfs_jp_namespace_headers.contains_key(&file)
+        && (!k1_parse::KNOWN_FILES.contains(&file.as_str())
+            || k2::GTFS_JP_FILES.contains(&file.as_str()))
+}
+
+/// One finding per feed. Rows that translate an unofficial file of the archive are Info; if any
+/// other table name is wrong the finding is Critical and counts only those rows.
+fn aggregate_trn001(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
     let mut retained = std::mem::take(notices);
     let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "TRN_001");
     if matched.is_empty() {
         *notices = retained;
         return;
+    }
+
+    let is_unofficial = |n: &gtfs_core::Notice| {
+        n.observed_value.as_deref().is_some_and(|table| is_unofficial_archive_table(table, records))
+    };
+    let unofficial_only = matched.iter().all(is_unofficial);
+    if !unofficial_only {
+        matched.retain(|n| !is_unofficial(n));
     }
 
     let mut aggregate = take_representative(&mut matched, resolver);
@@ -1410,11 +1456,23 @@ fn aggregate_trn001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     aggregate.message = format!(
         "In translations.txt, table_name is invalid on {affected_rows} rows."
     );
+    if unofficial_only {
+        aggregate.severity = gtfs_core::Severity::Bilgi;
+        aggregate.expected_value = None;
+        aggregate.message = format!(
+            "In translations.txt, {affected_rows} rows translate a file that is not part of GTFS."
+        );
+        aggregate.remediation =
+            "No change is needed if this is intentional; most GTFS consumers ignore these rows.".into();
+    }
     aggregate.details = Some({
         let mut details = std::collections::BTreeMap::new();
         details.insert("affected_rows".to_string(), affected_rows.to_string());
         if !examples.is_empty() {
             details.insert("example_table_names".to_string(), examples.join(", "));
+        }
+        if unofficial_only {
+            details.insert("message_variant".to_string(), "unofficial_file".to_string());
         }
         details.into()
     });
@@ -2740,10 +2798,10 @@ pub fn aggregate_feed_level_notices(
             .map(str::to_string)
             .collect();
     macro_rules! timed_aggregate {
-        ($name:literal, $function:ident) => {{
+        ($name:literal, $function:ident $(, $records:ident)?) => {{
             if present.contains($name) {
                 let _t = crate::timing::Timer::start(concat!("aggregate::", $name));
-                $function(all, &resolver);
+                $function(all, $($records,)? &resolver);
             }
         }};
     }
@@ -2760,7 +2818,7 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("PTH_007", aggregate_pth007);
     timed_aggregate!("TRP_003", aggregate_trp003);
     timed_aggregate!("TRP_026", aggregate_trp026);
-    timed_aggregate!("TRN_001", aggregate_trn001);
+    timed_aggregate!("TRN_001", aggregate_trn001, records);
     timed_aggregate!("STP_004", aggregate_stp004);
     timed_aggregate!("STP_005", aggregate_stp005);
     timed_aggregate!("TRF_005", aggregate_trf005);

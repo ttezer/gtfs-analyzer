@@ -680,7 +680,8 @@ function miscText(n: Notice, result: ValidationResult): string | null {
       const rows = d.affected_rows ?? d.unmatched_values ?? count;
       const examples = d.example_table_names ?? d.examples;
       if (!rows) return null;
-      return [base, t('producer.card.MISC.rows', { count: localizedNumber(rows) }), examples ? t('producer.card.MISC.examples', { examples }) : ''].filter(Boolean).join(' ');
+      const lead = d.message_variant === 'unofficial_file' ? t('producer.card.TRN_001.what_unofficial') : base;
+      return [lead, t('producer.card.MISC.rows', { count: localizedNumber(rows) }), examples ? t('producer.card.MISC.examples', { examples }) : ''].filter(Boolean).join(' ');
     }
     case 'GGL_001':
       return d.affected_transfers ? `${base} ${t('producer.card.GGL_001.types', { count: localizedNumber(d.affected_transfers), types: d.transfer_types || '—' })}` : null;
@@ -2865,7 +2866,8 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'NTC_001': case 'NTC_002': case 'NTC_004': case 'NTC_005': case 'NTC_006': case 'NTC_007':
     case 'NTC_008': case 'NTC_009': case 'NTC_010': case 'NTC_011': case 'NTC_012': {
       const what = miscText(n, result);
-      return what ? { title: t(`producer.card.${g.ruleId}.title`), what, action: t(`producer.card.${g.ruleId}.action`) } : null;
+      const unofficial = g.ruleId === 'TRN_001' && n.details?.message_variant === 'unofficial_file';
+      return what ? { title: t(`producer.card.${g.ruleId}.title`), what, action: t(`producer.card.${g.ruleId}.action${unofficial ? '_unofficial' : ''}`) } : null;
     }
     case 'PTH_001': case 'PTH_002': case 'PTH_003': case 'PTH_004': case 'PTH_005': case 'PTH_006':
     case 'PTH_007': case 'PTH_010': case 'PTH_011': case 'PTH_014': case 'PTH_015': case 'PTH_016':
@@ -3671,14 +3673,20 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       return {
         title: t('producer.card.STM_047.title'),
         context: contextParts.join(t('producer.card.context_separator')),
-        what: firstStop
+        what: d.message_variant === 'flex_window'
+          ? t('producer.card.STM_047.what_window', { n: localizedNumber(d.affected_rows ?? '1') })
+          : firstStop
           ? t('producer.card.STM_047.what_detail', {
             n: localizedNumber(d.affected_rows ?? '1'),
             stop: result.name_index.stops?.[firstStop] || firstStop,
             sequence: d.example_0_stop_sequence || '—',
           })
           : t('producer.card.STM_047.what'),
-        action: t('producer.card.STM_047.action'),
+        action: d.message_variant === 'flex_window'
+          ? t('producer.card.STM_047.action_window')
+          : d.message_variant === 'mixed_window'
+            ? `${t('producer.card.STM_047.action')} ${t('producer.card.STM_047.action_mixed')}`
+            : t('producer.card.STM_047.action'),
       };
     }
     case 'STM_051':
@@ -4212,6 +4220,14 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       const base = `producer.card.${g.ruleId}`;
       const title = t(`${base}.title`);
       if (title === `${base}.title`) return null;
+      // STM_048/049: where the gap is too long for a midnight crossing the engine names no corrected time.
+      const unclear = g.notices.filter(item => item.details?.message_variant === 'check_times').length;
+      if (unclear && unclear === g.notices.length) {
+        return { title: t(`${base}.title_check`), what: t(`${base}.what_check`), action: t(`${base}.action_check`), generic: true };
+      }
+      if (unclear) {
+        return { title, what: t(`${base}.what`), action: `${t(`${base}.action`)} ${t('producer.card.STM_048.action_mixed')}`, generic: true };
+      }
       return { title, what: t(`${base}.what`), action: t(`${base}.action`), generic: true };
     }
   }

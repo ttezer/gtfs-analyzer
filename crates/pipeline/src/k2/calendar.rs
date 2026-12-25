@@ -235,9 +235,9 @@ pub fn validate_calendar(file: &RawFile) -> (Vec<CalendarRecord>, Vec<gtfs_core:
                     &file.name,
                     Some(line),
                     Some("end_date"),
-                    Some(format!("{}", ed)),
-                    Some(format!(">= {}", sd)),
-                    format!("end_date ({ed}) is before start_date ({sd})."),
+                    Some(format!("{ed:08}")),
+                    Some(format!(">= {sd:08}")),
+                    format!("end_date ({ed:08}) is before start_date ({sd:08})."),
                     "Set end_date to be equal to or after start_date.",
                 ));
             }

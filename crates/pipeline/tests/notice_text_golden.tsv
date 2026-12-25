@@ -544,7 +544,7 @@ en	ARC_011	File size (info)	'trips.txt' size: 77 bytes.	Informational notice; no
 en	ARC_011	File size (info)	'trips.txt' size: 79 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 83 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'trips.txt' size: 84 bytes.	Informational notice; no action required.
-en	ARC_012	Row column count does not match header	In stops.txt, 1 rows omit trailing optional columns.	Ensure each row contains exactly as many comma-separated values as the header.
+en	ARC_012	Row column count does not match header	In stops.txt, 1 rows omit trailing columns.	Ensure each row contains exactly as many comma-separated values as the header.
 en	ARC_013	CSV parse error	'feed_info.txt' could not be tokenized as CSV: unclosed quote	Check the CSV format; ensure all quoted fields are properly closed.
 en	ARC_014	Leading/trailing whitespace in header	The header of 'stops.txt' has extra whitespace in column ' stop_name'.	Remove leading and trailing whitespace from CSV header field names.
 en	ARC_015	Duplicate header column	Column 'stop_id' repeats in 'stops.txt'.	Remove the duplicate column from the header row.
@@ -3169,8 +3169,8 @@ fr	STM_045	L’heure de départ de la course dépasse la fenêtre de la journée
 fr	STM_045	L’heure de départ de la course dépasse la fenêtre de la journée de service	Course « T1 » : l’heure de départ 33:00:00 dépasse la fenêtre de la journée de service (24 h + début de journée de service).	Vérifiez stop_times.txt et service_day_start_hour pour cette course ; des heures de départ au-delà de la fenêtre de journée de service indiquent en général une erreur de données.
 fr	STM_046	trip_id manquant	stop_times.txt : trip_id est absent.	Saisissez un trip_id valide sur chaque enregistrement stop_times.
 fr	STM_047	timepoint=1 sans heure d’arrivée ni de départ	La course « T1 » compte 1 lignes de point horaire exact avec des heures manquantes.	Renseignez arrival_time et/ou departure_time lorsqu’une valeur manque sur un point horaire exact (timepoint=1).
-fr	STM_048	Heures de journée de service après minuit écrites en 00:xx (spécification GTFS)	00:10:00 courses ont écrit des heures après minuit en 00:xx ; GTFS exige 24:00:00+ sur la journée de service (les valeurs sont normalisées en 24:xx pour l’analyse).	Écrivez les heures après minuit sous la forme 24:00:00, 25:00:00, etc. plutôt que 00:xx.
-fr	STM_049	Départ après minuit écrit en 00:xx sur le même enregistrement (spécification GTFS)	00:10:00 arrêts ont écrit un départ après minuit en 00:xx ; GTFS exige 24:00:00+ sur la journée de service.	Écrivez les heures de départ après minuit sous la forme 24:00:00+ plutôt que 00:xx.
+fr	STM_048	Heures de journée de service après minuit écrites en 00:xx (spécification GTFS)	Course « T1 » : l’heure 00:10:00 suit 23:50:00 ; après minuit, GTFS exige 24:00:00 ou plus sur la journée de service.	Écrivez les heures après minuit sous la forme 24:00:00, 25:00:00, etc. plutôt que 00:xx.
+fr	STM_049	Départ après minuit écrit en 00:xx sur le même enregistrement (spécification GTFS)	Course « T1 » : arrivée à 23:50:00 mais départ à 00:10:00 ; après minuit, GTFS exige 24:00:00 ou plus sur la journée de service.	Écrivez les heures de départ après minuit sous la forme 24:00:00+ plutôt que 00:xx.
 fr	STM_050	Colonne timepoint présente mais valeur vide	2 enregistrements stop_times ont la colonne timepoint présente mais vide ; un timepoint vide est implicitement traité comme exact (1), des heures approximatives peuvent donc paraître exactes.	Mettez timepoint explicitement à 0 (approximatif) ou 1 (exact) pour ce stop_time.
 fr	STM_051	pickup_type 0/3 interdit avec une fenêtre Flex	Course « T1 » : pickup_type 0 (régulier) ou 3 (coordonné avec le conducteur) est interdit lorsqu’une fenêtre Flex de prise en charge/dépose est définie.	Utilisez pickup_type 1 (aucune) ou 2 (appel à l’exploitant) sur les stop_times comportant une fenêtre Flex.
 fr	STM_052	drop_off_type 0 interdit avec une fenêtre Flex	Course « T1 » : drop_off_type 0 (régulier) est interdit lorsqu’une fenêtre Flex de prise en charge/dépose est définie.	Utilisez drop_off_type 1 (aucune) ou 2 (appel à l’exploitant) sur les stop_times comportant une fenêtre Flex.
@@ -4822,8 +4822,8 @@ ja	STM_045	便の出発時刻がサービス日の範囲を超過	便'T1'：出�
 ja	STM_045	便の出発時刻がサービス日の範囲を超過	便'T1'：出発時刻33:00:00がサービス日の範囲（24時間＋サービス日開始時刻）を超えています。	この便のstop_times.txtとservice_day_start_hour設定を確認してください。サービス日の範囲を超える値は通常データエラーを示します。
 ja	STM_046	trip_idが不足	stop_times.txt：trip_idがありません。	各stop_times行に有効なtrip_idを入力してください。
 ja	STM_047	timepoint=1だが到着/出発時刻なし	便「T1」には時刻が不足する正確な時刻ポイント行が1件あります。	正確な時刻ポイント（timepoint=1）で不足しているarrival_timeまたはdeparture_timeを入力してください。
-ja	STM_048	GTFSサービス日の深夜以降の時刻が00:xx	00:10:00便が深夜以降の時刻を00:xxで記述しています。GTFSのサービス日では24:00:00以降で記述する必要があります（解析では24:xxに正規化）。	深夜以降の時刻は00:xxではなく24:00:00、25:00:00…で記述してください。
-ja	STM_049	同一行の深夜以降の出発が00:xx（GTFS Spec）	00:10:00停留所で深夜以降の出発が00:xxで記述されています。GTFSのサービス日では24:00:00以降で記述する必要があります。	深夜以降の出発時刻は00:xxではなく24:00:00以降で記述してください。
+ja	STM_048	GTFSサービス日の深夜以降の時刻が00:xx	便「T1」：23:50:00の後に00:10:00と書かれています。GTFSのサービス日では、深夜0時以降は24:00:00以降で記述する必要があります。	深夜以降の時刻は00:xxではなく24:00:00、25:00:00…で記述してください。
+ja	STM_049	同一行の深夜以降の出発が00:xx（GTFS Spec）	便「T1」：到着が23:50:00、出発が00:10:00と書かれています。GTFSのサービス日では、深夜0時以降は24:00:00以降で記述する必要があります。	深夜以降の出発時刻は00:xxではなく24:00:00以降で記述してください。
 ja	STM_050	timepoint列はあるが値が空	2件のstop_times行でtimepoint列が存在するが値が空です。空のtimepointは暗黙的に正確（1）として扱われ、おおよその時刻が正確に見える可能性があります。	timepointを0（おおよそ）または1（正確）として明示的に設定してください。
 ja	STM_051	Flexウィンドウでpickup_type 0/3禁止	トリップ'T1'：Flexの乗降ウィンドウが定義されている場合、pickup_type 0（通常）または3（運転手調整）は禁止です。	Flexウィンドウのあるstop_timesではpickup_typeを1（乗車なし）または2（電話予約）にしてください。
 ja	STM_052	Flexウィンドウでdrop_off_type 0禁止	トリップ'T1'：Flexの乗降ウィンドウが定義されている場合、drop_off_type 0（通常）は禁止です。	Flexウィンドウのあるstop_timesではdrop_off_typeを1（降車なし）または2（電話予約）にしてください。
@@ -5674,7 +5674,7 @@ tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 77 bayt.	Bilgi amaçlı; dü
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 79 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 83 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'trips.txt' boyutu: 84 bayt.	Bilgi amaçlı; düzeltme gerekmez.
-tr	ARC_012	Satır sütun sayısı başlıkla uyuşmuyor	stops.txt içinde 1 satırda sondaki isteğe bağlı sütunlar eksik.	CSV'de sondaki boş alanlar atlanabilir; zorunlu alanlar boş bırakılmamalıdır.
+tr	ARC_012	Satır sütun sayısı başlıkla uyuşmuyor	stops.txt içinde 1 satırda sondaki sütunlar eksik.	CSV'de sondaki boş alanlar atlanabilir; zorunlu alanlar boş bırakılmamalıdır.
 tr	ARC_013	CSV ayrıştırma hatası	'feed_info.txt' CSV tokenization hatası: Kapanmamış tırnak işareti (unclosed quote)	CSV formatını kontrol edin; tırnak işaretlerinin doğru kapandığından emin olun.
 tr	ARC_014	Başlıkta baştaki/sondaki boşluk	'stops.txt' başlığında ' stop_name' sütununda gereksiz boşluk var.	CSV başlıklarındaki baştaki/sondaki boşlukları kaldırın.
 tr	ARC_015	Yinelenen başlık sütunu	'stops.txt' dosyasında 'stop_id' sütunu tekrarlanıyor.	Tekrar eden sütunu kaldırın.

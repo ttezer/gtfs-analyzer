@@ -138,7 +138,8 @@ pub fn validate_translations_with_profile(
             .unwrap_or("")
             .to_string();
         if has_language && !looks_like_bcp47(&language) {
-            notices.push(make_k2_notice(
+            let missing = language.is_empty();
+            let mut notice = make_k2_notice(
                 &mut counter,
                 "TRN_003",
                 EntityType::Row,
@@ -149,9 +150,18 @@ pub fn validate_translations_with_profile(
                 Some("language"),
                 Some(language.clone()),
                 None,
-                "language is not a valid BCP 47 tag.".to_string(),
-                "Use a valid IETF BCP 47 language tag.",
-            ));
+                if missing { "language is empty." } else { "language is not a valid BCP 47 tag." }.to_string(),
+                if missing {
+                    "Enter the language of the translation as an IETF BCP 47 tag (for example en)."
+                } else {
+                    "Use a valid IETF BCP 47 language tag."
+                },
+            );
+            if missing {
+                notice.details =
+                    Some([("message_variant".to_string(), "missing".to_string())].into_iter().collect());
+            }
+            notices.push(notice);
         }
 
         let translation = get_trimmed_field(&row_map, "translation")

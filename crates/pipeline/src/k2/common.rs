@@ -377,7 +377,7 @@ pub fn parse_service_date(
     // date. The streaming check went only as far as `month ≤ 12, day ≤ 31` — `20260231` still passed.
     // Both now call the SAME helper.
     if !is_valid_calendar_date(year, month, day) {
-        return Err(ParseError::plain(format!("'{field}' takvimde olmayan tarih: {raw}")));
+        return Err(ParseError::plain(format!("'{field}' is not a calendar date: {raw}")));
     }
 
     Ok(Some((year, month, day)))

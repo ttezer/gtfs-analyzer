@@ -414,6 +414,22 @@ pub struct MidnightViolation {
     pub expected_secs: u32,
 }
 
+/// STM_048/049: past this gap the next stop is unlikely to be the same trip running past midnight
+/// (18:49 followed by 09:04 would be a 14-hour ride), so the finding does not name a corrected time.
+const MIDNIGHT_PLAUSIBLE_GAP_SECS: u32 = 4 * 3600;
+
+impl MidnightViolation {
+    /// The time to write if the trip runs past midnight, or `None` when that reading is unlikely.
+    fn plausible_time(&self) -> Option<String> {
+        (self.expected_secs.saturating_sub(self.previous_secs) <= MIDNIGHT_PLAUSIBLE_GAP_SECS)
+            .then(|| format_gtfs_time(self.expected_secs))
+    }
+}
+
+/// Remediation of STM_048/049 when no corrected time is named.
+const CHECK_TIMES_REMEDIATION: &str =
+    "Check the times of this trip. Only if it really runs past midnight, write the times after midnight as 24:00:00 or later.";
+
 fn format_gtfs_time(secs: u32) -> String {
     format!(
         "{:02}:{:02}:{:02}",
@@ -3651,6 +3667,12 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                     // The row's stop and times; aggregate_stm047 turns them into the trip's examples.
                     let mut details = stop_time_details();
                     details.insert("message_variant".to_string(), message_variant.to_string());
+                    // GTFS forbids both times on a row with a pickup/drop-off window.
+                    if !get_col(row, cols.start_pickup_drop_off_window).is_empty()
+                        || !get_col(row, cols.end_pickup_drop_off_window).is_empty()
+                    {
+                        details.insert("window".to_string(), "1".to_string());
+                    }
                     notice.details = Some(details.into());
                     st.notices.push(notice);
                 }
@@ -5227,16 +5249,24 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
     // not disappear because of that correction.
     for violation in index.find_raw_midnight_wraps() {
         let observed = format_gtfs_time(violation.observed_secs);
-        let expected = format_gtfs_time(violation.expected_secs);
+        let expected = violation.plausible_time();
         let previous = format_gtfs_time(violation.previous_secs);
         let mut notice = make_k2_notice(
             &mut st.counter, "STM_048", EntityType::Trip,
             Some(violation.trip_id.to_string()), None, &file.name,
             Some(violation.line), Some(violation.field), Some(observed.clone()),
-            Some(expected.clone()),
-            format!("In trip '{}', row {} writes {} as {}; the previous time is {}. Use {} for the GTFS service day.",
-                violation.trip_id, violation.line, violation.field, observed, previous, expected),
-            "Write after-midnight times as 24:00:00, 25:00:00, etc. instead of 00:xx.",
+            expected.clone(),
+            match &expected {
+                Some(expected) => format!("In trip '{}', row {} writes {} as {}; the previous time is {}. Use {} for the GTFS service day.",
+                    violation.trip_id, violation.line, violation.field, observed, previous, expected),
+                None => format!("In trip '{}', row {} writes {} as {}; the previous time is {}. Even past midnight the gap would be over 4 hours, so the times may be wrong.",
+                    violation.trip_id, violation.line, violation.field, observed, previous),
+            },
+            if expected.is_some() {
+                "Write after-midnight times as 24:00:00, 25:00:00, etc. instead of 00:xx."
+            } else {
+                CHECK_TIMES_REMEDIATION
+            },
         );
         notice.details = Some(
             [
@@ -5244,7 +5274,10 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 ("stop_id".to_string(), violation.stop_id.to_string()),
                 ("previous_time".to_string(), previous),
                 ("observed_time".to_string(), observed),
-                ("expected_time".to_string(), expected),
+                match expected {
+                    Some(expected) => ("expected_time".to_string(), expected),
+                    None => ("message_variant".to_string(), "check_times".to_string()),
+                },
             ]
             .into_iter()
             .collect(),
@@ -5254,16 +5287,24 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
 
     for violation in index.find_raw_same_row_midnight_departures() {
         let observed = format_gtfs_time(violation.observed_secs);
-        let expected = format_gtfs_time(violation.expected_secs);
+        let expected = violation.plausible_time();
         let previous = format_gtfs_time(violation.previous_secs);
         let mut notice = make_k2_notice(
             &mut st.counter, "STM_049", EntityType::Trip,
             Some(violation.trip_id.to_string()), None, &file.name,
             Some(violation.line), Some(violation.field), Some(observed.clone()),
-            Some(expected.clone()),
-            format!("In trip '{}', row {} writes departure_time as {}; the arrival_time of the same row is {}. Use {} for the GTFS service day.",
-                violation.trip_id, violation.line, observed, previous, expected),
-            "Write after-midnight departure times as 24:00:00+ instead of 00:xx.",
+            expected.clone(),
+            match &expected {
+                Some(expected) => format!("In trip '{}', row {} writes departure_time as {}; the arrival_time of the same row is {}. Use {} for the GTFS service day.",
+                    violation.trip_id, violation.line, observed, previous, expected),
+                None => format!("In trip '{}', row {} writes departure_time as {}; the arrival_time of the same row is {}. Even past midnight the gap would be over 4 hours, so the times may be wrong.",
+                    violation.trip_id, violation.line, observed, previous),
+            },
+            if expected.is_some() {
+                "Write after-midnight departure times as 24:00:00+ instead of 00:xx."
+            } else {
+                CHECK_TIMES_REMEDIATION
+            },
         );
         notice.details = Some(
             [
@@ -5271,7 +5312,10 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 ("stop_id".to_string(), violation.stop_id.to_string()),
                 ("previous_time".to_string(), previous),
                 ("observed_time".to_string(), observed),
-                ("expected_time".to_string(), expected),
+                match expected {
+                    Some(expected) => ("expected_time".to_string(), expected),
+                    None => ("message_variant".to_string(), "check_times".to_string()),
+                },
             ]
             .into_iter()
             .collect(),

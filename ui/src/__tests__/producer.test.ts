@@ -3207,6 +3207,31 @@ describe('Hatalı yer sütunu', () => {
     expect(dwell).toContain('<td>Şehreküstü İtfaiyesi · varış 23:59:45, kalkış 00:00:05</td>');
   });
 
+  it('uzun boşlukta STM_048 kesin saat yerine tarifeyle karşılaştırmayı söyler', () => {
+    const html = render(notice('a', 'STM_048', 'CRITICAL', {
+      entity_type: 'Trip', entity_id: 'T1', field: 'arrival_time', observed_value: '09:04:00',
+      details: { stop_id: 'S1', previous_time: '18:49:00', observed_time: '09:04:00', message_variant: 'check_times' },
+    }));
+    expect(html).toContain('Durak saatleri saatlerce geriye gidiyor');
+    expect(html).toContain('tarifeyle karşılaştırıp düzeltin');
+    expect(html).not.toContain('00:10 yerine 24:10');
+  });
+
+  it('STM_047 zaman aralığı olan satırda saat istemez, TRN_001 GTFS dışı dosyada iş istemez', () => {
+    const flex = render(notice('a', 'STM_047', 'CRITICAL', {
+      entity_type: 'Trip', entity_id: 'T1', observed_value: '2',
+      details: { affected_rows: '2', example_0_stop_id: 'S1', message_variant: 'flex_window' },
+    }));
+    expect(flex).toContain('Zaman aralığı olan yerde kesin saat yazılamaz');
+    expect(flex).not.toContain('durak saatlerini tamamlayın');
+    const table = render(notice('a', 'TRN_001', 'INFO', {
+      entity_type: 'Feed', observed_value: '3',
+      details: { affected_rows: '3', example_table_names: 'pattern_jp', message_variant: 'unofficial_file' },
+    }));
+    expect(table).toContain('yayına engel değildir');
+    expect(table).not.toContain('Çevirileri yeniden dışa aktarın');
+  });
+
   it('OPR_008 ilk hızlı bölümü ve kalan bölüm sayısını, OPR_007 tekrar eden durağı yazar', () => {
     const fast = render(notice('a', 'OPR_008', 'MEDIUM', {
       entity_type: 'Trip', entity_id: 'T1', observed_value: '318.8 km/h',

@@ -1649,7 +1649,7 @@
           "field": null,
           "file": "stops.txt",
           "line": null,
-          "message": "In stops.txt, 2 rows omit trailing optional columns.",
+          "message": "In stops.txt, 2 rows omit trailing columns.",
           "observed_value": "2",
           "remediation": "Ensure each row contains exactly as many comma-separated values as the header.",
           "rule_class": "SPEC",

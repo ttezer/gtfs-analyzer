@@ -407,7 +407,9 @@
     "STM_045": "departure_time ve service_day_start_hour ayarını kontrol edin; bu pencereyi aşan değerler genellikle veri hatasıdır.",
     "STM_046": "Her stop_times satırına geçerli bir trip_id girin.",
     "STM_048": "Gece yarısından sonraki stop_times saatini 24:00:00, 25:00:00… biçiminde yazın; 00:xx kullanmayın.",
+    "STM_048.check_times": "Bu seferin saatlerini kontrol edin. Yalnız sefer gerçekten gece yarısını geçiyorsa, gece yarısından sonraki saatleri 24:00:00 veya sonrası olarak yazın.",
     "STM_049": "Aynı satırdaki gece yarısı sonrası departure_time değerini 24:00:00+ biçiminde yazın; 00:xx kullanmayın.",
+    "STM_049.check_times": "Bu seferin saatlerini kontrol edin. Yalnız sefer gerçekten gece yarısını geçiyorsa, gece yarısından sonraki saatleri 24:00:00 veya sonrası olarak yazın.",
     "STM_050": "Yaklaşık zamanlı duraklarda timepoint=0, kesin zamanlı duraklarda timepoint=1 olarak açıkça girin.",
     "STM_051": "Flex penceresi olan stop_times satırlarında pickup_type'ı 1 (alış yok) veya 2 (telefonla) yapın.",
     "STM_052": "Flex penceresi olan stop_times satırlarında drop_off_type'ı 1 (iniş yok) veya 2 (telefonla) yapın.",
@@ -482,8 +484,10 @@
     "TRF_022": "1-to-n devamlılıkta tüm to_trip_id seferleri aynı service_id'yi kullanmalıdır. Bunlar ayrı devamlılıklarsa takvimleri hiçbir günde çakışmamalıdır.",
     "TRF_023": "n-to-1 devamlılıkta tüm from_trip_id seferleri aynı service_id'yi kullanmalıdır. Bunlar ayrı devamlılıklarsa takvimleri hiçbir günde çakışmamalıdır.",
     "TRN_001": "table_name için geçerli bir GTFS tablo adı kullanın.",
+    "TRN_001.unofficial_file": "Bilerek yapıldıysa değişiklik gerekmez; GTFS okuyan yazılımların çoğu bu satırları yok sayar.",
     "TRN_002": "Seçilen table_name için çevirilebilir geçerli bir alan adı kullanın.",
     "TRN_003": "Geçerli bir IETF BCP 47 dil etiketi kullanın.",
+    "TRN_003.missing": "Çevirinin dilini IETF BCP 47 etiketi olarak girin (örneğin en).",
     "TRN_004": "Mevcut bir kaydın ID'sini kullanın ya da satırı kaldırın.",
     "TRN_005": "Yinelenen çeviri satırını kaldırın.",
     "TRN_006": "Aynı kayıt için aynı dilde yalnızca bir çeviri tanımlayın.",
@@ -987,6 +991,8 @@
       "Sort stop_times.txt by trip_id and stop_sequence.": "stop_times.txt'i trip_id ve stop_sequence'a göre sıralayın."
     },
     "STM_047": {
+      "Set timepoint to 0 or leave it empty on rows with a pickup/drop-off window.": "Biniş/iniş zaman aralığı olan satırlarda timepoint değerini 0 yapın ya da boş bırakın.",
+      "Provide the missing times on exact time points (timepoint=1). On rows with a pickup/drop-off window, set timepoint to 0 or leave it empty instead.": "Kesin zaman noktalarında (timepoint=1) eksik saatleri girin. Biniş/iniş zaman aralığı olan satırlarda bunun yerine timepoint değerini 0 yapın ya da boş bırakın.",
       "Provide the missing arrival_time and departure_time on exact time points (timepoint=1).": "Kesin zaman noktalarında arrival_time ve departure_time alanlarını geçerli HH:MM:SS değerleriyle doldurun.",
       "Provide the missing arrival_time on exact time points (timepoint=1).": "Kesin zaman noktalarında arrival_time alanını geçerli HH:MM:SS değeriyle doldurun.",
       "Provide the missing departure_time on exact time points (timepoint=1).": "Kesin zaman noktalarında departure_time alanını geçerli HH:MM:SS değeriyle doldurun."
@@ -1486,6 +1492,7 @@
       "field_name is not valid for this table_name.": "field_name bu table_name için geçerli değil."
     },
     "TRN_003": {
+      "language is empty.": "language boş.",
       "language is not a valid BCP 47 tag.": "language geçerli bir BCP 47 etiketi değil."
     },
     "TRN_008": {
@@ -1693,6 +1700,7 @@
     },
     "*": {
       "'{field}' has a minute/second out of range: {raw}": "'{field}' için dakika/saniye aralığı geçersiz: {raw}",
+      "'{field}' is not a calendar date: {raw}": "'{field}' takvimde olmayan tarih: {raw}",
       "'{field}' has an invalid day part: {raw}": "'{field}' gün bölümü geçersiz: {raw}",
       "'{field}' has an invalid hour part: {raw}": "'{field}' saat bölümü geçersiz: {raw}",
       "'{field}' has an invalid minute part: {raw}": "'{field}' dakika bölümü geçersiz: {raw}",
@@ -1700,6 +1708,7 @@
       "'{field}' has an invalid second part: {raw}": "'{field}' saniye bölümü geçersiz: {raw}",
       "'{field}' has an invalid year part: {raw}": "'{field}' yıl bölümü geçersiz: {raw}",
       "'{field}' minute/second out of range: {raw}": "'{field}' dakika/saniye aralığı geçersiz: {raw}",
+      "'{raw}' is not a calendar date.": "'{raw}' takvimde olmayan tarih.",
       "'{raw}' has an invalid day.": "'{raw}' geçersiz gün.",
       "'{raw}' has an invalid month.": "'{raw}' geçersiz ay.",
       "'{raw}' has an invalid year.": "'{raw}' geçersiz yıl.",
@@ -1789,7 +1798,7 @@
       "In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: {column} is written with a decimal comma.": "{file} içinde {affected_rows} satırın sütun sayısı başlıkla uyuşmuyor. Olası neden: {column} ondalık virgülle yazılmış.",
       "In {file}, the column count of {affected_rows} rows does not match the header. Possible cause: a comma in {column} without quotation marks.": "{file} içinde {affected_rows} satırın sütun sayısı başlıkla uyuşmuyor. Olası neden: {column} içinde tırnaksız virgül.",
       "In {file}, the column count of {affected_rows} rows does not match the header.": "{file} içinde {affected_rows} satırın sütun sayısı başlıkla uyuşmuyor.",
-      "In {file}, {affected_rows} rows omit trailing optional columns.": "{file} içinde {affected_rows} satırda sondaki isteğe bağlı sütunlar eksik."
+      "In {file}, {affected_rows} rows omit trailing columns.": "{file} içinde {affected_rows} satırda sondaki sütunlar eksik."
     },
     "ARC_013": {
       "'{file}' CSV tokenization error: unclosed quote — the rest of the record could not be read.": "'{file}' CSV tokenization hatası: Kapanmamış tırnak işareti (unclosed quote) — kaydın kalanı okunamadı.",
@@ -2880,15 +2889,18 @@
       "Trip '{trip_id}' has a departure time of {h}:{m}:{s} — it exceeds the service day window ({max_dep_h} hours).": "'{trip_id}' seferinde {h}:{m}:{s} kalkış saati — servis günü penceresini ({max_dep_h} saat) aşıyor."
     },
     "STM_047": {
+      "For trip_id '{trip_id}', {affected_rows} rows have timepoint=1 and a pickup/drop-off window; arrival_time and departure_time are forbidden on these rows.": "trip_id '{trip_id}' için {affected_rows} satırda timepoint=1 ile biniş/iniş zaman aralığı birlikte verilmiş; bu satırlarda arrival_time ve departure_time yazmak yasak.",
       "For trip_id '{trip_id}', times are missing on {affected_rows} exact time point rows.": "trip_id '{trip_id}' için {affected_rows} kesin zaman noktası satırında saat eksik.",
       "The row of trip_id '{trip}' has timepoint=1 (exact time point) but arrival_time and departure_time are missing.": "trip_id '{trip}' satırında timepoint=1 (kesin zaman noktası) ama arrival_time ve departure_time eksik.",
       "The row of trip_id '{trip}' has timepoint=1 (exact time point) but arrival_time is missing.": "trip_id '{trip}' satırında timepoint=1 (kesin zaman noktası) ama arrival_time eksik.",
       "The row of trip_id '{trip}' has timepoint=1 (exact time point) but departure_time is missing.": "trip_id '{trip}' satırında timepoint=1 (kesin zaman noktası) ama departure_time eksik."
     },
     "STM_048": {
+      "In trip '{a0}', row {a1} writes {a2} as {a3}; the previous time is {a4}. Even past midnight the gap would be over 4 hours, so the times may be wrong.": "'{a0}' trip'inde {a1} satırında {a2} değeri {a3} olarak yazılmış; önceki saat {a4}. Sefer gece yarısını geçse bile aradaki süre 4 saati aşar; saatler yanlış olabilir.",
       "In trip '{a0}', row {a1} writes {a2} as {a3}; the previous time is {a4}. Use {a5} for the GTFS service day.": "'{a0}' trip'inde {a1} satırında {a2} değeri {a3} olarak yazılmış; önceki saat {a4}. GTFS servis günü için {a5} kullanılmalıdır."
     },
     "STM_049": {
+      "In trip '{a0}', row {a1} writes departure_time as {a2}; the arrival_time of the same row is {a3}. Even past midnight the gap would be over 4 hours, so the times may be wrong.": "'{a0}' trip'inde {a1} satırında departure_time {a2} olarak yazılmış; aynı satırın arrival_time değeri {a3}. Sefer gece yarısını geçse bile aradaki süre 4 saati aşar; saatler yanlış olabilir.",
       "In trip '{a0}', row {a1} writes departure_time as {a2}; the arrival_time of the same row is {a3}. Use {a4} for the GTFS service day.": "'{a0}' trip'inde {a1} satırında departure_time {a2} olarak yazılmış; aynı satırın arrival_time değeri {a3}. GTFS servis günü için {a4} kullanılmalıdır."
     },
     "STM_050": {
@@ -3142,6 +3154,7 @@
       "More than one trip continues into trip '{trip}' but the calendars of the incoming trips conflict: '{ta}' → {sa}, '{tb}' → {sb}; both are active on {day}.": "'{trip}' seferine birden çok sefer bağlanıyor ama gelen seferlerin takvimleri çelişiyor: '{ta}' → {sa}, '{tb}' → {sb}; ikisi de {day} günü aktif."
     },
     "TRN_001": {
+      "In translations.txt, {affected_rows} rows translate a file that is not part of GTFS.": "translations.txt içinde {affected_rows} satır, GTFS'te olmayan bir dosyayı çeviriyor.",
       "In translations.txt, table_name is invalid on {affected_rows} rows.": "translations.txt içinde {affected_rows} satırda table_name geçersiz."
     },
     "TRN_004": {

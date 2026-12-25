@@ -79,7 +79,7 @@ fn parse_date_raw(raw: &str) -> Result<Option<(u32, u32, u32)>, ParseError> {
     // ⚠️ SHARED helper (issue #82): this used to check `month ≤ 12, day ≤ 31` and let `20260231`
     // through. The streaming and non-streaming paths must make the SAME decision.
     if !super::common::is_valid_calendar_date(year, month, day) {
-        return Err(ParseError::plain(format!("'{raw}' takvimde olmayan tarih.")));
+        return Err(ParseError::plain(format!("'{raw}' is not a calendar date.")));
     }
     Ok(Some((year, month, day)))
 }
