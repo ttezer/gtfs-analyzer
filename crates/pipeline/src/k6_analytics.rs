@@ -15183,9 +15183,49 @@ const VAT005_NEAREST_PROBE: usize = 20;
 const VAT006_OTHERS: usize = 5;
 const VAT008_ROUTES: usize = 20;
 
-/// VAT_001: for each pair, how many trips of the first route have an identical trip on the second:
-/// the same stops at the same times, on at least one common day. As in `TRP_036`, two
-/// frequency-based trips match only when their windows overlap, and never match a plain trip.
+/// A trip's rows as its timetable: equal when the stops, arrivals and departures are equal. An
+/// absent time is a value of its own, as in `TRP_036`.
+#[derive(Clone, Copy)]
+struct Timetable<'r>(&'r [CompactStopTime]);
+
+impl Timetable<'_> {
+    fn cells(&self) -> impl Iterator<Item = (u32, u32, u32)> + '_ {
+        self.0.iter().map(|r| (r.stop_idx, r.arrival_secs, r.departure_secs))
+    }
+}
+
+impl PartialEq for Timetable<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.len() == other.0.len() && self.cells().eq(other.cells())
+    }
+}
+
+impl Eq for Timetable<'_> {}
+
+impl std::hash::Hash for Timetable<'_> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.cells().for_each(|c| c.hash(state));
+    }
+}
+
+/// VAT_001: the trips of one route that share a timetable.
+#[derive(Default)]
+struct SameTimetable<'r> {
+    /// Service → its trips without `frequencies.txt` rows.
+    plain: FxHashMap<&'r str, usize>,
+    /// (service, windows) of each frequency-based trip.
+    windowed: Vec<(&'r str, &'r [(u32, u32)])>,
+    /// Every day a plain trip runs, one bit per date.
+    days: Vec<u64>,
+}
+
+/// VAT_001: for each pair, how many trips of the first route have an identical trip on the second.
+/// The measure is `TRP_036`'s: the same timetable on at least one common active day, so a service
+/// without an active day matches nothing; two frequency-based trips also need overlapping windows
+/// and never match a plain trip.
+///
+/// Days are compared per route and timetable, not per pair of services: 300 routes with 50
+/// services each are 112 million service pairs (a 3 MB feed took 34 s and 5 GB).
 fn identical_trips_between(
     records: &EntityRecords,
     derived: &DerivedData,
@@ -15193,42 +15233,9 @@ fn identical_trips_between(
     route_list: &[(&str, &FxHashSet<&str>, u32)],
     pairs: &[(usize, usize, usize, f64)],
 ) -> Vec<usize> {
-    use std::hash::{Hash, Hasher};
-    type Rows<'r> = &'r [CompactStopTime];
-    /// (trip_id, service_id, rows) by the hash of the rows.
-    type TripsByHash<'r> = FxHashMap<u64, Vec<(&'r str, &'r str, Rows<'r>)>>;
-    fn time(st: &CompactStopTime) -> Option<(u32, u32, u32)> {
-        st.departure_time().or_else(|| st.arrival_time())
-    }
-    fn identical(a: Rows<'_>, b: Rows<'_>) -> bool {
-        a.len() == b.len()
-            && a.iter().zip(b).all(|(x, y)| x.stop_idx == y.stop_idx && time(x) == time(y))
-    }
-
     if pairs.is_empty() {
         return Vec::new();
     }
-    // Trips of the routes in question, by a hash of their stops and times.
-    let ti = &records.trip_interns;
-    let mut by_route: FxHashMap<&str, TripsByHash<'_>> = pairs
-        .iter()
-        .flat_map(|&(i, j, _, _)| [i, j])
-        .map(|i| (route_list[i].0, FxHashMap::default()))
-        .collect();
-    for t in &records.trips {
-        let Some(trips) = by_route.get_mut(ti.route_id(t)) else { continue };
-        let Some(&rows) = idx.by_trip.get(t.trip_id.as_str()) else { continue };
-        // Without a single time there is nothing to compare.
-        if rows.iter().all(|st| time(st).is_none()) {
-            continue;
-        }
-        let mut h = rustc_hash::FxHasher::default();
-        for st in rows {
-            (st.stop_idx, time(st)).hash(&mut h);
-        }
-        trips.entry(h.finish()).or_default().push((t.trip_id.as_str(), ti.service_id(t), rows));
-    }
-
     let secs = |(h, m, s): (u32, u32, u32)| h * 3600 + m * 60 + s;
     let mut windows: FxHashMap<&str, Vec<(u32, u32)>> = FxHashMap::default();
     for f in &records.frequencies {
@@ -15236,32 +15243,93 @@ fn identical_trips_between(
             windows.entry(f.trip_id.as_str()).or_default().push((secs(from), secs(to)));
         }
     }
-    let windows_meet = |a: &str, b: &str| match (windows.get(a), windows.get(b)) {
-        (None, None) => true,
-        (Some(x), Some(y)) => x.iter().any(|&(s1, e1)| y.iter().any(|&(s2, e2)| s1 < e2 && s2 < e1)),
-        _ => false,
-    };
+
+    // Trips of the routes in question by timetable number.
+    let ti = &records.trip_interns;
+    let mut by_route: FxHashMap<&str, FxHashMap<u32, SameTimetable<'_>>> = pairs
+        .iter()
+        .flat_map(|&(i, j, _, _)| [i, j])
+        .map(|i| (route_list[i].0, FxHashMap::default()))
+        .collect();
+    let mut numbers: FxHashMap<Timetable<'_>, u32> = FxHashMap::default();
+    // trips.txt may repeat a trip_id (TRP_001): one trip is not its own duplicate.
+    let mut seen: FxHashSet<&str> = FxHashSet::default();
+    for t in &records.trips {
+        let Some(trips) = by_route.get_mut(ti.route_id(t)) else { continue };
+        let trip_id = t.trip_id.as_str();
+        let Some(&rows) = idx.by_trip.get(trip_id) else { continue };
+        // Without a single time, or with an on-demand zone row, there is no timetable to compare.
+        if rows.iter().all(|r| r.departure_time().is_none() && r.arrival_time().is_none())
+            || rows.iter().any(|r| r.stop_idx == u32::MAX)
+            || !seen.insert(trip_id)
+        {
+            continue;
+        }
+        let next = numbers.len() as u32;
+        let number = *numbers.entry(Timetable(rows)).or_insert(next);
+        let group = trips.entry(number).or_default();
+        match windows.get(trip_id) {
+            Some(w) => group.windowed.push((ti.service_id(t), w)),
+            None => *group.plain.entry(ti.service_id(t)).or_default() += 1,
+        }
+    }
+    // Only timetables found on several routes can match.
+    let mut routes_with = vec![0u32; numbers.len()];
+    by_route.values().flat_map(|m| m.keys()).for_each(|&n| routes_with[n as usize] += 1);
+    by_route.values_mut().for_each(|m| m.retain(|&n, _| routes_with[n as usize] > 1));
+
     let active = &derived.calendar_bitmap.active_dates;
-    let mut common_day: FxHashMap<(&str, &str), bool> = FxHashMap::default();
+    let mut dates: FxHashMap<u32, usize> = FxHashMap::default();
+    let mut service_days: FxHashMap<&str, Vec<u64>> = FxHashMap::default();
+    for group in by_route.values().flat_map(|m| m.values()) {
+        for &svc in group.plain.keys().chain(group.windowed.iter().map(|(svc, _)| svc)) {
+            service_days.entry(svc).or_insert_with(|| {
+                let mut bits = Vec::new();
+                for &date in active.get(svc).into_iter().flatten() {
+                    let next = dates.len();
+                    let bit = *dates.entry(date).or_insert(next);
+                    if bits.len() <= bit / 64 {
+                        bits.resize(bit / 64 + 1, 0u64);
+                    }
+                    bits[bit / 64] |= 1 << (bit % 64);
+                }
+                bits
+            });
+        }
+    }
+    for group in by_route.values_mut().flat_map(|m| m.values_mut()) {
+        for svc in group.plain.keys() {
+            let bits = &service_days[svc];
+            if group.days.len() < bits.len() {
+                group.days.resize(bits.len(), 0);
+            }
+            group.days.iter_mut().zip(bits).for_each(|(d, b)| *d |= b);
+        }
+    }
+
+    let meet = |a: &[u64], b: &[u64]| a.iter().zip(b).any(|(x, y)| x & y != 0);
     pairs
         .iter()
         .map(|&(i, j, _, _)| {
             let (a, b) = (&by_route[route_list[i].0], &by_route[route_list[j].0]);
-            let mut n = 0;
-            for (hash, trips) in a {
-                let Some(others) = b.get(hash) else { continue };
-                for &(trip, svc, rows) in trips {
-                    n += usize::from(others.iter().any(|&(other, other_svc, other_rows)| {
-                        *common_day.entry((svc, other_svc)).or_insert_with(|| {
-                            svc == other_svc
-                                || matches!((active.get(svc), active.get(other_svc)),
-                                    (Some(x), Some(y)) if !x.is_disjoint(y))
-                        }) && windows_meet(trip, other)
-                            && identical(rows, other_rows)
-                    }));
-                }
-            }
-            n
+            a.iter()
+                .filter_map(|(number, trips)| Some((trips, b.get(number)?)))
+                .map(|(trips, others)| {
+                    let plain: usize = if meet(&trips.days, &others.days) {
+                        let runs = |svc: &str| meet(&service_days[svc], &others.days);
+                        trips.plain.iter().filter(|(svc, _)| runs(svc)).map(|(_, n)| n).sum()
+                    } else {
+                        0
+                    };
+                    let windowed = trips.windowed.iter().filter(|(svc, x)| {
+                        others.windowed.iter().any(|(other, y)| {
+                            x.iter().any(|&(s1, e1)| y.iter().any(|&(s2, e2)| s1 < e2 && s2 < e1))
+                                && meet(&service_days[svc], &service_days[other])
+                        })
+                    });
+                    plain + windowed.count()
+                })
+                .sum()
         })
         .collect()
 }
@@ -25136,6 +25204,13 @@ mod tests {
 
     // ── VAT: entity analytics detection ────────────────────────────────────
 
+    /// `trip()`'s service on one active day.
+    fn svc_runs() -> DerivedData {
+        let mut derived = empty_derived();
+        derived.calendar_bitmap.active_dates.insert("SVC".into(), [20260601].into());
+        derived
+    }
+
     #[test]
     fn similar_routes_produce_vat_001() {
         // R1 and R2 share the same 6 stops → Jaccard=1.0 ≥ 0.85 → VAT_001
@@ -25175,7 +25250,7 @@ mod tests {
             stop_times,
             ..Default::default()
         };
-        let result = analyze(&r, &empty_derived(), &default_config(), 20260514);
+        let result = analyze(&r, &svc_runs(), &default_config(), 20260514);
         assert!(
             result.notices.iter().any(|n| n.rule_id == "VAT_001"),
             "VAT_001 olmalı"
@@ -25218,7 +25293,8 @@ mod tests {
             ..Default::default()
         };
         let mut derived = empty_derived();
-        for (svc, days) in active {
+        let every_day: [(&str, &[u32]); 1] = [("A", &[20260601])];
+        for (svc, days) in if active.is_empty() { &every_day } else { active } {
             derived
                 .calendar_bitmap
                 .active_dates
@@ -25290,6 +25366,9 @@ mod tests {
         assert!(vat_001_feed(other, &trips, &days, vec![]).is_empty());
         let days: [(&str, &[u32]); 2] = [("A", &[20260601]), ("B", &[20260601, 20260602])];
         assert_eq!(vat_001_feed(other, &trips, &days, vec![]).len(), 1);
+        // One service without an active day: nobody sees the two trips.
+        let same = [("T1", "R1", "A", false, 8), ("T2", "R2", "A", false, 8)];
+        assert!(vat_001_feed(other, &same, &[("A", &[])], vec![]).is_empty());
         // Frequency trips repeat a template: only overlapping windows show the same departures.
         let window = |t: &str, from: u32, to: u32| FrequencyRecord {
             trip_id: t.into(),
@@ -25327,7 +25406,7 @@ mod tests {
                 .collect(),
             ..Default::default()
         };
-        let result = analyze(&r, &empty_derived(), &default_config(), 20260514);
+        let result = analyze(&r, &svc_runs(), &default_config(), 20260514);
         let pairs: Vec<String> = result
             .notices
             .iter()

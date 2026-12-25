@@ -6071,6 +6071,41 @@ fn whitespace_fare_rule_fk_derivatives_are_suppressed_after_aggregation() {
     }
 }
 
+/// The same departures with another arrival are not the same trip, and a row repeated in
+/// trips.txt under a second route is one trip, not two.
+#[test]
+fn vat_001_compares_arrivals_and_skips_a_repeated_trip_id() {
+    let stops: String = (1..=5).map(|i| format!("P{i},P{i},41.{i},29.0\n")).collect();
+    let stops = format!("stop_id,stop_name,stop_lat,stop_lon\n{stops}");
+    let routes = b"route_id,agency_id,route_short_name,route_type\nRA,1,1,3\nRB,1,2,3\n";
+    let count = |trips: &str, arrival_b: &str| {
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        for (trip, third) in [("TA", "08:30:00"), ("TB", arrival_b)] {
+            for i in 1..=5 {
+                let dep = format!("08:{i}0:00");
+                let arr = if i == 3 { third } else { &dep };
+                times += &format!("{trip},{arr},{dep},P{i},{i}\n");
+            }
+        }
+        let trips = format!("route_id,service_id,trip_id\n{trips}");
+        let mut files = base_files();
+        for (name, body) in [
+            ("stops.txt", stops.as_bytes()),
+            ("routes.txt", routes.as_slice()),
+            ("trips.txt", trips.as_bytes()),
+            ("stop_times.txt", times.as_bytes()),
+        ] {
+            files.iter_mut().find(|f| f.0 == name).unwrap().1 = body;
+        }
+        let ValidateResult::Ok(vr) = run(&files) else { panic!("expected Ok") };
+        vr.notices.iter().filter(|n| n.rule_id == "VAT_001").count()
+    };
+    let two = "RA,SVC1,TA\nRB,SVC1,TB\n";
+    assert_eq!(count(two, "08:30:00"), 1);
+    assert_eq!(count(two, "08:27:00"), 0);
+    assert_eq!(count("RA,SVC1,TA\nRB,SVC1,TA\n", "08:30:00"), 0);
+}
+
 /// One finding per first route is kept: a same-name partner must not hide a real duplicate.
 #[test]
 fn vat_001_identical_partner_comes_before_a_same_name_one() {
