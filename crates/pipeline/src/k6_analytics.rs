@@ -616,7 +616,7 @@ pub fn analyze_with_files(
     for p in parts {
         notices.extend(p);
     }
-    crate::recovery::drop_unprovable_findings(records, "K6", &mut notices, &mut skipped_checks);
+    crate::recovery::drop_unprovable_findings(records, availability, "K6", &mut notices, &mut skipped_checks);
     // Renumber → EXACT IDs (k6/{rule}#{N}) through the single-threaded global ctr.
     // Because merge order is fixed (canonical), parallel and serial runs are indistinguishable.
     for (i, n) in notices.iter_mut().enumerate() {

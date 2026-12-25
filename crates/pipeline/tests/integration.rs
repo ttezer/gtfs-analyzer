@@ -1643,6 +1643,64 @@ fn a_file_read_in_part_keeps_the_findings_of_complete_trips_and_shapes() {
     assert_eq!(found(Some("shapes.txt"), "SHP_014"), ["SH1"], "SH2 may go on");
 }
 
+/// One byte that is not UTF-8 makes a whole file unreadable. The file is there, so no other finding
+/// may claim that its records, or the file itself, do not exist. A file that is absent still counts.
+#[test]
+fn an_unreadable_file_is_not_reported_as_missing_records() {
+    let files: Vec<(&str, &[u8])> = vec![
+        ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\nA1,Test,https://example.com,Asia/Tokyo\n"),
+        ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\nS1,One,35.0,135.0\nS2,Two,35.1,135.0\n"),
+        ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,A1,101,3\n"),
+        ("trips.txt", b"route_id,service_id,trip_id\nR1,SVC1,T1\n"),
+        ("stop_times.txt", STOP_TIMES),
+        ("calendar.txt", CALENDAR),
+        ("calendar_dates.txt", b"service_id,date,exception_type\nSVC1,20260515,2\n"),
+        ("feed_info.txt", b"feed_publisher_name,feed_publisher_url,feed_lang\nP,https://example.com,ja\n"),
+        ("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers,agency_id\nF1,200,JPY,0,0,A1\n"),
+        ("fare_rules.txt", b"fare_id,route_id\nF1,R1\n"),
+        ("translations.txt", b"table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,X,S1\nroutes,route_short_name,en,X,R1\nagency,agency_name,en,X,A1\nfeed_info,feed_publisher_name,en,X,\n"),
+        ("office_jp.txt", b"office_id,office_name\nO1,Office\n"),
+    ];
+    let run_with = |file: &str, unreadable: bool| {
+        let bytes = files.iter().find(|f| f.0 == file).unwrap().1;
+        let broken = [bytes, b"\xFE\n"].concat();
+        let mut changed: Vec<(&str, &[u8])> =
+            files.iter().filter(|f| f.0 != file).copied().collect();
+        if unreadable {
+            changed.push((file, &broken));
+        }
+        match run(&changed) {
+            ValidateResult::Ok(vr) => vr,
+            other => panic!("{file}: {other:?}"),
+        }
+    };
+    for (file, claims) in [
+        ("agency.txt", &["K4::FAR_008", "K4::RTS_002", "K4::TRN_004", "K4::XFL_014"][..]),
+        ("stops.txt", &["K4::JPN_019", "K4::TRN_004", "K4::XFL_014"][..]),
+        ("routes.txt", &["K4::FRL_002", "K4::TRN_004"][..]),
+        ("calendar.txt", &["K4::CLD_004", "K4::TRP_003", "K6::OPR_011", "K6::TRP_026"][..]),
+        ("fare_attributes.txt", &["K4::FRL_001"][..]),
+        ("feed_info.txt", &["K4::JPN_007", "K4::XFL_016"][..]),
+        ("translations.txt", &["K4::JPN_004"][..]),
+    ] {
+        let vr = run_with(file, true);
+        assert!(has(&vr, "ARC_002"), "{file}: the real problem is reported");
+        let partial = vr.partial.as_ref().expect("PARTIAL");
+        for claim in claims {
+            assert!(!has(&vr, &claim[4..]), "{file}: {claim} cannot be known");
+            assert!(partial.skipped_checks.iter().any(|s| s == claim), "{file}: {claim} is named");
+        }
+    }
+    for (file, rule) in [
+        ("feed_info.txt", "JPN_007"),
+        ("feed_info.txt", "XFL_016"),
+        ("translations.txt", "JPN_004"),
+        ("fare_attributes.txt", "FRL_001"),
+    ] {
+        assert!(has(&run_with(file, false), rule), "{file} is absent: {rule}");
+    }
+}
+
 #[test]
 fn malformed_stops_does_not_produce_stop_count_quality_findings() {
     let mut files = base_files();

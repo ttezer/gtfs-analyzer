@@ -155,7 +155,7 @@ pub fn build_with_files_jump_floor(
         }
     );
 
-    crate::recovery::drop_unprovable_findings(records, "K5", &mut notices, &mut skipped_checks);
+    crate::recovery::drop_unprovable_findings(records, availability, "K5", &mut notices, &mut skipped_checks);
     K5Result {
         derived,
         notices,

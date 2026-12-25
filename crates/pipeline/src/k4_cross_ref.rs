@@ -608,7 +608,7 @@ pub fn check_with_files_and_whitespace_roots(
         }
     }
 
-    crate::recovery::drop_unprovable_findings(records, "K4", &mut notices, &mut skipped_checks);
+    crate::recovery::drop_unprovable_findings(records, availability, "K4", &mut notices, &mut skipped_checks);
     K4Result {
         notices,
         skipped_checks,

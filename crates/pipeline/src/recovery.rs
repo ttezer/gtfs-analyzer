@@ -4,12 +4,17 @@ use std::collections::HashSet;
 
 /// Rules whose finding is only true when the WHOLE file was read: something is undefined, unused
 /// or missing, or a figure is out of line with the rest of the feed. When a streamed file breaks
-/// off, the record that would refute the finding may be in the unread part.
+/// off, or a file in the archive cannot be read at all (`ARC_002`), the record that would refute the
+/// finding may be in the unread part. A file that is absent from the archive does not count: what it
+/// would define is truly missing.
 ///
 /// Measured on 2026-12-24 by cutting the file at 60% in 353 real feed files and listing the
 /// findings the sound feed does not have; reference and calendar checks no feed exercised were
 /// added from the code. `calendar_dates.txt` decides on which days every service runs, so all
-/// checks of activity on a day are listed for it.
+/// checks of activity on a day are listed for it, and for `calendar.txt` in the same way.
+/// The other files were measured on 2026-12-25 by putting one invalid byte into each file of 155
+/// real feeds; the ID lookups are those of `whitespace_fk::reference_of`. `JPN_006` stays for an
+/// unreadable `fare_attributes.txt`: it says that the file has no usable records (see its card).
 /// Rules about ONE trip or shape do not belong here: `EntityRecords::mark_file_incomplete` leaves
 /// out the trips and shapes that were not read in full, so the others are still judged.
 const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
@@ -41,19 +46,69 @@ const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
         "OPR_011", "OPR_012", "OPR_016", "OPR_019", "OPR_020", "OPR_021", "OPR_022", "OPR_023",
         "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_026", "TRP_036", "VAT_001",
     ]),
+    ("calendar.txt", "K4", &[
+        "BKR_015", "CAL_018", "CLD_004", "JPN_034", "TFR_002", "TRP_003", "XFL_006", "XFL_014",
+    ]),
+    ("calendar.txt", "K6", &[
+        "CAL_007", "CAL_008", "CAL_010", "CAL_012", "CAL_013", "CAL_015", "CAL_017", "CAL_021",
+        "CAL_024", "CAL_026", "CLD_007", "DQ_005", "OPR_001", "OPR_003", "OPR_004", "OPR_005",
+        "OPR_011", "OPR_012", "OPR_016", "OPR_019", "OPR_020", "OPR_021", "OPR_022", "OPR_023",
+        "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_026", "TRP_036", "VAT_001",
+    ]),
+    ("agency.txt", "K4", &[
+        "ATR_010", "FAR_008", "JPN_003", "JPN_019", "RTS_002", "TRN_004", "XFL_014", "XFL_015",
+    ]),
+    ("stops.txt", "K4", &[
+        "FLJ_003", "FLJ_004", "FRL_003", "FRL_004", "FRL_005", "JPN_019", "PTH_002", "PTH_003",
+        "SAR_002", "STP_009", "TRF_003", "TRN_004", "XFL_014", "XFL_023",
+    ]),
+    ("routes.txt", "K4", &[
+        "ATR_011", "FLG_002", "FLJ_001", "FLJ_002", "FRL_002", "JPN_015", "JPN_019", "NET_003",
+        "NTC_006", "TRF_008", "TRF_009", "TRN_004", "TRP_002", "XFL_014", "XFL_015",
+    ]),
+    ("routes.txt", "K6", &["DQ_010", "OPR_005"]),
+    ("feed_info.txt", "K4", &["JPN_007", "XFL_016"]),
+    ("translations.txt", "K4", &["JPN_001", "JPN_004", "JPN_008", "JPN_009", "JPN_010"]),
+    ("areas.txt", "K4", &["FLG_003", "FLG_004", "SAR_001", "TRN_004"]),
+    ("booking_rules.txt", "K4", &["BKR_017", "BKR_018", "TRN_004"]),
+    ("fare_attributes.txt", "K4", &["FRL_001", "TRN_004"]),
+    ("fare_rules.txt", "K4", &["JPN_006"]),
+    ("fare_media.txt", "K4", &["FPD_004", "TRN_004"]),
+    ("fare_products.txt", "K4", &["FLG_001", "FTR_004"]),
+    ("fare_leg_rules.txt", "K4", &["FTR_002", "FTR_003"]),
+    ("levels.txt", "K4", &["STP_015", "TRN_004"]),
+    ("location_groups.txt", "K4", &["TRN_004", "XFL_022", "XFL_024"]),
+    ("networks.txt", "K4", &["FLG_002", "FLJ_001", "FLJ_002", "NET_002", "TRN_004"]),
+    ("route_networks.txt", "K4", &["FLG_002", "FLJ_001", "FLJ_002"]),
+    ("office_jp.txt", "K4", &["JPN_002"]),
+    ("pattern_jp.txt", "K4", &["JPN_018"]),
+    ("rider_categories.txt", "K4", &["FPD_005", "TRN_004"]),
+    ("notices.txt", "K4", &["NTC_004"]),
+    ("trip_segments.txt", "K4", &["NTC_006"]),
+    ("timeframes.txt", "K4", &["FLG_005", "FLG_006"]),
+    ("attributions.txt", "K4", &["JPN_019", "TRN_004", "XFL_014"]),
+    ("pathways.txt", "K4", &["JPN_019", "TRN_004", "XFL_014"]),
+    ("frequencies.txt", "K6", &["OPR_001", "OPR_005"]),
+    ("location_group_stops.txt", "K6", &["STP_020"]),
+    ("transfers.txt", "K6", &["VAT_002", "VAT_007"]),
 ];
 
-/// Removes the findings of `stage` that a file read only in part cannot support, and names the
-/// rules in `skipped_checks`. One place for every caller: native, both WASM paths and re-runs.
+/// Removes the findings of `stage` that a file read only in part or not at all cannot support, and
+/// names the rules in `skipped_checks`. One place for every caller: native, both WASM paths and
+/// re-runs.
 pub(crate) fn drop_unprovable_findings(
     records: &EntityRecords,
+    availability: &FileAvailability<'_>,
     stage: &str,
     notices: &mut Vec<Notice>,
     skipped_checks: &mut Vec<String>,
 ) {
     let mut dropped: Vec<&str> = NEEDS_WHOLE_FILE
         .iter()
-        .filter(|(file, s, _)| *s == stage && records.incomplete_files.iter().any(|f| f == file))
+        .filter(|(file, s, _)| {
+            *s == stage
+                && (records.incomplete_files.iter().any(|f| f == file) || availability.unreadable(file))
+        })
         .flat_map(|(_, _, rules)| rules.iter().copied())
         .collect();
     if dropped.is_empty() {
@@ -110,6 +165,11 @@ impl<'a> FileAvailability<'a> {
         self.present.is_none_or(|files| files.contains(file))
     }
 
+    /// Is the file in the archive although it cannot be read?
+    pub fn unreadable(&self, file: &str) -> bool {
+        self.present(file) && !self.available(file)
+    }
+
     /// Is the file both actually present and readable?
     pub fn present_and_available(&self, file: &str) -> bool {
         self.present(file) && self.available(file)
@@ -161,6 +221,8 @@ mod tests {
         assert!(availability.present("calendar.txt"));
         assert!(!availability.available("calendar.txt"));
         assert!(!availability.present_and_available("calendar.txt"));
+        assert!(availability.unreadable("calendar.txt"));
+        assert!(!availability.unreadable("calendar_dates.txt"));
 
         assert!(!availability.present("calendar_dates.txt"));
         assert!(availability.available("calendar_dates.txt"));
