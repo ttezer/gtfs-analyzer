@@ -643,6 +643,18 @@ fn compact_json_preserves_partial_report() {
     assert_eq!(json["metrics"]["coverage_complete"], false);
 }
 
+/// A rule that did not run cannot lower the score, so a partly read feed can show
+/// `pub_score: 100.0`. The summary says so; a complete run has no such line.
+#[test]
+fn summary_says_when_scores_come_from_an_incomplete_validation() {
+    let partial = stdout_of(&validate(&feed_partial(), &[]));
+    let note = partial.find("score_note:").expect("partial run has a score note");
+    assert!(note < partial.find("\nscore:").unwrap(), "{partial}");
+    assert!(partial.contains("not comparable"), "{partial}");
+
+    assert!(!stdout_of(&validate(&feed_ok(), &[])).contains("score_note:"));
+}
+
 #[test]
 fn name_index_is_omitted_unless_requested() {
     let feed = feed_with_critical();

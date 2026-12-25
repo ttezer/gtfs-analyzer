@@ -747,6 +747,10 @@ struct FilterMeta {
     note: &'static str,
 }
 
+/// The website labels the scores of an incomplete run the same way (`domain.score_incomplete_warn`).
+const SCORE_NOTE: &str =
+    "incomplete validation: skipped checks cannot lower the scores, so they are not comparable with other feeds";
+
 const FILTER_NOTE: &str =
     "notices and reports r2-r9 are filtered; r1 publishability and r5 scores describe the whole feed";
 
@@ -1096,6 +1100,9 @@ fn render_summary(result: &ValidateResult, filters: &Filters) -> String {
                 out.push_str(&format!("filter_note: {FILTER_NOTE}\n"));
             }
             out.push_str(&format!("publishable: {}\n", vr.reports.r1.publishable));
+            if !vr.reports.r1.coverage_complete {
+                out.push_str(&format!("score_note: {SCORE_NOTE}\n"));
+            }
             out.push_str(&format!("score: {:.1}\n", vr.reports.r5.score));
             out.push_str(&format!("pub_score: {:.1}\n", vr.reports.r5.pub_score));
             out.push_str(&format!("spec_score: {:.1}\n", vr.reports.r5.spec_score));
