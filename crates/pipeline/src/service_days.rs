@@ -161,9 +161,51 @@ impl DateSet {
         first
     }
 
+    /// Whether the service runs on one of the `weekdays` (bit `jdn % 7`).
+    pub(crate) fn runs_on(&self, weekdays: u8) -> bool {
+        let hit = |jdn: u32| weekdays >> (jdn % 7) & 1 == 1;
+        self.added.iter().any(|&date| hit(number(date)))
+            || self.spans.iter().filter(|span| span.weekdays & weekdays != 0).any(|span| {
+                (span.start..=span.end)
+                    .filter(|&jdn| span.runs(jdn) && hit(jdn))
+                    .any(|jdn| self.removed.binary_search(&jdn_to_yyyymmdd(jdn)).is_err())
+            })
+    }
+
+    /// Neighbouring days of the set with at least `min` days missing between them, ascending.
+    pub(crate) fn gaps(&self, min: u32) -> Vec<(u32, u32)> {
+        let mut gaps = Vec::new();
+        let mut days = self.iter();
+        let Some(mut before) = days.next() else {
+            return gaps;
+        };
+        let mut check = |a: u32, b: u32| {
+            if number(b).saturating_sub(number(a)).saturating_sub(1) >= min {
+                gaps.push((a, b));
+            }
+        };
+        loop {
+            // A weekday that repeats every week leaves at most 6 days between two services.
+            if let Some((next, last)) = (min >= 7).then(|| days.skip_weeks()).flatten() {
+                check(before, next);
+                before = last;
+            }
+            let Some(day) = days.next() else {
+                return gaps;
+            };
+            check(before, day);
+            before = day;
+        }
+    }
+
     pub fn iter(&self) -> Iter<'_> {
         Iter { set: self, span: 0, day: None, base: None, started: false, added: 0, removed: 0 }
     }
+}
+
+/// Julian Day Number of a YYYYMMDD date.
+fn number(date: u32) -> u32 {
+    ymd_to_jdn(date / 10_000, date / 100 % 100, date % 100)
 }
 
 /// The days grouped by which of `sets` have them: (indices into `sets`, days), both ascending.
@@ -173,7 +215,7 @@ impl DateSet {
 /// them stands for all. Going through every day of every set took 40 calendars of a thousand years
 /// 1.2 GB.
 pub(crate) fn days_by_sets(sets: &[&DateSet]) -> Vec<(Vec<usize>, Vec<u32>)> {
-    let number = |&date: &u32| ymd_to_jdn(date / 10_000, date / 100 % 100, date % 100);
+    let number = |&date: &u32| number(date);
     let mut edges: Vec<u32> = Vec::new();
     for set in sets {
         edges.extend(set.spans.iter().flat_map(|span| [span.start, span.end + 1]));
@@ -249,24 +291,52 @@ pub(crate) fn days_by_sets(sets: &[&DateSet]) -> Vec<(Vec<usize>, Vec<u32>)> {
 
 /// Number of distinct days in `sets`, counted with one bit per day.
 pub(crate) fn distinct_days<'a>(sets: impl Iterator<Item = &'a DateSet> + Clone) -> usize {
-    let number = |date: u32| ymd_to_jdn(date / 10_000, date / 100 % 100, date % 100);
-    let first = sets.clone().filter_map(DateSet::first).min();
-    let last = sets.clone().filter_map(DateSet::last).max();
-    let (Some(first), Some(last)) = (first.map(number), last.map(number)) else {
+    // A span may start and end on days on which the service does not run.
+    let ends = sets.clone().flat_map(|set| {
+        let spans = set.spans.iter().flat_map(|span| [span.start, span.end]);
+        spans.chain(set.added.iter().map(|&date| number(date)))
+    });
+    let (Some(first), Some(last)) = (ends.clone().min(), ends.max()) else {
         return 0;
     };
     let mut days = vec![0u64; ((last - first) / 64 + 1) as usize];
-    let mut mark = |jdn: u32| days[((jdn - first) / 64) as usize] |= 1 << ((jdn - first) % 64);
+    // The bits of one weekday in a word whose first day has weekday 0.
+    let weekly = (0..64).step_by(7).fold(0u64, |word, bit| word | 1 << bit);
+    let mut mark = |from: u32, to: u32, weekdays: u8| {
+        let (from, to) = (from - first, to - first);
+        for word in from / 64..=to / 64 {
+            let monday = (7 - (first + word * 64) % 7) % 7;
+            let mut bits = 0;
+            for dow in (0..7).filter(|dow| weekdays >> dow & 1 == 1) {
+                bits |= weekly << ((monday + dow) % 7);
+            }
+            if word == from / 64 {
+                bits &= u64::MAX << (from % 64);
+            }
+            if word == to / 64 {
+                bits &= u64::MAX >> (63 - to % 64);
+            }
+            days[word as usize] |= bits;
+        }
+    };
     for set in sets {
         let mut removed = set.removed.iter().map(|&date| number(date)).peekable();
         for span in &set.spans {
-            for jdn in (span.start..=span.end).filter(|&jdn| span.runs(jdn)) {
-                if removed.next_if_eq(&jdn).is_none() {
-                    mark(jdn);
+            // Between two removed days the whole stretch is marked at once.
+            let mut from = span.start;
+            while let Some(day) = removed.next_if(|&day| day <= span.end) {
+                if from < day {
+                    mark(from, day - 1, span.weekdays);
                 }
+                from = day + 1;
+            }
+            if from <= span.end {
+                mark(from, span.end, span.weekdays);
             }
         }
-        set.added.iter().for_each(|&date| mark(number(date)));
+        for day in set.added.iter().map(|&date| number(date)) {
+            mark(day, day, 127);
+        }
     }
     days.iter().map(|word| word.count_ones() as usize).sum()
 }
@@ -339,6 +409,26 @@ impl Iter<'_> {
             }
             return Some(date);
         }
+    }
+}
+
+impl Iter<'_> {
+    /// When the coming days repeat every week, goes on to the last of those weeks: returns the
+    /// next day and the day it went to, both of which count as returned.
+    fn skip_weeks(&mut self) -> Option<(u32, u32)> {
+        let (next, (jdn, _)) = self.base.zip(self.day)?;
+        let mut end = self.set.spans.get(self.span)?.end + 1;
+        for other in [self.set.removed.get(self.removed), self.set.added.get(self.added)] {
+            end = end.min(other.map_or(u32::MAX, |&date| number(date)));
+        }
+        let weeks = end.checked_sub(jdn + 1)? / 7;
+        if weeks == 0 {
+            return None;
+        }
+        let last = jdn_to_yyyymmdd(jdn + weeks * 7);
+        self.day = Some((jdn + weeks * 7, last));
+        self.base = self.next_base();
+        Some((next, last))
     }
 }
 
@@ -437,6 +527,17 @@ mod tests {
             assert_eq!(set.len(), days.len());
             assert_eq!(set.is_empty(), days.is_empty());
             assert_eq!((set.first(), set.last()), (days.first().copied(), days.last().copied()));
+            let written: Vec<u32> = days.iter().copied().collect();
+            for min in [0, 1, 3, 6, 7, 8, 14] {
+                let missing = |w: &&[u32; 2]| number(w[1]) - number(w[0]) > min;
+                let expected: Vec<(u32, u32)> =
+                    written.array_windows().filter(missing).map(|w| (w[0], w[1])).collect();
+                assert_eq!(set.gaps(min), expected, "{min}: {rows:?} +{added:?} -{removed:?}");
+            }
+            for weekdays in [0b110_0000, 1, 0b1000] {
+                let expected = days.iter().any(|&d| weekdays >> (number(d) % 7) & 1 == 1);
+                assert_eq!(set.runs_on(weekdays), expected);
+            }
             for jdn in base - 2..base + 95 {
                 let d = jdn_to_yyyymmdd(jdn);
                 assert_eq!(set.contains(&d), days.contains(&d), "{d}");

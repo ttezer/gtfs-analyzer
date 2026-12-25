@@ -1235,12 +1235,8 @@ fn project_arc_detail(
     let cos_lat = (slat.to_radians()).cos().max(0.001_f64);
     let scale = 111.0_f64 * cos_lat;
     let head_limit = cum.last().copied().unwrap_or(0.0) * 0.10;
-    let mut best_arc = 0.0_f64;
-    let mut best_dsq = f64::INFINITY;
-    let mut head_dsq = f64::INFINITY;
-    // Every segment starting in the first 10% is needed for `head_dsq`.
-    let head = cum.partition_point(|&c| c < head_limit);
-    for w in pts.near_blocks(slat, slon, scale, 111.0, head).flatten() {
+    // Squared distance to segment w → w+1 and the arc of its nearest point.
+    let nearest_on = |w: usize| {
         let (alat, alon) = pts.at(w);
         let (blat, blon) = pts.at(w + 1);
         let ax = (alon - slon) * scale;
@@ -1256,15 +1252,35 @@ fn project_arc_detail(
         .clamp(0.0_f64, 1.0_f64);
         let nx = ax + t * dx;
         let ny = ay + t * dy;
-        let dsq = nx * nx + ny * ny;
-        let arc = cum[w] + t * (cum[w + 1] - cum[w]);
+        (nx * nx + ny * ny, cum[w] + t * (cum[w + 1] - cum[w]))
+    };
+    let mut best_arc = 0.0_f64;
+    let mut best_dsq = f64::INFINITY;
+    for w in pts.near_blocks(slat, slon, scale, 111.0, 0).flatten() {
+        let (dsq, arc) = nearest_on(w);
         if dsq < best_dsq {
             best_dsq = dsq;
             best_arc = arc;
         }
-        if arc < head_limit && dsq < head_dsq {
-            head_dsq = dsq;
+    }
+    // Only segments that start in the first 10% can hold the head candidate.
+    let head = cum.partition_point(|&c| c < head_limit).min(pts.len().saturating_sub(1));
+    let mut head_dsq = f64::INFINITY;
+    let mut block = 0;
+    while block * SHAPE_BLOCK < head {
+        // A block farther than a head point already measured cannot be nearer.
+        let far = pts.boxes.get(block).is_some_and(|b| {
+            ShapePts::box_dsq(b, slat, slon, scale, 111.0) > head_dsq
+        });
+        if !far {
+            for w in block * SHAPE_BLOCK..((block + 1) * SHAPE_BLOCK).min(head) {
+                let (dsq, arc) = nearest_on(w);
+                if arc < head_limit && dsq < head_dsq {
+                    head_dsq = dsq;
+                }
+            }
         }
+        block += 1;
     }
     (
         best_arc,
@@ -1612,6 +1628,237 @@ fn trip_list_parts(trips: &[impl AsRef<str>]) -> Vec<(String, String)> {
         (if k == 0 { "trips".to_string() } else { format!("trips_{}", k + 1) }, part)
     }));
     out
+}
+
+/// Rows per block in `fastest_far_pair`.
+const FAR_PAIR_BLOCK: usize = 64;
+/// Calls in a trip above which `fastest_far_pair` compares pairs only up to `FAR_PAIR_LONG_KM`.
+const FAR_PAIR_LONG_TRIP: usize = 2_000;
+const FAR_PAIR_LONG_KM: f64 = 10.0 * FAR_STOP_MIN_KM;
+
+/// STM_061: the fastest pair of non-adjacent stops of a trip above the `threshold` (km/h) and more
+/// than `FAR_STOP_MIN_KM` apart: (speed, distance, first row, second row), the first pair on a tie.
+/// `cum`: km from the first stop to each row along the stops.
+///
+/// The path from row i to any later row is at most `total - cum[i]`, so once `threshold * Δt`
+/// reaches that, no later row can be too fast. In long trips a block of rows is skipped when even
+/// its longest distance in its shortest time is not faster than the pair already found.
+///
+/// A distance of 100 km can be split where the trip stops, and one part is at least as fast as the
+/// whole. Trips with more than `FAR_PAIR_LONG_TRIP` calls, which no real feed has, rely on that.
+fn fastest_far_pair(
+    stimes: &[CompactStopTime],
+    coords: &[Option<(f64, f64)>],
+    cum: &[f64],
+    threshold: f64,
+) -> Option<(f64, f64, usize, usize)> {
+    let total_km = cum.last().copied().unwrap_or(0.0);
+    let long = stimes.len() > FAR_PAIR_LONG_TRIP;
+    // (earliest, latest) arrival of each block; (MAX, 0) without any.
+    let blocks: Vec<(u32, u32)> = if stimes.len() < 4 * FAR_PAIR_BLOCK {
+        Vec::new()
+    } else {
+        stimes
+            .chunks(FAR_PAIR_BLOCK)
+            .map(|rows| {
+                let times = rows.iter().filter_map(|st| st.arrival_time()).map(hms_to_secs);
+                times.fold((u32::MAX, 0), |(lo, hi), t| (lo.min(t), hi.max(t)))
+            })
+            .collect()
+    };
+    let mut worst: Option<(f64, f64, usize, usize)> = None;
+    for i in 0..stimes.len() {
+        if coords[i].is_none() {
+            continue;
+        }
+        let Some(dep) = stimes[i].departure_time().map(hms_to_secs) else {
+            continue;
+        };
+        let remaining_km = total_km - cum[i];
+        if remaining_km <= FAR_STOP_MIN_KM {
+            break;
+        }
+        let mut j = i + 2;
+        while j < stimes.len() {
+            if let Some(&(earliest, latest)) =
+                blocks.get(j / FAR_PAIR_BLOCK).filter(|_| j.is_multiple_of(FAR_PAIR_BLOCK))
+            {
+                let next = j + FAR_PAIR_BLOCK;
+                if latest <= dep {
+                    j = next;
+                    continue;
+                }
+                let hours = |t: u32| (t - dep) as f64 / 3600.0;
+                let far_km = cum[next.min(stimes.len()) - 1] - cum[i];
+                let limit = worst.map_or(threshold, |w| w.0);
+                // The bound that ends the search must not be reached inside a skipped block.
+                if threshold * hours(latest) < remaining_km
+                    && (far_km <= FAR_STOP_MIN_KM || far_km / hours(earliest.max(dep + 1)) <= limit)
+                {
+                    j = next;
+                    continue;
+                }
+            }
+            let row = j;
+            j += 1;
+            let Some(arr) = stimes[row].arrival_time().map(hms_to_secs) else {
+                continue;
+            };
+            if arr <= dep {
+                continue;
+            }
+            let dt_h = (arr - dep) as f64 / 3600.0;
+            // HARD BOUND: no later pair can violate the rule.
+            if threshold * dt_h >= remaining_km {
+                break;
+            }
+            if coords[row].is_none() {
+                continue;
+            }
+            let dist_km = cum[row] - cum[i];
+            if dist_km <= FAR_STOP_MIN_KM {
+                continue;
+            }
+            let speed = dist_km / dt_h;
+            if speed > threshold && worst.is_none_or(|(w, _, _, _)| speed > w) {
+                worst = Some((speed, dist_km, i, row));
+            }
+            if long && dist_km > FAR_PAIR_LONG_KM {
+                break;
+            }
+        }
+    }
+    worst
+}
+
+/// STP_016/017: for each stop, the first later stop at the same coordinate and the first later one
+/// closer than `too_close_km`. `stops`: (latitude, longitude, stop) by latitude.
+struct CloseStops<'a> {
+    stops: &'a [(f64, f64, &'a crate::k2::stops::StopRecord)],
+    parents: Vec<Option<&'a str>>,
+    /// Stops near each other, and stops at one point; only `location_type` 0/empty or 1, apart.
+    near: [crate::near_points::PointGrid; 2],
+    same: [FxHashMap<(u64, u64), Vec<u32>>; 2],
+    /// Per stop, the next place in its list with another parent: `near`, then `same`.
+    other_parent: [Vec<u32>; 2],
+    /// Per stop, the next place in its `near` list with another coordinate.
+    other_point: Vec<u32>,
+    too_close_km: f64,
+}
+
+impl<'a> CloseStops<'a> {
+    fn new(stops: &'a [(f64, f64, &'a crate::k2::stops::StopRecord)], too_close_km: f64) -> Self {
+        let parents: Vec<Option<&str>> = stops
+            .iter()
+            .map(|(_, _, s)| s.row.get("parent_station").map(|v| v.trim()).filter(|v| !v.is_empty()))
+            .collect();
+        // Compare only BOARDABLE stops (empty/0 location_type): the station skeleton
+        // (entrance=2, node=3, boarding area=4) is not a stop. Placing an entrance at
+        // the same coordinates as a street stop is a modeling choice, not a data error
+        // (VBB: 3,093 entrance↔stop same-coordinate FPs) — "merge stops" would be plainly
+        // wrong for these pairs.
+        // EXCEPTION: keep station↔station (1↔1) pairs in the comparison — two separate
+        // stations at the same/nearby point suggest a duplicate station (review K1b).
+        let of_type = |t: u32| {
+            let numbered = stops.iter().enumerate();
+            numbered
+                .filter(move |(_, s)| s.2.location_type.unwrap_or(0) == t)
+                .map(|(k, s)| (k as u32, s.0, s.1))
+        };
+        let near = [0, 1]
+            .map(|t| crate::near_points::PointGrid::new(of_type(t), too_close_km * 1000.0));
+        let same = [0, 1].map(|t| {
+            let mut points: FxHashMap<(u64, u64), Vec<u32>> = FxHashMap::default();
+            for (k, la, lo) in of_type(t) {
+                points.entry(Self::point(la, lo)).or_default().push(k);
+            }
+            points
+        });
+        let point_of = |k: u32| Self::point(stops[k as usize].0, stops[k as usize].1);
+        let mut other_parent = [vec![0u32; stops.len()], vec![0u32; stops.len()]];
+        let mut other_point = vec![0u32; stops.len()];
+        fn runs<K: PartialEq>(list: &[u32], next: &mut [u32], key: impl Fn(u32) -> K) {
+            for p in (0..list.len()).rev() {
+                let goes_on = p + 1 < list.len() && key(list[p]) == key(list[p + 1]);
+                next[list[p] as usize] =
+                    if goes_on { next[list[p + 1] as usize] } else { p as u32 + 1 };
+            }
+        }
+        for list in near.iter().flat_map(|grid| grid.cells()) {
+            runs(list, &mut other_parent[0], |k| parents[k as usize]);
+            runs(list, &mut other_point, point_of);
+        }
+        for list in same.iter().flat_map(|points| points.values()) {
+            runs(list, &mut other_parent[1], |k| parents[k as usize]);
+        }
+        Self { stops, parents, near, same, other_parent, other_point, too_close_km }
+    }
+
+    /// Bits of a coordinate, with one zero.
+    fn point(lat: f64, lon: f64) -> (u64, u64) {
+        ((lat + 0.0).to_bits(), (lon + 0.0).to_bits())
+    }
+
+    /// Whether the pair is normal modelling, and if so whether that is because of j's parent.
+    fn exempt(&self, i: usize, j: usize) -> Option<bool> {
+        let (pa, pb) = (self.parents[i], self.parents[j]);
+        // Parent/child exception: a child stop may be at the same or very near location as
+        // its parent station — this is normal GTFS modeling; do not produce an FP.
+        // Sibling exemption: two children (platforms) of the same station are close by
+        // definition of the hierarchy model — in feeds using station hierarchy, these pairs
+        // were the main source of FPs (VBB: 88% of close pairs shared a parent).
+        if pb.is_some() && (pb == pa || pb == Some(self.stops[i].2.stop_id.as_str())) {
+            return Some(true);
+        }
+        (pa == Some(self.stops[j].2.stop_id.as_str())).then_some(false)
+    }
+
+    /// The pairs to report for stop `i`, in latitude order: at most one of each rule.
+    fn of(&self, i: usize) -> impl Iterator<Item = (usize, f64)> {
+        let (la, lo, stop) = self.stops[i];
+        let kind = stop.location_type.unwrap_or(0) as usize;
+        let mut same = None;
+        let mut near: Option<(usize, f64)> = None;
+        let after = |list: &[u32]| list.partition_point(|&k| k as usize <= i);
+        if let Some(list) = self.same.get(kind).and_then(|m| m.get(&Self::point(la, lo))) {
+            let mut p = after(list);
+            while let Some(j) = list.get(p).map(|&k| k as usize) {
+                match self.exempt(i, j) {
+                    Some(true) => p = self.other_parent[1][j] as usize,
+                    Some(false) => p += 1,
+                    None => {
+                        same = (haversine_km(la, lo, la, lo) == 0.0).then_some((j, 0.0));
+                        break;
+                    }
+                }
+            }
+        }
+        let lat_band = self.too_close_km / 111.0;
+        for list in self.near.get(kind).into_iter().flat_map(|grid| grid.cells_near(la, lo)) {
+            let mut p = after(list);
+            while let Some(j) = list.get(p).map(|&k| k as usize) {
+                let (la_j, lo_j, _) = self.stops[j];
+                if near.is_some_and(|(best, _)| j > best) || la_j - la > lat_band {
+                    break;
+                }
+                match self.exempt(i, j) {
+                    Some(true) => p = self.other_parent[0][j] as usize,
+                    Some(false) => p += 1,
+                    None => {
+                        let km = haversine_km(la, lo, la_j, lo_j);
+                        if km > 0.0 && km < self.too_close_km {
+                            near = Some((j, km));
+                            break;
+                        }
+                        p = self.other_point[j] as usize;
+                    }
+                }
+            }
+        }
+        let mut found = [same, near];
+        found.sort_unstable_by_key(|pair| pair.map(|(j, _)| j));
+        found.into_iter().flatten()
+    }
 }
 
 /// Stops with their coordinates in latitude order, so a search around a point looks at one band.
@@ -2937,9 +3184,7 @@ fn check_speed_and_duration<'a>(
             // between the two endpoints undercounts on any winding route. A stop without coordinates
             // contributes a zero leg, which can only lower the speed (no false positive).
             //
-            // ⚡ PERF: the naive form is O(n²) per trip; in VBB, 282k trips × ~22 stops is ~68M pairs.
-            // The bound is EXACT: the path from i to any later j is at most `total - cum[i]`, so once
-            // `threshold * Δt >= total - cum[i]`, no later `j` CAN violate the rule and the loop breaks.
+            // ⚡ PERF: `fastest_far_pair` leaves out pairs that cannot be the fastest.
             {
                 cum_buf.clear();
                 cum_buf.push(0.0);
@@ -2957,43 +3202,7 @@ fn check_speed_and_duration<'a>(
                     // The 10 km "distant" definition matches MobilityData; pairs below it
                     // belong to the neighboring-stop check and are measured there already.
                     if total_km > FAR_STOP_MIN_KM {
-                        let mut worst: Option<(f64, f64, usize, usize)> = None;
-                        for i in 0..stimes.len() {
-                            if coords_buf[i].is_none() {
-                                continue;
-                            }
-                            let Some(dep) = stimes[i].departure_time().map(hms_to_secs) else {
-                                continue;
-                            };
-                            let remaining_km = total_km - cum_buf[i];
-                            if remaining_km <= FAR_STOP_MIN_KM {
-                                break;
-                            }
-                            for j in (i + 2)..stimes.len() {
-                                let Some(arr) = stimes[j].arrival_time().map(hms_to_secs) else {
-                                    continue;
-                                };
-                                if arr <= dep {
-                                    continue;
-                                }
-                                let dt_h = (arr - dep) as f64 / 3600.0;
-                                // HARD BOUND: no later pair can violate the rule.
-                                if threshold * dt_h >= remaining_km {
-                                    break;
-                                }
-                                if coords_buf[j].is_none() {
-                                    continue;
-                                }
-                                let dist_km = cum_buf[j] - cum_buf[i];
-                                if dist_km <= FAR_STOP_MIN_KM {
-                                    continue;
-                                }
-                                let speed = dist_km / dt_h;
-                                if speed > threshold && worst.is_none_or(|(w, _, _, _)| speed > w) {
-                                    worst = Some((speed, dist_km, i, j));
-                                }
-                            }
-                        }
+                        let worst = fastest_far_pair(stimes, &coords_buf, &cum_buf, threshold);
                         // Select the worst pair per trip, but DEFER EMISSION: reporting the same physical
                         // pair once per trip would scale findings with timetable frequency, not defect size.
                         if let Some((speed, dist_km, i, j)) = worst {
@@ -4393,12 +4602,10 @@ fn check_calendar_analytics(
     };
 
     for (service_id, dates) in &derived.calendar_bitmap.active_dates {
-        if dates.is_empty() {
+        let (Some(first_day), Some(last_day)) = (dates.first(), dates.last()) else {
             continue;
-        }
-        let sorted: Vec<u32> = dates.iter().collect();
-
-        let total_days = sorted.len() as u32;
+        };
+        let total_days = dates.len() as u32;
 
         // CAL_010: very short service — absolute days on a long feed, RATIO threshold on a short feed.
         let cal010_hit = if feed_window_days >= SHORT_FEED_WINDOW_DAYS {
@@ -4440,8 +4647,8 @@ fn check_calendar_analytics(
             // Planner context: how many days and between which dates the calendar runs.
             let details = n.details.get_or_insert_with(Default::default);
             details.insert("active_days", total_days.to_string());
-            details.insert("first_active", sorted[0].to_string());
-            details.insert("last_active", sorted[sorted.len() - 1].to_string());
+            details.insert("first_active", first_day.to_string());
+            details.insert("last_active", last_day.to_string());
             details.insert("feed_window_days", feed_window_days.to_string());
             notices.push(n);
         }
@@ -4449,63 +4656,47 @@ fn check_calendar_analytics(
         // CAL_007/012: a gap of >= big_gap_days between consecutive active dates for this service.
         // MobilityData big_gap_in_service is PER-SERVICE (not a feed-level union). Gaps are collected
         // across ALL services by (gap_start, gap_end) signature (#30) → emit AFTER the loop.
-        for pair in sorted.windows(2) {
-            let gap_days = yyyymmdd_to_jdn(pair[1])
-                .saturating_sub(yyyymmdd_to_jdn(pair[0]))
-                .saturating_sub(1);
-            if gap_days >= big_gap_threshold {
-                gap_services
-                    .entry((pair[0], pair[1]))
-                    .or_default()
-                    .push(service_id.as_str());
-            }
+        for gap in dates.gaps(big_gap_threshold) {
+            gap_services.entry(gap).or_default().push(service_id.as_str());
         }
 
         // CAL_021: the service's active period spans today (min ≤ today ≤ max) BUT
         // has no active day in the next N days (config.upcoming_service_days).
         // Fully past (CAL_013) / fully future (CAL_017) services fail the "spans today"
         // condition → no overlap. Only for services used by trips.
-        if today_yyyymmdd > 0 {
-            let min_d = sorted[0];
-            let max_d = *sorted.last().unwrap();
-            if min_d <= today_yyyymmdd && max_d >= today_yyyymmdd {
-                let window_end_jdn = today_jdn + config.upcoming_service_days;
-                let has_upcoming = sorted.iter().any(|&d| {
-                    let jdn = yyyymmdd_to_jdn(d);
-                    jdn >= today_jdn && jdn <= window_end_jdn
-                });
-                let trip_count = service_trip_counts
-                    .get(service_id.as_str())
-                    .copied()
-                    .unwrap_or(0);
-                if !has_upcoming && trip_count > 0 {
-                    let n = config.upcoming_service_days;
-                    // Planner context: the next day the calendar runs again (after the window).
-                    let next_active = sorted
-                        .iter()
-                        .copied()
-                        .find(|&d| yyyymmdd_to_jdn(d) > window_end_jdn);
-                    let mut notice = k6_notice(
-                        ctr,
-                        "CAL_021",
-                        EntityType::Service,
-                        Some(service_id.clone()),
-                        Some(service_id.clone()),
-                        service_file(&[service_id.as_str()]),
-                        None,
-                        None,
-                        Some(format!("0 / {n}")),
-                        Some(format!("≥ 1 / {n}")),
-                        format!("Service '{service_id}' covers today but has no active day in the next {n} days ({trip_count} trips affected)."),
-                        "If the lack of upcoming service is intentional, ignore; otherwise add near-term active days via calendar/calendar_dates.",
-                    );
-                    let details = notice.details.get_or_insert_with(Default::default);
-                    details.insert("window_days", n.to_string());
-                    if let Some(next) = next_active {
-                        details.insert("next_active", next.to_string());
-                    }
-                    notices.push(notice);
+        if today_yyyymmdd > 0 && first_day <= today_yyyymmdd && last_day >= today_yyyymmdd {
+            let window_end_jdn = today_jdn + config.upcoming_service_days;
+            let has_upcoming = dates
+                .first_from(today_yyyymmdd)
+                .is_some_and(|d| yyyymmdd_to_jdn(d) <= window_end_jdn);
+            let trip_count = service_trip_counts
+                .get(service_id.as_str())
+                .copied()
+                .unwrap_or(0);
+            if !has_upcoming && trip_count > 0 {
+                let n = config.upcoming_service_days;
+                // Planner context: the next day the calendar runs again (after the window).
+                let next_active = dates.first_from(jdn_to_yyyymmdd(window_end_jdn + 1));
+                let mut notice = k6_notice(
+                    ctr,
+                    "CAL_021",
+                    EntityType::Service,
+                    Some(service_id.clone()),
+                    Some(service_id.clone()),
+                    service_file(&[service_id.as_str()]),
+                    None,
+                    None,
+                    Some(format!("0 / {n}")),
+                    Some(format!("≥ 1 / {n}")),
+                    format!("Service '{service_id}' covers today but has no active day in the next {n} days ({trip_count} trips affected)."),
+                    "If the lack of upcoming service is intentional, ignore; otherwise add near-term active days via calendar/calendar_dates.",
+                );
+                let details = notice.details.get_or_insert_with(Default::default);
+                details.insert("window_days", n.to_string());
+                if let Some(next) = next_active {
+                    details.insert("next_active", next.to_string());
                 }
+                notices.push(notice);
             }
         }
     }
@@ -4936,12 +5127,11 @@ fn check_geo_stop_analytics(
 ) {
     use crate::timing::Timer;
     // STP_017 / STP_016: two stops that are too close to each other.
-    // Latitude-sorted sliding window — O(n log n), instead of the old O(n²) spatial grid.
-    // With SPATIAL_CELL_DEG=0.5°, an entire city fell into one cell (~4M pairs); this prevents that.
+    // Stops are compared inside cells of the threshold (`CloseStops`): a latitude band alone
+    // compares all platforms of a large station and all stops on one street with each other.
     let _tstp17 = Timer::start("K6::geo::stp_017");
     {
         let too_close_km = config.stop_too_close_m / 1000.0;
-        let lat_band = too_close_km / 111.0;
 
         let mut sorted_stops: Vec<(f64, f64, &crate::k2::stops::StopRecord)> = records
             .stops
@@ -4950,26 +5140,7 @@ fn check_geo_stop_analytics(
             .collect();
         sorted_stops.sort_by(|a, b| a.0.total_cmp(&b.0));
 
-        // Per stop, looked up once instead of once per compared pair.
-        let parents: Vec<Option<&str>> = sorted_stops
-            .iter()
-            .map(|(_, _, s)| {
-                s.row
-                    .get("parent_station")
-                    .map(|v| v.trim())
-                    .filter(|v| !v.is_empty())
-            })
-            .collect();
-        // run_end[k]: end of the run of consecutive entries with exactly the coordinates of
-        // entry k. Lets a stop that already has its STP_016 skip the rest of an identical
-        // cluster in one step.
-        let mut run_end = vec![0usize; sorted_stops.len()];
-        for k in (0..sorted_stops.len()).rev() {
-            let same_as_next = k + 1 < sorted_stops.len()
-                && sorted_stops[k + 1].0 == sorted_stops[k].0
-                && sorted_stops[k + 1].1 == sorted_stops[k].1;
-            run_end[k] = if same_as_next { run_end[k + 1] } else { k + 1 };
-        }
+        let close = CloseStops::new(&sorted_stops, too_close_km);
 
         // K7 dedups STP_016 and STP_017 per stop (Entity) and keeps the FIRST emitted notice
         // (stable sort on a key equal for all of a stop's pairs). Emitting only that first
@@ -4977,8 +5148,6 @@ fn check_geo_stop_analytics(
         // one point produced ~50M pair notices and 7.6 GB before dedup (2026-11 review).
         for i in 0..sorted_stops.len() {
             let (la_i, lo_i, sa) = sorted_stops[i];
-            let mut emitted_016 = false;
-            let mut emitted_017 = false;
             // Skip Null Island (|lat|<0.1 ∧ |lon|<0.1): the coordinate is a placeholder and the
             // root cause belongs to GEO_016 (reports per stop). Comparing here causes both duplicate
             // reporting and a QUADRATIC explosion — VlakEShop: 983 stops at (0,0) produced 482,653
@@ -4986,48 +5155,8 @@ fn check_geo_stop_analytics(
             if la_i.abs() < 0.1 && lo_i.abs() < 0.1 {
                 continue;
             }
-            let mut j = i + 1;
-            while j < sorted_stops.len() {
-                if emitted_016 && emitted_017 {
-                    break;
-                }
-                let (la_j, lo_j, sb) = sorted_stops[j];
-                if la_j - la_i > lat_band {
-                    break;
-                }
-                // Same point as `sa` with its STP_016 already out: the rest of this identical
-                // run could only repeat STP_016, which dedup drops.
-                if emitted_016 && la_j == la_i && lo_j == lo_i {
-                    j = run_end[j];
-                    continue;
-                }
-                let pb = parents[j];
-                j += 1;
-                // Compare only BOARDABLE stops (empty/0 location_type): the station skeleton
-                // (entrance=2, node=3, boarding area=4) is not a stop. Placing an entrance at
-                // the same coordinates as a street stop is a modeling choice, not a data error
-                // (VBB: 3,093 entrance↔stop same-coordinate FPs) — "merge stops" would be plainly
-                // wrong for these pairs.
-                // EXCEPTION: keep station↔station (1↔1) pairs in the comparison — two separate
-                // stations at the same/nearby point suggest a duplicate station (review K1b).
-                let lt_a = sa.location_type.unwrap_or(0);
-                let lt_b = sb.location_type.unwrap_or(0);
-                if !((lt_a == 0 && lt_b == 0) || (lt_a == 1 && lt_b == 1)) {
-                    continue;
-                }
-                // Parent/child exception: a child stop may be at the same or very near location as
-                // its parent station — this is normal GTFS modeling; do not produce an FP.
-                let pa = parents[i];
-                if pa == Some(sb.stop_id.as_str()) || pb == Some(sa.stop_id.as_str()) {
-                    continue;
-                }
-                // Sibling exemption: two children (platforms) of the same station are close by
-                // definition of the hierarchy model — in feeds using station hierarchy, these pairs
-                // were the main source of FPs (VBB: 88% of close pairs shared a parent).
-                if pa.is_some() && pa == pb {
-                    continue;
-                }
-                let dist_km = haversine_km(la_i, lo_i, la_j, lo_j);
+            for (j, dist_km) in close.of(i) {
+                let sb = sorted_stops[j].2;
                 // Planner context: the other stop of the pair (and their distance, STP_017).
                 let pair_details = |dist_m: f64| {
                     let mut d = std::collections::BTreeMap::new();
@@ -5036,10 +5165,6 @@ fn check_geo_stop_analytics(
                     d
                 };
                 if dist_km == 0.0 {
-                    if emitted_016 {
-                        continue;
-                    }
-                    emitted_016 = true;
                     let mut n016 = k6_notice(
                         ctr,
                         "STP_016",
@@ -5060,11 +5185,7 @@ fn check_geo_stop_analytics(
                     );
                     n016.details = Some(pair_details(0.0).into());
                     notices.push(n016);
-                } else if dist_km < too_close_km {
-                    if emitted_017 {
-                        continue;
-                    }
-                    emitted_017 = true;
+                } else {
                     let dist_m = dist_km * 1000.0;
                     let mut n = k6_notice(
                         ctr,
@@ -5098,8 +5219,7 @@ fn check_geo_stop_analytics(
     // missing (upstream gtfs-validator PR #2218, `stop_too_close_to_non_parent_station`, which
     // also counts stops that have another parent; that branch is left to a separate review).
     // A fixed 2 m — not `stop_too_close_m`. One finding per stop, for the nearest station; a tie
-    // is broken by station_id. Null Island is skipped (GEO_016). Stations are sorted by latitude
-    // and only the ±2 m band is scanned, so the cost is O(n log n).
+    // is broken by station_id. Null Island is skipped (GEO_016).
     let _tstp46 = Timer::start("K6::geo::stp_046");
     {
         const STP_046_M: f64 = 2.0;
@@ -5120,6 +5240,11 @@ fn check_geo_stop_analytics(
             .collect();
         if !stations.is_empty() {
             stations.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let grid = crate::near_points::PointGrid::new(
+                stations.iter().enumerate().map(|(k, s)| (k as u32, s.0, s.1)),
+                STP_046_M,
+            );
+            let mut found = Vec::new();
             // Stations with at least one physical (location_type 0/empty) child.
             let with_platforms: HashSet<&str> = records
                 .stops
@@ -5138,11 +5263,12 @@ fn check_geo_stop_analytics(
                 if null_island(la, lo) {
                     continue;
                 }
-                let from = stations.partition_point(|t| t.0 < la - band);
                 let mut nearest: Option<(f64, &crate::k2::stops::StopRecord)> = None;
-                for &(sla, slo, station) in &stations[from..] {
-                    if sla > la + band {
-                        break;
+                grid.near(la, lo, &mut found);
+                for &k in &found {
+                    let (sla, slo, station) = stations[k as usize];
+                    if sla < la - band || sla > la + band {
+                        continue;
                     }
                     let dist_m = haversine_km(la, lo, sla, slo) * 1000.0;
                     if dist_m >= STP_046_M {
@@ -5223,6 +5349,11 @@ fn check_geo_stop_analytics(
         }
         if stations.len() > 1 {
             stations.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let grid = crate::near_points::PointGrid::new(
+                stations.iter().enumerate().map(|(k, s)| (k as u32, s.0, s.1)),
+                STP_047_NEAR_M,
+            );
+            let mut found = Vec::new();
             let mut seen_pairs: HashSet<(&str, &str)> = HashSet::new();
             for s in records
                 .stops
@@ -5245,10 +5376,11 @@ fn check_geo_stop_analytics(
                 else {
                     continue;
                 };
-                let from = stations.partition_point(|t| t.0 < la - band);
-                for &(bla, blo, station_b) in &stations[from..] {
-                    if bla > la + band {
-                        break;
+                grid.near(la, lo, &mut found);
+                for &k in &found {
+                    let (bla, blo, station_b) = stations[k as usize];
+                    if bla < la - band || bla > la + band {
+                        continue;
                     }
                     if station_b.stop_id == station_a.stop_id {
                         continue;
@@ -11938,6 +12070,8 @@ fn check_remaining_analytics<'a>(
         let mut unreliable: FxHashSet<&str> = FxHashSet::default();
         // Shapes on which at least one trip moves forward (guard C below): never reversed.
         let mut runs_forward: FxHashSet<&str> = FxHashSet::default();
+        // Projection of the current shape's first and last stops, which its trips mostly share.
+        let mut projected: FxHashMap<u32, (f64, f64, Option<f64>)> = FxHashMap::default();
         // Everything below is per shape (`agg`, `unreliable`).
         for &(shape_id, at) in &trips_by_shape {
             let (trip_id, stimes) = trips_by_id[at as usize];
@@ -11949,6 +12083,7 @@ fn check_remaining_analytics<'a>(
             }
             if cum_shape != Some(shape_id) {
                 fill_cum(&mut cum_buf, pts);
+                projected.clear();
                 cum_shape = Some(shape_id);
             }
             let cum = &cum_buf;
@@ -11973,7 +12108,9 @@ fn check_remaining_analytics<'a>(
             let Some(&(slat, slon)) = stop_coords.get(idx.stop_id_of(first_st)) else {
                 continue;
             };
-            let (first_arc, first_dist, head_dist) = project_arc_detail(pts, cum, slat, slon);
+            let (first_arc, first_dist, head_dist) = *projected
+                .entry(first_st.stop_idx)
+                .or_insert_with(|| project_arc_detail(pts, cum, slat, slon));
             // 🔴 TWO GUARDS — both follow the principle "do not claim what you cannot measure".
             // Thresholded using data from the 14th corpus run over 29 feeds / 1,009 findings.
             //
@@ -12001,7 +12138,9 @@ fn check_remaining_analytics<'a>(
             // not reversed. Only a reliably projected last stop (same 500 m guard) counts as evidence.
             if let Some(last_st) = stimes.last().filter(|_| stimes.len() >= 2) {
                 if let Some(&(llat, llon)) = stop_coords.get(idx.stop_id_of(last_st)) {
-                    let (last_arc, last_dist, _) = project_arc_detail(pts, cum, llat, llon);
+                    let (last_arc, last_dist, _) = *projected
+                        .entry(last_st.stop_idx)
+                        .or_insert_with(|| project_arc_detail(pts, cum, llat, llon));
                     if last_dist <= 0.5 && last_arc > first_arc + 0.05 {
                         runs_forward.insert(shape_id);
                     }
@@ -14677,12 +14816,9 @@ fn check_calendar_override_analytics(
         for (route_id, service_ids) in &route_services {
             let has_weekend = service_ids.iter().any(|&svc| {
                 *weekend_services.entry(svc).or_insert_with(|| {
-                    derived.calendar_bitmap.active_dates.get(svc).is_some_and(|dates| {
-                        dates.iter().any(|d| {
-                            let jdn = yyyymmdd_to_jdn(d);
-                            jdn % 7 == 5 || jdn % 7 == 6 // Cumartesi=5, Pazar=6
-                        })
-                    })
+                    // JDN mod 7: Saturday = 5, Sunday = 6.
+                    let dates = derived.calendar_bitmap.active_dates.get(svc);
+                    dates.is_some_and(|dates| dates.runs_on(0b110_0000))
                 })
             });
             if !has_weekend {
@@ -14723,19 +14859,18 @@ fn check_calendar_override_analytics(
             if !used_services_12.contains(svc_id.as_str()) {
                 continue;
             }
-            let sorted: Vec<u32> = dates.iter().collect();
             let mut max_gap = 0u32;
             let mut gap_start = 0u32;
             let mut gap_end = 0u32;
-            for w in sorted.windows(2) {
+            for (from, to) in dates.gaps(gap_threshold) {
                 // Same counting as CAL_007: missing days between two dates (exclusive).
-                let d = yyyymmdd_to_jdn(w[1])
-                    .saturating_sub(yyyymmdd_to_jdn(w[0]))
+                let d = yyyymmdd_to_jdn(to)
+                    .saturating_sub(yyyymmdd_to_jdn(from))
                     .saturating_sub(1);
                 if d > max_gap {
                     max_gap = d;
-                    gap_start = w[0];
-                    gap_end = w[1];
+                    gap_start = from;
+                    gap_end = to;
                 }
             }
             if max_gap >= gap_threshold {
@@ -15252,6 +15387,67 @@ const VAT003_LOCAL_K: usize = 6;
 const VAT003_SUPPORT_MIN: usize = 2;
 /// VAT_003: duration tolerance for that support (GTFS times are often minute-rounded).
 const VAT003_SUPPORT_TOL_SECS: u32 = 60;
+
+/// VAT_003: per schedule (trip_id, duration, departure, …), the median duration of the
+/// `VAT003_LOCAL_K` other schedules that depart nearest to it. Of equally near ones the shorter
+/// come first, then the smaller trip_id.
+///
+/// Distance on the 24-hour clock: a 24:30 (service-day) departure is 00:30, i.e. next to
+/// the 02:00 night trips, not to the 21:00 evening ones (issue #26).
+fn vat003_expected(durs: &[(&str, u32, u32, &str, u32)]) -> Vec<f64> {
+    const DAY: u32 = 86_400;
+    let mut order: Vec<usize> = (0..durs.len()).collect();
+    order.sort_unstable_by_key(|&i| (durs[i].2 % DAY, durs[i].1, durs[i].0));
+    // (clock time, its range in `order`), ascending.
+    let mut clock: Vec<(u32, std::ops::Range<usize>)> = Vec::new();
+    for (at, &i) in order.iter().enumerate() {
+        match clock.last_mut() {
+            Some((time, range)) if *time == durs[i].2 % DAY => range.end = at + 1,
+            _ => clock.push((durs[i].2 % DAY, at..at + 1)),
+        }
+    }
+    let mut expected = vec![0.0; durs.len()];
+    let mut near: Vec<(u32, u32, &str)> = Vec::new();
+    for (c, (time, range)) in clock.iter().enumerate() {
+        for &i in &order[range.clone()] {
+            near.clear();
+            // Only the first ones of a clock time can be among the nearest.
+            let mut take = |c: usize| {
+                let (other, range) = &clock[c];
+                let gap = other.abs_diff(*time);
+                let gap = gap.min(DAY - gap);
+                let others = order[range.clone()].iter().filter(|&&j| j != i).take(VAT003_LOCAL_K);
+                near.extend(others.map(|&j| (gap, durs[j].1, durs[j].0)));
+            };
+            take(c);
+            // Clock times before and after, in step; each side's gaps only grow up to half a day.
+            // The nearest k schedules are within k clock times on either side.
+            let (mut before, mut after) = (0, 0);
+            let others = clock.len() - 1;
+            for step in 1..=VAT003_LOCAL_K.min(others) {
+                if before + after < others {
+                    after = step;
+                    take((c + step) % clock.len());
+                }
+                if before + after < others {
+                    before = step;
+                    take((c + clock.len() - step) % clock.len());
+                }
+            }
+            near.sort_unstable();
+            let mut v: Vec<u32> = near.iter().take(VAT003_LOCAL_K).map(|x| x.1).collect();
+            v.sort_unstable();
+            let n = v.len();
+            expected[i] = if n % 2 == 1 {
+                v[n / 2] as f64
+            } else {
+                (v[n / 2 - 1] as f64 + v[n / 2] as f64) / 2.0
+            };
+        }
+    }
+    expected
+}
+
 const VAT005_CLUSTERS: usize = 5;
 const VAT005_NEAREST_PROBE: usize = 20;
 const VAT006_OTHERS: usize = 5;
@@ -16035,38 +16231,7 @@ fn check_vat_analytics(
             // the day had its 11:00 45-min trip flagged as "8 min short" against a 53-min band
             // median while every neighbour also ran 45 (2026-11-20, two-round review with three
             // external models and a synthetic + corpus experiment; see the rule card).
-            // Distance on the 24-hour clock: a 24:30 (service-day) departure is 00:30, i.e. next to
-            // the 02:00 night trips, not to the 21:00 evening ones (issue #26).
-            let clock_gap = |a: u32, b: u32| {
-                let g = (a % 86_400).abs_diff(b % 86_400);
-                g.min(86_400 - g)
-            };
-            let mut near: Vec<(u32, u32, &str)> = Vec::with_capacity(durs.len());
-            let refs: Vec<f64> = durs
-                .iter()
-                .enumerate()
-                .map(|(i, &(_, _, dep, _, _))| {
-                    near.clear();
-                    near.extend(
-                        durs.iter()
-                            .enumerate()
-                            .filter(|&(j, _)| j != i)
-                            .map(|(_, o)| (clock_gap(o.2, dep), o.1, o.0)),
-                    );
-                    // Only WHICH schedules are the nearest matters, not their order.
-                    if near.len() > VAT003_LOCAL_K {
-                        near.select_nth_unstable(VAT003_LOCAL_K - 1);
-                    }
-                    let mut v: Vec<u32> = near.iter().take(VAT003_LOCAL_K).map(|x| x.1).collect();
-                    v.sort_unstable();
-                    let n = v.len();
-                    if n % 2 == 1 {
-                        v[n / 2] as f64
-                    } else {
-                        (v[n / 2 - 1] as f64 + v[n / 2] as f64) / 2.0
-                    }
-                })
-                .collect();
+            let refs = vat003_expected(&durs);
 
             // residual = duration − local expected value; MAD is computed on residuals.
             let mut res: Vec<f64> = durs
@@ -16097,11 +16262,9 @@ fn check_vat_analytics(
                 // two besides this one, anywhere in the day) is a planned variant — e.g. trips
                 // alternating 47/53 min, or a 2-hourly long variant — not an outlier. Known
                 // limit: the same wrong duration copied onto ≥3 schedules supports itself.
-                let support = durs
-                    .iter()
-                    .enumerate()
-                    .filter(|&(j, o)| j != idx && o.1.abs_diff(dur) <= VAT003_SUPPORT_TOL_SECS)
-                    .count();
+                let from = all.partition_point(|&d| d < dur.saturating_sub(VAT003_SUPPORT_TOL_SECS));
+                let to = all.partition_point(|&d| d <= dur.saturating_add(VAT003_SUPPORT_TOL_SECS));
+                let support = to - from - 1;
                 if support >= VAT003_SUPPORT_MIN {
                     continue;
                 }
@@ -17351,6 +17514,172 @@ mod tests {
             "örnek sefer en küçük satırlı sefer olmalı: {}",
             found[0].message
         );
+    }
+
+    fn xorshift() -> impl FnMut(u32) -> u32 {
+        let mut seed = 20_261_225u64;
+        move |n| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed >> 20) as u32 % n
+        }
+    }
+
+    #[test]
+    fn the_fastest_far_pair_is_the_one_of_comparing_every_pair() {
+        let mut next = xorshift();
+        let (mut with, mut without) = (0, 0);
+        for round in 0..300 {
+            let n = if round % 3 == 0 { 2 + next(40) } else { 200 + next(500) } as usize;
+            // Steady, stop and go, or times that also run backwards.
+            let kind = next(4);
+            let mut t = 20_000 + next(5000);
+            let mut stimes: Vec<CompactStopTime> = Vec::new();
+            for _ in 0..n {
+                t = match kind {
+                    0 => t + 30,
+                    1 => t + next(3) * 60,
+                    2 => (t + next(90)).saturating_sub(next(60)),
+                    _ => t + if next(80) == 0 { 3600 } else { next(40) },
+                };
+                let mut row = CompactStopTime { arrival_secs: t, departure_secs: t + next(3) * 10, ..Default::default() };
+                if next(9) == 0 {
+                    row.arrival_secs = u32::MAX;
+                }
+                if next(9) == 0 {
+                    row.departure_secs = u32::MAX;
+                }
+                stimes.push(row);
+            }
+            let coords: Vec<_> = (0..n).map(|_| (next(12) != 0).then_some((0.0, 0.0))).collect();
+            let step = [0.3, 0.9, 1.5, 6.0][next(4) as usize];
+            let mut cum = vec![0.0];
+            for k in 1..n {
+                cum.push(cum[k - 1] + if next(5) == 0 { 0.0 } else { step * f64::from(1 + next(3)) / 2.0 });
+            }
+            let threshold = [60.0, 120.0, 300.0][next(3) as usize];
+
+            let total = cum[n - 1];
+            let mut expected: Option<(f64, f64, usize, usize)> = None;
+            for i in 0..n {
+                let Some(dep) = stimes[i].departure_time().map(hms_to_secs) else { continue };
+                if coords[i].is_none() || total - cum[i] <= FAR_STOP_MIN_KM {
+                    continue;
+                }
+                for j in i + 2..n {
+                    let Some(arr) = stimes[j].arrival_time().map(hms_to_secs) else { continue };
+                    if arr <= dep {
+                        continue;
+                    }
+                    let hours = (arr - dep) as f64 / 3600.0;
+                    if threshold * hours >= total - cum[i] {
+                        break;
+                    }
+                    let km = cum[j] - cum[i];
+                    let speed = km / hours;
+                    if coords[j].is_some()
+                        && km > FAR_STOP_MIN_KM
+                        && speed > expected.map_or(threshold, |e| e.0)
+                    {
+                        expected = Some((speed, km, i, j));
+                    }
+                }
+            }
+            assert_eq!(fastest_far_pair(&stimes, &coords, &cum, threshold), expected, "round {round}");
+            *if expected.is_some() { &mut with } else { &mut without } += 1;
+        }
+        assert!(with > 50 && without > 50, "{with} {without}");
+    }
+
+    #[test]
+    fn close_stops_are_the_first_of_comparing_every_pair() {
+        let mut next = xorshift();
+        let (mut same, mut near) = (0, 0);
+        for round in 0..400 {
+            let n = 2 + next(60);
+            let (lat, lon) = [(41.0, 29.0), (-33.0, 180.0), (90.0, 10.0), (0.0, 50.0)][round % 4];
+            let mut records: Vec<StopRecord> = (0..n)
+                .map(|k| {
+                    // Points on a 4 m raster, so many coincide.
+                    let at = |x: u32| f64::from(x) * 0.000_036 - 0.000_1;
+                    let lo = lon + at(next(9)) - if next(6) == 0 { 360.0 } else { 0.0 };
+                    let mut s = stop(&format!("s{}", if next(20) == 0 { 0 } else { k }), lat + at(next(7)), lo);
+                    s.location_type = [None, Some(0), Some(0), Some(1), Some(2)][next(5) as usize];
+                    if next(3) != 0 {
+                        s.row.insert("parent_station".into(), format!("s{}", next(5)));
+                    }
+                    s
+                })
+                .collect();
+            records.sort_by(|a, b| a.stop_lat.unwrap().total_cmp(&b.stop_lat.unwrap()));
+            let stops: Vec<_> =
+                records.iter().map(|s| (s.stop_lat.unwrap(), s.stop_lon.unwrap(), s)).collect();
+            let limit = 0.010;
+            let close = CloseStops::new(&stops, limit);
+            let parent = |s: &StopRecord| s.row.get("parent_station").map(str::to_string);
+            for i in 0..stops.len() {
+                let (la, lo, a) = stops[i];
+                let mut expected: Vec<(usize, f64)> = Vec::new();
+                for (j, &(la_j, lo_j, b)) in stops.iter().enumerate().skip(i + 1) {
+                    let types = (a.location_type.unwrap_or(0), b.location_type.unwrap_or(0));
+                    let (pa, pb) = (parent(a), parent(b));
+                    if la_j - la > limit / 111.0
+                        || !matches!(types, (0, 0) | (1, 1))
+                        || pa.as_deref() == Some(&b.stop_id)
+                        || pb.as_deref() == Some(&a.stop_id)
+                        || (pa.is_some() && pa == pb)
+                    {
+                        continue;
+                    }
+                    let km = haversine_km(la, lo, la_j, lo_j);
+                    let seen = |zero: bool| expected.iter().any(|e| (e.1 == 0.0) == zero);
+                    if km < limit && !seen(km == 0.0) {
+                        expected.push((j, km));
+                    }
+                }
+                assert_eq!(close.of(i).collect::<Vec<_>>(), expected, "round {round}, stop {i}");
+                same += expected.iter().filter(|e| e.1 == 0.0).count();
+                near += expected.iter().filter(|e| e.1 > 0.0).count();
+            }
+        }
+        assert!(same > 500 && near > 500, "{same} {near}");
+    }
+
+    #[test]
+    fn vat003_expected_agrees_with_measuring_every_schedule() {
+        let mut next = xorshift();
+        let names: Vec<String> = (0..90).map(|i| format!("T{i:02}")).collect();
+        for round in 0..2000 {
+            let n = 5 + next(80) as usize;
+            // From all at one time to spread over a day and past midnight.
+            let spread = [1, 4, 40, 3000, 100_000][round % 5];
+            let mut seen = HashSet::new();
+            let durs: Vec<(&str, u32, u32, &str, u32)> = (0..n)
+                .map(|i| (names[i].as_str(), 600 + next(25) * 60, 80_000 + next(spread) * 7 % 90_000, "R", 1))
+                .filter(|d| seen.insert((d.1, d.2)))
+                .collect();
+            if durs.len() < 5 {
+                continue;
+            }
+            let expected: Vec<f64> = (0..durs.len())
+                .map(|i| {
+                    let mut near: Vec<(u32, u32, &str)> = (0..durs.len())
+                        .filter(|&j| j != i)
+                        .map(|j| {
+                            let gap = (durs[j].2 % 86_400).abs_diff(durs[i].2 % 86_400);
+                            (gap.min(86_400 - gap), durs[j].1, durs[j].0)
+                        })
+                        .collect();
+                    near.sort_unstable();
+                    near.truncate(VAT003_LOCAL_K);
+                    let mut v: Vec<u32> = near.iter().map(|x| x.1).collect();
+                    v.sort_unstable();
+                    (f64::from(v[(v.len() - 1) / 2]) + f64::from(v[v.len() / 2])) / 2.0
+                })
+                .collect();
+            assert_eq!(vat003_expected(&durs), expected, "round {round}: {durs:?}");
+        }
     }
 
     #[test]

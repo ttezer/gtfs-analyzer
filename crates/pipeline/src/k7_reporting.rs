@@ -413,12 +413,7 @@ impl<'a> JoinWhitespace<'a> {
         // SAME weekend criterion as `OPR_004` (JDN mod 7: Saturday=5, Sunday=6).
         let service_weekend_raw: FxHashSet<&'a str> = active
             .iter()
-            .filter(|(_, dates)| {
-                dates.iter().any(|d| {
-                    let jdn = crate::k6_analytics::yyyymmdd_to_jdn(d);
-                    jdn % 7 == 5 || jdn % 7 == 6
-                })
-            })
+            .filter(|(_, dates)| dates.runs_on(0b110_0000))
             .map(|(k, _)| k.as_str())
             .collect();
         let mut service_trimmed: FxHashMap<&'a str, (bool, &'static str)> = FxHashMap::default();

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Feeds built from very long trips, calendars or shapes, or from thousands of stops in one place, no longer take minutes.** `STM_061`, `VAT_003`, `STP_016`, `STP_017`, `STP_046`, `STP_047`, `SHP_016` and the calendar rules compared every pair or walked every day; they now go to the candidates directly. The findings do not change. In a trip of more than 2,000 calls, `STM_061` compares stops only up to about 100 km apart.
 - **Long service calendars and large vehicle blocks no longer use gigabytes of memory.** Service days are kept as date ranges instead of one entry per day, and `TRP_022` looks for the one overlap per trip that is reported instead of building every pair. The findings do not change.
 - **`SHP_017` no longer takes minutes on a shape that passes its stops thousands of times.** A constructed 6 MB feed did not finish in 9 minutes. The findings do not change.
 - **`STM_014` measures out-and-back lines within one drive.** When the shape passes a stop more than once, the two stops of a segment could be matched to different passes, and 390 m was measured as 1137 m (136 km/h instead of 47). `OPR_008` uses the same distance.
