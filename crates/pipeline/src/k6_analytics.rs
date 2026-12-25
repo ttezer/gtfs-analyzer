@@ -4485,7 +4485,7 @@ fn check_calendar_analytics(
             // CAL_023: end_date is max_calendar_future_years or more full years after today →
             // suspicious/low-quality data (e.g. 2050/2099 placeholder dates).
             // Use `>=` so dates exactly at the boundary are included ("three years or more").
-            let limit = today_yyyymmdd.saturating_add(config.max_calendar_future_years.saturating_mul(10_000));
+            let limit = same_day_years_later(today_yyyymmdd, config.max_calendar_future_years);
             if end_yyyymmdd >= limit {
                 notices.push(k6_notice(
                     ctr, "CAL_023", EntityType::Service,
@@ -13916,6 +13916,19 @@ fn segments_cross(a: (f64, f64), b: (f64, f64), c: (f64, f64), d: (f64, f64)) ->
     d1 * d2 < 0.0 && d3 * d4 < 0.0
 }
 
+/// The same calendar day `years` later. 29 February becomes 1 March when that year has no such day:
+/// on 28 February the last year is not over yet.
+fn same_day_years_later(yyyymmdd: u32, years: u32) -> u32 {
+    let day = yyyymmdd.saturating_add(years.saturating_mul(10_000));
+    let year = day / 10_000;
+    let leap = year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
+    if day % 10_000 == 229 && !leap {
+        year * 10_000 + 301
+    } else {
+        day
+    }
+}
+
 /// Packed YYYYMMDD → Julian Day Number. The formula is in `k5_derived::ymd_to_jdn`;
 /// here we only unpack u32 and guard invalid dates (a zero component).
 pub(crate) fn yyyymmdd_to_jdn(yyyymmdd: u32) -> u32 {
@@ -22073,6 +22086,16 @@ mod tests {
             !result.notices.iter().any(|n| n.rule_id == "GEO_009"),
             "shape'i bir raylı hat da kullanıyorsa rail eşiği geçerli olmalı"
         );
+    }
+
+    #[test]
+    fn same_day_years_later_is_always_a_real_date() {
+        assert_eq!(same_day_years_later(20261225, 3), 20291225);
+        assert_eq!(same_day_years_later(20240229, 3), 20270301);
+        assert_eq!(same_day_years_later(20240229, 4), 20280229);
+        assert_eq!(same_day_years_later(20960229, 4), 21000301);
+        // An absurd setting must not wrap around to an early date.
+        assert!(same_day_years_later(20240229, u32::MAX) > 99_991_231);
     }
 
     /// The distance is to the shape, not to the box around it: 804 m, not 222 m (mdb-1033).

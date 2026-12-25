@@ -6157,6 +6157,28 @@ fn cal_023_counts_full_years_from_today() {
     assert!(fires(limit), "exactly three years");
 }
 
+/// Three years after 29 February 2024 there is no 29 February: the limit is 1 March 2027, and the
+/// expected value must be a date that exists.
+#[test]
+fn cal_023_on_29_february_names_a_real_date() {
+    let found = |end: u32| {
+        let calendar = format!(
+            "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+             SVC1,1,1,1,1,1,1,1,20240101,{end}\n"
+        );
+        let mut files: Vec<(&str, &[u8])> = base_files();
+        for f in files.iter_mut().filter(|f| f.0 == "calendar.txt") {
+            f.1 = calendar.as_bytes();
+        }
+        let ValidateResult::Ok(vr) = validate_bytes(&make_zip(&files), &ValidatorConfig::default(), 20240229) else {
+            panic!("expected Ok")
+        };
+        vr.notices.iter().find(|n| n.rule_id == "CAL_023").map(|n| n.expected_value.clone().unwrap())
+    };
+    assert_eq!(found(20270228), None);
+    assert_eq!(found(20270301).as_deref(), Some("< 20270301"));
+}
+
 /// `STM_017` reads only `stop_times.txt`. When `shapes.txt` has distances the summary must not say
 /// that the feed has none (tld-592).
 #[test]
