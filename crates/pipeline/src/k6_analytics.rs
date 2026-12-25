@@ -15215,8 +15215,41 @@ struct SameTimetable<'r> {
     plain: FxHashMap<&'r str, usize>,
     /// (service, windows) of each frequency-based trip.
     windowed: Vec<(&'r str, &'r [(u32, u32)])>,
-    /// Every day a plain trip runs, one bit per date.
-    days: Vec<u64>,
+    /// Every day a plain trip runs.
+    days: DaySet,
+}
+
+/// Days as sorted (block, 64 days) pairs. Only blocks with a day are kept: a year takes six or
+/// seven, and services that each run on their own date do not cost services × dates.
+#[derive(Default)]
+struct DaySet(Vec<(u32, u64)>);
+
+impl DaySet {
+    fn from_dates(dates: impl Iterator<Item = u32>) -> Self {
+        // YYYYMMDD → a number that grows by one within a month.
+        let day = |d: u32| d / 10_000 * 372 + d / 100 % 100 * 31 + d % 100;
+        Self::from_blocks(dates.map(day).map(|n| (n / 64, 1 << (n % 64))).collect())
+    }
+
+    fn from_blocks(mut blocks: Vec<(u32, u64)>) -> Self {
+        blocks.sort_unstable_by_key(|&(block, _)| block);
+        blocks.dedup_by(|next, kept| {
+            let same = next.0 == kept.0;
+            if same {
+                kept.1 |= next.1;
+            }
+            same
+        });
+        blocks.shrink_to_fit();
+        Self(blocks)
+    }
+
+    fn meets(&self, other: &Self) -> bool {
+        let (small, large) = if self.0.len() <= other.0.len() { (self, other) } else { (other, self) };
+        small.0.iter().any(|&(block, days)| {
+            large.0.binary_search_by_key(&block, |&(b, _)| b).is_ok_and(|i| large.0[i].1 & days != 0)
+        })
+    }
 }
 
 /// VAT_001: for each pair, how many trips of the first route have an identical trip on the second.
@@ -15279,35 +15312,17 @@ fn identical_trips_between(
     by_route.values_mut().for_each(|m| m.retain(|&n, _| routes_with[n as usize] > 1));
 
     let active = &derived.calendar_bitmap.active_dates;
-    let mut dates: FxHashMap<u32, usize> = FxHashMap::default();
-    let mut service_days: FxHashMap<&str, Vec<u64>> = FxHashMap::default();
-    for group in by_route.values().flat_map(|m| m.values()) {
-        for &svc in group.plain.keys().chain(group.windowed.iter().map(|(svc, _)| svc)) {
-            service_days.entry(svc).or_insert_with(|| {
-                let mut bits = Vec::new();
-                for &date in active.get(svc).into_iter().flatten() {
-                    let next = dates.len();
-                    let bit = *dates.entry(date).or_insert(next);
-                    if bits.len() <= bit / 64 {
-                        bits.resize(bit / 64 + 1, 0u64);
-                    }
-                    bits[bit / 64] |= 1 << (bit % 64);
-                }
-                bits
-            });
-        }
-    }
+    let mut service_days: FxHashMap<&str, DaySet> = FxHashMap::default();
     for group in by_route.values_mut().flat_map(|m| m.values_mut()) {
-        for svc in group.plain.keys() {
-            let bits = &service_days[svc];
-            if group.days.len() < bits.len() {
-                group.days.resize(bits.len(), 0);
-            }
-            group.days.iter_mut().zip(bits).for_each(|(d, b)| *d |= b);
+        for &svc in group.plain.keys().chain(group.windowed.iter().map(|(svc, _)| svc)) {
+            service_days
+                .entry(svc)
+                .or_insert_with(|| DaySet::from_dates(active.get(svc).into_iter().flatten().copied()));
         }
+        let blocks = group.plain.keys().flat_map(|svc| &service_days[svc].0).copied().collect();
+        group.days = DaySet::from_blocks(blocks);
     }
 
-    let meet = |a: &[u64], b: &[u64]| a.iter().zip(b).any(|(x, y)| x & y != 0);
     pairs
         .iter()
         .map(|&(i, j, _, _)| {
@@ -15315,8 +15330,8 @@ fn identical_trips_between(
             a.iter()
                 .filter_map(|(number, trips)| Some((trips, b.get(number)?)))
                 .map(|(trips, others)| {
-                    let plain: usize = if meet(&trips.days, &others.days) {
-                        let runs = |svc: &str| meet(&service_days[svc], &others.days);
+                    let plain: usize = if trips.days.meets(&others.days) {
+                        let runs = |svc: &str| service_days[svc].meets(&others.days);
                         trips.plain.iter().filter(|(svc, _)| runs(svc)).map(|(_, n)| n).sum()
                     } else {
                         0
@@ -15324,7 +15339,7 @@ fn identical_trips_between(
                     let windowed = trips.windowed.iter().filter(|(svc, x)| {
                         others.windowed.iter().any(|(other, y)| {
                             x.iter().any(|&(s1, e1)| y.iter().any(|&(s2, e2)| s1 < e2 && s2 < e1))
-                                && meet(&service_days[svc], &service_days[other])
+                                && service_days[svc].meets(&service_days[other])
                         })
                     });
                     plain + windowed.count()
@@ -25351,6 +25366,21 @@ mod tests {
             vec![],
         );
         assert!(found.is_empty(), "{found:?}");
+    }
+
+    #[test]
+    fn day_set_meets_only_on_a_common_day() {
+        let set = |d: &[u32]| DaySet::from_dates(d.iter().copied());
+        // Month and year ends, the first and last day of a block, any order.
+        let days = [20251231, 20260101, 20260131, 20260201, 20260301, 20280229, 19990101];
+        for (i, &a) in days.iter().enumerate() {
+            for (j, &b) in days.iter().enumerate() {
+                assert_eq!(set(&[a]).meets(&set(&[b])), i == j, "{a} {b}");
+            }
+            assert!(set(&days).meets(&set(&[a])) && set(&[a]).meets(&set(&days)));
+        }
+        assert!(!set(&days).meets(&set(&[20260102, 20260228])));
+        assert!(!set(&[]).meets(&set(&days)) && !set(&[]).meets(&set(&[])));
     }
 
     #[test]
