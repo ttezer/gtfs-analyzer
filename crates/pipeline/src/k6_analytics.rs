@@ -10147,38 +10147,61 @@ fn shape_positions_near(
     out
 }
 
-/// Matches the stops of a pattern to positions that never go back along the shape, keeping for
-/// each position the lowest total distance to the shape. Returns the first stop that has no such
-/// position, with its nearest position (km) and the furthest position reached before it (km).
+/// SHP_017: with more positions than this per stop, the furthest position reached is the nearest
+/// possible one instead of the one with the lowest total distance to the shape.
+const SHP017_MAX_SCORED: usize = 256;
+
+/// Matches the stops of a pattern to positions that never go back along the shape. Returns the
+/// first stop that has no such position, with its nearest position (km) and the furthest position
+/// reached before it (km), on the match with the lowest total distance to the shape.
+///
+/// The positions of a stop come in shape order, so taking the first one ahead each time finds a
+/// match whenever there is one. A shape can pass its stops thousands of times: trying every pair
+/// of positions took minutes on a 6 MB feed.
 fn first_out_of_order(options: &[&[(f64, f64)]]) -> Option<(usize, f64, f64)> {
-    // (total metres, furthest km) per position of the current stop.
-    let mut states: Vec<(f64, f64)> = options.first()?.iter().map(|&(km, d)| (d, km)).collect();
+    let mut reached = options.first()?.first()?.0;
     for (i, stop) in options.iter().enumerate().skip(1) {
-        let mut next = Vec::with_capacity(stop.len());
-        for &(km, d) in stop.iter() {
-            let prev = states
-                .iter()
-                .filter(|&&(_, reached)| reached <= km)
-                .map(|&(score, _)| score)
-                .fold(f64::INFINITY, f64::min);
-            if prev.is_finite() {
-                next.push((prev + d, km));
+        let ahead = stop.partition_point(|&(km, _)| km < reached);
+        match stop.get(ahead) {
+            Some(&(km, _)) if km >= reached => reached = km,
+            _ => {
+                let nearest = stop
+                    .iter()
+                    .min_by(|a, b| a.1.total_cmp(&b.1))
+                    .map_or(0.0, |p| p.0);
+                if options[..i].iter().all(|o| o.len() <= SHP017_MAX_SCORED) {
+                    reached = closest_match_end(&options[..i]);
+                }
+                return Some((i, nearest, reached));
             }
         }
-        if next.is_empty() {
-            let nearest = stop
-                .iter()
-                .min_by(|a, b| a.1.total_cmp(&b.1))
-                .map_or(0.0, |p| p.0);
-            let reached = states
-                .iter()
-                .min_by(|a, b| a.0.total_cmp(&b.0))
-                .map_or(0.0, |s| s.1);
-            return Some((i, nearest, reached));
+    }
+    None
+}
+
+/// Where the last stop lies (km) on the forward match with the lowest total distance to the shape.
+fn closest_match_end(options: &[&[(f64, f64)]]) -> f64 {
+    // (total metres, furthest km) per position of the current stop, in shape order.
+    let mut states: Vec<(f64, f64)> =
+        options.first().map_or(Vec::new(), |o| o.iter().map(|&(km, d)| (d, km)).collect());
+    for stop in options.iter().skip(1) {
+        let mut next = Vec::with_capacity(stop.len());
+        let mut behind = states.iter().peekable();
+        let mut best = f64::INFINITY;
+        for &(km, d) in stop.iter() {
+            while let Some(&(score, _)) = behind.next_if(|s| s.1 <= km) {
+                best = best.min(score);
+            }
+            if best.is_finite() && !km.is_nan() {
+                next.push((best + d, km));
+            }
         }
         states = next;
     }
-    None
+    states
+        .iter()
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map_or(0.0, |s| s.1)
 }
 
 fn add_stm017_trip_details(
@@ -24522,6 +24545,75 @@ mod tests {
         );
         // Same road, but the shape ends at 29.10: C has no forward position → out of order.
         assert!(shp017_run(&[(41.0, 29.00), (41.0, 29.10)], &stops, 3));
+    }
+
+    /// Taking the first position ahead must give the answer of trying every pair of positions.
+    #[test]
+    fn shp_017_order_check_agrees_with_trying_every_pair() {
+        fn every_pair(options: &[&[(f64, f64)]]) -> Option<(usize, f64, f64)> {
+            // (total metres, furthest km) per position of the current stop.
+            let mut states: Vec<(f64, f64)> = options.first()?.iter().map(|&(km, d)| (d, km)).collect();
+            for (i, stop) in options.iter().enumerate().skip(1) {
+                let mut next = Vec::with_capacity(stop.len());
+                for &(km, d) in stop.iter() {
+                    let prev = states
+                        .iter()
+                        .filter(|&&(_, reached)| reached <= km)
+                        .map(|&(score, _)| score)
+                        .fold(f64::INFINITY, f64::min);
+                    if prev.is_finite() {
+                        next.push((prev + d, km));
+                    }
+                }
+                if next.is_empty() {
+                    let nearest = stop
+                        .iter()
+                        .min_by(|a, b| a.1.total_cmp(&b.1))
+                        .map_or(0.0, |p| p.0);
+                    let reached = states
+                        .iter()
+                        .min_by(|a, b| a.0.total_cmp(&b.0))
+                        .map_or(0.0, |s| s.1);
+                    return Some((i, nearest, reached));
+                }
+                states = next;
+            }
+            None
+        }
+        let mut seed = 17u64;
+        let mut rnd = |n: u64| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) % n
+        };
+        let mut broken = 0;
+        for _ in 0..20_000 {
+            let stops: Vec<Vec<(f64, f64)>> = (0..1 + rnd(7))
+                .map(|i| {
+                    let mut o: Vec<(f64, f64)> = (0..1 + rnd(6))
+                        .map(|_| ((rnd(8) + i) as f64 / 2.0, rnd(50) as f64 + rnd(1000) as f64 / 1000.0))
+                        .collect();
+                    o.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    // Past a broken point every distance along the shape is unknown.
+                    if rnd(40) == 0 {
+                        let n = o.len();
+                        o[n / 2..].iter_mut().for_each(|p| p.0 = f64::NAN);
+                    }
+                    o
+                })
+                .collect();
+            let options: Vec<&[(f64, f64)]> = stops.iter().map(Vec::as_slice).collect();
+            let (got, want) = (first_out_of_order(&options), every_pair(&options));
+            assert_eq!(format!("{got:?}"), format!("{want:?}"), "{stops:?}");
+            broken += usize::from(got.is_some());
+        }
+        assert!((2_000..18_000).contains(&broken), "both outcomes must occur, broken {broken}");
+        // 60,000 passes of 100 stops: 3.6e11 pairs. In order, and with the last stop behind.
+        let laps: Vec<(f64, f64)> = (0..60_000).map(|i| (i as f64, 1.0)).collect();
+        let mut options = vec![laps.as_slice(); 100];
+        assert_eq!(first_out_of_order(&options), None);
+        options[98] = &laps[59_999..];
+        options[99] = &laps[..1];
+        assert_eq!(first_out_of_order(&options), Some((99, 0.0, 59_999.0)));
     }
 
     #[test]
