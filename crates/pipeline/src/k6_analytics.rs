@@ -1305,6 +1305,69 @@ fn project_arc_km(pts: ShapePts<'_>, cum: &[f64], slat: f64, slon: f64) -> f64 {
     best_arc
 }
 
+/// A stop this much farther from another pass of its shape than from the nearest one may belong to
+/// either: coordinates and drawn lines are not exact to a few metres.
+const SHAPE_PASS_TOL_KM: f64 = 0.010;
+/// More passes than this say nothing about where the stop is, and every trip would pay for them.
+const SHAPE_PASS_MAX: usize = 16;
+
+/// Arc lengths (km) of every pass of the shape about as near to the stop as the nearest one. A line
+/// that drives out and back on the same road, or crosses itself at a stop, has more than one; the
+/// nearest alone is then decided by centimetres. None when there is only one; empty when there are
+/// more than `SHAPE_PASS_MAX`.
+fn project_arc_passes(pts: ShapePts<'_>, cum: &[f64], slat: f64, slon: f64) -> Option<Vec<f64>> {
+    let scale = 111.0_f64 * (slat.to_radians()).cos().max(0.001_f64);
+    let mut near: Vec<(usize, f64, f64)> = Vec::new();
+    let mut limit = f64::INFINITY;
+    for w in pts.near_blocks_within(slat, slon, scale, 111.0, 0, SHAPE_PASS_TOL_KM).flatten() {
+        let (alat, alon) = pts.at(w);
+        let (blat, blon) = pts.at(w + 1);
+        let (ax, ay) = ((alon - slon) * scale, (alat - slat) * 111.0_f64);
+        let (dx, dy) = ((blon - slon) * scale - ax, (blat - slat) * 111.0_f64 - ay);
+        let len_sq = dx * dx + dy * dy;
+        let t = if len_sq < 1e-12 { 0.0 } else { (-ax * dx - ay * dy) / len_sq }.clamp(0.0, 1.0);
+        let dist = (ax + t * dx).hypot(ay + t * dy);
+        if dist <= limit {
+            limit = limit.min(dist + SHAPE_PASS_TOL_KM);
+            near.push((w, dist, cum[w] + t * (cum[w + 1] - cum[w])));
+        }
+    }
+    // Neighbouring segments are one pass; its place is its nearest point.
+    let mut passes: Vec<(f64, f64)> = Vec::new();
+    let mut last = None;
+    for (w, dist, arc) in near.into_iter().filter(|n| n.1 <= limit) {
+        match passes.last_mut() {
+            Some(p) if last == Some(w.wrapping_sub(1)) => {
+                if dist < p.0 {
+                    *p = (dist, arc);
+                }
+            }
+            _ => passes.push((dist, arc)),
+        }
+        last = Some(w);
+    }
+    match passes.len() {
+        0 | 1 => None,
+        2..=SHAPE_PASS_MAX => Some(passes.into_iter().map(|p| p.1).collect()),
+        _ => Some(Vec::new()),
+    }
+}
+
+/// Distance along the shape from one stop to the next: the shortest way forward between their
+/// passes, or the shortest at all if the shape is drawn the other way round. Infinite without passes.
+fn arc_between(from: &[f64], to: &[f64]) -> f64 {
+    let (mut ahead, mut any) = (f64::INFINITY, f64::INFINITY);
+    for a in from {
+        for b in to {
+            any = any.min((b - a).abs());
+            if b - a > 1e-6 {
+                ahead = ahead.min(b - a);
+            }
+        }
+    }
+    if ahead.is_finite() { ahead } else { any }
+}
+
 /// Minimum distance (km) from a stop point to a shape polyline by segment projection.
 /// Finds the argmin in equirectangular space; calls haversine only once at the end.
 /// `safe_sq`: threshold²×0.98 — returns 0.0 for a segment below this value (early exit).
@@ -1725,6 +1788,19 @@ impl<'a> ShapePts<'a> {
         ky: f64,
         keep: usize,
     ) -> impl Iterator<Item = std::ops::Range<usize>> + 'a {
+        self.near_blocks_within(lat, lon, kx, ky, keep, 0.0)
+    }
+    /// Like `near_blocks`, but also every block with a point at most `extra` farther than the
+    /// nearest one.
+    fn near_blocks_within(
+        self,
+        lat: f64,
+        lon: f64,
+        kx: f64,
+        ky: f64,
+        keep: usize,
+        extra: f64,
+    ) -> impl Iterator<Item = std::ops::Range<usize>> + 'a {
         let segs = self.len().saturating_sub(1);
         let mut limit = f64::INFINITY;
         if self.boxes.len() > 1 {
@@ -1736,6 +1812,9 @@ impl<'a> ShapePts<'a> {
                 let (la, lo) = self.at(i);
                 let (x, y) = ((lo - lon) * kx, (la - lat) * ky);
                 limit = limit.min(x * x + y * y);
+            }
+            if extra > 0.0 {
+                limit = (limit.sqrt() + extra).powi(2);
             }
         }
         let all = (self.boxes.len() <= 1).then_some(0..segs);
@@ -2326,6 +2405,8 @@ fn check_speed_and_duration<'a>(
     // Km along the shape at a stop's own `shape_dist_traveled`, keyed by shape, stop and value:
     // trips of one shape mostly repeat the same values, so the map stays near arc_cache's size.
     let mut sdt_cache: FxHashMap<(u32, u32, u64), f64> = FxHashMap::default();
+    // Stops with several equally near passes of the shape, by the same key: all their places.
+    let mut arc_passes: FxHashMap<u64, Vec<f64>> = FxHashMap::default();
     let arc_cache: FxHashMap<u64, f64> = {
         let _t = Timer::start("K6::sd::arc_cache");
         let mut ruler = distance_scale::Ruler::default();
@@ -2380,9 +2461,13 @@ fn check_speed_and_duration<'a>(
                         }
                     }
                     if let Some((lat, lon)) = coord_of(st) {
-                        cache
-                            .entry(arc_key(*shape, st.stop_idx))
-                            .or_insert_with(|| project_arc_km(pts, &cum, lat, lon));
+                        let key = arc_key(*shape, st.stop_idx);
+                        if let std::collections::hash_map::Entry::Vacant(e) = cache.entry(key) {
+                            e.insert(project_arc_km(pts, &cum, lat, lon));
+                            if let Some(passes) = project_arc_passes(pts, &cum, lat, lon) {
+                                arc_passes.insert(key, passes);
+                            }
+                        }
                     }
                 }
             }
@@ -3164,13 +3249,27 @@ fn check_speed_and_duration<'a>(
                 let dist_km = feed_km
                     .map(|d| d.max(haver_km))
                     .unwrap_or_else(|| trip_shape
-                    .and_then(|_| {
+                    .and_then(|shape| {
                         // Precomputed above for every stop with coordinates on a shape of >= 2
                         // points. Missing: no projection, or the trip calls at the stop twice.
                         let arc_a = arc_buf[i]?;
                         let arc_b = arc_buf[i + 1]?;
-                        let d = (arc_b - arc_a).abs();
-                        if d > 1e-6 {
+                        let mut d = (arc_b - arc_a).abs();
+                        // Stops passed more than once: measure within one drive, not from the way
+                        // out to the way back.
+                        if !arc_passes.is_empty() {
+                            let (pa, pb) = (
+                                arc_passes.get(&arc_key(shape, a.stop_idx)),
+                                arc_passes.get(&arc_key(shape, b.stop_idx)),
+                            );
+                            if pa.is_some() || pb.is_some() {
+                                d = arc_between(
+                                    pa.map_or(std::slice::from_ref(&arc_a), Vec::as_slice),
+                                    pb.map_or(std::slice::from_ref(&arc_b), Vec::as_slice),
+                                );
+                            }
+                        }
+                        if d > 1e-6 && d.is_finite() {
                             Some(d)
                         } else {
                             None
@@ -15993,9 +16092,9 @@ fn check_vat_analytics(
                     "stop_times.txt",
                     None,
                     Some("trip_id"),
-                    Some(format!("{dur_min}min (hour-based expected {ref_min}min)")),
+                    Some(format!("{dur_min}min (expected {ref_min}min)")),
                     None,
-                    format!("Trip '{trip_id}'{dep_suffix} of route '{label}' takes {dur_min} min — about {ref_min} min is expected at this hour ({sigma_str}).{repeat_suffix}"),
+                    format!("Trip '{trip_id}'{dep_suffix} of route '{label}' takes {dur_min} min — trips departing closest in time take about {ref_min} min ({sigma_str}).{repeat_suffix}"),
                     "Review the stop_times.txt values and trip routes for this statistical outlier.",
                 );
                 let mut d = std::collections::BTreeMap::new();
@@ -16143,7 +16242,7 @@ fn check_vat_analytics(
                 .collect();
 
             if !isolated_comps.is_empty() {
-                // Collect all stops belonging to isolated components (max 200).
+                // The list of stops is cut at 200; the count is not.
                 let mut isolated_all: Vec<&str> = Vec::new();
                 'outer: for c in &isolated_comps {
                     for &node in c.iter() {
@@ -16154,7 +16253,7 @@ fn check_vat_analytics(
                     }
                 }
 
-                let isolated_count = isolated_all.len();
+                let isolated_count: usize = isolated_comps.iter().map(|c| c.len()).sum();
                 let comp_count = isolated_comps.len();
                 let example = isolated_comps[0][0];
                 let ex_name = stop_name_map.get(example).copied().unwrap_or(example);
@@ -16175,6 +16274,7 @@ fn check_vat_analytics(
                 );
                 let mut d = std::collections::BTreeMap::new();
                 d.insert("isolated_stops".to_string(), isolated_all.join(","));
+                d.insert("isolated_stop_count".to_string(), isolated_count.to_string());
                 // Planner context per cluster (first few): its size, the routes and an example
                 // trip running there, and the main network's nearest stop with its distance.
                 let shown = &isolated_comps[..isolated_comps.len().min(VAT005_CLUSTERS)];
@@ -22125,6 +22225,54 @@ mod tests {
         assert!((800.0..808.0).contains(&metres), "{metres}");
     }
 
+    /// A line that drives out and back on the same road passes each stop twice, equally near. The
+    /// stops X → Y must not be measured from one pass to the other (mdb-3779: 1137 m for 390 m).
+    #[test]
+    fn stm_014_measures_between_the_same_pass_of_an_out_and_back_shape() {
+        use crate::k2::shapes::ShapePointRecord;
+        let metres = |shape: &[(f64, f64)], (x, y): ((f64, f64), (f64, f64)), secs: u32| {
+            let mut shape_ti = ShapeInternTable::new();
+            let mut records = records_with(
+                vec![stop("X", x.0, x.1), stop("Y", y.0, y.1)],
+                vec![route("R1", 3)],
+                vec![trip_sh("T1", "R1", "S1")],
+                vec![
+                    stoptime("T1", 1, "X", (8, 0, 0), (8, 0, 0), 2),
+                    stoptime("T1", 2, "Y", (8, 0, secs), (8, 0, secs), 3),
+                ],
+            );
+            records.shapes = shape
+                .iter()
+                .enumerate()
+                .map(|(i, &(lat, lon))| {
+                    let n = i as u32 + 1;
+                    ShapePointRecord::new(shape_ti.intern("S1"), Some(lat), Some(lon), Some(n), None, n + 1)
+                })
+                .collect::<Vec<_>>()
+                .into();
+            records.shape_interns = shape_ti;
+            let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+            result
+                .notices
+                .iter()
+                .find(|n| n.rule_id == "STM_014")
+                .map(|n| n.details.as_ref().unwrap().get("distance_max_meters").unwrap().parse::<f64>().unwrap())
+        };
+        // North to the turn at 41.0100 and back; the way back lies 2 m beside the way out, so X is
+        // nearest to the way out and Y to the way back. 389 m apart, 1.4 km from pass to pass.
+        let road = [(41.0, 29.0), (41.01, 29.0), (41.01, 29.000024), (41.0, 29.000024)];
+        let stops = ((41.0020, 29.0), (41.0055, 29.000024));
+        assert_eq!(metres(&road, stops, 30), None);
+        assert!((385.0..393.0).contains(&metres(&road, stops, 9).expect("155 km/h")));
+        // Lap after lap on the same road: no place on the shape is better than another.
+        let laps: Vec<(f64, f64)> = (0..40).map(|i| if i % 2 == 0 { (41.0, 29.0) } else { (41.01, 29.0) }).collect();
+        assert!((385.0..393.0).contains(&metres(&laps, stops, 9).expect("155 km/h")));
+        // One pass only: the road between the stops is still measured, 1112 m for 556 m.
+        let detour = [(41.0, 29.0), (41.0025, 29.0), (41.0025, 29.0033), (41.0050, 29.0033), (41.0050, 29.0), (41.01, 29.0)];
+        let m = metres(&detour, ((41.0, 29.0), (41.0050, 29.0)), 30).expect("133 km/h");
+        assert!((1100.0..1120.0).contains(&m), "{m}");
+    }
+
     /// A trip that calls at a stop twice: its place on the shape is ambiguous, so the speed uses the
     /// straight line. X → M → X → Y read X → Y as 1.2 km instead of 304 m (mdb-1033, 137 km/h for 35).
     #[test]
@@ -23272,6 +23420,7 @@ mod tests {
                 skipped += usize::from(pts.near_blocks(lat, lon, scale, 111.0, 0).flatten().count() < n - 1);
                 assert_eq!(project_arc_km(pts, &cum, lat, lon), project_arc_km(all, &cum, lat, lon));
                 assert_eq!(project_arc_detail(pts, &cum, lat, lon), project_arc_detail(all, &cum, lat, lon));
+                assert_eq!(project_arc_passes(pts, &cum, lat, lon), project_arc_passes(all, &cum, lat, lon));
                 assert_eq!(point_to_polyline_dist_m(lat, lon, pts), point_to_polyline_dist_m(lat, lon, all));
                 for safe in [0.0, 0.01] {
                     assert_eq!(seg_min_dist_km(pts, lat, lon, scale, safe), seg_min_dist_km(all, lat, lon, scale, safe));
@@ -26489,6 +26638,37 @@ mod tests {
                 .is_some_and(|stops| stops == "X"),
             "self-loop bileşeninin tek düğümü details içinde korunmalı"
         );
+    }
+
+    /// The list of stops is cut at 200, the number in the message is not (tld-641: 200 for 514).
+    #[test]
+    fn vat_005_counts_every_isolated_stop() {
+        let main: Vec<String> = (0..6000).map(|i| format!("M{i}")).collect();
+        let far: Vec<String> = (0..250).map(|i| format!("Z{i}")).collect();
+        let mut stops = Vec::new();
+        let mut st_v = Vec::new();
+        for (tid, ids, lat) in [("T1", &main, 41.0), ("T2", &far, 45.0)] {
+            for (i, id) in ids.iter().enumerate() {
+                stops.push(stop(id, lat, 29.0 + i as f64 * 0.0001));
+                let t = (8 + i as u32 / 3600, i as u32 / 60 % 60, i as u32 % 60);
+                st_v.push(stoptime(tid, i as u32 + 1, id, t, t, i as u64 + 2));
+            }
+        }
+        let r = crate::k2::EntityRecords {
+            stops,
+            routes: vec![route("R1", 3), route("R2", 3)],
+            trips: vec![trip("T1", "R1"), trip("T2", "R2")],
+            trip_interns: take_ti(),
+            stop_times: st_v,
+            ..Default::default()
+        };
+        let result = analyze(&r, &empty_derived(), &default_config(), 20260514);
+        let n = result.notices.iter().find(|n| n.rule_id == "VAT_005").expect("VAT_005");
+        assert_eq!(n.observed_value.as_deref(), Some("250 / 1"));
+        assert!(n.message.contains("(250 stops)"), "{}", n.message);
+        let d = n.details.as_ref().unwrap();
+        assert_eq!(d.get("isolated_stop_count").map(|s| s.to_string()).as_deref(), Some("250"));
+        assert_eq!(d.get("isolated_stops").unwrap().split(',').count(), 200);
     }
 
     #[test]

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **`STM_014` measures out-and-back lines within one drive.** When the shape passes a stop more than once, the two stops of a segment could be matched to different passes, and 390 m was measured as 1137 m (136 km/h instead of 47). `OPR_008` uses the same distance.
+- **`VAT_005` counts all isolated stops.** The count stopped at 200, the length of the stop list. The full count is also in `details.isolated_stop_count`.
+- **`VAT_003` says what it compares with:** the trips of the same path departing closest in time, which can be hours away, not "this hour". The findings do not change.
+- **`ATR_001` no longer says that records without `attribution_id` cannot be told apart.** They cannot be referred to by ID. The findings do not change.
 - **`CAL_023` counts full years from today.** It compared only the year numbers, so on 2026-12-25 an end date of 2029-09-05 was "3 years or more" away. The expected value is now today's date plus the limit.
 - **`STM_014` no longer guesses where a stop that a trip serves twice lies on the shape.** The place of the other call could be taken, and 304 m in 31 seconds was reported as 137 km/h. Such segments use the straight line unless `shape_dist_traveled` gives the place. `OPR_008` uses the same distance.
 - **`GEO_009` prints the distance to the shape.** For a stop outside the box around the shape it printed the distance to that box, which is shorter. The number of findings does not change.

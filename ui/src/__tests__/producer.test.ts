@@ -1381,9 +1381,9 @@ describe('Üretici kartı görünümü', () => {
 
     // VAT_005: the detached clusters, their route and the nearest main-network stop; linked on the map.
     out = render(notice('a', 'VAT_005', 'MEDIUM', { entity_type: 'Feed', observed_value: '2 / 1',
-      details: { isolated_stops: 'Z1,Z2', cluster_count: '1', cluster_0_stops: '2', cluster_0_stop_id: 'Z1', cluster_0_trip_id: 'T6',
+      details: { isolated_stops: 'Z1,Z2', isolated_stop_count: '514', cluster_count: '1', cluster_0_stops: '2', cluster_0_stop_id: 'Z1', cluster_0_trip_id: 'T6',
         cluster_0_routes: 'R6', cluster_0_nearest_stop_id: 'S3', cluster_0_nearest_m: '140000' } }));
-    expect(out.html).toContain('1 durak grubu (2 durak) ağın geri kalanına hiçbir seferle bağlanmıyor');
+    expect(out.html).toContain('1 durak grubu (514 durak) ağın geri kalanına hiçbir seferle bağlanmıyor');
     expect(out.html).toContain('Örneğin Ada durağının grubunda çalışan hat(lar): 60; ana ağa en yakın durak Çarşı (140 km).');
     expect(out.html).toContain('<tr class="bad"><td>Ada (Z1)</td><td>2</td><td>60</td><td>Çarşı (S3) · 140 km</td></tr>');
     expect(out.map.opts?.pins.filter(p => p.primary).length).toBeGreaterThanOrEqual(2);
@@ -3155,7 +3155,7 @@ describe('Genel kalıpta görülen değer', () => {
     const engine = render([notice('a', 'DQ_016', 'LOW', { entity_type: 'Trip', entity_id: 'T1', field: 'stop_name', observed_value: '7 rows' })], 'DQ_016');
     expect(engine).not.toContain('<th>Görülen değer</th>');
     expect(engine).not.toContain('<td>7 rows');
-    const glued = render([notice('a', 'VAT_003', 'LOW', { entity_type: 'Trip', entity_id: 'T1', field: 'trip_id', observed_value: '1469min (hour-based expected 29min)' })], 'VAT_003');
+    const glued = render([notice('a', 'VAT_003', 'LOW', { entity_type: 'Trip', entity_id: 'T1', field: 'trip_id', observed_value: '1469min (expected 29min)' })], 'VAT_003');
     expect(glued).not.toContain('<td>1469min');
     const ids = render([notice('a', 'STM_021', 'LOW', { entity_type: 'Trip', entity_id: 'T1', field: 'stop_id', observed_value: '43GX03 → 44GX02' })], 'STM_021');
     // STM_021 has its own card with a stop table, so the rows carry no separate observed/expected

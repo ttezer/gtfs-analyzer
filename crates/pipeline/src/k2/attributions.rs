@@ -223,7 +223,7 @@ pub fn validate_attributions(file: &RawFile) -> (Vec<AttributionRecord>, Vec<gtf
             Some(format!("{missing_id_count} rows")),
             None,
             format!(
-                "attributions.txt has {missing_id_count} records without attribution_id (e.g. line {first}); these records cannot be told apart."
+                "attributions.txt has {missing_id_count} records without attribution_id (e.g. line {first}); these records cannot be referred to by ID, for example in translations.txt."
             ),
             "Assign a unique attribution_id to each attribution record.",
         ));

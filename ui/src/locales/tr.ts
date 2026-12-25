@@ -6448,7 +6448,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'area_id is required in areas.txt.': 'areas.txt\'te area_id zorunludur.',
   },
   'ATR_001': {
-    'attributions.txt has {missing_id_count} records without attribution_id (e.g. line {first}); these records cannot be told apart.': 'attributions.txt dosyasındaki {missing_id_count} kayıtta attribution_id yok                  (ör. satır {first}); bu kayıtlar tekrarda ayrılamaz.',
+    'attributions.txt has {missing_id_count} records without attribution_id (e.g. line {first}); these records cannot be referred to by ID, for example in translations.txt.': 'attributions.txt dosyasındaki {missing_id_count} kayıtta attribution_id yok (ör. satır {first}); bu kayıtlara kimlikle başvurulamaz (örneğin translations.txt\'ten).',
   },
   'ATR_003': {
     'No attribution role is set on {no_role_count} records in attributions.txt (e.g. line {first}).': 'attributions.txt dosyasındaki {no_role_count} kayıtta hiçbir attribution rolü                  tanımlı değil (ör. satır {first}).',
@@ -7827,7 +7827,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     '{a0} routes pass stop \'{name}\' (code: \'{stop_id}\') ({routes_label_str}); no transfer is defined in transfers.txt.': '\'{name}\' (kod: \'{stop_id}\') durağından {a0} hat geçiyor ({routes_label_str}); transfers.txt\'te aktarma tanımlı değil.',
   },
   'VAT_003': {
-    'Trip \'{trip_id}\'{f_dep_suffix} of route \'{label}\' takes {dur_min} min — about {ref_min} min is expected at this hour ({f_sigma_str}).{f_repeat_suffix}': '\'{label}\' hattının \'{trip_id}\'{f_dep_suffix} seferinin süresi {dur_min}dk — bu saatte beklenen ~{ref_min}dk ({f_sigma_str}).{f_repeat_suffix}',
+    'Trip \'{trip_id}\'{f_dep_suffix} of route \'{label}\' takes {dur_min} min — trips departing closest in time take about {ref_min} min ({f_sigma_str}).{f_repeat_suffix}': '\'{label}\' hattının \'{trip_id}\'{f_dep_suffix} seferinin süresi {dur_min}dk — kalkış saati en yakın seferler ~{ref_min}dk sürüyor ({f_sigma_str}).{f_repeat_suffix}',
   },
   'VAT_005': {
     'The network graph has {comp_count} isolated stop clusters ({isolated_count} stops) cut off from the main network (the largest stop cluster linked by trips) — these stops are linked by trips among themselves but no trip links them to the main network. Example: \'{ex_name}\' (\'{example}\').': 'Ağ grafında ana şebekeden (seferlerle bağlı en büyük durak kümesi) kopuk {comp_count} izole durak kümesi var ({isolated_count} durak) — bu duraklar kendi aralarında seferlerle bağlı ama ana şebekeye hiçbir seferle bağlanmıyor. Örnek: \'{ex_name}\' (\'{example}\').',

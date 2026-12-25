@@ -271,7 +271,7 @@ function plainValue(value: string | null | undefined, field: string | null | und
   if (!v || v === 'None') return null;
   if (isNeutralValue(v)) return v;
   const fromFeedText = (field ?? '').split('|').some(f => FEED_TEXT_FIELDS.has(f));
-  // Engine summaries such as "7 rows", "1469min (hour-based …)", or "a=b; c" are not feed data.
+  // Engine summaries such as "7 rows", "1469min (expected …)", or "a=b; c" are not feed data.
   return fromFeedText && !/[=;]/.test(v) && !/^\d+(?:[.,]\d+)?\s*\p{L}{2,}(?![\p{L}\d])/u.test(v) && !/\(\s*\p{L}/u.test(v) ? v : null;
 }
 
@@ -2474,7 +2474,7 @@ function vatRuleText(n: Notice, result: ValidationResult): string | null {
     }
     case 'VAT_005': {
       // From the details: the summary opens into stop rows, which drop the observed value.
-      const stops = String(listOf(d.isolated_stops).length);
+      const stops = d.isolated_stop_count || String(listOf(d.isolated_stops).length);
       const clusters = d.cluster_count;
       if (!clusters || !d.cluster_0_stop_id) return null;
       return [
