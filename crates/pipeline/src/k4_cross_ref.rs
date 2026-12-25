@@ -394,12 +394,12 @@ pub fn check_with_files_and_whitespace_roots(
         "K4::translations",
         availability.all(&["translations.txt", "feed_info.txt"]),
         {
-            check_translations(records, map, &mut notices, &mut ctr);
+            check_translations(records, map, &mut notices, &mut ctr, availability);
         }
     );
     gate!(
         "K4::rider_notices",
-        availability.all(&["notices.txt", "notice_assignments.txt", "trip_segments.txt"]),
+        availability.any(&["notices.txt", "notice_assignments.txt", "trip_segments.txt"]),
         {
             check_rider_notices(records, map, &mut notices, &mut ctr, availability);
         }
@@ -447,6 +447,7 @@ pub fn check_with_files_and_whitespace_roots(
                 &mut ctr,
                 &stm_trips_in_stm,
                 &stm_trip_stm_count,
+                availability,
             );
         }
     );
@@ -4172,17 +4173,23 @@ fn translation_extra_record_ids(records: &EntityRecords) -> HashMap<&'static str
 
 /// Does a translation row's `record_id` exist in the source table?
 ///
-/// `None` = the table's identity cannot be resolved at this stage → no rule may claim a finding.
+/// `None` = the table's identity cannot be resolved at this stage, or its file was not read to the
+/// end → no rule may claim a finding.
 /// TRN_004 and XFL_014 had separate copies of this mapping; `attributions` was considered
 /// "lookup not feasible" in both, so it was not checked even when `attribution_id` was available
 /// (Katori feed, 2026-08-29). Consolidating the copy prevents the same drift from recurring.
 /// JPN_019 uses a separate mapping: that block reads raw K2 records instead of `EntityMap`.
 fn translation_record_exists(
+    records: &EntityRecords,
+    availability: &FileAvailability<'_>,
     map: &EntityMap,
     extra_ids: &HashMap<&'static str, HashSet<&str>>,
     table: &str,
     record_id: &str,
 ) -> Option<bool> {
+    if !crate::recovery::table_fully_read(records, availability, table) {
+        return None;
+    }
     Some(match table {
         "agency" => map.agencies.contains_key(record_id),
         "stops" => map.stops.contains_key(record_id),
@@ -4227,6 +4234,7 @@ fn check_translations(
     map: &EntityMap,
     notices: &mut Vec<Notice>,
     ctr: &mut u32,
+    availability: &FileAvailability<'_>,
 ) {
     let feed_lang = records
         .feed_info
@@ -4270,8 +4278,9 @@ fn check_translations(
 
         // TRN_004: the record referenced by record_id was not found
         if let Some(ref rid) = rec.record_id {
+            let table = rec.table_name.as_str();
             let exists =
-                translation_record_exists(map, &extra_ids, &rec.table_name, rid.as_str())
+                translation_record_exists(records, availability, map, &extra_ids, table, rid)
                     .unwrap_or(true);
             if !exists {
                 notices.push(notice(
@@ -6568,6 +6577,8 @@ fn check_gtfs_jp(
             .map(|l| l.level_id.as_str())
             .filter(|id| !id.is_empty())
             .collect();
+        let read = |table: &str| crate::recovery::table_fully_read(records, availability, table);
+        let (trips_read, stop_times_read) = (read("trips"), read("stop_times"));
         for translation in records
             .translations
             .iter()
@@ -6592,6 +6603,9 @@ fn check_gtfs_jp(
                 translation.record_id.as_deref(),
             ) {
                 (_, None) => true,
+                // The record may be in the part of the file that could not be read.
+                ("trips" | "stop_times", Some(_)) if !trips_read => true,
+                (table, Some(_)) if table != "stop_times" && !read(table) => true,
                 ("agency", Some(id)) => agency_ids.contains(id),
                 ("stops", Some(id)) => stop_ids.contains(id),
                 ("routes", Some(id)) => route_ids.contains(id),
@@ -6619,13 +6633,14 @@ fn check_gtfs_jp(
                         .ok()
                         .filter(|sequence| *sequence != u32::MAX)
                         .is_some_and(|sequence| {
-                            records
-                                .stop_times_index
-                                .sorted_stops(trip_id)
-                                .is_some_and(|rows| {
-                                    rows.binary_search_by_key(&sequence, |stop| stop.sequence)
-                                        .is_ok()
-                                })
+                            !stop_times_read
+                                || records
+                                    .stop_times_index
+                                    .sorted_stops(trip_id)
+                                    .is_some_and(|rows| {
+                                        rows.binary_search_by_key(&sequence, |stop| stop.sequence)
+                                            .is_ok()
+                                    })
                         }),
                     // TRN_017 owns the missing-sub-id case when record_id is present.
                     (Some(_), None) | (None, None) => true,
@@ -7202,6 +7217,9 @@ fn check_rider_notices(
     };
     let notices_lack_id = lacks_column(&records.rider_notices, "notice_id");
     let segments_lack_id = lacks_column(&records.trip_segments, "trip_segment_id");
+    let read = |table: &str| crate::recovery::table_fully_read(records, availability, table);
+    let segments_read = read("trip_segments");
+    let (routes_read, trips_read) = (read("routes"), read("trips"));
     for r in &records.notice_assignments {
         let file = "notice_assignments.txt";
         let id = r.id("notice_id");
@@ -7236,13 +7254,15 @@ fn check_rider_notices(
             push("NTC_006", r, file, id, "record_id", String::new(), message, fix);
         } else if !record.is_empty() {
             let found = match table {
-                Some("routes") if availability.available("routes.txt") => {
+                Some("routes") if routes_read && availability.available("routes.txt") => {
                     map.routes.contains_key(record)
                 }
-                Some("trips") if availability.available("trips.txt") => {
+                Some("trips") if trips_read && availability.available("trips.txt") => {
                     map.trips.contains_key(record)
                 }
-                Some("trip_segments") if !segments_lack_id => segment_ids.contains(record),
+                Some("trip_segments") if !segments_lack_id && segments_read => {
+                    segment_ids.contains(record)
+                }
                 _ => true,
             };
             if !found {
@@ -7493,6 +7513,7 @@ fn check_xfl(
     ctr: &mut u32,
     trips_in_stm: &HashSet<&str>,
     trip_stm_count: &HashMap<&str, u32>,
+    availability: &FileAvailability<'_>,
 ) {
     let ti_xfl = &records.trip_interns;
 
@@ -8340,8 +8361,9 @@ fn check_xfl(
                 if rid.is_empty() {
                     continue;
                 }
+                let table = rec.table_name.as_str();
                 let exists =
-                    translation_record_exists(map, &extra_ids, &rec.table_name, rid.as_str())
+                    translation_record_exists(records, availability, map, &extra_ids, table, rid)
                         .unwrap_or(true);
                 if !exists {
                     bad_keys.insert(format!("{}:{}", rec.table_name, rid));
@@ -8375,19 +8397,21 @@ fn check_xfl(
     // XFL_015: attribution reference errors, feed-level summary.
     {
         let mut bad_refs: HashSet<String> = HashSet::new();
+        let read = |table: &str| crate::recovery::table_fully_read(records, availability, table);
+        let (agencies_read, routes_read, trips_read) = (read("agency"), read("routes"), read("trips"));
         for rec in &records.attributions {
             if let Some(ref aid) = rec.agency_id {
-                if !map.agencies.contains_key(aid.as_str()) {
+                if agencies_read && !map.agencies.contains_key(aid.as_str()) {
                     bad_refs.insert(format!("agency_id:{aid}"));
                 }
             }
             if let Some(ref rid) = rec.route_id {
-                if !map.routes.contains_key(rid.as_str()) {
+                if routes_read && !map.routes.contains_key(rid.as_str()) {
                     bad_refs.insert(format!("route_id:{rid}"));
                 }
             }
             if let Some(ref tid) = rec.trip_id {
-                if !map.trips.contains_key(tid.as_str()) {
+                if trips_read && !map.trips.contains_key(tid.as_str()) {
                     bad_refs.insert(format!("trip_id:{tid}"));
                 }
             }

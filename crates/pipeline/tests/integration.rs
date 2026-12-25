@@ -1701,6 +1701,84 @@ fn an_unreadable_file_is_not_reported_as_missing_records() {
     }
 }
 
+/// A rule that looks IDs up in several files is silent only about the file it could not read: what
+/// refers to a file that was read is still judged.
+#[test]
+fn an_unreadable_file_keeps_the_findings_about_the_other_files() {
+    const TABLES: &[u8] = b"table_name,field_name,language,translation,record_id\nstops,stop_name,ja-Hrkt,X,S1\nroutes,route_short_name,ja-Hrkt,X,NOPE\nlevels,level_name,ja-Hrkt,X,L1\nfare_attributes,fare_id,en,X,F1\n";
+    let files: Vec<(&str, &[u8])> = vec![
+        ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\nA1,Test,https://example.com,Asia/Tokyo\n"),
+        ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\nS1,One,35.0,135.0\nS2,Two,35.1,135.0\n"),
+        ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,A1,101,3\n"),
+        ("trips.txt", b"route_id,service_id,trip_id\nR1,SVC1,T1\n"),
+        ("stop_times.txt", STOP_TIMES),
+        ("calendar.txt", CALENDAR),
+        ("feed_info.txt", b"feed_publisher_name,feed_publisher_url,feed_lang\nP,https://example.com,ja\n"),
+        ("levels.txt", b"level_id,level_index\nL1,0\n"),
+        ("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers\nF1,200,JPY,0,0\n"),
+        ("attributions.txt", b"attribution_id,organization_name,is_producer,agency_id,route_id\nX1,Org,1,A1,\nX2,Org,1,,NOPE\n"),
+        ("notices.txt", b"notice_id,display_text\nN1,Text\n"),
+        ("trip_segments.txt", b"trip_segment_id,trip_id,from_stop_sequence,to_stop_sequence\nG1,T1,1,2\n"),
+        ("notice_assignments.txt", b"notice_id,table_name,record_id\nN1,trip_segments,G1\nN1,routes,NOPE\n"),
+        ("translations.txt", TABLES),
+    ];
+    // Rows of the finding (summaries have none), and the IDs the summaries name.
+    let found = |file: &str, rule: &str| -> Vec<String> {
+        let bytes = files.iter().find(|f| f.0 == file).unwrap().1;
+        let broken = [bytes, b"\xFE\n"].concat();
+        let mut changed: Vec<(&str, &[u8])> = files.iter().filter(|f| f.0 != file).copied().collect();
+        changed.push((file, &broken));
+        let ValidateResult::Ok(vr) = run(&changed) else { panic!("{file}") };
+        let name = format!("K4::{rule}");
+        assert!(
+            vr.partial.as_ref().unwrap().skipped_checks.contains(&name),
+            "{file}: {rule} was not judged for this file"
+        );
+        vr.notices
+            .iter()
+            .filter(|n| n.rule_id == rule)
+            .map(|n| n.observed_value.clone().unwrap_or_default().to_string())
+            .collect()
+    };
+    for file in ["stops.txt", "levels.txt", "fare_attributes.txt"] {
+        assert_eq!(found(file, "TRN_004"), ["NOPE"], "{file}");
+        assert_eq!(found(file, "XFL_014"), ["routes:NOPE"], "{file}");
+    }
+    for file in ["stops.txt", "levels.txt"] {
+        assert_eq!(found(file, "JPN_019"), ["NOPE"], "{file}");
+    }
+    assert_eq!(found("agency.txt", "XFL_015"), ["route_id:NOPE"]);
+    assert_eq!(found("trip_segments.txt", "NTC_006"), ["NOPE"]);
+    assert!(found("notices.txt", "NTC_004").is_empty());
+}
+
+/// Without `routes.txt` nobody knows whether a shape belongs to a railway. The wider railway limits
+/// apply then: what exceeds them is wrong for every vehicle.
+#[test]
+fn an_unreadable_routes_file_does_not_measure_railways_as_buses() {
+    let shapes = b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,41.0,29.0,1\nSH1,41.2,29.0,2\nSH1,41.4,29.0,3\nSH2,41.0,29.0,1\nSH2,49.0,29.0,2\nSH2,49.1,29.0,3\n";
+    let found = |routes: &[u8]| {
+        let mut files = base_files();
+        files.retain(|f| f.0 != "routes.txt" && f.0 != "trips.txt" && f.0 != "shapes.txt");
+        files.push(("routes.txt", routes));
+        files.push(("trips.txt", b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,SH1\nR1,SVC1,T2,SH2\n"));
+        files.push(("shapes.txt", shapes));
+        let ValidateResult::Ok(vr) = run(&files) else { panic!("result") };
+        let mut ids: Vec<String> = vr
+            .notices
+            .iter()
+            .filter(|n| n.rule_id == "GEO_006" || n.rule_id == "GEO_007")
+            .filter_map(|n| n.entity_id.as_deref().map(|id| id.split(':').next().unwrap().to_string()))
+            .collect();
+        ids.sort();
+        ids.dedup();
+        ids
+    };
+    assert_eq!(found(b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\n"), ["SH1", "SH2"]);
+    assert_eq!(found(b"route_id,agency_id,route_short_name,route_type\nR1,1,101,2\n"), ["SH2"]);
+    assert_eq!(found(b"route_id,agency_id,route_short_name,route_type\nR1,1,101,2\n\xFE\n"), ["SH2"]);
+}
+
 #[test]
 fn malformed_stops_does_not_produce_stop_count_quality_findings() {
     let mut files = base_files();

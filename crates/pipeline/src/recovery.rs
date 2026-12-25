@@ -19,16 +19,16 @@ use std::collections::HashSet;
 /// out the trips and shapes that were not read in full, so the others are still judged.
 const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
     ("stop_times.txt", "K4", &[
-        "JPN_019", "NTC_010", "SHP_019", "TRF_014", "TRN_010", "TRN_016", "TRP_017", "XFL_002",
-        "XFL_012", "XFL_014", "XFL_021",
+        "NTC_010", "SHP_019", "TRF_014", "TRN_010", "TRN_016", "TRP_017", "XFL_002", "XFL_012",
+        "XFL_021",
     ]),
     ("stop_times.txt", "K6", &[
         "DQ_005b", "OPR_001", "OPR_005", "SHP_014", "STP_020", "VAT_001", "VAT_002", "VAT_003",
         "VAT_005", "VAT_006", "VAT_007",
     ]),
     ("trips.txt", "K4", &[
-        "ATR_012", "CAL_011", "FRQ_001", "JPN_019", "NTC_008", "RTS_012", "STM_001", "TRF_006",
-        "TRF_007", "TRN_004", "TRN_016", "XFL_014", "XFL_015",
+        "ATR_012", "CAL_011", "FRQ_001", "NTC_008", "RTS_012", "STM_001", "TRF_006", "TRF_007",
+        "TRN_016",
     ]),
     ("trips.txt", "K5", &["SHP_018"]),
     ("trips.txt", "K6", &[
@@ -38,7 +38,7 @@ const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
     ("shapes.txt", "K4", &["TRP_004"]),
     ("shapes.txt", "K6", &["GEO_009", "SHP_024"]),
     ("calendar_dates.txt", "K4", &[
-        "BKR_015", "CAL_018", "CLD_004", "JPN_034", "TFR_002", "TRP_003", "XFL_006", "XFL_014",
+        "BKR_015", "CAL_018", "CLD_004", "JPN_034", "TFR_002", "TRP_003", "XFL_006",
     ]),
     ("calendar_dates.txt", "K6", &[
         "CAL_007", "CAL_008", "CAL_010", "CAL_012", "CAL_013", "CAL_015", "CAL_017", "CAL_021",
@@ -47,7 +47,7 @@ const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
         "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_026", "TRP_036", "VAT_001",
     ]),
     ("calendar.txt", "K4", &[
-        "BKR_015", "CAL_018", "CLD_004", "JPN_034", "TFR_002", "TRP_003", "XFL_006", "XFL_014",
+        "BKR_015", "CAL_018", "CLD_004", "JPN_034", "TFR_002", "TRP_003", "XFL_006",
     ]),
     ("calendar.txt", "K6", &[
         "CAL_007", "CAL_008", "CAL_010", "CAL_012", "CAL_013", "CAL_015", "CAL_017", "CAL_021",
@@ -55,43 +55,85 @@ const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
         "OPR_011", "OPR_012", "OPR_016", "OPR_019", "OPR_020", "OPR_021", "OPR_022", "OPR_023",
         "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_026", "TRP_036", "VAT_001",
     ]),
-    ("agency.txt", "K4", &[
-        "ATR_010", "FAR_008", "JPN_003", "JPN_019", "RTS_002", "TRN_004", "XFL_014", "XFL_015",
-    ]),
+    ("agency.txt", "K4", &["ATR_010", "FAR_008", "JPN_003", "RTS_002"]),
     ("stops.txt", "K4", &[
-        "FLJ_003", "FLJ_004", "FRL_003", "FRL_004", "FRL_005", "JPN_019", "PTH_002", "PTH_003",
-        "SAR_002", "STP_009", "TRF_003", "TRN_004", "XFL_014", "XFL_023",
+        "FLJ_003", "FLJ_004", "FRL_003", "FRL_004", "FRL_005", "PTH_002", "PTH_003", "SAR_002",
+        "STP_009", "TRF_003", "XFL_023",
     ]),
     ("routes.txt", "K4", &[
-        "ATR_011", "FLG_002", "FLJ_001", "FLJ_002", "FRL_002", "JPN_015", "JPN_019", "NET_003",
-        "NTC_006", "TRF_008", "TRF_009", "TRN_004", "TRP_002", "XFL_014", "XFL_015",
+        "ATR_011", "FLG_002", "FLJ_001", "FLJ_002", "FRL_002", "JPN_015", "NET_003", "TRF_008",
+        "TRF_009", "TRP_002",
     ]),
-    ("routes.txt", "K6", &["DQ_010", "OPR_005"]),
+    ("routes.txt", "K6", &["DQ_010", "OPR_005", "OPR_015", "STM_017"]),
     ("feed_info.txt", "K4", &["JPN_007", "XFL_016"]),
     ("translations.txt", "K4", &["JPN_001", "JPN_004", "JPN_008", "JPN_009", "JPN_010"]),
-    ("areas.txt", "K4", &["FLG_003", "FLG_004", "SAR_001", "TRN_004"]),
-    ("booking_rules.txt", "K4", &["BKR_017", "BKR_018", "TRN_004"]),
-    ("fare_attributes.txt", "K4", &["FRL_001", "TRN_004"]),
+    ("areas.txt", "K4", &["FLG_003", "FLG_004", "SAR_001"]),
+    ("booking_rules.txt", "K4", &["BKR_017", "BKR_018"]),
+    ("fare_attributes.txt", "K4", &["FRL_001"]),
     ("fare_rules.txt", "K4", &["JPN_006"]),
-    ("fare_media.txt", "K4", &["FPD_004", "TRN_004"]),
+    ("fare_media.txt", "K4", &["FPD_004"]),
     ("fare_products.txt", "K4", &["FLG_001", "FTR_004"]),
     ("fare_leg_rules.txt", "K4", &["FTR_002", "FTR_003"]),
-    ("levels.txt", "K4", &["STP_015", "TRN_004"]),
-    ("location_groups.txt", "K4", &["TRN_004", "XFL_022", "XFL_024"]),
-    ("networks.txt", "K4", &["FLG_002", "FLJ_001", "FLJ_002", "NET_002", "TRN_004"]),
+    ("levels.txt", "K4", &["STP_015"]),
+    ("location_groups.txt", "K4", &["XFL_022", "XFL_024"]),
+    ("networks.txt", "K4", &["FLG_002", "FLJ_001", "FLJ_002", "NET_002"]),
     ("route_networks.txt", "K4", &["FLG_002", "FLJ_001", "FLJ_002"]),
     ("office_jp.txt", "K4", &["JPN_002"]),
     ("pattern_jp.txt", "K4", &["JPN_018"]),
-    ("rider_categories.txt", "K4", &["FPD_005", "TRN_004"]),
+    ("rider_categories.txt", "K4", &["FPD_005"]),
     ("notices.txt", "K4", &["NTC_004"]),
-    ("trip_segments.txt", "K4", &["NTC_006"]),
     ("timeframes.txt", "K4", &["FLG_005", "FLG_006"]),
-    ("attributions.txt", "K4", &["JPN_019", "TRN_004", "XFL_014"]),
-    ("pathways.txt", "K4", &["JPN_019", "TRN_004", "XFL_014"]),
     ("frequencies.txt", "K6", &["OPR_001", "OPR_005"]),
     ("location_group_stops.txt", "K6", &["STP_020"]),
     ("transfers.txt", "K6", &["VAT_002", "VAT_007"]),
 ];
+
+/// K4 rules that look IDs up in several files. They ask `fully_read` / `table_fully_read` for every
+/// ID and stay silent only about files that were not read, so they are not dropped as a whole. They
+/// are still named in `skipped_checks`, because a part of their work was not done.
+const JUDGED_PER_FILE: &[(&str, &[&str])] = &[
+    ("JPN_019", &[
+        "agency.txt", "attributions.txt", "levels.txt", "pathways.txt", "routes.txt",
+        "stop_times.txt", "stops.txt", "trips.txt",
+    ]),
+    ("NTC_006", &["routes.txt", "trip_segments.txt", "trips.txt"]),
+    ("TRN_004", TRANSLATED_FILES),
+    ("XFL_014", TRANSLATED_FILES),
+    ("XFL_015", &["agency.txt", "routes.txt", "trips.txt"]),
+];
+
+/// Files whose records a translation can name by `record_id`.
+const TRANSLATED_FILES: &[&str] = &[
+    "agency.txt", "areas.txt", "attributions.txt", "booking_rules.txt", "calendar.txt",
+    "calendar_dates.txt", "fare_attributes.txt", "fare_media.txt", "levels.txt",
+    "location_groups.txt", "networks.txt", "notices.txt", "pathways.txt", "rider_categories.txt",
+    "routes.txt", "stops.txt", "trips.txt",
+];
+
+/// Was the whole file read? A file that is absent from the archive counts as read: it has no records.
+pub(crate) fn fully_read(
+    records: &EntityRecords,
+    availability: &FileAvailability<'_>,
+    file: &str,
+) -> bool {
+    !records.incomplete_files.iter().any(|f| f == file) && !availability.unreadable(file)
+}
+
+/// `fully_read` for a `table_name` value. Services are defined by two files together.
+pub(crate) fn table_fully_read(
+    records: &EntityRecords,
+    availability: &FileAvailability<'_>,
+    table: &str,
+) -> bool {
+    if records.incomplete_files.is_empty() && availability.unavailable.is_empty() {
+        return true;
+    }
+    if matches!(table, "calendar" | "calendar_dates") {
+        return fully_read(records, availability, "calendar.txt")
+            && fully_read(records, availability, "calendar_dates.txt");
+    }
+    fully_read(records, availability, &format!("{table}.txt"))
+}
 
 /// Removes the findings of `stage` that a file read only in part or not at all cannot support, and
 /// names the rules in `skipped_checks`. One place for every caller: native, both WASM paths and
@@ -105,19 +147,21 @@ pub(crate) fn drop_unprovable_findings(
 ) {
     let mut dropped: Vec<&str> = NEEDS_WHOLE_FILE
         .iter()
-        .filter(|(file, s, _)| {
-            *s == stage
-                && (records.incomplete_files.iter().any(|f| f == file) || availability.unreadable(file))
-        })
+        .filter(|(file, s, _)| *s == stage && !fully_read(records, availability, file))
         .flat_map(|(_, _, rules)| rules.iter().copied())
         .collect();
-    if dropped.is_empty() {
-        return;
-    }
     dropped.sort_unstable();
     dropped.dedup();
-    notices.retain(|n| dropped.binary_search(&n.rule_id.as_str()).is_err());
-    for rule in dropped {
+    if !dropped.is_empty() {
+        notices.retain(|n| dropped.binary_search(&n.rule_id.as_str()).is_err());
+    }
+    let judged_in_part = JUDGED_PER_FILE
+        .iter()
+        .filter(|(_, files)| {
+            stage == "K4" && files.iter().any(|file| !fully_read(records, availability, file))
+        })
+        .map(|(rule, _)| *rule);
+    for rule in dropped.into_iter().chain(judged_in_part) {
         let name = format!("{stage}::{rule}");
         if !skipped_checks.contains(&name) {
             skipped_checks.push(name);
@@ -199,7 +243,7 @@ impl<'a> FileAvailability<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::{FileAvailability, NEEDS_WHOLE_FILE};
+    use super::{FileAvailability, JUDGED_PER_FILE, NEEDS_WHOLE_FILE};
     use std::collections::HashSet;
 
     #[test]
@@ -208,6 +252,7 @@ mod tests {
             assert!(rules.windows(2).all(|w| w[0] < w[1]), "{file} {stage}: sorted, no repeats");
             for rule in *rules {
                 assert!(gtfs_rules::get_rule(rule).is_some(), "{file} {stage}: {rule}");
+                assert!(JUDGED_PER_FILE.iter().all(|(r, _)| r != rule), "{rule}: in one table only");
             }
         }
     }

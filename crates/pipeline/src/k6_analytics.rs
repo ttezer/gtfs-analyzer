@@ -280,7 +280,7 @@ pub fn analyze_with_files(
     // (geo_analytics, remaining_analytics, shp012) and for STM_045 — the shape_idx precedent.
     let rail = {
         let _t = Timer::start("K6::rail_index::build");
-        rail_index(records)
+        rail_index(records, availability.unreadable("routes.txt"))
     };
 
     // Each independent K6 check produces its OWN (notices, ctr); results are merged in CANONICAL
@@ -1484,9 +1484,12 @@ pub(crate) struct RailIndex<'a> {
 /// counts as rail. A false positive for these rules (calling legitimate geometry an error) costs
 /// more than a false negative; this matches the project's general FP-avoidance stance.
 ///
+/// `types_unknown` (`routes.txt` is in the archive but cannot be read) counts every trip and shape as
+/// rail for the same reason: what exceeds the wider limits is wrong for every vehicle.
+///
 /// Performance: when there is no rail route (most feeds), trips are not traversed at all;
 /// trip and shape sets are built in ONE pass.
-fn rail_index(records: &EntityRecords) -> RailIndex<'_> {
+fn rail_index(records: &EntityRecords, types_unknown: bool) -> RailIndex<'_> {
     let rail_routes: FxHashSet<&str> = records
         .routes
         .iter()
@@ -1497,12 +1500,12 @@ fn rail_index(records: &EntityRecords) -> RailIndex<'_> {
         trips: FxHashSet::default(),
         shapes: FxHashSet::default(),
     };
-    if rail_routes.is_empty() {
+    if rail_routes.is_empty() && !types_unknown {
         return out;
     }
     let ti = &records.trip_interns;
     for t in &records.trips {
-        if !rail_routes.contains(ti.route_id(t)) {
+        if !types_unknown && !rail_routes.contains(ti.route_id(t)) {
             continue;
         }
         out.trips.insert(t.trip_id.as_str());
