@@ -3714,24 +3714,15 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       };
     }
     case 'STM_050': {
-      // Feed summary: how many rows leave the mark empty, how many of them carry a time, and a
-      // fix per kind (untimed rows are estimated, so 0; timed rows need the planner's call).
+      // Feed summary: how many rows with a time leave the mark empty.
       const d = n.details ?? {};
-      const empty = Number(d.empty_rows);
-      const timed = Number(d.empty_rows_with_time);
-      if (!(empty > 0) || !Number.isFinite(timed)) return null;
-      const untimed = empty - timed;
-      const steps = [
-        untimed > 0 ? t('producer.card.STM_050.action_untimed', { n: localizedNumber(String(untimed)) }) : '',
-        timed > 0 ? t('producer.card.STM_050.action_timed', { n: localizedNumber(String(timed)) }) : '',
-      ].filter(Boolean);
+      if (!(Number(d.empty_rows) > 0)) return null;
       return {
         title: t('producer.card.STM_050.title'),
         what: t('producer.card.STM_050.what_detail', {
-          n: localizedNumber(String(empty)), total: localizedNumber(d.total_rows ?? String(empty)),
-          timed: localizedNumber(String(timed)), untimed: localizedNumber(String(untimed)),
+          n: localizedNumber(d.empty_rows), total: localizedNumber(d.total_rows ?? d.empty_rows),
         }),
-        action: steps.join(' '),
+        action: t('producer.card.STM_050.action_timed'),
       };
     }
     case 'STM_058': {

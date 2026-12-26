@@ -9005,10 +9005,11 @@ continuous_pickup,continuous_drop_off\n\
 
 #[test]
 fn empty_timepoint_summary_carries_counts_and_first_rows() {
-    // STM_050 stays one feed summary; it now names how many empty rows have a time, the file's
-    // row count and the first empty rows in file order. The count is unchanged.
+    // STM_050 is one feed summary with the file's row count and the first rows in file order.
+    // GTFS asks for timepoint only on rows "with defined arrival or departure times", so the
+    // row without a time (S2) is not counted.
     static ROWS: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,timepoint\n\
-          T1,08:00:00,08:00:00,S1,1,1\nT1,,,S2,2,\nT1,08:10:00,08:10:00,S1,3,\n";
+          T1,08:00:00,08:00:00,S1,1,1\nT1,,,S2,2,\nT1,08:10:00,08:10:00,S1,3,\nT1,08:20:00,08:20:00,S2,4,\n";
     let mut files = base_files();
     files[4] = ("stop_times.txt", ROWS);
     let ValidateResult::Ok(vr) = run(&files) else {
@@ -9027,15 +9028,22 @@ fn empty_timepoint_summary_carries_counts_and_first_rows() {
         .expect("STM_050 ayrıntısı bekleniyor");
     let get = |key: &str| d.get(key).map(|v| v.to_string());
     assert_eq!(get("empty_rows").as_deref(), Some("2"));
-    assert_eq!(get("empty_rows_with_time").as_deref(), Some("1"));
-    assert_eq!(get("total_rows").as_deref(), Some("3"));
+    assert_eq!(get("empty_rows_with_time").as_deref(), Some("2"));
+    assert_eq!(get("total_rows").as_deref(), Some("4"));
     assert_eq!(get("example_0_trip_id").as_deref(), Some("T1"));
-    assert_eq!(get("example_0_stop_id").as_deref(), Some("S2"));
-    assert_eq!(get("example_0_stop_sequence").as_deref(), Some("2"));
-    assert_eq!(get("example_0_arrival"), None);
-    assert_eq!(get("example_1_stop_sequence").as_deref(), Some("3"));
-    assert_eq!(get("example_1_departure").as_deref(), Some("08:10:00"));
+    assert_eq!(get("example_0_stop_id").as_deref(), Some("S1"));
+    assert_eq!(get("example_0_stop_sequence").as_deref(), Some("3"));
+    assert_eq!(get("example_0_departure").as_deref(), Some("08:10:00"));
+    assert_eq!(get("example_1_stop_sequence").as_deref(), Some("4"));
     assert_eq!(get("example_2_stop_id"), None);
+
+    static UNTIMED: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,timepoint\n\
+          T1,08:00:00,08:00:00,S1,1,1\nT1,,,S2,2,\nT1,08:10:00,08:10:00,S1,3,1\n";
+    files[4] = ("stop_times.txt", UNTIMED);
+    let ValidateResult::Ok(vr) = run(&files) else {
+        panic!("ValidateResult::Ok beklendi")
+    };
+    assert!(!has(&vr, "STM_050"), "saati olmayan satır STM_050 üretmemeli");
 }
 
 #[test]

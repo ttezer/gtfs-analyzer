@@ -2565,7 +2565,7 @@
     "PTH_012": {
       "In the pathways.txt graph, {affected_platforms} platforms cannot be reached through an entrance.": "pathways.txt grafiğinde {affected_platforms} platform entrance üzerinden erişilemiyor.",
       "Platform '{platform}' (station '{station_id}') cannot be reached from any entrance (location_type=2) through the pathway graph.": "Platform '{platform}' (istasyon '{station_id}') hiçbir entrance'tan (location_type=2) pathway graph üzerinden ulaşılamıyor.",
-      "Platform '{platform}' (station '{station_id}') is in the pathway network but the station has no location_type=2 entrance.": "Platform '{platform}' (istasyon '{station_id}') pathway ağında tanımlanmış ama istasyonda location_type=2 entrance yok."
+      "Platform '{platform}' (station '{station_id}') cannot be reached: the station has pathways but no location_type=2 entrance.": "Platform '{platform}' (istasyon '{station_id}') erişilemiyor: istasyonda pathway var ama location_type=2 entrance yok."
     },
     "PTH_013": {
       "Station '{station_id}' — no wheelchair-accessible pathway route from an entrance to a platform (all paths have max_slope > 8% or min_width < 0.9m).": "İstasyon '{station_id}' — entrance'tan platforma tekerlekli sandalye ile erişilebilir pathway rotası yok (tüm pathlarda max_slope > 8% veya min_width < 0.9m)."
@@ -2904,7 +2904,7 @@
       "In trip '{a0}', row {a1} writes departure_time as {a2}; the arrival_time of the same row is {a3}. Use {a4} for the GTFS service day.": "'{a0}' trip'inde {a1} satırında departure_time {a2} olarak yazılmış; aynı satırın arrival_time değeri {a3}. GTFS servis günü için {a4} kullanılmalıdır."
     },
     "STM_050": {
-      "{a0} stop_times rows have a timepoint column but an empty value; these rows implicitly count as 1 (exact time).": "{a0} stop_times satırında timepoint sütunu var ama değer boş; bu satırlar örtük olarak 1 (kesin zaman) sayılır."
+      "{a0} stop_times rows with a time have an empty timepoint; these rows implicitly count as 1 (exact time).": "Saati olan {a0} stop_times satırında timepoint boş; bu satırlar örtük olarak 1 (kesin zaman) sayılır."
     },
     "STM_051": {
       "pickup_type={pt} is forbidden for trip_id '{trip}' while a Flex window is set.": "trip_id '{trip}' Flex penceresi tanımlı iken pickup_type={pt} yasaktır.",

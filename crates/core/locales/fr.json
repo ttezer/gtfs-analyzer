@@ -246,7 +246,7 @@
     "STM_048.check_times": "Course « {entity_id} » : l’heure {observed_value} suit {previous_time}. Même après minuit, l’écart dépasserait 4 heures ; les heures sont peut-être erronées.",
     "STM_049": "Course « {entity_id} » : arrivée à {previous_time} mais départ à {observed_value} ; après minuit, GTFS exige 24:00:00 ou plus sur la journée de service.",
     "STM_049.check_times": "Course « {entity_id} » : arrivée à {previous_time} mais départ à {observed_value}. Même après minuit, l’écart dépasserait 4 heures ; les heures sont peut-être erronées.",
-    "STM_050": "{observed_value} enregistrements stop_times ont la colonne timepoint présente mais vide ; un timepoint vide est implicitement traité comme exact (1), des heures approximatives peuvent donc paraître exactes.",
+    "STM_050": "{observed_value} enregistrements stop_times avec une heure ont un timepoint vide ; un timepoint vide est implicitement traité comme exact (1), des heures approximatives peuvent donc paraître exactes.",
     "STM_051": "Course « {entity_id} » : pickup_type 0 (régulier) ou 3 (coordonné avec le conducteur) est interdit lorsqu’une fenêtre Flex de prise en charge/dépose est définie.",
     "STM_052": "Course « {entity_id} » : drop_off_type 0 (régulier) est interdit lorsqu’une fenêtre Flex de prise en charge/dépose est définie.",
     "STM_054": "Course « {entity_id} » : continuous_pickup {observed_value} est interdit lorsqu’une fenêtre Flex de prise en charge/dépose est définie sur le même stop_time.",

@@ -15160,10 +15160,10 @@ fn check_pathway_analytics(
             continue;
         }
 
-        // Without an entrance → every platform in the pathway graph is inaccessible without an entrance.
+        // Without an entrance no platform can be reached. Spec: once any location of the station has a
+        // pathway, EACH platform must be connected, so platforms outside the graph count too.
         if entrances.is_empty() {
             for &platform in &platforms {
-                if graph_stops.contains(platform) {
                     notices.push(k6_notice(
                         ctr,
                         "PTH_012",
@@ -15176,11 +15176,10 @@ fn check_pathway_analytics(
                         None,
                         None,
                         format!(
-                            "Platform '{platform}' (station '{station_id}') is in the pathway network but the station has no location_type=2 entrance.",
+                            "Platform '{platform}' (station '{station_id}') cannot be reached: the station has pathways but no location_type=2 entrance.",
                         ),
                         "Add a station entrance (location_type=2) and complete the pathway connections.",
                     ));
-                }
             }
             continue;
         }
@@ -19462,6 +19461,41 @@ mod tests {
             v.iter().any(|n| n.rule_id == "PTH_012"),
             "erişilemeyen peron PTH_012 üretmeli"
         );
+    }
+
+    #[test]
+    fn pth_012_counts_every_platform_of_a_station_without_an_entrance() {
+        // Spec: if any location within a station has a pathway, EACH platform must be connected to
+        // an entrance. PL2 has no pathway at all; PL3 is exempt (stop_access=1). Station S2 has no
+        // pathway, so its platform is out of scope.
+        let mut pl3 = pth_stop("PL3", Some(0), "ST");
+        pl3.stop_access = Some(1);
+        let recs = crate::k2::EntityRecords {
+            stops: vec![
+                pth_stop("ST", Some(1), ""),
+                pth_stop("PL1", Some(0), "ST"),
+                pth_stop("PL2", Some(0), "ST"),
+                pl3,
+                pth_stop("S2", Some(1), ""),
+                pth_stop("PL4", Some(0), "S2"),
+            ],
+            pathways: vec![pth_pw("P1", "PL1", "X")],
+            ..Default::default()
+        };
+        let mut derived = DerivedData::default();
+        derived
+            .pathway_graph
+            .adjacency
+            .insert("PL1".into(), vec![("X".into(), 0)]);
+        let mut v = Vec::new();
+        let mut c = 0u32;
+        check_pathway_analytics(&recs, &derived, &mut v, &mut c);
+        let ids: Vec<_> = v
+            .iter()
+            .filter(|n| n.rule_id == "PTH_012")
+            .filter_map(|n| n.entity_id.as_deref())
+            .collect();
+        assert_eq!(ids, vec!["PL1", "PL2"]);
     }
 
     #[test]

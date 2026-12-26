@@ -246,7 +246,7 @@
     "STM_048.check_times": "Trip '{entity_id}': the time {observed_value} comes after {previous_time}. Even past midnight the gap would be over 4 hours, so the times may be wrong.",
     "STM_049": "Trip '{entity_id}': arrival is {previous_time} but departure is {observed_value}; after midnight GTFS requires 24:00:00 or later on the service day.",
     "STM_049.check_times": "Trip '{entity_id}': arrival is {previous_time} but departure is {observed_value}. Even past midnight the gap would be over 4 hours, so the times may be wrong.",
-    "STM_050": "{observed_value} stop_times rows have the timepoint column present but empty; an empty timepoint is implicitly treated as exact (1), so approximate times may look exact.",
+    "STM_050": "{observed_value} stop_times rows with a time have an empty timepoint; an empty timepoint is implicitly treated as exact (1), so approximate times may look exact.",
     "STM_051": "Trip '{entity_id}': pickup_type 0 (regular) or 3 (driver-coordinated) is forbidden when a Flex pickup/drop-off window is defined.",
     "STM_052": "Trip '{entity_id}': drop_off_type 0 (regular) is forbidden when a Flex pickup/drop-off window is defined.",
     "STM_054": "Trip '{entity_id}': continuous_pickup {observed_value} is forbidden when a Flex pickup/drop-off window is defined on the same stop_time.",

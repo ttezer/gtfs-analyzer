@@ -2169,7 +2169,7 @@ const STM050_EXAMPLES: usize = 50;
 /// Chunk-parallel preparation (Step 1): today it runs with ONE instance and behavior is exactly
 /// the same. Keeping state in one place allows each chunk to fill and merge its own instance later.
 /// Merge strategies for the fields:
-/// - `total_rows`, `stm050_empty`, `stm050_with_time` → sum
+/// - `total_rows`, `stm050_empty` → sum
 /// - `stm050_examples`                 → concatenate, keep the 50 smallest lines
 /// - `stop_first_line`                 → min-merge
 /// - `arc021_fired`                    → "once per file": the smallest row wins
@@ -2224,8 +2224,6 @@ struct StChunk {
     /// STM_050: count of rows with an empty timepoint. NOT one notice per row (millions of notices
     /// → browser OOM on large feeds); emit ONE feed-level summary at the end of the loop.
     stm050_empty: u32,
-    /// STM_050: how many of those empty rows carry an arrival or departure time.
-    stm050_with_time: u32,
     /// STM_050 planner examples: (line, details) of the first empty rows, at most
     /// `STM050_EXAMPLES`, smallest lines after a chunk merge.
     stm050_examples: Vec<(u64, std::collections::BTreeMap<String, String>)>,
@@ -2960,7 +2958,6 @@ impl StChunk {
         self.total_rows += other.total_rows;
         self.unsorted_seq_trips.extend(other.unsorted_seq_trips);
         self.stm050_empty += other.stm050_empty;
-        self.stm050_with_time += other.stm050_with_time;
         self.stm050_examples.extend(other.stm050_examples);
         self.stm050_examples.sort_by_key(|(line, _)| *line);
         self.stm050_examples.truncate(STM050_EXAMPLES);
@@ -3491,16 +3488,17 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             let tp_raw = get_col(row, cols.timepoint);
             let timepoint_notice_start = st.notices.len();
             // STM_050: timepoint column exists in the feed but is empty on this row (MD missing_timepoint_value).
+            // GTFS asks for it only on rows "with defined arrival or departure times", so a row without
+            // a time is not counted.
             // Empty timepoint implicitly counts as 1 (exact) → approximate times appear falsely exact;
             // an explicit value is recommended. Count it NOT per row; emit one feed-level summary at
             // loop end (large-feed OOM prevention).
-            if cols.timepoint.is_some() && tp_raw.trim().is_empty() {
+            if cols.timepoint.is_some()
+                && tp_raw.trim().is_empty()
+                && !(get_col(row, cols.arrival_time).is_empty()
+                    && get_col(row, cols.departure_time).is_empty())
+            {
                 st.stm050_empty += 1;
-                let has_time = !get_col(row, cols.arrival_time).is_empty()
-                    || !get_col(row, cols.departure_time).is_empty();
-                if has_time {
-                    st.stm050_with_time += 1;
-                }
                 // Rows arrive in line order within a chunk: the first ones are the smallest.
                 if st.stm050_examples.len() < STM050_EXAMPLES {
                     let mut details = stop_time_details();
@@ -4704,13 +4702,13 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
 
     // STM_050: ONE feed-level summary (not per row—large-feed OOM prevention).
     if st.stm050_empty > 0 {
-        // Planner context: how many empty rows have a time, the file's row count and the first
+        // Planner context: the counted rows (all have a time), the file's row count and the first
         // rows (trip, stop, sequence, times) so the card can name where to start.
         let mut details = std::collections::BTreeMap::new();
         details.insert("empty_rows".to_string(), st.stm050_empty.to_string());
         details.insert(
             "empty_rows_with_time".to_string(),
-            st.stm050_with_time.to_string(),
+            st.stm050_empty.to_string(),
         );
         details.insert("total_rows".to_string(), st.total_rows.to_string());
         for (i, (_, example)) in st.stm050_examples.iter().enumerate() {
@@ -4722,7 +4720,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             &mut st.counter, "STM_050", EntityType::Feed, None,
             None, &file.name, None, Some("timepoint"),
             Some(format!("{}", st.stm050_empty)), None,
-            format!("{} stop_times rows have a timepoint column but an empty value; these rows implicitly count as 1 (exact time).", st.stm050_empty),
+            format!("{} stop_times rows with a time have an empty timepoint; these rows implicitly count as 1 (exact time).", st.stm050_empty),
             "Set timepoint explicitly to 0 (approximate) or 1 (exact) for this stop_time.",
         ));
         if let Some(notice) = st.notices.last_mut() {

@@ -257,7 +257,7 @@
     "STM_048.check_times": "便「{entity_id}」：{previous_time}の後に{observed_value}と書かれています。0時をまたぐとしても間隔が4時間を超えるため、時刻が誤っている可能性があります。",
     "STM_049": "便「{entity_id}」：到着が{previous_time}、出発が{observed_value}と書かれています。GTFSのサービス日では、深夜0時以降は24:00:00以降で記述する必要があります。",
     "STM_049.check_times": "便「{entity_id}」：到着が{previous_time}、出発が{observed_value}と書かれています。0時をまたぐとしても間隔が4時間を超えるため、時刻が誤っている可能性があります。",
-    "STM_050": "{observed_value}件のstop_times行でtimepoint列が存在するが値が空です。空のtimepointは暗黙的に正確（1）として扱われ、おおよその時刻が正確に見える可能性があります。",
+    "STM_050": "時刻のある{observed_value}件のstop_times行でtimepointが空です。空のtimepointは暗黙的に正確（1）として扱われ、おおよその時刻が正確に見える可能性があります。",
     "STM_051": "トリップ'{entity_id}'：Flexの乗降ウィンドウが定義されている場合、pickup_type 0（通常）または3（運転手調整）は禁止です。",
     "STM_052": "トリップ'{entity_id}'：Flexの乗降ウィンドウが定義されている場合、drop_off_type 0（通常）は禁止です。",
     "STM_054": "トリップ'{entity_id}'：同じstop_timeにFlexの乗降ウィンドウが定義されている場合、continuous_pickup {observed_value} は禁止です。",
