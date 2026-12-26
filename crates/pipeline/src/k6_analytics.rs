@@ -1329,6 +1329,9 @@ const SHAPE_PASS_MAX: usize = 16;
 /// A stop farther than this from its shape is not on it; with several passes to choose from, none
 /// says where the vehicle was. The same limit as for the feed's own `shape_dist_traveled`.
 const SHAPE_PASS_FAR_KM: f64 = 0.1;
+/// Among several passes, a way this many times longer than the feed's own distance for the leg is not
+/// the road driven: the line goes back and forth over it (mdb-1900). Roads wind, hence the margin.
+const SHAPE_PASS_FEED_RATIO: f64 = 3.0;
 
 /// Arc lengths (km) of every pass of the shape about as near to the stop as the nearest one. A line
 /// that drives out and back on the same road, or crosses itself at a stop, has more than one; the
@@ -3491,6 +3494,22 @@ fn check_speed_and_duration<'a>(
                                 // among passes is too uncertain for that.
                                 if d > 4.0 * haver_km {
                                     return None;
+                                }
+                                // Nor may it be far from the feed's own distance for the leg. Its unit
+                                // is unknown, so the trip's straight line gives the scale.
+                                let raw = |row: Option<&CompactStopTime>| {
+                                    row.and_then(|s| s.shape_dist_traveled())
+                                };
+                                if let (Some(first), Some(from), Some(to), Some(last)) =
+                                    (raw(stimes.first()), raw(Some(a)), raw(Some(b)), raw(stimes.last()))
+                                {
+                                    let trip_km = cum_buf.last().copied().unwrap_or(0.0);
+                                    if to > from
+                                        && last > first
+                                        && d > SHAPE_PASS_FEED_RATIO * (to - from) / (last - first) * trip_km
+                                    {
+                                        return None;
+                                    }
                                 }
                             }
                         }
@@ -22769,6 +22788,57 @@ mod tests {
         let detour = [(41.0, 29.0), (41.0025, 29.0), (41.0025, 29.0033), (41.0050, 29.0033), (41.0050, 29.0), (41.01, 29.0)];
         let m = metres(&detour, ((41.0, 29.0), (41.0050, 29.0)), 30).expect("133 km/h");
         assert!((1100.0..1120.0).contains(&m), "{m}");
+    }
+
+    /// A line drawn back and forth over the same road is longer than the drive. The feed's own
+    /// distances, in whatever unit, show it (mdb-1900: 1088 m of line for a leg of 292 m).
+    #[test]
+    fn stm_014_checks_the_choice_among_passes_against_the_feeds_own_distances() {
+        use crate::k2::shapes::ShapePointRecord;
+        let metres = |feed: Option<[f64; 3]>| {
+            let mut shape_ti = ShapeInternTable::new();
+            let mut rows = vec![
+                stoptime("T1", 1, "X", (8, 0, 0), (8, 0, 0), 2),
+                stoptime("T1", 2, "Y", (8, 0, 17), (8, 0, 17), 3),
+                stoptime("T1", 3, "Z", (8, 5, 0), (8, 5, 0), 4),
+            ];
+            if let Some(d) = feed {
+                for (row, d) in rows.iter_mut().zip(d) {
+                    row.shape_dist_traveled = Some(d);
+                }
+            }
+            let mut records = records_with(
+                vec![stop("X", 41.0, 29.0), stop("Y", 41.0025, 29.0), stop("Z", 41.0200, 29.0)],
+                vec![route("R1", 3)],
+                vec![trip_sh("T1", "R1", "S1")],
+                rows,
+            );
+            // Back and forth twice between X and Y; past Y twice more at the far end.
+            let line = [41.0, 41.0020, 41.0005, 41.0020, 41.0005, 41.0200, 41.0100, 41.0022, 41.0100, 41.0200];
+            records.shapes = line
+                .iter()
+                .enumerate()
+                .map(|(i, &lat)| {
+                    let n = i as u32 + 1;
+                    ShapePointRecord::new(shape_ti.intern("S1"), Some(lat), Some(29.0), Some(n), None, n + 1)
+                })
+                .collect::<Vec<_>>()
+                .into();
+            records.shape_interns = shape_ti;
+            let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+            result
+                .notices
+                .iter()
+                .find(|n| n.rule_id == "STM_014")
+                .map(|n| n.details.as_ref().unwrap().get("distance_max_meters").unwrap().parse::<f64>().unwrap())
+        };
+        // 944 m of line for 278 m; without distances of the feed nothing contradicts it.
+        assert!((935.0..950.0).contains(&metres(None).expect("200 km/h")));
+        // Metres, then kilometres: 290 m of 2.3 km.
+        assert_eq!(metres(Some([0.0, 290.0, 2300.0])), None);
+        assert_eq!(metres(Some([0.0, 0.29, 2.3])), None);
+        // The feed says the leg is as long as the line: still reported.
+        assert!((935.0..950.0).contains(&metres(Some([0.0, 940.0, 2900.0])).expect("200 km/h")));
     }
 
     /// A trip that calls at a stop twice: its place on the shape is ambiguous, so the speed uses the
