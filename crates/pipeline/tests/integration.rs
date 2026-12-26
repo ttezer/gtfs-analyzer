@@ -11790,3 +11790,18 @@ fn short_texts_state_what_the_row_shows() {
     assert_eq!(language[0].message, "language is empty.");
     assert_eq!(detail(&language[0], "message_variant").as_deref(), Some("missing"));
 }
+
+#[test]
+fn partly_read_files_are_listed_by_name_in_the_partial_report() {
+    let mut partial = gtfs_core::PartialReport::default();
+    assert!(
+        !serde_json::to_string(&partial).unwrap().contains("incomplete_files"),
+        "boş liste JSON'a yazılmamalı"
+    );
+    let cut = vec!["stop_times.txt".to_string(), "stop_times.txt".to_string()];
+    gtfs_pipeline::mark_incomplete_streams(&mut partial, &cut);
+    let json = serde_json::to_value(&partial).unwrap();
+    assert_eq!(json["incomplete_files"], serde_json::json!(["stop_times.txt"]));
+    assert_eq!(json["unavailable_files"], serde_json::json!([]));
+    assert_eq!(json["root_structural_errors"].as_array().map(Vec::len), Some(1));
+}

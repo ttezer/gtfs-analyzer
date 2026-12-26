@@ -5,15 +5,7 @@ export function isIncomplete(result: ValidationResult): boolean {
   return result.reports.r1?.coverage_complete === false;
 }
 
-/**
- * Files that could not be read, or not to the end. The engine lists the first kind by name and
- * reports the second kind only in a message (`mark_incomplete_streams`).
- */
+/** Files that could not be read, or not to the end. */
 export function incompleteFiles(result: ValidationResult): Set<string> {
-  const files = new Set(result.partial?.unavailable_files ?? []);
-  for (const message of result.partial?.root_structural_errors ?? []) {
-    const file = /^'([^']+)' could not be read/.exec(message)?.[1];
-    if (file) files.add(file);
-  }
-  return files;
+  return new Set([...(result.partial?.unavailable_files ?? []), ...(result.partial?.incomplete_files ?? [])]);
 }

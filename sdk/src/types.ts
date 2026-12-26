@@ -165,6 +165,8 @@ export interface PartialReport {
   unavailable_files: string[];
   skipped_stages: string[];
   skipped_checks?: string[];
+  /** Files read only in part: rows after the cut were not validated. Absent when there are none (additive field). */
+  incomplete_files?: string[];
 }
 
 export interface ValidationResult {

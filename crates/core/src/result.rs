@@ -58,6 +58,11 @@ pub struct PartialReport {
     pub skipped_stages: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub skipped_checks: Vec<String>,
+    /// Files whose body could not be read to the end: the rows read so far were validated, the
+    /// later ones were not. Files that could not be read at all are in `unavailable_files`.
+    /// Additive field: absent when empty and from older results.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete_files: Vec<String>,
 }
 
 impl PartialReport {
@@ -66,6 +71,7 @@ impl PartialReport {
             && self.unavailable_files.is_empty()
             && self.skipped_stages.is_empty()
             && self.skipped_checks.is_empty()
+            && self.incomplete_files.is_empty()
     }
 
     pub fn mark_root_error(&mut self, message: impl Into<String>) {
@@ -79,6 +85,13 @@ impl PartialReport {
         let file = file.into();
         if !self.unavailable_files.contains(&file) {
             self.unavailable_files.push(file);
+        }
+    }
+
+    pub fn mark_incomplete(&mut self, file: impl Into<String>) {
+        let file = file.into();
+        if !self.incomplete_files.contains(&file) {
+            self.incomplete_files.push(file);
         }
     }
 

@@ -82,6 +82,7 @@ pub fn mark_incomplete_streams(partial: &mut gtfs_core::PartialReport, files: &[
             "'{file}' could not be read to the end (decompression limit or read error); \
              later rows were not validated"
         ));
+        partial.mark_incomplete(file.as_str());
     }
 }
 

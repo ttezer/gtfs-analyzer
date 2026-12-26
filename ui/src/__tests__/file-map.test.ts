@@ -168,9 +168,10 @@ describe('file summaries', () => {
     const result = validationResult([]);
     result.metrics.file_stats = ['trips.txt', 'stop_times.txt'].map((name) => ({ name, rows: 1, bytes: 1 }));
     result.partial = {
-      root_structural_errors: ["'stop_times.txt' could not be read to the end (decompression limit or read error); later rows were not validated"],
+      root_structural_errors: [],
       unavailable_files: ['agency.txt'],
       skipped_stages: [],
+      incomplete_files: ['stop_times.txt'],
     };
     const incomplete = buildFileSummaries(result).filter((s) => s.incomplete).map((s) => s.name);
     // agency.txt is absent and stays "missing".

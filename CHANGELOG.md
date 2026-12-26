@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
+
 ### Fixed
 - **`TFR_005` treats a timeframe with empty start and end as the whole day**, as GTFS defines it, so its overlaps are reported. A range inside a longer earlier one is now also found when another range lies between them.
 - **`PTH_012` counts every platform of a station that has pathways but no entrance.** Platforms outside the pathway graph were left out there, although GTFS requires each platform to be connected; `stop_access=1` stays exempt. Of 925 checked feeds one changed, from 1,772 to 2,404 platforms.

@@ -201,6 +201,8 @@ export interface PartialReport {
   /** Girdisi okunamadığı için hiç çalıştırılamayan kontroller. Rust tarafı boşsa
    *  serialize etmez, bu yüzden opsiyonel. (UI tipi bu alanı taşımıyordu — #133'te eklendi.) */
   skipped_checks?: string[];
+  /** Files read only in part. Rust omits it when empty. */
+  incomplete_files?: string[];
 }
 
 export interface FatalError {

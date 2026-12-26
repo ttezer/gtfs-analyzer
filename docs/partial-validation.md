@@ -35,6 +35,11 @@ The JSON envelope exposes:
 }
 ```
 
+When a file could be read only in part (a decompression limit or a read error in the middle),
+`partial.incomplete_files` lists it, for example `["stop_times.txt"]`. Its rows up to that point
+were validated and the later ones were not. The field is absent when there is no such file; files
+that could not be read at all are in `unavailable_files`.
+
 The recovery boundary is deliberately conservative. Missing, invalid-UTF-8 or
 CSV-malformed files are not converted lossily into typed records. K1/K2 findings
 from files that remain readable are preserved; only cross-reference, derived,
