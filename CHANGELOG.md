@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
 
 ### Fixed
+- **`TRN_002` is Info when the file has the translated column.** GTFS allows translating columns outside the specification; two feeds were unpublishable only for this. A column the file does not have stays Critical.
 - **`STM_014` and `OPR_008`: where a line passes a stop more than once, only a way forward along it counts.** Distance back along the line, stops over 100 m from it, and stops side by side on a loop could read as impossible speeds; the straight line is used there. The same holds when the way is over three times the feed's own distance for the leg: a line drawn back and forth over one road (mdb-1900, 1088 m for 292 m).
 - **`TFR_005` treats a timeframe with empty start and end as the whole day**, as GTFS defines it, so its overlaps are reported. A range inside a longer earlier one is now also found when another range lies between them.
 - **`PTH_012` counts every platform of a station that has pathways but no entrance.** Platforms outside the pathway graph were left out there, although GTFS requires each platform to be connected; `stop_access=1` stays exempt. Of 925 checked feeds one changed, from 1,772 to 2,404 platforms.

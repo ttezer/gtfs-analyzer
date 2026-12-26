@@ -1417,6 +1417,35 @@ fn is_unofficial_archive_table(table: &str, records: &EntityRecords) -> bool {
             || k2::GTFS_JP_FILES.contains(&file.as_str()))
 }
 
+/// A translation of a column the file has but GTFS does not define is Info: "producers sometimes add
+/// extra fields that are outside the official specification and these unofficial fields may be
+/// translated". A column the file does not have stays Critical: the translation has no target.
+fn relax_trn002(notices: &mut [gtfs_core::Notice], records: &EntityRecords) {
+    if !notices.iter().any(|n| n.rule_id == "TRN_002") {
+        return;
+    }
+    let table_at: rustc_hash::FxHashMap<u64, &str> =
+        records.translations.iter().map(|t| (t.line, t.table_name.as_str())).collect();
+    for notice in notices.iter_mut().filter(|n| n.rule_id == "TRN_002") {
+        let headers = notice
+            .line
+            .and_then(|line| table_at.get(&line))
+            .and_then(|table| records.gtfs_jp_namespace_headers.get(&format!("{table}.txt")));
+        let field = notice.observed_value.as_deref().filter(|f| !f.is_empty());
+        if !headers.zip(field).is_some_and(|(headers, field)| headers.iter().any(|h| h == field)) {
+            continue;
+        }
+        notice.severity = gtfs_core::Severity::Bilgi;
+        notice.message = "The translation is for a column that is not part of GTFS.".to_string();
+        notice.remediation =
+            "No change is needed if this is intentional; most GTFS consumers ignore these rows.".into();
+        notice
+            .details
+            .get_or_insert_with(Default::default)
+            .insert("message_variant".to_string(), "unofficial_field".to_string());
+    }
+}
+
 /// One finding per feed. Rows that translate an unofficial file of the archive are Info; if any
 /// other table name is wrong the finding is Critical and counts only those rows.
 fn aggregate_trn001(
@@ -2821,6 +2850,7 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("TRP_003", aggregate_trp003);
     timed_aggregate!("TRP_026", aggregate_trp026);
     timed_aggregate!("TRN_001", aggregate_trn001, records);
+    relax_trn002(all, records);
     timed_aggregate!("STP_004", aggregate_stp004);
     timed_aggregate!("STP_005", aggregate_stp005);
     timed_aggregate!("TRF_005", aggregate_trf005);

@@ -2475,6 +2475,9 @@ const en: LocaleShape = {
     'producer.card.TRN_002.title': "Invalid field in a translation",
     'producer.card.TRN_002.what': "A translation points to a field that does not exist in that file; it is not applied.",
     'producer.card.TRN_002.action': "Export the translations again. This is a file format issue; tell the export software vendor or your IT team.",
+    'producer.card.TRN_002.title_unofficial': "Translation of a column that is not part of GTFS",
+    'producer.card.TRN_002.what_unofficial': "The translation belongs to a column of the file that is not part of GTFS. Most rider apps do not use it; this does not block publication.",
+    'producer.card.TRN_002.action_unofficial': "If this is intentional, you do not need to do anything.",
     'producer.card.TRN_003.title': "Translation language invalid",
     'producer.card.TRN_003.what': "A translation’s language code is not recognised.",
     'producer.card.TRN_003.action': "Enter the language with a standard code such as \"en\" or \"de\".",
@@ -4450,6 +4453,7 @@ const en: LocaleShape = {
     // TRN
     'TRN_001': '{observed_value} rows in translations.txt have an invalid table_name.',
     'TRN_001.unofficial_file': "{observed_value} rows in translations.txt translate a file that is not part of GTFS.",
+    'TRN_002.unofficial_field': "Translation: column '{observed_value}' is not part of GTFS.",
     'TRN_002': "Translation: field_name '{observed_value}' is invalid for this table.",
     'TRN_003': "Translation: language '{observed_value}' is invalid.",
     'TRN_003.missing': "Translation: language is empty.",
@@ -5228,6 +5232,7 @@ const en: LocaleShape = {
     // TRN
     'TRN_001': 'Use a valid GTFS table name for table_name.',
     'TRN_001.unofficial_file': "No change is needed if this is intentional; most GTFS consumers ignore these rows.",
+    'TRN_002.unofficial_field': "No change is needed if this is intentional; most GTFS consumers ignore these rows.",
     'TRN_002': 'Use a valid translatable field name for the selected table_name.',
     'TRN_003': 'Use a valid IETF BCP 47 language tag.',
     'TRN_003.missing': "Enter the language of the translation as an IETF BCP 47 tag (for example en).",

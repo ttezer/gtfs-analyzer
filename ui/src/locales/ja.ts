@@ -2474,6 +2474,9 @@ const ja: LocaleShape = {
     'producer.card.TRN_002.title': "翻訳の項目が無効",
     'producer.card.TRN_002.what': "翻訳がそのファイルにない項目を指しており、適用されません。",
     'producer.card.TRN_002.action': "翻訳を出力し直してください。これはファイル形式の問題です。出力ソフトの提供元または情報システム担当に連絡してください。",
+    'producer.card.TRN_002.title_unofficial': "GTFSに含まれない列の翻訳です",
+    'producer.card.TRN_002.what_unofficial': "翻訳は、ファイル内のGTFSに含まれない列のものです。ほとんどの乗客向けアプリは使用しません。公開の妨げにはなりません。",
+    'producer.card.TRN_002.action_unofficial': "意図したものであれば、対応は不要です。",
     'producer.card.TRN_003.title': "翻訳の言語が無効",
     'producer.card.TRN_003.what': "翻訳の言語コードが認識できません。",
     'producer.card.TRN_003.action': "「en」「de」などの標準コードで入力してください。",
@@ -4443,6 +4446,7 @@ const ja: LocaleShape = {
     // TRN
     'TRN_001': 'translations.txtでtable_nameが無効な行が{observed_value}件あります。',
     'TRN_001.unofficial_file': "translations.txtの{observed_value}行が、GTFSに含まれないファイルを翻訳しています。",
+    'TRN_002.unofficial_field': "翻訳：列'{observed_value}'はGTFSに含まれません。",
     'TRN_002': "翻訳：このテーブルに対してfield_name'{observed_value}'が無効です。",
     'TRN_003': "翻訳：language'{observed_value}'が無効です。",
     'TRN_003.missing': "翻訳：languageが空です。",
@@ -5220,6 +5224,7 @@ const ja: LocaleShape = {
     // TRN
     'TRN_001': 'table_nameに有効なGTFSテーブル名を使用してください。',
     'TRN_001.unofficial_file': "意図したものであれば変更は不要です。ほとんどのGTFS利用側はこれらの行を無視します。",
+    'TRN_002.unofficial_field': "意図したものであれば変更は不要です。ほとんどのGTFS利用側はこれらの行を無視します。",
     'TRN_002': '選択したtable_nameに対して有効な翻訳可能フィールド名を使用してください。',
     'TRN_003': '有効なIETF BCP 47言語タグを使用してください。',
     'TRN_003.missing': "翻訳の言語をIETF BCP 47タグで入力してください（例: en）。",

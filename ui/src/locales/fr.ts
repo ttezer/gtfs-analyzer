@@ -2475,6 +2475,9 @@ const fr: LocaleShape = {
     'producer.card.TRN_002.title': "Champ invalide dans une traduction",
     'producer.card.TRN_002.what': "Une traduction vise un champ inexistant dans ce fichier ; elle n’est pas appliquée.",
     'producer.card.TRN_002.action': "Exportez de nouveau les traductions. Il s’agit d’un problème de format de fichier ; signalez-le à l’éditeur du logiciel d’export ou à votre service informatique.",
+    'producer.card.TRN_002.title_unofficial': "Traduction d'une colonne hors GTFS",
+    'producer.card.TRN_002.what_unofficial': "La traduction concerne une colonne du fichier hors GTFS. La plupart des applications voyageurs ne l'utilisent pas ; cela n'empêche pas la publication.",
+    'producer.card.TRN_002.action_unofficial': "Si c'est voulu, vous n'avez rien à faire.",
     'producer.card.TRN_003.title': "Langue de traduction invalide",
     'producer.card.TRN_003.what': "Le code de langue d’une traduction n’est pas reconnu.",
     'producer.card.TRN_003.action': "Saisissez un code standard comme « en » ou « de ».",
@@ -4452,6 +4455,7 @@ const fr: LocaleShape = {
     // TRN
     'TRN_001': '{observed_value} lignes de translations.txt ont un table_name invalide.',
     'TRN_001.unofficial_file': "{observed_value} lignes de translations.txt traduisent un fichier qui ne fait pas partie de GTFS.",
+    'TRN_002.unofficial_field': "Traduction : la colonne « {observed_value} » ne fait pas partie de GTFS.",
     'TRN_002': 'Traduction : field_name « {observed_value} » est invalide pour cette table.',
     'TRN_003': 'Traduction : language « {observed_value} » est invalide.',
     'TRN_003.missing': "Traduction : language est vide.",
@@ -5230,6 +5234,7 @@ const fr: LocaleShape = {
     // TRN
     'TRN_001': 'Utilisez un nom de table GTFS valide pour table_name.',
     'TRN_001.unofficial_file': "Aucune modification n’est nécessaire si c’est voulu ; la plupart des utilisateurs de GTFS ignorent ces lignes.",
+    'TRN_002.unofficial_field': "Aucune modification n’est nécessaire si c’est voulu ; la plupart des utilisateurs de GTFS ignorent ces lignes.",
     'TRN_002': 'Utilisez un nom de champ traduisible valide pour le table_name sélectionné.',
     'TRN_003': 'Utilisez une étiquette de langue IETF BCP 47 valide.',
     'TRN_003.missing': "Indiquez la langue de la traduction sous forme d’étiquette IETF BCP 47 (par exemple en).",

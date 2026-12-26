@@ -11670,6 +11670,30 @@ fn detail(n: &gtfs_core::Notice, key: &str) -> Option<String> {
 }
 
 #[test]
+fn trn002_is_informational_for_an_unofficial_column_the_file_has() {
+    // mdb-394 translates agency.bike_policy_url, a column of its agency.txt outside GTFS.
+    const ROWS: &[u8] = b"table_name,field_name,language,translation,record_id\nstops,stop_colour,en,Blue,S1\nstops,stop_shade,en,Dark,S1\n";
+    let stops: &[u8] = b"stop_id,stop_name,stop_lat,stop_lon,stop_colour\nS1,A,41.0,29.0,mavi\nS2,B,41.1,29.1,\n";
+    let found = findings_with(&[("stops.txt", stops), ("translations.txt", ROWS)], "TRN_002");
+    assert_eq!(found.len(), 2, "{found:?}");
+    let by = |field: &str| found.iter().find(|n| n.observed_value.as_deref() == Some(field)).unwrap();
+    assert_eq!(by("stop_colour").severity, gtfs_core::Severity::Bilgi);
+    assert_eq!(detail(by("stop_colour"), "message_variant").as_deref(), Some("unofficial_field"));
+    // A column the file does not have stays Critical.
+    assert_eq!(by("stop_shade").severity, gtfs_core::Severity::Kritik);
+    assert_eq!(detail(by("stop_shade"), "message_variant"), None);
+
+    // Files read as a stream keep their header too.
+    let trips: &[u8] = b"route_id,service_id,trip_id,trip_note\nR1,SVC1,T1,x\n";
+    let found = findings_with(
+        &[("trips.txt", trips), ("translations.txt", b"table_name,field_name,language,translation,record_id\ntrips,trip_note,en,y,T1\n")],
+        "TRN_002",
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].severity, gtfs_core::Severity::Bilgi);
+}
+
+#[test]
 fn trn001_is_informational_only_for_an_unofficial_file_in_the_archive() {
     // GTFS: "producers sometimes add extra fields that are outside the official specification
     // and these unofficial fields may be translated."

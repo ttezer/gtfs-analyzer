@@ -2631,7 +2631,8 @@ function trnText(n: Notice, result: ValidationResult): string | null {
     language: d.language || '—',
     translation: d.translation ?? '',
   });
-  return `${t(`producer.card.${n.rule_id}.what`)} ${row}`;
+  const what = d.message_variant === 'unofficial_field' ? 'what_unofficial' : 'what';
+  return `${t(`producer.card.${n.rule_id}.${what}`)} ${row}`;
 }
 
 /** Feed info cards (FIN): the value written; for the validity dates, the window as written and
@@ -3922,7 +3923,8 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'TRN_002': case 'TRN_003': case 'TRN_004': case 'TRN_005': case 'TRN_006': case 'TRN_007': case 'TRN_008':
     case 'TRN_009': case 'TRN_010': case 'TRN_011': case 'TRN_013': case 'TRN_014': case 'TRN_015': case 'TRN_017': {
       const what = trnText(n, result);
-      return what ? { title: t(`producer.card.${g.ruleId}.title`), what, action: t(`producer.card.${g.ruleId}.action`) } : null;
+      const variant = n.details?.message_variant === 'unofficial_field' ? '_unofficial' : '';
+      return what ? { title: t(`producer.card.${g.ruleId}.title${variant}`), what, action: t(`producer.card.${g.ruleId}.action${variant}`) } : null;
     }
     case 'FIN_002': case 'FIN_003': case 'FIN_004': case 'FIN_005': case 'FIN_006': case 'FIN_008': case 'FIN_009':
     case 'FIN_010': case 'FIN_012': case 'FIN_015': case 'FIN_016': case 'FIN_017': case 'FIN_019': case 'FIN_020': {

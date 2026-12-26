@@ -3222,6 +3222,13 @@ describe('Hatalı yer sütunu', () => {
     expect(table).toContain('yayına engel değildir');
     expect(table).toContain('Çeviriler GTFS dışı bir dosyaya ait');
     expect(table).not.toContain('Çeviride geçersiz tablo adı');
+    const column = render(notice('a', 'TRN_002', 'INFO', {
+      entity_type: 'Row', observed_value: 'bike_policy_url',
+      details: { table_name: 'agency', field_name: 'bike_policy_url', language: 'es', translation: 'x', message_variant: 'unofficial_field' },
+    }));
+    expect(column).toContain('Çeviri GTFS dışı bir sütuna ait');
+    expect(column).not.toContain('Çeviride geçersiz alan');
+    expect(column).not.toContain('Çevirileri yeniden dışa aktarın');
     const mixed = render(notice('a', 'STM_047', 'CRITICAL', {
       entity_type: 'Trip', entity_id: 'T1', observed_value: '2',
       details: { affected_rows: '2', example_0_stop_id: 'S1', message_variant: 'mixed_window' },

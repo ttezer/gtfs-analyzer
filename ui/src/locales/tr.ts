@@ -2473,6 +2473,9 @@ const tr = {
     'producer.card.TRN_002.title': "Çeviride geçersiz alan",
     'producer.card.TRN_002.what': "Bir çeviri, ilgili dosyada olmayan bir alana işaret ediyor; uygulanmaz.",
     'producer.card.TRN_002.action': "Çevirileri yeniden dışa aktarın. Bu bir dosya biçimi sorunudur; dışa aktarımı yapan yazılımı ya da bilgi işlem ekibini bilgilendirin.",
+    'producer.card.TRN_002.title_unofficial': "Çeviri GTFS dışı bir sütuna ait",
+    'producer.card.TRN_002.what_unofficial': "Çeviri, dosyada bulunan ama GTFS'te tanımlı olmayan bir sütuna ait. Yolcu uygulamalarının çoğu bunu kullanmaz; yayına engel değildir.",
+    'producer.card.TRN_002.action_unofficial': "Bilerek eklendiyse bir şey yapmanız gerekmez.",
     'producer.card.TRN_003.title': "Çeviri dili geçersiz",
     'producer.card.TRN_003.what': "Bir çevirinin dil kodu tanınmıyor.",
     'producer.card.TRN_003.action': "Dili \"en\", \"de\" gibi standart kodla girin.",
@@ -4390,6 +4393,7 @@ const tr = {
     'TRF_023': 'n-to-1 devamlılıkta tüm from_trip_id seferleri aynı service_id\'yi kullanmalıdır. Bunlar ayrı devamlılıklarsa takvimleri hiçbir günde çakışmamalıdır.',
     'TRN_001': 'table_name için geçerli bir GTFS tablo adı kullanın.',
     'TRN_001.unofficial_file': "Bilerek yapıldıysa değişiklik gerekmez; GTFS okuyan yazılımların çoğu bu satırları yok sayar.",
+    'TRN_002.unofficial_field': "Bilerek yapıldıysa değişiklik gerekmez; GTFS okuyan yazılımların çoğu bu satırları yok sayar.",
     'TRN_002': 'Seçilen table_name için çevirilebilir geçerli bir alan adı kullanın.',
     'TRN_003': 'Geçerli bir IETF BCP 47 dil etiketi kullanın.',
     'TRN_003.missing': "Çevirinin dilini IETF BCP 47 etiketi olarak girin (örneğin en).",
@@ -6101,6 +6105,7 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
   },
   'TRN_002': {
     'field_name is not valid for this table_name.': 'field_name bu table_name için geçerli değil.',
+    'The translation is for a column that is not part of GTFS.': 'Çeviri, GTFS\'te olmayan bir sütuna ait.',
   },
   'TRN_003': {
     'language is empty.': 'language boş.',
