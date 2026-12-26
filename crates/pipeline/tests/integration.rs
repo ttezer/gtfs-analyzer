@@ -11723,6 +11723,14 @@ fn midnight_rules_do_not_name_a_time_when_the_gap_is_long() {
     assert_eq!(dwell[0].expected_value, None);
     assert_eq!(detail(&dwell[0], "message_variant").as_deref(), Some("check_times"));
 
+    // A real long overnight run gets the same finding; the text must leave room for it.
+    let night = findings_with(
+        &[("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,22:00:00,22:00:00,S1,1\nT1,04:30:00,04:30:00,S2,2\n")],
+        "STM_048",
+    );
+    assert!(night[0].message.contains("may be wrong"), "{}", night[0].message);
+    assert!(night[0].remediation.contains("if it really runs past midnight"), "{}", night[0].remediation);
+
     // A normal midnight crossing keeps its exact advice.
     let near = findings_with(
         &[("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,23:50:00,23:50:00,S1,1\nT1,00:10:00,00:10:00,S2,2\n")],

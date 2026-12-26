@@ -2867,7 +2867,7 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'NTC_008': case 'NTC_009': case 'NTC_010': case 'NTC_011': case 'NTC_012': {
       const what = miscText(n, result);
       const unofficial = g.ruleId === 'TRN_001' && n.details?.message_variant === 'unofficial_file';
-      return what ? { title: t(`producer.card.${g.ruleId}.title`), what, action: t(`producer.card.${g.ruleId}.action${unofficial ? '_unofficial' : ''}`) } : null;
+      return what ? { title: t(`producer.card.${g.ruleId}.title${unofficial ? '_unofficial' : ''}`), what, action: t(`producer.card.${g.ruleId}.action${unofficial ? '_unofficial' : ''}`) } : null;
     }
     case 'PTH_001': case 'PTH_002': case 'PTH_003': case 'PTH_004': case 'PTH_005': case 'PTH_006':
     case 'PTH_007': case 'PTH_010': case 'PTH_011': case 'PTH_014': case 'PTH_015': case 'PTH_016':
@@ -3675,7 +3675,8 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
         context: contextParts.join(t('producer.card.context_separator')),
         what: d.message_variant === 'flex_window'
           ? t('producer.card.STM_047.what_window', { n: localizedNumber(d.affected_rows ?? '1') })
-          : firstStop
+          // Mixed trips: the first example can be a window row, so no stop is named.
+          : firstStop && d.message_variant !== 'mixed_window'
           ? t('producer.card.STM_047.what_detail', {
             n: localizedNumber(d.affected_rows ?? '1'),
             stop: result.name_index.stops?.[firstStop] || firstStop,

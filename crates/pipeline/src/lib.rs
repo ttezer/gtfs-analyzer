@@ -1406,8 +1406,9 @@ fn aggregate_trp026(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
 }
 
 /// True when `table` names a file that is in the archive but not in the GTFS specification.
-/// GTFS: "producers sometimes add extra fields that are outside the official specification and
-/// these unofficial fields may be translated", so such a translation is not an error.
+/// GTFS neither lists such a table nor clearly forbids it: fields in tables it does not list "should
+/// not be translated. However producers sometimes add extra fields that are outside the official
+/// specification and these unofficial fields may be translated". Info is our reading of that.
 fn is_unofficial_archive_table(table: &str, records: &EntityRecords) -> bool {
     let file = format!("{table}.txt");
     records.gtfs_jp_namespace_headers.contains_key(&file)

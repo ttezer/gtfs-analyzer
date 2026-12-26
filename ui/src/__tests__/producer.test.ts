@@ -3229,6 +3229,13 @@ describe('Hatalı yer sütunu', () => {
       details: { affected_rows: '3', example_table_names: 'pattern_jp', message_variant: 'unofficial_file' },
     }));
     expect(table).toContain('yayına engel değildir');
+    expect(table).toContain('Çeviriler GTFS dışı bir dosyaya ait');
+    expect(table).not.toContain('Çeviride geçersiz tablo adı');
+    const mixed = render(notice('a', 'STM_047', 'CRITICAL', {
+      entity_type: 'Trip', entity_id: 'T1', observed_value: '2',
+      details: { affected_rows: '2', example_0_stop_id: 'S1', message_variant: 'mixed_window' },
+    }));
+    expect(mixed).not.toContain('2 kesin zaman noktasında saat eksik');
     expect(table).not.toContain('Çevirileri yeniden dışa aktarın');
   });
 
