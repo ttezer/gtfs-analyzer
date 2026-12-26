@@ -1326,11 +1326,14 @@ fn project_arc_km(pts: ShapePts<'_>, cum: &[f64], slat: f64, slon: f64) -> f64 {
 const SHAPE_PASS_TOL_KM: f64 = 0.010;
 /// More passes than this say nothing about where the stop is, and every trip would pay for them.
 const SHAPE_PASS_MAX: usize = 16;
+/// A stop farther than this from its shape is not on it; with several passes to choose from, none
+/// says where the vehicle was. The same limit as for the feed's own `shape_dist_traveled`.
+const SHAPE_PASS_FAR_KM: f64 = 0.1;
 
 /// Arc lengths (km) of every pass of the shape about as near to the stop as the nearest one. A line
 /// that drives out and back on the same road, or crosses itself at a stop, has more than one; the
 /// nearest alone is then decided by centimetres. None when there is only one; empty when there are
-/// more than `SHAPE_PASS_MAX`.
+/// more than `SHAPE_PASS_MAX` or the stop is farther than `SHAPE_PASS_FAR_KM` from all of them.
 fn project_arc_passes(pts: ShapePts<'_>, cum: &[f64], slat: f64, slon: f64) -> Option<Vec<f64>> {
     let scale = 111.0_f64 * (slat.to_radians()).cos().max(0.001_f64);
     let mut near: Vec<(usize, f64, f64)> = Vec::new();
@@ -1364,24 +1367,24 @@ fn project_arc_passes(pts: ShapePts<'_>, cum: &[f64], slat: f64, slon: f64) -> O
     }
     match passes.len() {
         0 | 1 => None,
+        _ if passes.iter().all(|p| p.0 > SHAPE_PASS_FAR_KM) => Some(Vec::new()),
         2..=SHAPE_PASS_MAX => Some(passes.into_iter().map(|p| p.1).collect()),
         _ => Some(Vec::new()),
     }
 }
 
 /// Distance along the shape from one stop to the next: the shortest way forward between their
-/// passes, or the shortest at all if the shape is drawn the other way round. Infinite without passes.
+/// passes. Infinite when every pass of the next stop comes before: the vehicle did not drive that.
 fn arc_between(from: &[f64], to: &[f64]) -> f64 {
-    let (mut ahead, mut any) = (f64::INFINITY, f64::INFINITY);
+    let mut ahead = f64::INFINITY;
     for a in from {
         for b in to {
-            any = any.min((b - a).abs());
             if b - a > 1e-6 {
                 ahead = ahead.min(b - a);
             }
         }
     }
-    if ahead.is_finite() { ahead } else { any }
+    ahead
 }
 
 /// Minimum distance (km) from a stop point to a shape polyline by segment projection.
@@ -3484,6 +3487,11 @@ fn check_speed_and_duration<'a>(
                                     pa.map_or(std::slice::from_ref(&arc_a), Vec::as_slice),
                                     pb.map_or(std::slice::from_ref(&arc_b), Vec::as_slice),
                                 );
+                                // The 4× limit below allows 200 m for stops side by side; a choice
+                                // among passes is too uncertain for that.
+                                if d > 4.0 * haver_km {
+                                    return None;
+                                }
                             }
                         }
                         if d > 1e-6 && d.is_finite() {
@@ -22746,6 +22754,17 @@ mod tests {
         // Lap after lap on the same road: no place on the shape is better than another.
         let laps: Vec<(f64, f64)> = (0..40).map(|i| if i % 2 == 0 { (41.0, 29.0) } else { (41.01, 29.0) }).collect();
         assert!((385.0..393.0).contains(&metres(&laps, stops, 9).expect("155 km/h")));
+        // The trip runs against the line, whose passes near Y are both before X: the way back along
+        // the line is not what the vehicle drove (mdb-1028: 4.8 km for 1.2 km).
+        let against = [(41.0, 29.0), (41.0, 29.0033), (41.0005, 29.0033), (41.0005, 29.0), (41.0, 29.0), (41.0, 29.0100), (41.0055, 29.0100), (41.0055, 29.0)];
+        assert_eq!(metres(&against, ((41.0055, 29.0), (41.0, 29.0)), 50), None);
+        // Both stops 300 m off the line: it does not show where they are (ntd-50060).
+        let off = ((41.0020, 29.0036), (41.0050, 29.0036));
+        let bend = [(41.0, 29.0), (41.0020, 29.0), (41.0020, 28.9960), (41.0050, 28.9960), (41.0050, 29.0), (41.01, 29.0), (41.01, 29.000024), (41.0, 29.000024)];
+        assert_eq!(metres(&bend, off, 25), None);
+        // Stops 2 m apart where the line loops: 60 m of line in a second is no speed (ntd-10002).
+        let near = [(41.0, 29.0), (41.0010, 29.0), (41.0010, 29.00035), (41.00102, 29.00035), (41.00102, 29.0), (41.01, 29.0)];
+        assert_eq!(metres(&near, ((41.0010, 29.0), (41.00102, 29.0)), 1), None);
         // One pass only: the road between the stops is still measured, 1112 m for 556 m.
         let detour = [(41.0, 29.0), (41.0025, 29.0), (41.0025, 29.0033), (41.0050, 29.0033), (41.0050, 29.0), (41.01, 29.0)];
         let m = metres(&detour, ((41.0, 29.0), (41.0050, 29.0)), 30).expect("133 km/h");
