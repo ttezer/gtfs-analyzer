@@ -191,7 +191,15 @@ pub fn validate_timeframes(file: &RawFile) -> (Vec<TimeframeRecord>, Vec<gtfs_co
     type TimeframeIntervals<'a> = HashMap<(&'a str, &'a str), Vec<(u64, u64, u64)>>;
     let mut groups: TimeframeIntervals<'_> = HashMap::new();
     for rec in &records {
-        if let (Some(st), Some(et)) = (rec.start_time, rec.end_time) {
+        // Spec: an empty start_time is 00:00:00 and an empty end_time is 24:00:00. Only one of them
+        // empty (TFR_007) or an unreadable time (TFR_003) leaves the range unknown.
+        let is_empty = |field| get_trimmed_field(&rec.row, field).unwrap_or("").is_empty();
+        let range = if is_empty("start_time") && is_empty("end_time") {
+            Some(((0, 0, 0), (24, 0, 0)))
+        } else {
+            rec.start_time.zip(rec.end_time)
+        };
+        if let Some((st, et)) = range {
             let st_secs = st.0 as u64 * 3600 + st.1 as u64 * 60 + st.2 as u64;
             let et_secs = et.0 as u64 * 3600 + et.1 as u64 * 60 + et.2 as u64;
             groups
@@ -202,9 +210,14 @@ pub fn validate_timeframes(file: &RawFile) -> (Vec<TimeframeRecord>, Vec<gtfs_co
     }
     for ((group_id, service_id), mut intervals) in groups {
         intervals.sort_by_key(|&(st, _, _)| st);
-        for i in 1..intervals.len() {
-            let (prev_st, prev_et, prev_line) = intervals[i - 1];
-            let (cur_st, _, cur_line) = intervals[i];
+        // Compare with the earlier range that ends last: a long range can also cover later rows
+        // that do not touch their direct predecessor.
+        let mut longest = intervals[0];
+        for &(cur_st, cur_et, cur_line) in &intervals[1..] {
+            let (prev_st, prev_et, prev_line) = longest;
+            if cur_et > prev_et {
+                longest = (cur_st, cur_et, cur_line);
+            }
             if cur_st < prev_et {
                 notices.push(make_k2_notice(
                     &mut counter, "TFR_005", EntityType::Row,
@@ -255,6 +268,54 @@ mod tests {
             zip_entry_name: None,
             skipped: Default::default(),
         }
+    }
+
+    fn tfr_005_lines(rows: Vec<Vec<&str>>) -> Vec<u64> {
+        let (_, notices) = validate_timeframes(&make_file(rows));
+        let mut lines: Vec<u64> = notices
+            .iter()
+            .filter(|n| n.rule_id == "TFR_005")
+            .filter_map(|n| n.line)
+            .collect();
+        lines.sort_unstable();
+        lines
+    }
+
+    #[test]
+    fn tfr_005_empty_bounds_are_the_whole_day() {
+        // Spec: empty start_time is 00:00:00 and empty end_time is 24:00:00.
+        let day = vec!["G", "", "", "H"];
+        let morning = vec!["G", "08:00:00", "09:00:00", "H"];
+        assert_eq!(tfr_005_lines(vec![day.clone(), morning.clone()]).len(), 1);
+        assert_eq!(tfr_005_lines(vec![morning.clone(), day.clone()]).len(), 1);
+        assert_eq!(tfr_005_lines(vec![day.clone(), day.clone()]).len(), 1);
+        // Alone, or for another service or group, the whole day overlaps nothing.
+        assert!(tfr_005_lines(vec![
+            day,
+            vec!["G", "08:00:00", "09:00:00", "H2"],
+            vec!["G2", "08:00:00", "09:00:00", "H"],
+        ])
+        .is_empty());
+    }
+
+    #[test]
+    fn tfr_005_half_empty_or_unreadable_ranges_stay_out() {
+        // TFR_007 and TFR_003 already report these rows; their range is unknown.
+        let morning = vec!["G", "08:00:00", "09:00:00", "H"];
+        assert!(tfr_005_lines(vec![morning.clone(), vec!["G", "", "10:00:00", "H"]]).is_empty());
+        assert!(tfr_005_lines(vec![morning, vec!["G", "x", "y", "H"]]).is_empty());
+    }
+
+    #[test]
+    fn tfr_005_compares_with_the_longest_earlier_range() {
+        // The third range does not touch the second one but lies inside the first.
+        let lines = tfr_005_lines(vec![
+            vec!["G", "06:00:00", "20:00:00", "H"],
+            vec!["G", "07:00:00", "08:00:00", "H"],
+            vec!["G", "12:00:00", "13:00:00", "H"],
+            vec!["G", "20:00:00", "21:00:00", "H"],
+        ]);
+        assert_eq!(lines.len(), 2, "{lines:?}");
     }
 
     fn tfr_006_count(rows: Vec<Vec<&str>>) -> usize {
