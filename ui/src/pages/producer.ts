@@ -3404,6 +3404,21 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'STM_024': {
       const d = n.details ?? {};
       if (!d.stop_times_max || !d.shape_max) return null;
+      // The engine names a unit difference only when the ratio fits one (`mismatch` otherwise).
+      if (d.message_variant === 'mismatch' || d.message_variant === 'feed_mismatch') {
+        const last = t('producer.card.STM_024.what_last_mismatch', {
+          shape_max: localizedNumber(d.shape_max), stop_max: localizedNumber(d.stop_times_max),
+        });
+        const many = Number(d.affected_shapes) > 1
+          ? ` ${t('producer.card.STM_024.what_feed_mismatch', { shapes: localizedNumber(d.affected_shapes), trips: localizedNumber(d.affected_trips ?? '—') })}`
+          : '';
+        return {
+          title: t('producer.card.STM_024.title_mismatch'),
+          context: tripContextText(tripContext(n, result)),
+          what: `${t('producer.card.STM_024.what_mismatch')} ${last}${many}`,
+          action: t('producer.card.STM_024.action_mismatch'),
+        };
+      }
       const unitText = (value?: string) => {
         const unit = distanceUnit(value, d.shape_length_m);
         return unit ? t(`producer.card.STM_024.unit_${unit}`) : t('producer.card.STM_024.unit_unknown');

@@ -12,6 +12,18 @@ const NEAR_M: f64 = 100.0;
 const SHAPE_RATIO: f64 = 1.25;
 /// A smaller ratio (metres and yards: 1.09) counts only when the feed's shapes share it.
 const FEED_RATIO: f64 = 1.07;
+/// Ratios two distance units give when they are less than 100 apart: yard/metre, mile/kilometre,
+/// yard/foot, metre/foot. Anything 100 times apart (metres and kilometres) is a unit too.
+const UNIT_RATIOS: [f64; 4] = [1.093_613, 1.609_344, 3.0, 3.280_84];
+/// How far (natural log) a measured ratio may lie from a unit ratio.
+const UNIT_TOLERANCE: f64 = 0.08;
+
+/// Whether different units explain the ratio. If not, the two files measure a different path
+/// (mdb-2065: 0.17, the drawn line makes detours the stop distances leave out).
+fn is_unit_ratio(ratio: f64) -> bool {
+    let gap = ratio.ln().abs();
+    gap >= 100f64.ln() || UNIT_RATIOS.iter().any(|unit| (gap - unit.ln()).abs() < UNIT_TOLERANCE)
+}
 /// Shapes measured to find a ratio shared by the feed.
 const FEED_SAMPLE: usize = 200;
 /// Shapes listed in the feed summary.
@@ -346,6 +358,8 @@ fn emit(
     }
     const REMEDIATION: &str =
         "Write shape_dist_traveled in the same unit in stop_times.txt and shapes.txt.";
+    const REMEDIATION_MISMATCH: &str = "Compare the stop distances with the route line and correct the file that is wrong; both must measure the same path in the same unit.";
+    let units = flags.iter().all(|f| is_unit_ratio(f.ratio));
     let flagged: FxHashSet<&str> = flags.iter().map(|f| f.shape_id).collect();
     let affected_trips = records
         .trips
@@ -412,13 +426,23 @@ fn emit(
             Some("shape_dist_traveled"),
             last_stop(flag).map(|(dist, _)| format!("{dist:.2}")),
             Some(format!("{:.2}", flag.shape_max)),
-            format!(
-                "For trip '{trip_id}', shape_dist_traveled in stop_times.txt is {ratio}× the value of shape '{}' at the same stops — the two files use different units.",
-                flag.shape_id
-            ),
-            REMEDIATION,
+            if units {
+                format!(
+                    "For trip '{trip_id}', shape_dist_traveled in stop_times.txt is {ratio}× the value of shape '{}' at the same stops — the two files use different units.",
+                    flag.shape_id
+                )
+            } else {
+                format!(
+                    "For trip '{trip_id}', shape_dist_traveled in stop_times.txt is {ratio}× the value of shape '{}' at the same stops.",
+                    flag.shape_id
+                )
+            },
+            if units { REMEDIATION } else { REMEDIATION_MISMATCH },
         );
         let d = n.details.get_or_insert_with(Default::default);
+        if !units {
+            d.insert("message_variant", "mismatch");
+        }
         details(flag, "", d);
         d.insert("affected_trips", affected_trips.to_string());
         notices.push(n);
@@ -435,14 +459,21 @@ fn emit(
         Some("shape_dist_traveled"),
         Some(flags.len().to_string()),
         None,
-        format!(
-            "On {} shapes, shape_dist_traveled in stop_times.txt and shapes.txt use different units ({affected_trips} trips).",
-            flags.len()
-        ),
-        REMEDIATION,
+        if units {
+            format!(
+                "On {} shapes, shape_dist_traveled in stop_times.txt and shapes.txt use different units ({affected_trips} trips).",
+                flags.len()
+            )
+        } else {
+            format!(
+                "On {} shapes, shape_dist_traveled in stop_times.txt and shapes.txt do not match at the same stops ({affected_trips} trips).",
+                flags.len()
+            )
+        },
+        if units { REMEDIATION } else { REMEDIATION_MISMATCH },
     );
     let d = n.details.get_or_insert_with(Default::default);
-    d.insert("message_variant", "feed_summary");
+    d.insert("message_variant", if units { "feed_summary" } else { "feed_mismatch" });
     d.insert("affected_shapes", flags.len().to_string());
     d.insert("affected_trips", affected_trips.to_string());
     for (i, flag) in flags.iter().take(EXAMPLE_CAP).enumerate() {

@@ -1969,6 +1969,11 @@ const tr = {
     'producer.card.STM_024.what_feed': "Aynı fark {shapes} güzergâh çizgisinde ({trips} sefer) var; büyük olasılıkla tek bir dışa aktarma ayarından kaynaklanıyor.",
     'producer.card.STM_024.what_no_length': "Güzergâh çizgisindeki son kümülatif mesafe {shape_max}, durak saatlerindeki son kümülatif mesafe {stop_max}; aradaki fark farklı birim kullanıldığını gösteriyor.",
     'producer.card.STM_024.what_detail': "Bu seferin güzergâh çizgisi haritada yaklaşık {length} km. Çizgideki son kümülatif mesafe {shape_max} ({shape_unit}), durak saatlerindeki son kümülatif mesafe {stop_max} ({stop_unit}). İkisi aynı birimde olmalı.",
+    'producer.card.STM_024.title_mismatch': "Durak ve güzergâh mesafeleri uyuşmuyor",
+    'producer.card.STM_024.what_mismatch': "Durak saatlerindeki mesafeler, aynı duraklarda güzergâh çizgisindeki mesafelerle uyuşmuyor. Fark bilinen bir birim farkına uymuyor.",
+    'producer.card.STM_024.action_mismatch': "Güzergâh çizgisini haritada kontrol edin: fazladan dolaşma ya da eksik bölüm var mı? Sonra durak ve çizgi mesafelerini aynı yol üzerinden yeniden dışa aktarın.",
+    'producer.card.STM_024.what_last_mismatch': "Güzergâh çizgisindeki son kümülatif mesafe {shape_max}, durak saatlerindeki son kümülatif mesafe {stop_max}.",
+    'producer.card.STM_024.what_feed_mismatch': "Mesafeler {shapes} güzergâh çizgisinde ({trips} sefer) uyuşmuyor.",
     'producer.card.STM_025.title': "İki durak arası süre çok kısa",
     'producer.card.STM_025.what': "Ardışık iki durak arasındaki planlı süre 10 saniyenin altında. Bu tek başına hata değil, kontrol için bir işarettir.",
     'producer.card.STM_025.action': "Duraklar gerçekten çok yakınsa bir şey yapmanıza gerek yok; değilse saatleri gözden geçirin.",
@@ -4721,7 +4726,7 @@ const tr = {
     'STM_020': 'Sıfır geçiş süresi (mesafe > 200m)',
     'STM_021': 'Duraklar arası mesafe sıfır veya negatif',
     'STM_022': 'timepoint geçersiz',
-    'STM_024': 'shape_dist_traveled birim tutarsızlığı',
+    'STM_024': 'shape_dist_traveled iki dosyada uyuşmuyor',
     'STM_025': 'Kısa segment zamanlaması',
     'STM_026': 'Durak arası mesafe aşırı uzun',
     'STM_028': 'Sefer süresi çok uzun',
@@ -5614,6 +5619,7 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'STM_024': {
     'Write shape_dist_traveled in the same unit in stop_times.txt and shapes.txt.': 'shape_dist_traveled değerlerini stop_times.txt ve shapes.txt içinde aynı birimle yazın.',
+    'Compare the stop distances with the route line and correct the file that is wrong; both must measure the same path in the same unit.': 'Durak mesafelerini güzergâh çizgisiyle karşılaştırıp yanlış olan dosyayı düzeltin; ikisi de aynı yolu aynı birimle ölçmeli.',
   },
   'STM_025': {
     'Keep only the places where riders board or alight in stops.txt and stop_times.txt; the points of the road belong in shapes.txt.': 'stops.txt ve stop_times.txt içinde yalnız yolcunun binip indiği yerleri bırakın; yolun noktaları shapes.txt dosyasına aittir.',
@@ -7421,6 +7427,8 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   'STM_024': {
     'For trip \'{trip_id}\', shape_dist_traveled in stop_times.txt is {ratio}× the value of shape \'{a0}\' at the same stops — the two files use different units.': '\'{trip_id}\' seferinde stop_times.txt\'teki shape_dist_traveled, aynı duraklarda \'{a0}\' çiziminin değerinin {ratio} katı — iki dosya farklı birim kullanıyor.',
     'On {a0} shapes, shape_dist_traveled in stop_times.txt and shapes.txt use different units ({affected_trips} trips).': '{a0} güzergâh çiziminde stop_times.txt ve shapes.txt\'teki shape_dist_traveled farklı birimlerle yazılmış ({affected_trips} sefer).',
+    'For trip \'{trip_id}\', shape_dist_traveled in stop_times.txt is {ratio}× the value of shape \'{a0}\' at the same stops.': '\'{trip_id}\' seferinde stop_times.txt\'teki shape_dist_traveled, aynı duraklarda \'{a0}\' çiziminin değerinin {ratio} katı.',
+    'On {a0} shapes, shape_dist_traveled in stop_times.txt and shapes.txt do not match at the same stops ({affected_trips} trips).': '{a0} güzergâh çiziminde stop_times.txt ve shapes.txt\'teki shape_dist_traveled aynı duraklarda uyuşmuyor ({affected_trips} sefer).',
   },
   'STM_025': {
     '{short} of {timed} stop-to-stop times ({share}%) are under 10 seconds and the stops are typically {distance} m apart — points along the road may have been written as stops.': 'Durak arası {timed} sürenin {short} tanesi (%{share}) 10 saniyenin altında ve duraklar genellikle {distance} m arayla — yol üzerindeki noktalar durak olarak yazılmış olabilir.',

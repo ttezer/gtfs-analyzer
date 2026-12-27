@@ -310,6 +310,20 @@ describe('Üretici kartı görünümü', () => {
     const red = plannerMap(trip, r).opts?.pins.filter(pin => pin.primary) ?? [];
     expect(red.map(pin => pin.label)).toEqual([expect.stringContaining('Terminal')]);
 
+    // A gap no unit explains must not be shown as a unit setting.
+    for (const variant of ['mismatch', 'feed_mismatch']) {
+      const gap = notice('a', 'STM_024', 'INFO', {
+        ...trip,
+        details: { ...trip.details, message_variant: variant, stop_times_max: '2363.00', ratio: '0.17', affected_shapes: '3' },
+      });
+      const other = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+      renderProducer(other, result([gap], [], [['STM_024', 1, 1]], true, ni));
+      expect(other.innerHTML).toContain('Durak ve güzergâh mesafeleri uyuşmuyor');
+      expect(other.innerHTML).toContain('fazladan dolaşma');
+      expect(other.innerHTML).not.toContain('Mesafe birimleri uyuşmuyor');
+      expect(other.innerHTML).not.toContain('aynı mesafe birimini seçin');
+    }
+
     const summary = notice('b', 'STM_024', 'INFO', {
       entity_type: 'Feed', file: 'stop_times.txt', field: 'shape_dist_traveled', observed_value: '2',
       details: {

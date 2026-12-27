@@ -8128,6 +8128,48 @@ fn unit_mismatch_on_one_shape_is_a_trip_finding_with_the_drawn_length() {
 }
 
 #[test]
+fn a_distance_gap_that_fits_no_unit_is_not_called_a_unit_mismatch() {
+    // mdb-2065: the ratio is 0.17, which no pair of units gives. The finding stays; its text
+    // must not send the producer after a unit setting.
+    let found = |shapes: usize, last: &str| {
+        let mut trips = String::from("route_id,service_id,trip_id,shape_id\n");
+        let mut pts =
+            String::from("shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n");
+        let mut times = String::from(
+            "trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n",
+        );
+        for i in 0..shapes {
+            // The first shape carries the ratio under test, any other one is in kilometres.
+            let last = if i == 0 { last } else { "13.9" };
+            trips.push_str(&format!("R1,SVC1,T{i},SH{i}\n"));
+            pts.push_str(&format!("SH{i},41.0,29.0,1,0\nSH{i},41.1,29.1,2,13900\n"));
+            times.push_str(&format!(
+                "T{i},08:00:00,08:00:00,S1,1,0\nT{i},08:10:00,08:10:00,S2,2,{last}\n"
+            ));
+        }
+        let leak = |s: String| -> &'static [u8] { Box::leak(s.into_bytes().into_boxed_slice()) };
+        let mut n = findings_with(
+            &[("trips.txt", leak(trips)), ("stop_times.txt", leak(times)), ("shapes.txt", leak(pts))],
+            "STM_024",
+        );
+        assert_eq!(n.len(), 1, "{n:?}");
+        n.pop().unwrap()
+    };
+    let one = found(1, "2363");
+    assert_eq!(detail(&one, "message_variant").as_deref(), Some("mismatch"));
+    assert!(!format!("{} {}", one.message, one.remediation).contains("different units"), "{one:?}");
+    // Kilometres and miles for metres keep the unit text.
+    for unit in ["13.9", "8.637"] {
+        let n = found(1, unit);
+        assert_eq!(detail(&n, "message_variant"), None);
+        assert!(n.message.contains("different units"), "{n:?}");
+    }
+    // One shape without a unit reason is enough to drop the claim for the feed.
+    assert_eq!(detail(&found(2, "2363"), "message_variant").as_deref(), Some("feed_mismatch"));
+    assert_eq!(detail(&found(2, "13.9"), "message_variant").as_deref(), Some("feed_summary"));
+}
+
+#[test]
 fn unit_mismatch_on_several_shapes_is_one_feed_summary_with_shape_examples() {
     // Two flagged shapes used by three trips. Before, Row-level dedup (no line) silently kept one
     // trip finding; now the feed gets one summary that names every shape.

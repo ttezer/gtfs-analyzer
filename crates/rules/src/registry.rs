@@ -807,7 +807,7 @@ pub static RULES: &[RuleMeta] = &[
     r!("STM_022", Orta,   Spec, 1, &[], None, VS, Feed,
         "timepoint invalid"),
     r!("STM_024", Orta,   Spec, 2, &[], Some("trip_id"), VS, Row,
-        "shape_dist_traveled unit inconsistency"),
+        "shape_dist_traveled does not match between files"),
     r!("STM_025", Bilgi,  Analytics, 2, &[], Some("route_id"), VA, Entity,
         "Short segment timing"),
     r_noscore!("STM_026", Bilgi, Analytics, 2, &[], Some("trip_id"), VA, Row,

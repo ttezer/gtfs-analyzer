@@ -982,7 +982,8 @@
       "Set the field to a valid GTFS pickup/drop-off enum value (0-3).": "Alanı geçerli bir GTFS biniş/iniş enum değerine (0-3) ayarlayın."
     },
     "STM_024": {
-      "Write shape_dist_traveled in the same unit in stop_times.txt and shapes.txt.": "shape_dist_traveled değerlerini stop_times.txt ve shapes.txt içinde aynı birimle yazın."
+      "Write shape_dist_traveled in the same unit in stop_times.txt and shapes.txt.": "shape_dist_traveled değerlerini stop_times.txt ve shapes.txt içinde aynı birimle yazın.",
+      "Compare the stop distances with the route line and correct the file that is wrong; both must measure the same path in the same unit.": "Durak mesafelerini güzergâh çizgisiyle karşılaştırıp yanlış olan dosyayı düzeltin; ikisi de aynı yolu aynı birimle ölçmeli."
     },
     "STM_025": {
       "Keep only the places where riders board or alight in stops.txt and stop_times.txt; the points of the road belong in shapes.txt.": "stops.txt ve stop_times.txt içinde yalnız yolcunun binip indiği yerleri bırakın; yolun noktaları shapes.txt dosyasına aittir."
@@ -2826,7 +2827,9 @@
     },
     "STM_024": {
       "For trip '{trip_id}', shape_dist_traveled in stop_times.txt is {ratio}× the value of shape '{a0}' at the same stops — the two files use different units.": "'{trip_id}' seferinde stop_times.txt'teki shape_dist_traveled, aynı duraklarda '{a0}' çiziminin değerinin {ratio} katı — iki dosya farklı birim kullanıyor.",
-      "On {a0} shapes, shape_dist_traveled in stop_times.txt and shapes.txt use different units ({affected_trips} trips).": "{a0} güzergâh çiziminde stop_times.txt ve shapes.txt'teki shape_dist_traveled farklı birimlerle yazılmış ({affected_trips} sefer)."
+      "On {a0} shapes, shape_dist_traveled in stop_times.txt and shapes.txt use different units ({affected_trips} trips).": "{a0} güzergâh çiziminde stop_times.txt ve shapes.txt'teki shape_dist_traveled farklı birimlerle yazılmış ({affected_trips} sefer).",
+      "For trip '{trip_id}', shape_dist_traveled in stop_times.txt is {ratio}× the value of shape '{a0}' at the same stops.": "'{trip_id}' seferinde stop_times.txt'teki shape_dist_traveled, aynı duraklarda '{a0}' çiziminin değerinin {ratio} katı.",
+      "On {a0} shapes, shape_dist_traveled in stop_times.txt and shapes.txt do not match at the same stops ({affected_trips} trips).": "{a0} güzergâh çiziminde stop_times.txt ve shapes.txt'teki shape_dist_traveled aynı duraklarda uyuşmuyor ({affected_trips} sefer)."
     },
     "STM_025": {
       "{short} of {timed} stop-to-stop times ({share}%) are under 10 seconds and the stops are typically {distance} m apart — points along the road may have been written as stops.": "Durak arası {timed} sürenin {short} tanesi (%{share}) 10 saniyenin altında ve duraklar genellikle {distance} m arayla — yol üzerindeki noktalar durak olarak yazılmış olabilir.",
@@ -3642,7 +3645,7 @@
     "STM_020": "Sıfır geçiş süresi (mesafe > 200m)",
     "STM_021": "Duraklar arası mesafe sıfır veya negatif",
     "STM_022": "timepoint geçersiz",
-    "STM_024": "shape_dist_traveled birim tutarsızlığı",
+    "STM_024": "shape_dist_traveled iki dosyada uyuşmuyor",
     "STM_025": "Kısa segment zamanlaması",
     "STM_026": "Durak arası mesafe aşırı uzun",
     "STM_028": "Sefer süresi çok uzun",
