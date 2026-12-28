@@ -132,8 +132,8 @@ pub fn apply_k2_stream_outcome(
                     "Save all GTFS files with UTF-8 encoding."
                 },
             );
-            // Record number (header = 1); equals the line unless an earlier quoted field
-            // spans lines.
+            // Line on which the first unreadable record starts (header = 1), like the `line`
+            // of every other row finding.
             notice
                 .details
                 .get_or_insert_with(Default::default)

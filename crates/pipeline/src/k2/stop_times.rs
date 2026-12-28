@@ -2829,6 +2829,14 @@ fn last_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
     }
 }
 
+/// Lines in `body[from..]` before the row that holds the byte `at`, which is no line break.
+#[cfg(feature = "parallel")]
+fn lines_before_row(body: &[u8], from: usize, at: usize, quoted: &[usize]) -> u64 {
+    // With `at` itself, so that a CR just before it is known to end a row.
+    let row = last_row_end(&body[..=at], from, quoted).unwrap_or(from);
+    count_lines(body, from, row, quoted)
+}
+
 /// `STM_036` (a): the row at `line` has `seq` although the trip already had `last`.
 fn stm036_notice(
     counter: &mut u32,
@@ -4424,8 +4432,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         // character is never split here (security review #9).
                                         if let Err(e) = std::str::from_utf8(&chunk[data_start..]) {
                                             if let Some(budget) = stream_budget.as_mut() {
-                                                let valid_end = data_start + e.valid_up_to();
-                                                let lines = count_lines(&chunk, data_start, valid_end, &quoted);
+                                                let at = data_start + e.valid_up_to();
+                                                let lines = lines_before_row(&chunk, data_start, at, &quoted);
                                                 budget.mark_invalid_utf8(&file.name, next_line + lines);
                                             }
                                         }
@@ -4556,7 +4564,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     crate::timing::mem_log("K2 st body read");
                                     if let Err(e) = std::str::from_utf8(&body) {
                                         if let Some(budget) = stream_budget.as_mut() {
-                                            let lines = count_lines(&body, 0, e.valid_up_to(), &[]);
+                                            let mut quoted = QuotedBreaks::default();
+                                            quoted.scan(&body, true);
+                                            let lines = lines_before_row(&body, 0, e.valid_up_to(), &quoted.breaks);
                                             budget.mark_invalid_utf8(&file.name, 1 + lines);
                                         }
                                     }
@@ -6348,6 +6358,57 @@ mod tests {
             assert!(rows == expected, "{percent}%: {} rows, not {}", rows.len(), expected.len());
             assert_eq!(budget.into_parts().0, vec!["stop_times.txt".to_string()], "{percent}%");
         }
+    }
+
+    /// ARC_002 names the line on which the first unreadable record starts. The parallel paths (whole
+    /// body and chunks) must name the line the serial reader names, also after quoted line breaks.
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn the_first_invalid_utf8_line_does_not_depend_on_the_path() {
+        use std::io::Write;
+        const NOTES: [&[u8]; 6] =
+            [b"x", b"\"a,b\"", b"\"cr\rhere\"", b"\"two\nlines\"", b"\"cr\r\nlf\"", b"\"say \"\"hi\"\"\""];
+        const BAD: [&[u8]; 5] =
+            [b"\xFF", b"K\xF6ln", b"\"one\ntwo\rthree \xFF\"", b"\"\xE2\x82\r\nx\"", b"\"\n\n\xFF\n\""];
+        let mut seed = 11u64;
+        let mut rnd = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        let headers = vec!["trip_id", "stop_id", "stop_sequence", "stop_headsign"];
+        let mut large = 0;
+        for round in 0..300 {
+            let eol = ["\n", "\r\n", "\r"][round % 3].as_bytes();
+            let mut body = [headers.join(",").as_bytes(), eol].concat();
+            let rows = rnd(500) + 2;
+            let bad = [rnd(rows), rnd(rows)];
+            for row in 0..rows {
+                body.extend_from_slice(format!("T{},S{},{},", row / 7, row % 7, row % 7).as_bytes());
+                body.extend_from_slice(if bad.contains(&row) { BAD[rnd(5)] } else { NOTES[rnd(6)] });
+                body.extend_from_slice(eol);
+                if rnd(20) == 0 {
+                    body.extend_from_slice(eol);
+                }
+            }
+            large += usize::from(body.len() as u64 > PARALLEL_BODY_STREAM_THRESHOLD);
+            let mut serial = ZipCsvReader::new(Cursor::new(&body[..]));
+            let mut fields = Vec::new();
+            while serial.next_record(&mut fields) {}
+            let expected = serial.first_invalid_utf8().expect("a bad row");
+
+            let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+            writer.start_file("stop_times.txt", zip::write::SimpleFileOptions::default()).unwrap();
+            writer.write_all(&body).unwrap();
+            let zip = writer.finish().unwrap().into_inner();
+            let mut file = make_file(headers.clone(), vec![]);
+            file.raw_text = None;
+            file.zip_entry_name = Some("stop_times.txt".to_string());
+            let mut budget = StreamBudget::new(8 << 20);
+            validate_stop_times_with_limits(&file, Some((&zip[..]).into()), false, None, Some(&mut budget));
+            let found = budget.into_parts().1;
+            assert_eq!(found, vec![("stop_times.txt".to_string(), expected)], "round {round}, {} bytes", body.len());
+        }
+        assert!((50..250).contains(&large), "{large} bodies take the chunked path");
     }
 
     /// The parallel paths read the rows after the header with readers of their own. None of them
