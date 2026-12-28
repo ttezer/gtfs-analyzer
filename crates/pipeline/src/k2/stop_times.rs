@@ -156,6 +156,15 @@ impl StreamBudget {
     pub(crate) fn consume(&mut self, bytes: usize) {
         self.remaining = self.remaining.saturating_sub(bytes);
     }
+    /// Takes over what a file read with a budget of its own (`Self::new`) used and reported;
+    /// gives `read` back.
+    #[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+    pub(crate) fn absorb<T>(&mut self, own: StreamBudget, read: T) -> T {
+        self.consume(own.per_entry - own.remaining);
+        self.incomplete.extend(own.incomplete);
+        self.invalid_utf8.extend(own.invalid_utf8);
+        read
+    }
 }
 
 // ── CompactStopTime: 24B flat per row—does not carry trip_id ───────────────────

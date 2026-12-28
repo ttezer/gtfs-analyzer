@@ -333,6 +333,115 @@ pub fn validate_with_stream_limit_and_jp_signal(
     )
 }
 
+type DatesRead = (CalendarDateIndex, Vec<Notice>);
+type ShapesRead = (shapes::ShapeRows, ShapeInternTable, Vec<Notice>);
+type TripsRead = (Vec<TripRecord>, TripInternTable, Vec<Notice>);
+type StopTimesRead = (StopTimesIndex, Vec<Notice>);
+
+/// Results of the files that K2 reads from the ZIP, when they were read at the same time.
+#[derive(Default)]
+struct StreamedFiles {
+    calendar_dates: Option<DatesRead>,
+    shapes: Option<ShapesRead>,
+    trips: Option<TripsRead>,
+    stop_times: Option<StopTimesRead>,
+}
+
+/// Less text than this is read one file after the other: threads would not pay off.
+#[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+const READ_TOGETHER_MIN_BYTES: u64 = if cfg!(test) { 0 } else { 8 << 20 };
+
+/// True when the four streamed files can be read at the same time and still share one byte budget.
+/// The ZIP reader never gives more bytes than an entry declares, so if the declared sizes stay
+/// below `limit` together, no file could reach its limit when they are read in turn either.
+/// Otherwise (or when an entry cannot be opened) they are read in turn, each with what is left.
+#[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+fn streams_fit_together(
+    files: &RawFiles,
+    stop_times: Option<&RawFile>,
+    zip: crate::gtfszip::ZipInput<'_>,
+    limit: usize,
+) -> bool {
+    let Ok(mut archive) = crate::gtfszip::open(zip) else {
+        return false;
+    };
+    let streamed = ["calendar_dates.txt", "shapes.txt", "trips.txt"].map(|name| files.get(name));
+    let mut total = 0u64;
+    for file in streamed.into_iter().chain([stop_times]).flatten() {
+        let Ok(entry) = archive.by_name(file.zip_entry_name.as_deref().unwrap_or(&file.name)) else {
+            return false;
+        };
+        total = total.saturating_add(entry.size());
+    }
+    (READ_TOGETHER_MIN_BYTES..limit as u64).contains(&total)
+}
+
+/// Reads the four streamed files at the same time. Call only if `streams_fit_together`.
+#[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+fn read_streams_together(
+    files: &RawFiles,
+    stop_times: Option<&RawFile>,
+    zip: crate::gtfszip::ZipInput<'_>,
+    budget: &mut StreamBudget,
+    has_booking_rules: bool,
+    build_trip_stop_set: bool,
+) -> StreamedFiles {
+    use crate::timing::Timer;
+    fn read<T>(
+        label: &str,
+        file: Option<&RawFile>,
+        limit: usize,
+        f: impl FnOnce(&RawFile, &mut StreamBudget) -> T,
+    ) -> Option<(T, StreamBudget)> {
+        let file = file?;
+        let _t = Timer::start(label);
+        let mut own = StreamBudget::new(limit);
+        Some((f(file, &mut own), own))
+    }
+    let limit = budget.limit();
+    let (dates, shapes, trips, stop_times) = std::thread::scope(|scope| {
+        let dates = scope.spawn(|| {
+            read("K2::calendar_dates", files.get("calendar_dates.txt"), limit, |file, own| {
+                validate_calendar_dates_with_limits(file, Some(zip), None, Some(own))
+            })
+        });
+        let shapes = scope.spawn(|| {
+            read("K2::shapes", files.get("shapes.txt"), limit, |file, own| {
+                validate_shapes_with_limits(file, Some(zip), None, Some(own))
+            })
+        });
+        let trips = scope.spawn(|| {
+            read("K2::trips", files.get("trips.txt"), limit, |file, own| {
+                validate_trips_with_limits(file, Some(zip), None, Some(own))
+            })
+        });
+        let stop_times = read("K2::stop_times", stop_times, limit, |file, own| {
+            validate_stop_times_with_limits_and_trip_stop_set(
+                file,
+                Some(zip),
+                has_booking_rules,
+                None,
+                Some(own),
+                build_trip_stop_set,
+            )
+        });
+        (joined(dates), joined(shapes), joined(trips), stop_times)
+    });
+    // In the order in which the files are read in turn.
+    StreamedFiles {
+        calendar_dates: dates.map(|(read, own)| budget.absorb(own, read)),
+        shapes: shapes.map(|(read, own)| budget.absorb(own, read)),
+        trips: trips.map(|(read, own)| budget.absorb(own, read)),
+        stop_times: stop_times.map(|(read, own)| budget.absorb(own, read)),
+    }
+}
+
+/// The thread's result; a panic goes on in the caller.
+#[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+fn joined<T>(handle: std::thread::ScopedJoinHandle<'_, T>) -> T {
+    handle.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+}
+
 /// The full pipeline can materialize derivatives only for files where K1 actually produced a
 /// DQ_016 root. Direct K2 callers preserve the old output through the API above.
 pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
@@ -400,6 +509,42 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     // live at the SAME TIME while the stop_times index is built (~K1-raw peak).
     let stop_times_file = files.remove("stop_times.txt");
 
+    // stop_times needs both of these; the notices are added in their usual place below.
+    let booking_rules = files.get("booking_rules.txt").map(|file| {
+        let _t = Timer::start("K2::booking_rules");
+        validate_booking_rules(file)
+    });
+    let has_booking_rules = booking_rules.as_ref().is_some_and(|(rules, _)| !rules.is_empty());
+    let build_trip_stop_set = stop_times_file.is_some()
+        && [
+            "transfers.txt",
+            "fare_rules.txt",
+            "fare_attributes.txt",
+            "fare_media.txt",
+            "fare_products.txt",
+            "fare_leg_rules.txt",
+            "fare_leg_join_rules.txt",
+            "fare_transfer_rules.txt",
+        ]
+        .iter()
+        .any(|name| files.contains_key(*name));
+    #[cfg_attr(not(all(feature = "parallel", not(target_family = "wasm"))), allow(unused_mut))]
+    let mut streamed = StreamedFiles::default();
+    #[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+    if let (Some(zip), Some(budget), None) = (zip_bytes, stream_budget.as_mut(), max_stream_rows) {
+        if streams_fit_together(&files, stop_times_file.as_ref(), zip, budget.limit()) {
+            streamed = read_streams_together(
+                &files,
+                stop_times_file.as_ref(),
+                zip,
+                budget,
+                has_booking_rules,
+                build_trip_stop_set,
+            );
+            mem_log("K2 after the streamed files");
+        }
+    }
+
     if let Some(file) = files.get("agency.txt") {
         let _t = Timer::start("K2::agency");
         let (agency_records, agency_notices) = validate_agency(file);
@@ -443,13 +588,15 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     }
 
     if let Some(file) = files.get("calendar_dates.txt") {
-        let _t = Timer::start("K2::calendar_dates");
-        let (calendar_date_records, calendar_date_notices) = validate_calendar_dates_with_limits(
-            file,
-            zip_bytes,
-            max_stream_rows,
-            stream_budget.as_mut().map(|budget| &mut *budget),
-        );
+        let (calendar_date_records, calendar_date_notices) = streamed.calendar_dates.take().unwrap_or_else(|| {
+            let _t = Timer::start("K2::calendar_dates");
+            validate_calendar_dates_with_limits(
+                file,
+                zip_bytes,
+                max_stream_rows,
+                stream_budget.as_mut().map(|budget| &mut *budget),
+            )
+        });
         records.calendar_dates = calendar_date_records;
         notices.extend(calendar_date_notices);
         records.streaming_row_counts.insert(
@@ -537,13 +684,15 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     }
 
     if let Some(file) = files.get("shapes.txt") {
-        let _t = Timer::start("K2::shapes");
-        let (shape_records, shape_interns, shape_notices) = validate_shapes_with_limits(
-            file,
-            zip_bytes,
-            max_stream_rows,
-            stream_budget.as_mut().map(|budget| &mut *budget),
-        );
+        let (shape_records, shape_interns, shape_notices) = streamed.shapes.take().unwrap_or_else(|| {
+            let _t = Timer::start("K2::shapes");
+            validate_shapes_with_limits(
+                file,
+                zip_bytes,
+                max_stream_rows,
+                stream_budget.as_mut().map(|budget| &mut *budget),
+            )
+        });
         records.shapes = shape_records;
         records.shape_interns = shape_interns;
         notices.extend(shape_notices);
@@ -602,13 +751,15 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     }
 
     if let Some(file) = files.get("trips.txt") {
-        let _t = Timer::start("K2::trips");
-        let (trip_records, trip_interns, trip_notices) = validate_trips_with_limits(
-            file,
-            zip_bytes,
-            max_stream_rows,
-            stream_budget.as_mut().map(|budget| &mut *budget),
-        );
+        let (trip_records, trip_interns, trip_notices) = streamed.trips.take().unwrap_or_else(|| {
+            let _t = Timer::start("K2::trips");
+            validate_trips_with_limits(
+                file,
+                zip_bytes,
+                max_stream_rows,
+                stream_budget.as_mut().map(|budget| &mut *budget),
+            )
+        });
         records.trips = trip_records;
         records.trip_interns = trip_interns;
         notices.extend(trip_notices);
@@ -623,9 +774,7 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
         records.areas = parse_areas(file);
     }
 
-    if let Some(file) = files.get("booking_rules.txt") {
-        let _t = Timer::start("K2::booking_rules");
-        let (bkr_records, bkr_notices) = validate_booking_rules(file);
+    if let Some((bkr_records, bkr_notices)) = booking_rules {
         records.booking_rules = bkr_records;
         notices.extend(bkr_notices);
     }
@@ -727,32 +876,20 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     // #15 W2: all other raw files have been parsed; before building the stop_times index,
     // drop the rest of k1.files (including large shapes raw rows) → K2 peak falls by ~K1-raw.
     mem_log("K2 before stop_times (dropping raw files)");
-    let build_trip_stop_set = stop_times_file.is_some()
-        && [
-            "transfers.txt",
-            "fare_rules.txt",
-            "fare_attributes.txt",
-            "fare_media.txt",
-            "fare_products.txt",
-            "fare_leg_rules.txt",
-            "fare_leg_join_rules.txt",
-            "fare_transfer_rules.txt",
-        ]
-        .iter()
-        .any(|name| files.contains_key(*name));
     drop(files);
     mem_log("K2 after drop(files)");
     if let Some(file) = &stop_times_file {
-        let _t = Timer::start("K2::stop_times");
-        let has_booking_rules = !records.booking_rules.is_empty();
-        let (stm_index, stop_time_notices) = validate_stop_times_with_limits_and_trip_stop_set(
-            file,
-            zip_bytes,
-            has_booking_rules,
-            max_stream_rows,
-            stream_budget.as_mut().map(|budget| &mut *budget),
-            build_trip_stop_set,
-        );
+        let (stm_index, stop_time_notices) = streamed.stop_times.take().unwrap_or_else(|| {
+            let _t = Timer::start("K2::stop_times");
+            validate_stop_times_with_limits_and_trip_stop_set(
+                file,
+                zip_bytes,
+                has_booking_rules,
+                max_stream_rows,
+                stream_budget.as_mut().map(|budget| &mut *budget),
+                build_trip_stop_set,
+            )
+        });
         records.stop_times_index = stm_index;
         notices.extend(stop_time_notices);
         records.streaming_row_counts.insert(
@@ -992,5 +1129,106 @@ mod tests {
             Some(false)
         );
         assert_eq!(result.records.location_group_stops_has_stop_id, Some(true));
+    }
+
+    /// A feed whose four streamed files have findings; `broken` damages one of them. The invalid
+    /// UTF-8 comes after the first 8 KB, which K1 checks itself.
+    #[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+    fn streamed_zip(broken: Option<&str>) -> (Vec<u8>, u64) {
+        use std::io::Write;
+        let mut stop_times = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n".to_vec();
+        for i in 0..400 {
+            let time = if i % 50 == 0 { "8:99:00" } else { "08:00:00" };
+            stop_times.extend(format!("T{},{time},08:00:00,S{},{}\n", i / 4, i % 9, i % 4).bytes());
+        }
+        stop_times.extend(b"T9\xFF,08:00:00,08:00:00,S1,1\n");
+        let mut shapes = b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n".to_vec();
+        shapes.extend((0..400).flat_map(|i| format!("H,{},29.0,{}\n", 41 + i % 60, i / 2).into_bytes()));
+        let mut trips = b"route_id,service_id,trip_id,shape_id,direction_id\n".to_vec();
+        trips.extend((0..400).flat_map(|i| format!("R,C,T{},H,{}\n", i % 390, i % 4).into_bytes()));
+        let mut dates = b"service_id,date,exception_type\n".to_vec();
+        dates.extend((0..1200).flat_map(|i| format!("C{i},202601{:02},{}\n", i % 40, i % 4).into_bytes()));
+        dates.extend(b"C\xFF,20260101,1\n");
+        let files = [
+            ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n1,A,https://a.example,UTC\n".to_vec()),
+            ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR,1,1,3\n".to_vec()),
+            ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\nS1,A,41.0,29.0\n".to_vec()),
+            ("calendar_dates.txt", dates),
+            ("shapes.txt", shapes),
+            ("trips.txt", trips),
+            ("stop_times.txt", stop_times),
+        ];
+        let streamed: u64 = files[3..].iter().map(|(_, bytes)| bytes.len() as u64).sum();
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        for (name, bytes) in &files {
+            writer.start_file(*name, stored).unwrap();
+            writer.write_all(bytes).unwrap();
+        }
+        let mut zip = writer.finish().unwrap().into_inner();
+        if let Some(name) = broken {
+            // One changed byte near the end of the entry: its checksum no longer matches.
+            let bytes = &files.iter().find(|(n, _)| *n == name).unwrap().1;
+            let at = zip.windows(bytes.len()).position(|w| w == bytes.as_slice()).unwrap();
+            zip[at + bytes.len() - 2] ^= 1;
+        }
+        (zip, streamed)
+    }
+
+    #[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+    #[test]
+    fn streams_read_together_only_below_the_shared_limit() {
+        let (zip, bytes) = streamed_zip(None);
+        let mut files = crate::k1_parse::parse(&zip, &ValidatorConfig::default()).unwrap().files;
+        let stop_times = files.remove("stop_times.txt");
+        let fit = |limit: u64| streams_fit_together(&files, stop_times.as_ref(), (&zip).into(), limit as usize);
+        assert!(fit(bytes + 1));
+        assert!(!fit(bytes));
+    }
+
+    /// Reading at the same time gives what reading in turn gives: findings, records, and what is
+    /// left of the byte budget, also for an entry that cannot be read to its end.
+    #[cfg(all(feature = "parallel", not(target_family = "wasm")))]
+    #[test]
+    fn streams_read_together_like_in_turn() {
+        let names = ["calendar_dates.txt", "shapes.txt", "trips.txt", "stop_times.txt"];
+        for broken in std::iter::once(None).chain(names.into_iter().map(Some)) {
+            // K1 reads small entries to their end and would stop at the damaged one.
+            let (whole, _) = streamed_zip(None);
+            let mut files = crate::k1_parse::parse(&whole, &ValidatorConfig::default()).unwrap().files;
+            let (zip, _) = streamed_zip(broken);
+            let stop_times = files.remove("stop_times.txt").unwrap();
+            let input = || crate::gtfszip::ZipInput::from(&zip);
+
+            let mut turn = StreamBudget::new(1 << 20);
+            let dates = validate_calendar_dates_with_limits(&files["calendar_dates.txt"], Some(input()), None, Some(&mut turn));
+            let shapes = validate_shapes_with_limits(&files["shapes.txt"], Some(input()), None, Some(&mut turn));
+            let trips = validate_trips_with_limits(&files["trips.txt"], Some(input()), None, Some(&mut turn));
+            let times = validate_stop_times_with_limits_and_trip_stop_set(
+                &stop_times, Some(input()), false, None, Some(&mut turn), true,
+            );
+
+            let mut shared = StreamBudget::new(1 << 20);
+            let got = read_streams_together(&files, Some(&stop_times), input(), &mut shared, false, true);
+            let (d, s, t, st) = (
+                got.calendar_dates.unwrap(), got.shapes.unwrap(), got.trips.unwrap(), got.stop_times.unwrap(),
+            );
+            let text = |notices: &[Notice]| format!("{notices:?}");
+            for (name, a, b) in [
+                (names[0], &dates.1, &d.1), (names[1], &shapes.2, &s.2),
+                (names[2], &trips.2, &t.2), (names[3], &times.1, &st.1),
+            ] {
+                assert!(!a.is_empty(), "{name}: the test feed should have findings");
+                assert_eq!(text(a), text(b), "{name}, broken {broken:?}");
+            }
+            assert_eq!(dates.0.raw_row_count, d.0.raw_row_count);
+            assert_eq!(shapes.0.len(), s.0.len());
+            assert_eq!(trips.0.len(), t.0.len());
+            assert_eq!(times.0.total_rows, st.0.total_rows);
+            assert_eq!(turn.limit(), shared.limit(), "broken {broken:?}");
+            let left = turn.into_parts();
+            assert_eq!(left.0, broken.map(str::to_string).into_iter().collect::<Vec<_>>());
+            assert_eq!(left, shared.into_parts(), "broken {broken:?}");
+        }
     }
 }
