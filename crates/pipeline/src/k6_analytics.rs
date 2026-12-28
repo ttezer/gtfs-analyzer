@@ -2549,6 +2549,7 @@ fn distance_patterns<'a>(records: &'a EntityRecords, idx: &StopTimesIndex<'_>) -
 /// dedup ergonomics issue; can be handled as pattern-level grouping".)
 struct Stm014Seg<'a> {
     route_label: &'a str,
+    /// Stop sequences on the smallest row (see `line`).
     seq_a: u32,
     seq_b: u32,
     threshold: f64,
@@ -2615,6 +2616,7 @@ struct Stm061Pair<'a> {
     seq_a: u32,
     seq_b: u32,
     threshold: f64,
+    /// Distance of the example trip: trips can take different stops between A and B.
     dist_km: f64,
     /// Smallest stop_times row — for deterministic output (map order is random).
     line: u64,
@@ -3458,6 +3460,7 @@ fn check_speed_and_duration<'a>(
                             {
                                 pair.seq_a = stimes[i].stop_sequence().unwrap_or(0);
                                 pair.seq_b = stimes[j].stop_sequence().unwrap_or(0);
+                                pair.dist_km = dist_km;
                                 pair.example_trip = trip_id;
                                 pair.example_departure = departure;
                                 pair.example_arrival = arrival;
@@ -3875,7 +3878,11 @@ fn check_speed_and_duration<'a>(
                     seg.speed_max = seg.speed_max.max(speed);
                     seg.distance_min_km = seg.distance_min_km.min(dist_km);
                     seg.distance_max_km = seg.distance_max_km.max(dist_km);
-                    seg.line = seg.line.min(b.line as u64);
+                    if (b.line as u64) < seg.line {
+                        seg.line = b.line as u64;
+                        seg.seq_a = a.stop_sequence().unwrap_or(0);
+                        seg.seq_b = b.stop_sequence().unwrap_or(0);
+                    }
                     seg.trips.push(trip_id);
                     match ws_join {
                         Some((ws_threshold, file)) if speed <= ws_threshold => {
@@ -4027,7 +4034,9 @@ fn check_speed_and_duration<'a>(
                     seg.speed_max = seg.speed_max.max(speed);
                     seg.distance_min_km = seg.distance_min_km.min(path_km);
                     seg.distance_max_km = seg.distance_max_km.max(path_km);
-                    seg.line = seg.line.min(b.line as u64);
+                    if (b.line as u64) < seg.line {
+                        (seg.line, seg.seq_a, seg.seq_b) = (b.line as u64, seq_a, seq_b);
+                    }
                     seg.trips.push(trip_id);
                     match ws_join {
                         Some((ws_threshold, file)) if speed <= ws_threshold => {
@@ -4294,9 +4303,8 @@ fn check_speed_and_duration<'a>(
                         d.insert("direction_to_stop_id".to_string(), last_stop.to_string());
                     }
                 }
-                // Match by stop ids only: seq_a/seq_b come from whichever trip was inserted first,
-                // and FxHashMap order differs between 32- and 64-bit builds, so a sequence match
-                // would make this context appear on one platform and vanish on the other.
+                // Match by stop ids only: seq_a/seq_b belong to the trip on the smallest row, which
+                // need not be the sample trip, so a sequence match could drop this context.
                 let a_index = stops.iter().position(|stop| idx.stop_id_of(stop) == stop_a);
                 let b_index = a_index.and_then(|a| {
                     stops[a + 1..]
@@ -13056,41 +13064,42 @@ fn check_shape_paths<'a>(
     // B4: scan stop_headsign's 36 MB once for DQ_018+DQ_019 (previously twice).
     // Collect raw (line, value); mint notices below at their original block locations →
     // emission order, ctr, id, and content remain identical (only scans change 2→1).
-    // Each sample also keeps its row's trip, stop and sequence for the planner (`iter_trips`
-    // walks the same map in the same order as `iter_stops`, so the first-seen rows are unchanged).
+    // Each sample also keeps its row's trip, stop and sequence for the planner. The row is the
+    // first one in the file with that text: `iter_trips` walks a hash map, whose order differs
+    // between WASM and native builds.
     type HeadSignSample = (u64, String, String, String, Option<u32>);
     type HeadSignSamples = (Vec<HeadSignSample>, Vec<HeadSignSample>);
     let (dq_caps_hs, dq_lower_hs): HeadSignSamples = {
         let index = &records.stop_times_index;
-        let mut caps: Vec<HeadSignSample> = Vec::new();
-        let mut lower: Vec<HeadSignSample> = Vec::new();
-        let mut seen_caps: std::collections::HashSet<&str> = std::collections::HashSet::new();
-        let mut seen_lower: std::collections::HashSet<&str> = std::collections::HashSet::new();
+        let mut first: FxHashMap<&str, (&SmolStr, &CompactStopTime)> = FxHashMap::default();
         for (trip_id, stops) in index.iter_trips() {
             for st in stops {
                 if let Some(hs) = index.stop_headsign_of(st) {
-                    let s = hs.as_str();
-                    let sample = || {
-                        (
-                            st.line as u64,
-                            s.to_string(),
-                            trip_id.to_string(),
-                            index.stop_id_of(st).to_string(),
-                            st.stop_sequence(),
-                        )
-                    };
-                    if !seen_caps.contains(s) && is_all_caps(s) {
-                        seen_caps.insert(s);
-                        caps.push(sample());
-                    }
-                    if !seen_lower.contains(s) && is_all_lower(s) {
-                        seen_lower.insert(s);
-                        lower.push(sample());
+                    let row = first.entry(hs.as_str()).or_insert((trip_id, st));
+                    if st.line < row.1.line {
+                        *row = (trip_id, st);
                     }
                 }
             }
         }
-        (caps, lower)
+        let samples = |wanted: fn(&str) -> bool| {
+            let mut samples: Vec<HeadSignSample> = first
+                .iter()
+                .filter(|(text, _)| wanted(text))
+                .map(|(text, (trip_id, st))| {
+                    (
+                        st.line as u64,
+                        text.to_string(),
+                        trip_id.to_string(),
+                        index.stop_id_of(st).to_string(),
+                        st.stop_sequence(),
+                    )
+                })
+                .collect();
+            samples.sort_unstable_by_key(|sample| sample.0);
+            samples
+        };
+        (samples(is_all_caps), samples(is_all_lower))
     };
     let headsign_row_details = |n: &mut Notice, sample: &HeadSignSample| {
         let details = n.details.get_or_insert_with(Default::default);
@@ -17706,8 +17715,8 @@ mod tests {
     #[test]
     fn stm_014_sample_context_does_not_depend_on_stop_sequence() {
         // The sample trip (T1, smallest id) passes A→B at sequence 1→2; every other trip at 5→6.
-        // The segment's seq_a/seq_b come from whichever trip FxHashMap yields first, which differs
-        // between 32- and 64-bit builds. The sample context must not depend on that order.
+        // The segment's seq_a/seq_b belong to the trip on the smallest row. The sample context
+        // must not depend on them.
         let records = records_with(
             vec![
                 stop("P", 41.0, 29.0),
@@ -18906,6 +18915,50 @@ mod tests {
                 .map(String::as_str),
             Some("4"),
         );
+    }
+
+    /// Grouped speed findings describe one trip, whatever order the hash map gives the trips in:
+    /// STM_061 the distance of its fastest trip, STM_014 the stop sequences of its first row.
+    #[test]
+    fn grouped_speed_findings_do_not_mix_trips() {
+        let trips = 40u32;
+        let mut stoptimes = Vec::new();
+        for i in 0..trips {
+            // Every trip goes A → B → C with B a little further out and other sequences; the
+            // last trip is the fastest one and has the lowest lines.
+            let line = 2 + 3 * (trips - 1 - i) as u64;
+            let (id, seq) = (format!("T{i}"), 10 * i + 1);
+            let end = (8, 6, 59 - i);
+            stoptimes.push(stoptime(&id, seq, "A", (8, 0, 0), (8, 0, 0), line));
+            stoptimes.push(stoptime(&id, seq + 1, &format!("B{i}"), (8, 5, 0), (8, 5, 0), line + 1));
+            stoptimes.push(stoptime(&id, seq + 2, "C", end, end, line + 2));
+            // A second, adjacent pair that is too fast on every trip.
+            let id = format!("U{i}");
+            stoptimes.push(stoptime(&id, seq, "A", (9, 0, 0), (9, 0, 0), line + 1000));
+            stoptimes.push(stoptime(&id, seq + 1, "D", (9, 5, 0), (9, 5, 0), line + 1001));
+        }
+        let mut stops = vec![stop("A", 41.0, 29.0), stop("C", 41.54, 29.0), stop("D", 41.4, 29.0)];
+        stops.extend((0..trips).map(|i| stop(&format!("B{i}"), 41.08, 29.0 + i as f64 * 0.001)));
+        let ids = (0..trips).flat_map(|i| [format!("T{i}"), format!("U{i}")]);
+        let records = records_with(
+            stops,
+            vec![route("R1", 3)],
+            ids.map(|id| trip(&id, "R1")).collect(),
+            stoptimes,
+        );
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let detail = |rule: &str, stop_b: &str, key: &str| {
+            let n = result.notices.iter()
+                .find(|n| n.rule_id == rule && n.entity_id.as_deref().is_some_and(|e| e.ends_with(&format!("A→{stop_b}"))))
+                .unwrap_or_else(|| panic!("no {rule}"));
+            (n.message.clone(), n.details.as_ref().unwrap().get(key).cloned().unwrap_or_default())
+        };
+        let (_, example) = detail("STM_061", "C", "example_trip_id");
+        assert_eq!(example, "T39");
+        let km = haversine_km(41.0, 29.0, 41.08, 29.039) + haversine_km(41.08, 29.039, 41.54, 29.0);
+        assert_eq!(detail("STM_061", "C", "dist_km").1, format!("{km:.1}"));
+        let (message, _) = detail("STM_014", "D", "stop_a");
+        assert!(message.contains("between stop sequence 391-392 "), "{message}");
     }
 
     #[test]
@@ -26322,6 +26375,37 @@ mod tests {
             .into_iter()
             .filter(|n| n.rule_id == "DQ_018")
             .collect()
+    }
+
+    /// The example row of a repeated stop_headsign is the first one in the file, not the first one
+    /// a hash map happens to give (WASM and the CLI named different rows).
+    #[test]
+    fn dq_018_019_name_the_first_row_with_the_headsign() {
+        let trips = 40;
+        let mut stoptimes = Vec::new();
+        for i in 0..trips {
+            for (seq, text) in [(1, "CENTRAL STATION"), (2, "central station")] {
+                // The trip read last has the lowest lines.
+                let line = 2 + 2 * (trips - 1 - i) as u64 + seq as u64 - 1;
+                let mut row = stoptime(&format!("T{i}"), seq, "S1", (8, seq, 0), (8, seq, 0), line);
+                row.stop_headsign = Some(text.into());
+                stoptimes.push(row);
+            }
+        }
+        let records = records_with(
+            vec![stop("S1", 41.0, 29.0)],
+            vec![route("R1", 3)],
+            (0..trips).map(|i| trip(&format!("T{i}"), "R1")).collect(),
+            stoptimes,
+        );
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        for (rule, line) in [("DQ_018", 2), ("DQ_019", 3)] {
+            let found: Vec<_> = result.notices.iter()
+                .filter(|n| n.rule_id == rule && n.field.as_deref() == Some("stop_headsign"))
+                .map(|n| (n.line, n.details.as_ref().and_then(|d| d.get("trip_id").cloned())))
+                .collect();
+            assert_eq!(found, vec![(Some(line), Some(format!("T{}", trips - 1)))], "{rule}");
+        }
     }
 
     #[test]
