@@ -2671,6 +2671,11 @@ impl TripAlign {
 #[cfg(feature = "parallel")]
 type TripChunk = (Vec<u8>, Vec<usize>);
 
+/// A `TripChunk`, where its data starts (after the header in the first one) and the number of
+/// lines before that.
+#[cfg(feature = "parallel")]
+type StreamChunk = (Vec<u8>, Vec<usize>, usize, u64);
+
 /// Splits a compressed ZIP input into bounded chunks that close at trip boundaries. This keeps
 /// the native `parallel` path from holding the entire `stop_times.txt` body as `Vec<u8>`. If one
 /// trip exceeds the target size, that trip fits in one chunk; this controlled exception is safer
@@ -4357,7 +4362,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 && entry.size() > PARALLEL_BODY_STREAM_THRESHOLD
                             {
                                 const STREAM_CHUNK_BYTES: usize =
-                                    if cfg!(test) { 1_500 } else { 256 * 1024 * 1024 };
+                                    if cfg!(test) { 1_500 } else { 128 * 1024 * 1024 };
                                 let stream_limit = stream_budget
                                     .as_ref()
                                     .map(|budget| budget.limit())
@@ -4375,119 +4380,133 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     failed: false,
                                 };
                                 let mut pending = Vec::with_capacity(STREAM_CHUNK_BYTES);
-                                let mut first_chunk = true;
+                                let mut header_read = false;
                                 let mut eof = false;
                                 let workers = std::thread::available_parallelism()
                                     .map(|v| v.get().clamp(1, 3))
                                     .unwrap_or(2);
-                                let mut next_line = 1u64;
-                                let mut chunk_no = 0usize;
-                                while let Ok(Some((mut chunk, quoted))) = read_bounded_trip_chunk(
-                                    &mut guarded,
-                                    &mut pending,
-                                    STREAM_CHUNK_BYTES,
-                                    cols.trip_id,
-                                    first_chunk,
-                                    &mut eof,
-                                ) {
+                                let chunks = std::iter::from_fn(|| {
+                                    if eof {
+                                        return None;
+                                    }
+                                    let (mut chunk, quoted) = read_bounded_trip_chunk(
+                                        &mut guarded,
+                                        &mut pending,
+                                        STREAM_CHUNK_BYTES,
+                                        cols.trip_id,
+                                        !header_read,
+                                        &mut eof,
+                                    )
+                                    .ok()??;
                                     if guarded.failed {
                                         cut_row(&mut chunk, &quoted);
                                     }
-                                    let data_start = if !first_chunk {
-                                        0
-                                    } else if let Some((start, lines)) =
-                                        data_start_after_header(&chunk)
-                                    {
-                                        next_line += lines;
-                                        first_chunk = false;
-                                        start
+                                    let (data_start, lines) = if header_read {
+                                        (0, 0)
+                                    } else if let Some(found) = data_start_after_header(&chunk) {
+                                        header_read = true;
+                                        found
                                     } else {
                                         // Nothing but blank lines so far (or no line end at all):
                                         // the next chunk still has to find the header.
-                                        next_line += count_lines(&chunk, 0, chunk.len(), &quoted);
-                                        chunk.len()
+                                        (chunk.len(), count_lines(&chunk, 0, chunk.len(), &quoted))
                                     };
-                                    // Chunks end on line boundaries, so a multibyte
-                                    // character is never split here (security review #9).
-                                    if let Err(e) = std::str::from_utf8(&chunk[data_start..]) {
-                                        if let Some(budget) = stream_budget.as_mut() {
-                                            let valid_end = data_start + e.valid_up_to();
-                                            let lines = count_lines(&chunk, data_start, valid_end, &quoted);
-                                            budget.mark_invalid_utf8(&file.name, next_line + lines);
-                                        }
-                                    }
-                                    chunk_no += 1;
-                                    crate::timing::mem_log(&format!(
-                                        "K2 st chunk {chunk_no} read ({} MB)",
-                                        chunk.len() >> 20
-                                    ));
-                                    // The split counts the chunk's lines as it cuts; they give
-                                    // the next chunk's first line, so the chunk is read once.
-                                    let (ranges, after) = split_chunk_at_trip_boundaries(
-                                        &chunk,
-                                        cols.trip_id,
-                                        workers,
-                                        data_start,
-                                        next_line,
-                                        &quoted,
-                                    );
-                                    let parts: Vec<StChunk> = ranges
-                                        .par_iter()
-                                        .map(|&(bs, be, first_line)| {
-                                            let mut c = StChunk {
-                                                has_booking_rules,
-                                                ..StChunk::default()
-                                            };
-                                            c.rfc.piece = true;
-                                            let mut rdr = ZipCsvReader::with_limits(
-                                                Cursor::new(&chunk[bs..be]),
-                                                stream_limit,
-                                                None,
-                                            )
-                                                .after_header();
-                                            let mut fields: Vec<Vec<u8>> =
-                                                Vec::with_capacity(header_count + 1);
-                                            while rdr.next_record(&mut fields) {
-                                                if fields.len() == 1 && fields[0].is_empty() {
-                                                    continue;
-                                                }
-                                                let line = first_line + rdr.line() - 1;
-                                                let row: Vec<Cow<'_, str>> = fields
-                                                    .iter()
-                                                    .map(|f| match std::str::from_utf8(f) {
-                                                        Ok(x) => Cow::Borrowed(x),
-                                                        Err(_) => Cow::Owned(
-                                                            String::from_utf8_lossy(f).into_owned(),
-                                                        ),
-                                                    })
-                                                    .collect();
-                                                c.unclosed |= rdr.unclosed;
-                                                if let Some((k, ex, col)) = rdr.rfc.take() {
-                                                    c.rfc.observe(line, k, &ex, col);
-                                                    c.rfc.attach_row(line, &row, &file.headers, &file.name);
-                                                }
-                                                process(&mut c, &row, line);
+                                    Some((chunk, quoted, data_start, lines))
+                                });
+                                let mut next_line = 1u64;
+                                let mut chunk_no = 0usize;
+                                let parse = |chunks: &mut dyn Iterator<Item = StreamChunk>| {
+                                    for (chunk, quoted, data_start, lines) in chunks {
+                                        next_line += lines;
+                                        // Chunks end on line boundaries, so a multibyte
+                                        // character is never split here (security review #9).
+                                        if let Err(e) = std::str::from_utf8(&chunk[data_start..]) {
+                                            if let Some(budget) = stream_budget.as_mut() {
+                                                let valid_end = data_start + e.valid_up_to();
+                                                let lines = count_lines(&chunk, data_start, valid_end, &quoted);
+                                                budget.mark_invalid_utf8(&file.name, next_line + lines);
                                             }
-                                            c
-                                        })
-                                        .collect();
-                                    crate::timing::mem_log(&format!(
-                                        "K2 st chunk {chunk_no} parsed"
-                                    ));
-                                    // The parts own their data; free the raw chunk before the
-                                    // merge grows `all_rows`, so both are not alive at once.
-                                    drop(chunk);
-                                    for c in parts {
-                                        st.merge(c, &file.name);
+                                        }
+                                        chunk_no += 1;
+                                        crate::timing::mem_log(&format!(
+                                            "K2 st chunk {chunk_no} read ({} MB)",
+                                            chunk.len() >> 20
+                                        ));
+                                        // The split counts the chunk's lines as it cuts; they give
+                                        // the next chunk's first line, so the chunk is read once.
+                                        let (ranges, after) = split_chunk_at_trip_boundaries(
+                                            &chunk,
+                                            cols.trip_id,
+                                            workers,
+                                            data_start,
+                                            next_line,
+                                            &quoted,
+                                        );
+                                        let parts: Vec<StChunk> = ranges
+                                            .par_iter()
+                                            .map(|&(bs, be, first_line)| {
+                                                let mut c = StChunk {
+                                                    has_booking_rules,
+                                                    ..StChunk::default()
+                                                };
+                                                c.rfc.piece = true;
+                                                let mut rdr = ZipCsvReader::with_limits(
+                                                    Cursor::new(&chunk[bs..be]),
+                                                    stream_limit,
+                                                    None,
+                                                )
+                                                    .after_header();
+                                                let mut fields: Vec<Vec<u8>> =
+                                                    Vec::with_capacity(header_count + 1);
+                                                while rdr.next_record(&mut fields) {
+                                                    if fields.len() == 1 && fields[0].is_empty() {
+                                                        continue;
+                                                    }
+                                                    let line = first_line + rdr.line() - 1;
+                                                    let row: Vec<Cow<'_, str>> = fields
+                                                        .iter()
+                                                        .map(|f| match std::str::from_utf8(f) {
+                                                            Ok(x) => Cow::Borrowed(x),
+                                                            Err(_) => Cow::Owned(
+                                                                String::from_utf8_lossy(f).into_owned(),
+                                                            ),
+                                                        })
+                                                        .collect();
+                                                    c.unclosed |= rdr.unclosed;
+                                                    if let Some((k, ex, col)) = rdr.rfc.take() {
+                                                        c.rfc.observe(line, k, &ex, col);
+                                                        c.rfc.attach_row(line, &row, &file.headers, &file.name);
+                                                    }
+                                                    process(&mut c, &row, line);
+                                                }
+                                                c
+                                            })
+                                            .collect();
+                                        crate::timing::mem_log(&format!(
+                                            "K2 st chunk {chunk_no} parsed"
+                                        ));
+                                        // The parts own their data; free the raw chunk before the
+                                        // merge grows `all_rows`, so both are not alive at once.
+                                        drop(chunk);
+                                        for c in parts {
+                                            st.merge(c, &file.name);
+                                        }
+                                        crate::timing::mem_log(&format!(
+                                            "K2 st chunk {chunk_no} merged"
+                                        ));
+                                        st.log_mem_report(&format!("chunk {chunk_no}"));
+                                        next_line = after;
                                     }
-                                    crate::timing::mem_log(&format!(
-                                        "K2 st chunk {chunk_no} merged"
-                                    ));
-                                    st.log_mem_report(&format!("chunk {chunk_no}"));
-                                    next_line = after;
-                                    if eof {
-                                        break;
-                                    }
+                                };
+                                // The next chunk is decompressed while this one is parsed. Two are
+                                // held at most, as much as one of twice the size.
+                                #[cfg(not(target_family = "wasm"))]
+                                crate::prefetch::with_next_ready(chunks, parse);
+                                // The WASM thread pool cannot start a thread of its own.
+                                #[cfg(target_family = "wasm")]
+                                {
+                                    let (mut parse, mut chunks) = (parse, chunks);
+                                    parse(&mut chunks);
                                 }
                                 let failed = guarded.failed;
                                 if let Some(budget) = stream_budget.as_mut() {
@@ -6277,6 +6296,55 @@ mod tests {
                 + usize::from(u16::from_le_bytes([zip[28], zip[29]]));
             zip[data] = 0x07;
             assert_eq!(run(&zip), (false, vec![name.to_string()]), "{name}: unreadable");
+        }
+    }
+
+    /// A ZIP entry that breaks in the middle: the path that reads large files in chunks keeps the
+    /// rows a serial reader keeps, without the row the break fell in, and marks the file incomplete.
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn a_broken_large_file_keeps_its_whole_rows_only() {
+        use std::io::Write;
+        let headers = vec!["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"];
+        let mut seed = 5u64;
+        let mut body = headers.join(",") + "\n";
+        for row in 0..12_000 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            body += &format!("T{},08:00:00,08:00:00,S{},{}\n", row / 9, seed >> 40, row % 9);
+        }
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        writer.start_file("stop_times.txt", zip::write::SimpleFileOptions::default()).unwrap();
+        writer.write_all(body.as_bytes()).unwrap();
+        let zip = writer.finish().unwrap().into_inner();
+        let mut file = make_file(headers, vec![]);
+        file.raw_text = None;
+        file.zip_entry_name = Some("stop_times.txt".to_string());
+        for percent in [55, 65, 75, 85, 95] {
+            let mut zip = zip.clone();
+            let at = zip.len() * percent / 100;
+            zip[at..at + 200].fill(0xFF);
+
+            let mut archive = crate::gtfszip::open(crate::gtfszip::ZipInput::from(&zip[..])).unwrap();
+            let mut serial = ZipCsvReader::new(archive.by_name("stop_times.txt").unwrap());
+            let (mut fields, mut expected) = (Vec::new(), Vec::new());
+            while serial.next_record(&mut fields) {
+                if serial.line() > 1 {
+                    expected.push((serial.line(), String::from_utf8(fields[3].clone()).unwrap()));
+                }
+            }
+            assert!(serial.incomplete() && expected.len() > 1000, "{percent}%: {}", expected.len());
+
+            let mut budget = StreamBudget::new(8 << 20);
+            let input = Some((&zip[..]).into());
+            let (index, _) = validate_stop_times_with_limits(&file, input, false, None, Some(&mut budget));
+            let mut rows: Vec<_> = index
+                .iter_trips()
+                .flat_map(|(_, rows)| rows.iter())
+                .map(|r| (r.line as u64, index.stop_intern[r.stop_idx as usize].to_string()))
+                .collect();
+            rows.sort();
+            assert!(rows == expected, "{percent}%: {} rows, not {}", rows.len(), expected.len());
+            assert_eq!(budget.into_parts().0, vec!["stop_times.txt".to_string()], "{percent}%");
         }
     }
 

@@ -70,6 +70,33 @@ where
     })
 }
 
+/// Runs `f` over the items of `source`. A background thread makes the next item while `f` works
+/// on the current one, and waits with it: never more than one is ready ahead. The thread ends
+/// with `source`, or when `f` returns.
+pub(crate) fn with_next_ready<I, T>(
+    source: I,
+    f: impl FnOnce(&mut dyn Iterator<Item = I::Item>) -> T,
+) -> T
+where
+    I: Iterator + Send,
+    I::Item: Send,
+{
+    std::thread::scope(|scope| {
+        // Capacity 0: `send` returns when the item is taken, and only then is the next one made.
+        let (tx, rx) = sync_channel(0);
+        scope.spawn(move || {
+            for item in source {
+                if tx.send(item).is_err() {
+                    break;
+                }
+            }
+        });
+        // `into_iter` owns the receiver, so it is gone (also after a panic in `f`) before the
+        // scope joins, and a thread blocked on `send` ends.
+        f(&mut rx.into_iter())
+    })
+}
+
 enum End {
     Eof,
     Error(io::ErrorKind, String),
@@ -196,6 +223,38 @@ mod tests {
             let pre = with_prefetch(source(len, fail_at), limit, |r| drain(r, limit));
             assert_eq!(direct, pre, "len={len} fail_at={fail_at:?} limit={limit:?}");
         }
+    }
+
+    #[test]
+    fn next_ready_keeps_the_order_and_makes_one_item_ahead() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let made = AtomicUsize::new(0);
+        let source = (0..200).inspect(|_| {
+            made.fetch_add(1, Ordering::SeqCst);
+        });
+        let got = with_next_ready(source, |items| {
+            items
+                .inspect(|item| {
+                    std::thread::yield_now();
+                    // Items 0..=item were taken; one more may be ready.
+                    assert!(made.load(Ordering::SeqCst) <= item + 2);
+                })
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(got, (0..200).collect::<Vec<_>>());
+    }
+
+    /// Neither side may wait for the other for ever when one of them ends early.
+    #[test]
+    fn next_ready_ends_when_either_side_stops() {
+        assert_eq!(with_next_ready(0.., |items| items.nth(3)), Some(3));
+        assert_eq!(with_next_ready(0.., |_| 7), 7);
+        let quiet = |f: &(dyn Fn() + std::panic::RefUnwindSafe)| std::panic::catch_unwind(f).is_err();
+        assert!(quiet(&|| with_next_ready(0.., |items| assert!(items.next().is_none()))));
+        assert!(quiet(&|| {
+            let source = (0..9).inspect(|&i| assert!(i < 3));
+            with_next_ready(source, |items| items.for_each(drop))
+        }));
     }
 
     #[test]
