@@ -1574,12 +1574,19 @@ struct TimeGroups {
     /// whole file is written that way (`finish`).
     rows: u64,
     bad: [u64; 2],
+    /// The trip of the first row, whether every row so far is of that run, and per rule the
+    /// group opened in it: `merge` joins it to the group that is open before the cut.
+    first_trip: Option<SmolStr>,
+    first_run: bool,
+    lead: [Option<usize>; 2],
 }
 
 /// One group: its first malformed row and the number of malformed rows.
 struct TimeGroup {
     trip: SmolStr,
     line: u64,
+    /// Line of the second malformed row; 0 when there is none.
+    second: u64,
     raw: SmolStr,
     rows: u32,
     which: u8,
@@ -1605,6 +1612,13 @@ impl TimeGroups {
     /// in the file and does not depend on where the file is cut for parallel reading.
     fn row(&mut self, trip: &SmolStr) {
         self.rows += 1;
+        match &self.first_trip {
+            None => {
+                self.first_trip = Some(trip.clone());
+                self.first_run = true;
+            }
+            Some(first) => self.first_run = self.first_run && first == trip,
+        }
         for open in &mut self.open {
             if open.is_some_and(|i| self.groups[i].trip != *trip) {
                 *open = None;
@@ -1618,13 +1632,20 @@ impl TimeGroups {
         let rows = match self.open[which] {
             Some(i) if self.groups[i].trip == *trip => {
                 self.groups[i].rows += 1;
+                if self.groups[i].rows == 2 {
+                    self.groups[i].second = line;
+                }
                 self.groups[i].rows
             }
             _ => {
                 self.open[which] = Some(self.groups.len());
+                if self.first_run {
+                    self.lead[which] = self.open[which];
+                }
                 self.groups.push(TimeGroup {
                     trip: trip.clone(),
                     line,
+                    second: 0,
                     raw: SmolStr::new(raw),
                     rows: 1,
                     which: which as u8,
@@ -1639,15 +1660,67 @@ impl TimeGroups {
         }
     }
 
-    /// Appends the groups of `other`, which comes LATER in the file.
+    /// Appends the groups of `other`, which comes LATER in the file. The cut can be inside a trip:
+    /// a skipped row (a repeated header, a row of blanks) looks like a trip change to the
+    /// splitter. A group open at the cut then goes on in `other` and stays one group.
     #[cfg(feature = "parallel")]
     fn merge(&mut self, mut other: TimeGroups) {
-        self.open = [None; 2];
+        if other.rows == 0 {
+            return;
+        }
+        let base = self.groups.len();
+        let mut joined = [None; 2];
+        for which in 0..2 {
+            let open = self.open[which]
+                .filter(|&i| other.first_trip.as_ref() == Some(&self.groups[i].trip));
+            if let (Some(i), Some(lead)) = (open, other.lead[which]) {
+                let (line, second) = (other.groups[lead].line, other.groups[lead].second);
+                let group = &mut self.groups[i];
+                // `raw` keeps the first two rows of a group only.
+                if group.rows == 1 {
+                    group.second = line;
+                } else {
+                    other.drop_raw(line, which);
+                }
+                other.drop_raw(second, which);
+                group.rows += other.groups[lead].rows;
+                joined[which] = Some(lead);
+            }
+            // Still open at the end of `other`: its own open group, or this one when all of
+            // `other` is the same run.
+            self.open[which] = match other.open[which] {
+                Some(o) if joined[which] != Some(o) => Some(o),
+                _ => None,
+            }
+            .map(|o| base + o)
+            .or(open.filter(|_| other.first_run));
+        }
+        let removed_before = |i: usize| joined.iter().flatten().filter(|&&j| base + j < i).count();
+        for open in self.open.iter_mut().flatten().filter(|i| **i >= base) {
+            *open -= removed_before(*open);
+        }
+        let mut at = 0;
+        other.groups.retain(|_| {
+            at += 1;
+            !joined.contains(&Some(at - 1))
+        });
         self.groups.append(&mut other.groups);
         self.raw.extend(other.raw);
         self.rows += other.rows;
         self.bad[0] += other.bad[0];
         self.bad[1] += other.bad[1];
+    }
+
+    /// Forgets the raw text of one rule's malformed row (line 0: there is none).
+    #[cfg(feature = "parallel")]
+    fn drop_raw(&mut self, line: u64, which: usize) {
+        if let std::collections::hash_map::Entry::Occupied(mut entry) = self.raw.entry(line) {
+            let (arrival, departure) = entry.get_mut();
+            *(if which == 0 { &mut *arrival } else { &mut *departure }) = None;
+            if arrival.is_none() && departure.is_none() {
+                entry.remove();
+            }
+        }
     }
 
     /// Builds the notices: one per group, or, for a field malformed on every row with more
@@ -5881,6 +5954,7 @@ mod tests {
             let mut body = headers.join(",") + ["\n", "\r"][usize::from(round % 4 > 1)];
             let trips = rnd(30) + 2;
             let mut seq = vec![0usize; trips + 1];
+            let mut data_rows = 0;
             for _ in 0..rnd(300) + 20 {
                 let t = rnd(trips + 1);
                 for _ in 0..rnd(4) + 1 {
@@ -5907,6 +5981,12 @@ mod tests {
                         _ => ["\n", "\r\n", "\r"][rnd(3)],
                     };
                     body += &format!("{trip},{time},{time},{stop},{seq},{sign}{eol}");
+                    // Rows that are reported and skipped, also inside a trip.
+                    data_rows += 1;
+                    if round % 3 == 0 && data_rows % 5 == 0 {
+                        body += &[headers.join(","), " , ,,,,".to_string()][data_rows % 2];
+                        body += eol;
+                    }
                 }
             }
             let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
@@ -5962,6 +6042,53 @@ mod tests {
             "{scattered} trips, {broken} feeds past the group limit, {grouped} grouped times, \
              {whole_file} whole-file times"
         );
+    }
+
+    /// Wherever the rows are cut, the merged groups are those of one pass over all rows: a cut
+    /// inside a trip must not split its group.
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn time_groups_do_not_depend_on_the_cuts() {
+        let mut seed = 3u64;
+        let mut rnd = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        fn read(rows: &[(u64, SmolStr, [bool; 2])]) -> TimeGroups {
+            let mut groups = TimeGroups::default();
+            for (line, trip, bad) in rows {
+                groups.row(trip);
+                for which in (0..2).filter(|&w| bad[w]) {
+                    groups.add(which, trip, *line, &format!("bad{which}-{line}"));
+                }
+            }
+            groups
+        }
+        fn show(g: &TimeGroups) -> String {
+            let groups: Vec<_> =
+                g.groups.iter().map(|g| (&g.trip, g.line, &g.raw, g.rows, g.which)).collect();
+            let raw: std::collections::BTreeMap<_, _> = g.raw.iter().collect();
+            format!("{groups:?} {raw:?} {} {:?}", g.rows, g.bad)
+        }
+        for _ in 0..3000 {
+            let mut rows = Vec::new();
+            for _ in 0..rnd(5) + 1 {
+                let trip = SmolStr::new(["", "T1", "T2"][rnd(3)]);
+                for _ in 0..rnd(6) + 1 {
+                    let bad = [rnd(3) > 0, rnd(3) > 0];
+                    rows.push((rows.len() as u64 + 2, trip.clone(), bad));
+                }
+            }
+            let mut merged = TimeGroups::default();
+            let mut from = 0;
+            while from < rows.len() {
+                // An empty piece now and then: a piece of skipped rows only.
+                let to = (from + rnd(5)).min(rows.len());
+                merged.merge(read(&rows[from..to]));
+                from = to;
+            }
+            assert_eq!(show(&merged), show(&read(&rows)), "{rows:?}");
+        }
     }
 
     /// A row's line end is not part of its last field: a trip_id in the last column compares
