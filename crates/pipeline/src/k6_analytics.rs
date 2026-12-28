@@ -270,14 +270,14 @@ pub fn analyze_with_files(
         let _t = Timer::start("K6::idx::build");
         StopTimesIndex::build(records, &trip_shape, k2_for_idx)
     };
-    // Shape geometry: ONE setup for four consumers (speed_and_duration, remaining_analytics, shp012, shp022).
+    // Shape geometry: ONE setup for four consumers (speed_and_duration, shape_distances + shape_paths, shp012, shp022).
     // See the measurement note in the ShapeIndex definition.
     let shape_idx = {
         let _t = Timer::start("K6::shape_idx::build");
         ShapeIndex::build(records)
     };
     // Rail trip/shape sets: ONE setup for the three consumers that relax geometry thresholds
-    // (geo_analytics, remaining_analytics, shp012) and for STM_045 — the shape_idx precedent.
+    // (geo_analytics, shape_distances + shape_paths, shp012) and for STM_045 — the shape_idx precedent.
     let rail = {
         let _t = Timer::start("K6::rail_index::build");
         rail_index(records, availability.unreadable("routes.txt"))
@@ -314,6 +314,14 @@ pub fn analyze_with_files(
                 task_names.push($name);
             } else {
                 skipped_checks.push($name.to_string());
+            }
+        };
+        // `K6::remaining_analytics` has the same condition and is the name listed as skipped.
+        ($name:literal, $condition:expr, $body:expr, reported_as_remaining_analytics) => {
+            if $condition {
+                tasks.push(Box::new($body));
+                #[cfg(feature = "parallel")]
+                task_names.push($name);
             }
         };
     }
@@ -460,6 +468,29 @@ pub fn analyze_with_files(
         );
         v
     });
+    // `shape_distances`, `remaining_analytics` and `shape_paths` were one check. They stay next to
+    // each other in this order, because the order of the notices follows the order of the tasks.
+    add_task!(
+        "K6::shape_distances",
+        availability.all(&["stops.txt", "trips.txt", "stop_times.txt"]),
+        || {
+            let _t = Timer::start("K6::shape_distances");
+            let mut v = Vec::new();
+            let mut c = 0u32;
+            check_shape_distances(
+                records,
+                derived,
+                config,
+                &idx,
+                &shape_idx,
+                &rail.shapes,
+                &mut v,
+                &mut c,
+            );
+            v
+        },
+        reported_as_remaining_analytics
+    );
     add_task!(
         "K6::remaining_analytics",
         availability.all(&["stops.txt", "trips.txt", "stop_times.txt"]),
@@ -472,8 +503,6 @@ pub fn analyze_with_files(
                 derived,
                 config,
                 &idx,
-                &shape_idx,
-                &rail.shapes,
                 today_yyyymmdd,
                 &mut v,
                 &mut c,
@@ -481,6 +510,27 @@ pub fn analyze_with_files(
             *opr005_coverage.lock().unwrap() = coverage;
             v
         }
+    );
+    add_task!(
+        "K6::shape_paths",
+        availability.all(&["stops.txt", "trips.txt", "stop_times.txt"]),
+        || {
+            let _t = Timer::start("K6::shape_paths");
+            let mut v = Vec::new();
+            let mut c = 0u32;
+            check_shape_paths(
+                records,
+                derived,
+                config,
+                &idx,
+                &shape_idx,
+                &rail.shapes,
+                &mut v,
+                &mut c,
+            );
+            v
+        },
+        reported_as_remaining_analytics
     );
     add_task!(
         "K6::shp012",
@@ -623,9 +673,11 @@ pub fn analyze_with_files(
 /// K6 tasks that take long on a large feed, longest first (measured on four feeds of 14–21M rows).
 /// Only the run time depends on this list; a task missing from both lists runs after these.
 #[cfg(feature = "parallel")]
-const K6_LONG_TASKS: [&str; 7] = [
-    "K6::remaining_analytics",
+const K6_LONG_TASKS: [&str; 9] = [
+    "K6::shape_paths",
+    "K6::shape_distances",
     "K6::calendar_override",
+    "K6::remaining_analytics",
     "K6::route_trip_quality",
     "K6::operational_analytics",
     "K6::route_headway",
@@ -2371,6 +2423,11 @@ impl<'a> StopTimesIndex<'a> {
     #[inline]
     fn stop_id_of(&self, st: &CompactStopTime) -> &str {
         self.k2.stop_id_of(st)
+    }
+
+    /// Departure time of the trip's first stop, when it is written there.
+    fn first_departure(&self, trip_id: &str) -> Option<(u32, u32, u32)> {
+        self.by_trip.get(trip_id)?.first()?.departure_time()
     }
 }
 
@@ -10533,75 +10590,9 @@ fn add_stm017_trip_details(
     }
 }
 
-// This analysis stage takes shared indexes as separate borrows; a parameter struct is
-// deliberately avoided because it would obscure lifetimes and data ownership.
-#[allow(clippy::too_many_arguments)]
-fn check_remaining_analytics<'a>(
-    records: &'a EntityRecords,
-    derived: &DerivedData,
-    config: &ValidatorConfig,
-    idx: &StopTimesIndex<'_>,
-    shape_idx: &ShapeIndex<'a>,
-    rail_shapes: &FxHashSet<&str>,
-    today_yyyymmdd: u32,
-    notices: &mut Vec<Notice>,
-    ctr: &mut u32,
-) -> HeadwayCoverage {
-    use crate::timing::Timer;
-    let ti_rem = &records.trip_interns;
-
-    // ── shape geometry: borrowed from the shared ShapeIndex at K6 entry ──────
-    let _tb = Timer::start("K6::rem::build_maps");
-    // Built ONCE at K6 entry (see ShapeIndex) — only borrowed here.
-    let shape_coords = shape_idx;
-
-    // ── stop_id → (lat, lon) ──────────────────────────────────────────────────
-    let stop_coords: FxHashMap<&str, (f64, f64)> = records
-        .stops
-        .iter()
-        .filter_map(|s| recoverable_stop_coord(s).map(|c| (s.stop_id.as_str(), c)))
-        .collect();
-    let stop_lines: FxHashMap<&str, u64> = records
-        .stops
-        .iter()
-        .map(|s| (s.stop_id.as_str(), s.line))
-        .collect();
-    let stop_names: FxHashMap<&str, &str> = records
-        .stops
-        .iter()
-        .filter_map(|s| s.stop_name.as_deref().map(|n| (s.stop_id.as_str(), n)))
-        .collect();
-    let trip_to_route_rem: FxHashMap<&str, &str> = records
-        .trips
-        .iter()
-        .map(|t| (t.trip_id.as_str(), ti_rem.route_id(t)))
-        .collect();
-    let trip_to_service_rem: FxHashMap<&str, &str> = records
-        .trips
-        .iter()
-        .map(|t| (t.trip_id.as_str(), ti_rem.service_id(t)))
-        .collect();
-    let trip_to_shape_rem: FxHashMap<&str, &str> = records
-        .trips
-        .iter()
-        .filter_map(|t| ti_rem.shape_id(t).map(|shape| (t.trip_id.as_str(), shape)))
-        .collect();
-    let route_type_rem: FxHashMap<&str, u32> = records
-        .routes
-        .iter()
-        .filter_map(|r| r.route_type.map(|rt| (r.route_id.as_str(), rt)))
-        .collect();
-    let trip_first_dep: FxHashMap<&str, (u32, u32, u32)> = idx
-        .by_trip
-        .iter()
-        .filter_map(|(&tid, sts)| {
-            sts.first()
-                .and_then(|s| s.departure_time())
-                .map(|d| (tid, d))
-        })
-        .collect();
-    // route_id → display label (route_short_name when present, otherwise route_id).
-    let route_short: FxHashMap<&str, &str> = records
+/// route_id → display label (route_short_name when present, otherwise route_id).
+fn route_display_labels(records: &EntityRecords) -> FxHashMap<&str, &str> {
+    records
         .routes
         .iter()
         .map(|r| {
@@ -10612,8 +10603,118 @@ fn check_remaining_analytics<'a>(
                 .unwrap_or(r.route_id.as_str());
             (r.route_id.as_str(), label)
         })
-        .collect();
+        .collect()
+}
 
+/// Lookups that both shape parts of the former `check_remaining_analytics` read. Each part builds its
+/// own, so that nothing outlives the part that needs it.
+struct ShapePartMaps<'a> {
+    stop_coords: FxHashMap<&'a str, (f64, f64)>,
+    stop_names: FxHashMap<&'a str, &'a str>,
+    trip_to_route_rem: FxHashMap<&'a str, &'a str>,
+    route_type_rem: FxHashMap<&'a str, u32>,
+    route_short: FxHashMap<&'a str, &'a str>,
+    shape_route_labels: FxHashMap<&'a str, Vec<&'a str>>,
+}
+
+impl<'a> ShapePartMaps<'a> {
+    fn build(records: &'a EntityRecords) -> Self {
+        let ti_rem = &records.trip_interns;
+        // ── stop_id → (lat, lon) ──────────────────────────────────────────────────
+        let stop_coords: FxHashMap<&str, (f64, f64)> = records
+            .stops
+            .iter()
+            .filter_map(|s| recoverable_stop_coord(s).map(|c| (s.stop_id.as_str(), c)))
+            .collect();
+        let stop_names: FxHashMap<&str, &str> = records
+            .stops
+            .iter()
+            .filter_map(|s| s.stop_name.as_deref().map(|n| (s.stop_id.as_str(), n)))
+            .collect();
+        let trip_to_route_rem: FxHashMap<&str, &str> = records
+            .trips
+            .iter()
+            .map(|t| (t.trip_id.as_str(), ti_rem.route_id(t)))
+            .collect();
+        let route_type_rem: FxHashMap<&str, u32> = records
+            .routes
+            .iter()
+            .filter_map(|r| r.route_type.map(|rt| (r.route_id.as_str(), rt)))
+            .collect();
+        let route_short = route_display_labels(records);
+        // shape_id → labels of ALL routes using that shape (sorted, unique).
+        // Used for the SHP_009/014/020/023 message prefix; falls back to route_id without route_short_name.
+        let shape_route_labels: FxHashMap<&str, Vec<&str>> = {
+            let mut m: FxHashMap<&str, FxHashSet<&str>> = FxHashMap::default();
+            for t in &records.trips {
+                if ti_rem.route_id(t).is_empty() {
+                    continue;
+                }
+                if let Some(shape) = ti_rem.shape_id(t).filter(|s| !s.is_empty()) {
+                    let rid = ti_rem.route_id(t);
+                    let label = route_short.get(rid).copied().unwrap_or(rid);
+                    m.entry(shape).or_default().insert(label);
+                }
+            }
+            m.into_iter()
+                .map(|(shape, set)| {
+                    let mut labels: Vec<&str> = set.into_iter().collect();
+                    labels.sort_unstable();
+                    (shape, labels)
+                })
+                .collect()
+        };
+        Self {
+            stop_coords,
+            stop_names,
+            trip_to_route_rem,
+            route_type_rem,
+            route_short,
+            shape_route_labels,
+        }
+    }
+}
+
+/// Prefix "for routes [12, 14]" (SHP_009/014/020/023). Empty slice → empty prefix (orphan shape).
+fn shp_route_prefix(labels: &[&str]) -> String {
+    if labels.is_empty() {
+        return String::new();
+    }
+    let routes = if labels.len() == 1 { "Route" } else { "Routes" };
+    format!("{routes} [{}]: ", labels.join(", "))
+}
+
+/// First part of the former `check_remaining_analytics`, a task of its own so that large feeds do not
+/// wait for one long check: where stops and written distances lie on their shapes (SHP_023, STM_017,
+/// SHP_030, GEO_007, GEO_009, STM_024, SHP_024, SHP_025).
+#[allow(clippy::too_many_arguments)]
+fn check_shape_distances<'a>(
+    records: &'a EntityRecords,
+    derived: &DerivedData,
+    config: &ValidatorConfig,
+    idx: &'a StopTimesIndex<'_>,
+    shape_idx: &ShapeIndex<'a>,
+    rail_shapes: &FxHashSet<&str>,
+    notices: &mut Vec<Notice>,
+    ctr: &mut u32,
+) {
+    use crate::timing::Timer;
+    let ti_rem = &records.trip_interns;
+    let shape_coords = shape_idx;
+    let _tb = Timer::start("K6::rem::build_maps");
+    let ShapePartMaps {
+        stop_coords,
+        stop_names,
+        trip_to_route_rem,
+        route_type_rem,
+        route_short,
+        shape_route_labels,
+    } = ShapePartMaps::build(records);
+    let stop_lines: FxHashMap<&str, u64> = records
+        .stops
+        .iter()
+        .map(|s| (s.stop_id.as_str(), s.line))
+        .collect();
     // shape_id → direction_id (benzersizse Some(dir), belirsizse None)
     // shape_id → route label (short_name for a unique route_id, None when ambiguous).
     type ShapeDirections<'a> = FxHashMap<&'a str, Option<u32>>;
@@ -10642,36 +10743,6 @@ fn check_remaining_analytics<'a>(
             })
             .collect();
         (dirs, shape_to_route)
-    };
-    // shape_id → labels of ALL routes using that shape (sorted, unique).
-    // Used for the SHP_009/014/020/023 message prefix; falls back to route_id without route_short_name.
-    let shape_route_labels: FxHashMap<&str, Vec<&str>> = {
-        let mut m: FxHashMap<&str, FxHashSet<&str>> = FxHashMap::default();
-        for t in &records.trips {
-            if ti_rem.route_id(t).is_empty() {
-                continue;
-            }
-            if let Some(shape) = ti_rem.shape_id(t).filter(|s| !s.is_empty()) {
-                let rid = ti_rem.route_id(t);
-                let label = route_short.get(rid).copied().unwrap_or(rid);
-                m.entry(shape).or_default().insert(label);
-            }
-        }
-        m.into_iter()
-            .map(|(shape, set)| {
-                let mut labels: Vec<&str> = set.into_iter().collect();
-                labels.sort_unstable();
-                (shape, labels)
-            })
-            .collect()
-    };
-    // Prefix "for routes [12, 14]" (SHP_009/014/020/023). Empty slice → empty prefix (orphan shape).
-    let shp_route_prefix = |labels: &[&str]| -> String {
-        if labels.is_empty() {
-            return String::new();
-        }
-        let routes = if labels.len() == 1 { "Route" } else { "Routes" };
-        format!("{routes} [{}]: ", labels.join(", "))
     };
     drop(_tb);
 
@@ -10841,6 +10912,15 @@ fn check_remaining_analytics<'a>(
             })
             .map(|(&trip_id, &line)| (trip_id, line))
             .collect();
+        // Only for the flagged trips and only in this check: a table of every trip takes ~140 MB on a
+        // feed with 3 million trips.
+        let flagged_ids: FxHashSet<&str> = flagged.iter().map(|&(trip_id, _)| trip_id).collect();
+        let flagged_trips = || records.trips.iter().filter(|t| flagged_ids.contains(t.trip_id.as_str()));
+        let trip_to_service_rem: FxHashMap<&str, &str> =
+            flagged_trips().map(|t| (t.trip_id.as_str(), ti_rem.service_id(t))).collect();
+        let trip_to_shape_rem: FxHashMap<&str, &str> = flagged_trips()
+            .filter_map(|t| ti_rem.shape_id(t).map(|shape| (t.trip_id.as_str(), shape)))
+            .collect();
 
         // Partially populated: trip granularity up to STM017_PARTIAL_SUMMARY_AT trips; above it, the
         // same summary as the feed-wide case, marked `partial` (2026-11-18). Corpus run 43302993350:
@@ -10898,8 +10978,8 @@ fn check_remaining_analytics<'a>(
         } else {
             for (trip_id, line) in flagged {
                 let route = trip_to_route_rem.get(trip_id).copied().unwrap_or(trip_id);
-                let dep = trip_first_dep
-                    .get(trip_id)
+                let dep = idx
+                    .first_departure(trip_id)
                     .map(|(h, m, _)| format!("{h:02}:{m:02}"))
                     .unwrap_or_default();
                 let dep_infix = if dep.is_empty() {
@@ -11483,6 +11563,23 @@ fn check_remaining_analytics<'a>(
             notices.push(n025);
         }
     }
+}
+
+// Shared indexes are separate borrows; a parameter struct is deliberately avoided because it would
+// obscure lifetimes and data ownership.
+#[allow(clippy::too_many_arguments)]
+fn check_remaining_analytics(
+    records: &EntityRecords,
+    derived: &DerivedData,
+    config: &ValidatorConfig,
+    idx: &StopTimesIndex<'_>,
+    today_yyyymmdd: u32,
+    notices: &mut Vec<Notice>,
+    ctr: &mut u32,
+) -> HeadwayCoverage {
+    use crate::timing::Timer;
+    let ti_rem = &records.trip_interns;
+    let route_short = route_display_labels(records);
 
     // ── GEO_012: stop cluster — more than three stops are too close ──────────
     {
@@ -12223,6 +12320,36 @@ fn check_remaining_analytics<'a>(
             }
         }
     }
+    opr005_coverage
+}
+
+/// Last part of the former `check_remaining_analytics`, a task of its own like
+/// `check_shape_distances`: stop order and ends on the shape (SHP_016 decides which shapes SHP_017
+/// skips, SHP_014), then the checks that followed them (STP_029 … TRF_011, SHP_015, SHP_020, SHP_009).
+#[allow(clippy::too_many_arguments)]
+fn check_shape_paths<'a>(
+    records: &'a EntityRecords,
+    derived: &DerivedData,
+    config: &ValidatorConfig,
+    idx: &'a StopTimesIndex<'_>,
+    shape_idx: &ShapeIndex<'a>,
+    rail_shapes: &FxHashSet<&str>,
+    notices: &mut Vec<Notice>,
+    ctr: &mut u32,
+) {
+    use crate::timing::Timer;
+    let ti_rem = &records.trip_interns;
+    let shape_coords = shape_idx;
+    let _tb = Timer::start("K6::rem::build_maps");
+    let ShapePartMaps {
+        stop_coords,
+        stop_names,
+        trip_to_route_rem,
+        route_type_rem,
+        route_short,
+        shape_route_labels,
+    } = ShapePartMaps::build(records);
+    drop(_tb);
 
     // ── SHP_017 / SHP_022 shared infrastructure ─────────────────────────────
     // trip_id → shape_id and shape_id → arc arrays are used by both rules.
@@ -12544,8 +12671,8 @@ fn check_remaining_analytics<'a>(
                     continue;
                 }
                 let route = trip_to_route_rem.get(trip_id).copied().unwrap_or(trip_id);
-                let dep = trip_first_dep
-                    .get(trip_id)
+                let dep = idx
+                    .first_departure(trip_id)
                     .map(|(h, m, _)| format!("{h:02}:{m:02}"))
                     .unwrap_or_default();
                 let dep_infix = if dep.is_empty() {
@@ -13955,7 +14082,6 @@ fn check_remaining_analytics<'a>(
             notices.append(&mut shp009_pending);
         }
     }
-    opr005_coverage
 }
 
 /// SHP_012: the route shape is far from the trip stops.

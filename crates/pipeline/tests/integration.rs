@@ -1433,6 +1433,8 @@ fn malformed_stop_times_does_not_produce_empty_stop_time_findings() {
             assert!(partial
                 .skipped_checks
                 .contains(&"K6::remaining_analytics".to_string()));
+            // Its two shape tasks have the same condition and are not listed on their own.
+            assert!(!partial.skipped_checks.iter().any(|name| name.starts_with("K6::shape_")));
         }
         other => panic!("Partial Ok bekleniyor, gelen: {other:?}"),
     }
