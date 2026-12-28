@@ -4382,8 +4382,10 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 let mut pending = Vec::with_capacity(STREAM_CHUNK_BYTES);
                                 let mut header_read = false;
                                 let mut eof = false;
+                                // Measured on 10 cores: more than 6 gain little and raise the peak
+                                // memory (+7% with 10 on a 988 MB file).
                                 let workers = std::thread::available_parallelism()
-                                    .map(|v| v.get().clamp(1, 3))
+                                    .map(|v| v.get().clamp(1, 6))
                                     .unwrap_or(2);
                                 let chunks = std::iter::from_fn(|| {
                                     if eof {
