@@ -2376,6 +2376,50 @@ impl<'a> StopTimesIndex<'a> {
 
 // ── WP-09a: Speed anomaly + trip duration ────────────────────────────────────
 
+/// The stops of a trip in order, as a map key. Trips that call at the same stops in the same order
+/// are equal whatever their times, so a check that looks only at the stops decides once for all of
+/// them (on large feeds 8 to 270 trips share a pattern).
+#[derive(Clone, Copy)]
+struct StopPattern<'a> {
+    rows: &'a [CompactStopTime],
+    hash: u64,
+}
+
+impl<'a> StopPattern<'a> {
+    /// `None` when a row has no readable `stop_sequence` or the rows are not in its order: checks
+    /// place such rows differently, so the order of the slice alone does not decide the outcome.
+    fn new(rows: &'a [CompactStopTime]) -> Option<Self> {
+        use std::hash::Hasher;
+        let mut hasher = rustc_hash::FxHasher::default();
+        let mut previous = 0;
+        for st in rows {
+            let sequence = st.stop_sequence()?;
+            if sequence < previous {
+                return None;
+            }
+            previous = sequence;
+            hasher.write_u32(st.stop_idx);
+        }
+        Some(Self { rows, hash: hasher.finish() })
+    }
+}
+
+impl PartialEq for StopPattern<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.hash == other.hash
+            && self.rows.len() == other.rows.len()
+            && self.rows.iter().zip(other.rows).all(|(a, b)| a.stop_idx == b.stop_idx)
+    }
+}
+
+impl Eq for StopPattern<'_> {}
+
+impl std::hash::Hash for StopPattern<'_> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        state.write_u64(self.hash);
+    }
+}
+
 /// STM_014 pattern aggregation: speed exceedances accumulated per (route, direction, segment).
 ///
 /// The same physical segment fired separately for EVERY trip passing it; all 604 TriMet notices
@@ -6308,7 +6352,8 @@ fn check_operational_analytics(
     let _topr7 = Timer::start("K6::opr::opr_007");
     {
         let mut stop_counts: HashMap<&str, u32> = HashMap::new();
-        for (&trip_id, stimes) in &idx.by_trip {
+        // The repeated stop and its number of visits; depends only on the stops of the trip.
+        let mut repeated_stop = |stimes: &[CompactStopTime]| -> Option<(&str, u32)> {
             stop_counts.clear();
             for st in stimes.iter() {
                 if !idx.stop_id_of(st).is_empty() {
@@ -6335,7 +6380,7 @@ fn check_operational_analytics(
             // multiple repeated stops — `find` left the choice to iteration order, which changes
             // between processes and caused the same feed to report two different stops (306 trips
             // in VBB). The smallest stop_id is deterministic.
-            if let Some((&dup_stop, &count)) = stop_counts
+            stop_counts
                 .iter()
                 .filter(|(&sid, &c)| {
                     c > 1 && !(is_ring && sid == first) && {
@@ -6348,7 +6393,17 @@ fn check_operational_analytics(
                     }
                 })
                 .min_by_key(|(&sid, _)| sid)
-            {
+                .map(|(&sid, &count)| (sid, count))
+        };
+        let mut by_pattern: FxHashMap<StopPattern<'_>, Option<(&str, u32)>> = FxHashMap::default();
+        for (&trip_id, &stimes) in &idx.by_trip {
+            let repeated = match StopPattern::new(stimes) {
+                Some(pattern) => {
+                    *by_pattern.entry(pattern).or_insert_with(|| repeated_stop(stimes))
+                }
+                None => repeated_stop(stimes),
+            };
+            if let Some((dup_stop, count)) = repeated {
                 let route = trip_to_route.get(trip_id).copied().unwrap_or(trip_id);
                 let stop_name = stop_name_map.get(dup_stop).copied().unwrap_or(dup_stop);
                 // Departure time: makes rows distinguishable when a route has many trips.
@@ -7598,21 +7653,9 @@ fn check_route_trip_quality(
         let mut seq_eff: Vec<(u32, &str)> = Vec::new();
         let mut station_counts: HashMap<&str, u32> = HashMap::new();
 
-        for trip in &records.trips {
-            let headsign = match ti_rtq
-                .headsign(trip)
-                .map(str::trim)
-                .filter(|h| !h.is_empty())
-            {
-                Some(h) => h,
-                None => continue,
-            };
-
-            let stimes = match idx.by_trip.get(trip.trip_id.as_str()) {
-                Some(v) if v.len() >= 2 => v,
-                _ => continue,
-            };
-
+        // Row of the intermediate stop that the headsign names. Depends only on the headsign and on the
+        // stops of the trip in order.
+        let mut named_row = |stimes: &[CompactStopTime], headsign: &str| -> Option<usize> {
             // Terminal stop: largest stop_sequence.
             let terminal_stop_id = stimes
                 .iter()
@@ -7630,7 +7673,7 @@ fn check_route_trip_quality(
             // Fully circular trip → first and last stops are the same physical station (parent-aware,
             // including loops returning to the same station through different platform stop_ids). Skip it.
             if eff_station(&parent_of, first_stop_id) == eff_station(&parent_of, terminal_stop_id) {
-                continue;
+                return None;
             }
 
             // #15: calculate headsign_lc AFTER early exits (stimes/cyclic) — skipped trips do not
@@ -7650,7 +7693,7 @@ fn check_route_trip_quality(
             // 34th and FINAL (38th) stop; because it matches the final stop, the headsign is correct.
             // We flagged 9,162 trips; MD flags only 19 (those that truly end at an intermediate stop).
             if stop_name_lc.get(terminal_stop_id) == Some(&headsign_lc) {
-                continue;
+                return None;
             }
 
             // station_counts (number of visits to each effective station in the trip) is built LAZILY
@@ -7663,10 +7706,11 @@ fn check_route_trip_quality(
             // DIFFER in a feed with missing sequences; therefore preserve this ordering (do not remove it).
             let mut counts_built = false;
 
-            // One notice per matching intermediate stop (stop at the first match).
-            for st in stimes
+            // One notice per trip: stop at the first match.
+            for (row, st) in stimes
                 .iter()
-                .filter(|s| idx.stop_id_of(s) != terminal_stop_id)
+                .enumerate()
+                .filter(|(_, s)| idx.stop_id_of(s) != terminal_stop_id)
             {
                 let Some(stop_name) = stop_name_lc.get(idx.stop_id_of(st)) else {
                     continue;
@@ -7705,45 +7749,72 @@ fn check_route_trip_quality(
                     continue;
                 }
 
-                // #15: compute rname/dep (format!) only at emission — not for trips without a match.
-                let rname = route_short
-                    .get(ti_rtq.route_id(trip))
-                    .copied()
-                    .unwrap_or(ti_rtq.route_id(trip));
-                let dep = trip_first_dep
-                    .get(trip.trip_id.as_str())
-                    .map(|s| format!(" departing {}", s))
-                    .unwrap_or_default();
-                let mut n020 = k6_notice(
-                    ctr,
-                    "TRP_020",
-                    EntityType::Trip,
-                    Some(trip.trip_id.to_string()),
-                    Some(trip.trip_id.to_string()),
-                    "trips.txt",
-                    Some(trip.line),
-                    Some("trip_headsign"),
-                    Some(headsign.to_string()),
-                    None,
-                    format!(
-                        "Route '{}' trip{dep} has direction name '{}' that matches an intermediate stop, not the terminal.",
-                        rname, headsign
-                    ),
-                    "No action is needed if the headsign intentionally names a major destination; otherwise verify the direction label.",
-                );
-                // Planner context: the intermediate stop the headsign names and the real last stop.
-                let details = n020.details.get_or_insert_with(Default::default);
-                details.insert("stop_id", idx.stop_id_of(st).to_string());
-                if let Some(seq) = st.stop_sequence() {
-                    details.insert("stop_sequence", seq.to_string());
-                }
-                details.insert("last_stop_id", terminal_stop_id.to_string());
-                notices.push(n020);
-                // #15: TRP_020 is Entity-scoped (trip_id) → dedup reduces it to one per trip.
-                // Emitting for EVERY matching intermediate stop (on a large feed) created and then
-                // discarded hundreds of thousands of intermediate notices; stop at the first match (same result).
-                break;
+                return Some(row);
             }
+            None
+        };
+
+        let mut by_pattern: FxHashMap<(StopPattern<'_>, &str), Option<usize>> = FxHashMap::default();
+        for trip in &records.trips {
+            let headsign = match ti_rtq
+                .headsign(trip)
+                .map(str::trim)
+                .filter(|h| !h.is_empty())
+            {
+                Some(h) => h,
+                None => continue,
+            };
+
+            let stimes = match idx.by_trip.get(trip.trip_id.as_str()) {
+                Some(&v) if v.len() >= 2 => v,
+                _ => continue,
+            };
+
+            let named = match StopPattern::new(stimes) {
+                Some(pattern) => *by_pattern
+                    .entry((pattern, headsign))
+                    .or_insert_with(|| named_row(stimes, headsign)),
+                None => named_row(stimes, headsign),
+            };
+            let Some(st) = named.map(|row| &stimes[row]) else {
+                continue;
+            };
+
+            // #15: compute rname/dep (format!) only at emission — not for trips without a match.
+            let rname = route_short
+                .get(ti_rtq.route_id(trip))
+                .copied()
+                .unwrap_or(ti_rtq.route_id(trip));
+            let dep = trip_first_dep
+                .get(trip.trip_id.as_str())
+                .map(|s| format!(" departing {}", s))
+                .unwrap_or_default();
+            let mut n020 = k6_notice(
+                ctr,
+                "TRP_020",
+                EntityType::Trip,
+                Some(trip.trip_id.to_string()),
+                Some(trip.trip_id.to_string()),
+                "trips.txt",
+                Some(trip.line),
+                Some("trip_headsign"),
+                Some(headsign.to_string()),
+                None,
+                format!(
+                    "Route '{}' trip{dep} has direction name '{}' that matches an intermediate stop, not the terminal.",
+                    rname, headsign
+                ),
+                "No action is needed if the headsign intentionally names a major destination; otherwise verify the direction label.",
+            );
+            // Planner context: the intermediate stop the headsign names and the real last stop.
+            let details = n020.details.get_or_insert_with(Default::default);
+            details.insert("stop_id", idx.stop_id_of(st).to_string());
+            if let Some(seq) = st.stop_sequence() {
+                details.insert("stop_sequence", seq.to_string());
+            }
+            let last = stimes.iter().max_by_key(|s| s.stop_sequence().unwrap_or(0));
+            details.insert("last_stop_id", last.map(|s| idx.stop_id_of(s)).unwrap_or("").to_string());
+            notices.push(n020);
         }
     }
     drop(_t5);
@@ -25425,6 +25496,74 @@ mod tests {
             !result.notices.iter().any(|n| n.rule_id == "TRP_020"),
             "headsign son durağın adıyla eşleşiyor → yön adı doğru, TRP_020 olmamalı"
         );
+    }
+
+    #[test]
+    fn stop_pattern_compares_stops_in_sequence_order_only() {
+        let row = |stop_idx, sequence, departure_secs| CompactStopTime {
+            stop_idx,
+            sequence,
+            departure_secs,
+            ..Default::default()
+        };
+        let base = [row(1, 1, 100), row(2, 2, 200)];
+        let later = [row(1, 5, 900), row(2, 9, 950)];
+        let swapped = [row(2, 1, 100), row(1, 2, 200)];
+        let longer = [row(1, 1, 100), row(2, 2, 200), row(2, 3, 300)];
+        let pattern = StopPattern::new(&base).unwrap();
+        assert!(pattern == StopPattern::new(&later).unwrap());
+        assert!(pattern != StopPattern::new(&swapped).unwrap());
+        assert!(pattern != StopPattern::new(&longer).unwrap());
+        // Equal hashes alone do not make two patterns equal.
+        assert!(pattern != StopPattern { rows: &swapped, hash: pattern.hash });
+        // A missing or decreasing stop_sequence keeps the trip out of sharing.
+        assert!(StopPattern::new(&[row(1, 1, 100), row(2, u32::MAX, 200)]).is_none());
+        assert!(StopPattern::new(&[row(1, 2, 100), row(2, 1, 200)]).is_none());
+    }
+
+    #[test]
+    fn trips_sharing_a_stop_pattern_keep_their_own_findings() {
+        // T1–T3 call at A, B, C, B, D. T1 and T3 name the intermediate stop C, T2 the terminal D.
+        let stops = ["A", "B", "C", "D"]
+            .iter()
+            .enumerate()
+            .map(|(i, id)| {
+                let mut s = stop(id, 41.0 + i as f64 / 10.0, 29.0);
+                s.stop_name = Some(format!("Stop {id}"));
+                s
+            })
+            .collect();
+        let mut rows = Vec::new();
+        for (t, (id, step)) in [("T1", 1), ("T2", 1), ("T3", 10)].into_iter().enumerate() {
+            for (i, sid) in ["A", "B", "C", "B", "D"].into_iter().enumerate() {
+                let time = (8 + t as u32, 10 * i as u32, 0);
+                rows.push(stoptime(id, (i as u32 + 1) * step, sid, time, time, (rows.len() + 2) as u64));
+            }
+        }
+        let trips = vec![
+            trip_hs("T1", "R1", "Stop C"),
+            trip_hs("T2", "R1", "Stop D"),
+            trip_hs("T3", "R1", "Stop C"),
+        ];
+        let records = records_with(stops, vec![route("R1", 3)], trips, rows);
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let found = |rule: &str, key: &str| {
+            let mut v: Vec<(String, String)> = result
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == rule)
+                .map(|n| {
+                    let detail = n.details.as_ref().and_then(|d| d.get(key)).map(|v| v.to_string());
+                    (n.entity_id.clone().unwrap_or_default().to_string(), detail.unwrap_or_default())
+                })
+                .collect();
+            v.sort();
+            v
+        };
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        // Each finding has the stop_sequence of its own trip.
+        assert_eq!(found("TRP_020", "stop_sequence"), [pair("T1", "3"), pair("T3", "30")]);
+        assert_eq!(found("OPR_007", "dup_stop"), [pair("T1", "B"), pair("T2", "B"), pair("T3", "B")]);
     }
 
     #[test]
