@@ -3381,7 +3381,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
 
             // STM_036: per-trip ordering tracking. STM_032 (duplicate seq) moved to post-finalize.
             let mut advance_last_stop = false;
-            if let Some(seq) = stop_sequence {
+            // `u32::MAX` stands for "no number" in `last_seq` and in the stored rows, so a row with
+            // that value cannot take part; else the result depends on where the file is cut.
+            if let Some(seq) = stop_sequence.filter(|&seq| seq != u32::MAX) {
                 let cur_stop = get_col_raw(row, cols.stop_id);
                 if trip_id.is_empty() && st.blank_trip_first.is_none() {
                     st.blank_trip_first = Some((seq, SmolStr::new(cur_stop), line));
@@ -6119,6 +6121,22 @@ mod tests {
             "{scattered} trips, {broken} feeds past the group limit, {grouped} grouped times, \
              {whole_file} whole-file times"
         );
+    }
+
+    /// STM_036: a row with stop_sequence 4294967295 (`u32::MAX`, "no number") does not hide that
+    /// the row after it is lower than the row before it.
+    #[test]
+    fn the_largest_stop_sequence_does_not_reset_the_order_check() {
+        let row = |stop: &'static str, seq: &'static str| vec!["T1", "08:00:00", "08:00:00", stop, seq];
+        let file = make_file(
+            vec!["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"],
+            vec![row("S1", "2"), row("S2", "4294967295"), row("S3", "1"), row("S4", "3")],
+        );
+        let (_, notices) = validate_stop_times(&file, None, false);
+        let found: Vec<_> = notices.iter().filter(|n| n.rule_id == "STM_036").collect();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].line, Some(4));
+        assert_eq!(found[0].observed_value.as_deref(), Some("1 @ 'S3'"));
     }
 
     /// A row called plain must be one that every check it skips passes over; every character up to
