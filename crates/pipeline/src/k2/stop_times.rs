@@ -1607,6 +1607,28 @@ struct WholeFileTimes {
 /// Examples a whole-file STM_003/004 summary keeps.
 const WHOLE_FILE_EXAMPLES: usize = 10;
 
+/// True when ARC_018, ARC_021, ARC_030, DQ_016, ARC_032 and ARC_037 have nothing to say about
+/// the row: some value is not empty, and all are printable ASCII without `<` or `&` and without a
+/// space at either end. One pass instead of six; a row that fails goes through the checks.
+fn is_plain_row(row: &[Cow<'_, str>]) -> bool {
+    let mut any = false;
+    for value in row {
+        let bytes = value.as_bytes();
+        let (Some(first), Some(last)) = (bytes.first(), bytes.last()) else {
+            continue;
+        };
+        any = true;
+        // No early exit inside a value: the plain loop is vectorized.
+        let clean = bytes.iter().fold(true, |ok, &b| {
+            ok & (b' '..=b'~').contains(&b) & (b != b'<') & (b != b'&')
+        });
+        if !clean || *first == b' ' || *last == b' ' {
+            return false;
+        }
+    }
+    any
+}
+
 impl TimeGroups {
     /// Every row: a row of another trip ends the open groups, so a group is one run of rows
     /// in the file and does not depend on where the file is cut for parallel reading.
@@ -2062,7 +2084,9 @@ impl<R: Read> ZipCsvReader<R> {
         // K1 only checks the first bytes of a streamed file; every later record is checked
         // here so invalid bytes are reported instead of silently becoming U+FFFD
         // (security review 11-12, #9). Line 1 is the header.
+        // A reader of one piece skips this: its caller checked the whole body.
         if more
+            && self.at_file_start
             && self.first_invalid_utf8.is_none()
             && out.iter().any(|field| std::str::from_utf8(field).is_err())
         {
@@ -3177,8 +3201,11 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 return;
             }
 
+            // Most rows cannot trigger any of the character checks below.
+            let plain = is_plain_row(row);
+
             // ARC_018: completely empty row → do NOT notice + index (same continue as K1).
-            if row.iter().all(|v| v.trim().is_empty()) {
+            if !plain && row.iter().all(|v| v.trim().is_empty()) {
                 st.notices.push(make_k2_notice(
                     &mut st.counter,
                     "ARC_018",
@@ -3197,7 +3224,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             }
 
             // ARC_021: non-printable/problematic character—once per file.
-            if !st.arc021_fired {
+            if !plain && !st.arc021_fired {
                 if let Some(cp) = crate::k1_parse::arc021_bad_char(row.iter().map(|v| v.as_ref())) {
                     st.arc021_fired = true;
                     let mut arc021 = make_k2_notice(
@@ -3220,7 +3247,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
             }
 
             // ARC_030: tab/newline in a field value—once per file.
-            if !st.arc030_fired {
+            if !plain && !st.arc030_fired {
                 if let Some(cp) =
                     crate::k1_parse::arc030_bad_whitespace(row.iter().map(|v| v.as_ref()))
                 {
@@ -3246,12 +3273,14 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
 
             // DQ_016: leading/trailing whitespace in values.
             // DQ_016: file-level accumulation; ONE summary after the emit loop (prevents an explosion).
-            st.dq016
-                .observe(line, row.iter().map(|v| v.as_ref()), &file.headers);
-            st.arc037
-                .observe(line, row.iter().map(|v| v.as_ref()), &file.headers);
-            st.arc032
-                .observe(line, row.iter().map(|v| v.as_ref()), &file.headers);
+            if !plain {
+                st.dq016
+                    .observe(line, row.iter().map(|v| v.as_ref()), &file.headers);
+                st.arc037
+                    .observe(line, row.iter().map(|v| v.as_ref()), &file.headers);
+                st.arc032
+                    .observe(line, row.iter().map(|v| v.as_ref()), &file.headers);
+            }
 
             // ── Existing STM_* validations + index ──
             let trip_id_raw = get_col_raw(row, cols.trip_id);
@@ -6042,6 +6071,37 @@ mod tests {
             "{scattered} trips, {broken} feeds past the group limit, {grouped} grouped times, \
              {whole_file} whole-file times"
         );
+    }
+
+    /// A row called plain must be one that every check it skips passes over; every character up to
+    /// U+3000 is tried at both ends and in the middle of a value.
+    #[test]
+    fn a_plain_row_has_nothing_for_the_checks_it_skips() {
+        let headers = vec!["trip_id".to_string(), "stop_id".to_string()];
+        let mut plain = 0;
+        let values = (0..=0x3000).filter_map(char::from_u32).flat_map(|c| {
+            [format!("{c}"), format!("{c}ab"), format!("a{c}b"), format!("ab{c}")]
+        });
+        for value in values.chain([String::new()]) {
+            let row = [Cow::Borrowed(""), Cow::Borrowed(value.as_str())];
+            if !is_plain_row(&row) {
+                continue;
+            }
+            plain += 1;
+            let cells = || row.iter().map(|v| v.as_ref());
+            assert!(!row.iter().all(|v| v.trim().is_empty()), "ARC_018 {value:?}");
+            assert_eq!(crate::k1_parse::arc021_bad_char(cells()), None, "ARC_021 {value:?}");
+            assert_eq!(crate::k1_parse::arc030_bad_whitespace(cells()), None, "ARC_030 {value:?}");
+            let mut st = StChunk::default();
+            st.dq016.observe(2, cells(), &headers);
+            st.arc037.observe(2, cells(), &headers);
+            st.arc032.observe(2, cells(), &headers);
+            assert_eq!((st.dq016.rows, st.arc037.rows, st.arc032.rows), (0, 0, 0), "{value:?}");
+        }
+        // 95 printable characters, less the space, `<` and `&`; each fits all four shapes. A
+        // space is plain in the middle only.
+        assert_eq!(plain, 92 * 4 + 1);
+        assert!(!is_plain_row(&[]) && !is_plain_row(&[Cow::Borrowed(""), Cow::Borrowed("")]));
     }
 
     /// Wherever the rows are cut, the merged groups are those of one pass over all rows: a cut
