@@ -561,32 +561,18 @@ pub fn analyze_with_files(
     );
 
     #[cfg(feature = "parallel")]
-    let parts: Vec<Vec<Notice>> = {
+    let parts: Vec<Vec<Notice>> = 'parts: {
         // Running K6 tasks with unlimited parallelism on a large feed (>15M stop_times) raises peak RAM
-        // because each task has its own temporary maps. A single-task batch provides a bounded balance
-        // between speed and memory; small feeds retain full parallelism. The single-task batch applies
-        // only to WASM (browser memory limit); native keeps batches of 3 — on native, batch 1 increased
-        // runtime by +1…+11% on >15M feeds (2026-10-30, measurement of 5 feeds).
+        // because each task has its own temporary maps. Small feeds run every task at once; a large
+        // feed runs one task at a time in WASM (browser memory limit) and three at a time on native —
+        // there, one at a time increased runtime by +1…+11% (2026-10-30, measurement of 5 feeds).
         let large = records.stop_times_index.total_rows > crate::LARGE_STOP_TIMES_ROWS;
-        let batch = if !large {
-            tasks.len()
-        } else if cfg!(target_family = "wasm") {
-            1
-        } else {
-            3
-        };
-        // Run order only: results are stored by task, so the output does not depend on it. Each batch
-        // waits for its slowest task, and the three slowest (speed, remaining, vat) sat in three
-        // batches. Speed and vat now share one. `remaining_analytics` stays apart: it alone needs
-        // about as much temporary memory as those two together, and it sets the peak.
-        let mut order: Vec<usize> = (0..tasks.len()).collect();
-        if large {
-            let at = |name: &str| task_names.iter().position(|&n| n == name);
-            if let (Some(a), Some(b)) = (at("K6::route_headway"), at("K6::vat_analytics")) {
-                order.swap(a, b);
-            }
+        if large && !cfg!(target_family = "wasm") {
+            break 'parts run_in_phases(&tasks, &task_names, 3);
         }
+        let batch = if large { 1 } else { tasks.len() };
         let mut out: Vec<Vec<Notice>> = tasks.iter().map(|_| Vec::new()).collect();
+        let order: Vec<usize> = (0..tasks.len()).collect();
         for (i, chunk) in order.chunks(batch).enumerate() {
             if large {
                 crate::timing::mem_log(&format!("K6 batch {i} start"));
@@ -632,6 +618,61 @@ pub fn analyze_with_files(
         skipped_checks,
         headway_coverage,
     }
+}
+
+/// K6 tasks that take long on a large feed, longest first (measured on four feeds of 14–21M rows).
+/// Only the run time depends on this list; a task missing from both lists runs after these.
+#[cfg(feature = "parallel")]
+const K6_LONG_TASKS: [&str; 7] = [
+    "K6::remaining_analytics",
+    "K6::calendar_override",
+    "K6::route_trip_quality",
+    "K6::operational_analytics",
+    "K6::route_headway",
+    "K6::shp012",
+    "K6::geo_shape_trips",
+];
+
+/// Start only when every other task is done. `speed_and_duration` and `remaining_analytics` hold the
+/// most temporary memory: side by side they raised the heap peak of mdb-784 (65M rows) by 9–13%.
+#[cfg(feature = "parallel")]
+const K6_SECOND_PHASE: [&str; 2] = ["K6::speed_and_duration", "K6::vat_analytics"];
+
+/// Runs the tasks at most `workers` at a time, in two phases. Within a phase a worker that finishes
+/// takes the next task instead of waiting for the others. Results are returned in task order, so the
+/// output does not depend on the run order.
+#[cfg(feature = "parallel")]
+fn run_in_phases<T: Send>(
+    tasks: &[Box<dyn Fn() -> T + Send + Sync + '_>],
+    names: &[&str],
+    workers: usize,
+) -> Vec<T> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let (second, mut first): (Vec<usize>, Vec<usize>) =
+        (0..tasks.len()).partition(|&t| K6_SECOND_PHASE.contains(&names[t]));
+    first.sort_by_key(|&t| {
+        K6_LONG_TASKS.iter().position(|&n| n == names[t]).unwrap_or(K6_LONG_TASKS.len())
+    });
+    let slots: Vec<std::sync::Mutex<Option<T>>> =
+        tasks.iter().map(|_| std::sync::Mutex::new(None)).collect();
+    for phase in [first, second] {
+        let next = AtomicUsize::new(0);
+        rayon::scope(|s| {
+            for _ in 0..workers {
+                s.spawn(|_| {
+                    while let Some(&t) = phase.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        let result = tasks[t]();
+                        *slots[t].lock().unwrap() = Some(result);
+                    }
+                });
+            }
+        });
+        crate::timing::mem_log("K6 phase end");
+    }
+    slots
+        .into_iter()
+        .map(|slot| slot.into_inner().unwrap().expect("every K6 task ran"))
+        .collect()
 }
 
 // ── Notice helpers ────────────────────────────────────────────────────────────
@@ -27800,5 +27841,48 @@ mod tests {
             vec!["feed_info.txt".to_string()],
             "DRT feed'inde bile feed_info.txt eksikliği raporlanmalı"
         );
+    }
+}
+
+#[cfg(all(test, feature = "parallel"))]
+mod task_order_tests {
+    use super::*;
+
+    #[test]
+    fn long_tasks_exist() {
+        // A renamed task would silently lose its place in the run order.
+        let source = include_str!("k6_analytics.rs");
+        for name in K6_LONG_TASKS.into_iter().chain(K6_SECOND_PHASE) {
+            assert!(source.contains(&format!("add_task!(\n        \"{name}\"")), "{name}");
+        }
+    }
+
+    #[test]
+    fn results_keep_task_order_and_the_second_phase_waits() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let running = AtomicUsize::new(0);
+        let most = AtomicUsize::new(0);
+        let done = AtomicUsize::new(0);
+        let (running, most, done) = (&running, &most, &done);
+        let mut names = vec!["K6::other"; 12];
+        names[0] = K6_SECOND_PHASE[0];
+        names[7] = K6_LONG_TASKS[0];
+        let tasks: Vec<Box<dyn Fn() -> usize + Send + Sync + '_>> = (0..names.len())
+            .map(|i| {
+                Box::new(move || {
+                    if i == 0 {
+                        assert_eq!(done.load(Ordering::SeqCst), 11);
+                    }
+                    most.fetch_max(running.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                    running.fetch_sub(1, Ordering::SeqCst);
+                    done.fetch_add(1, Ordering::SeqCst);
+                    i
+                }) as Box<dyn Fn() -> usize + Send + Sync + '_>
+            })
+            .collect();
+        assert_eq!(run_in_phases(&tasks, &names, 3), (0..names.len()).collect::<Vec<_>>());
+        assert!(most.load(Ordering::SeqCst) <= 3);
+        assert!(run_in_phases::<usize>(&[], &[], 3).is_empty());
     }
 }
