@@ -212,24 +212,12 @@ struct Flag<'a> {
 pub(super) fn check(
     records: &EntityRecords,
     idx: &StopTimesIndex<'_>,
+    by_shape: &DistancePatterns<'_>,
     shapes: &ShapeIndex<'_>,
     stop_coords: &FxHashMap<&str, (f64, f64)>,
     notices: &mut Vec<Notice>,
     ctr: &mut u32,
 ) {
-    if !records.shapes.has_dist() {
-        return;
-    }
-    let ti = &records.trip_interns;
-    let mut trips_by_shape: FxHashMap<&str, Vec<u32>> = FxHashMap::default();
-    for (i, trip) in records.trips.iter().enumerate() {
-        if let Some(shape_id) = ti.shape_id(trip).filter(|s| !s.is_empty()) {
-            trips_by_shape.entry(shape_id).or_default().push(i as u32);
-        }
-    }
-    let mut by_shape: Vec<(&str, Vec<u32>)> = trips_by_shape.into_iter().collect();
-    by_shape.sort_unstable_by_key(|s| s.0);
-
     let stops_of = |trip: u32, out: &mut Vec<Stop>| -> bool {
         out.clear();
         let id = records.trips[trip as usize].trip_id.as_str();
@@ -262,7 +250,7 @@ pub(super) fn check(
         let in_sample = n % step == 0;
         // Of the shape's trips, the one furthest from the shape's own scale.
         let mut furthest: Option<f64> = None;
-        for &trip in trips {
+        for &(trip, _) in trips {
             if !stops_of(trip, &mut stops) {
                 continue;
             }
@@ -298,7 +286,7 @@ pub(super) fn check(
     }
     if flags.is_empty() {
         if let Some(shared) = shared_ratio(&mut sample) {
-            for (shape_id, trips) in &by_shape {
+            for (shape_id, trips) in by_shape {
                 if !ruler.read(shapes, records, shape_id) {
                     continue;
                 }
@@ -306,7 +294,7 @@ pub(super) fn check(
                     continue;
                 };
                 seen.clear();
-                let found = trips.iter().find_map(|&trip| {
+                let found = trips.iter().find_map(|&(trip, _)| {
                     if !stops_of(trip, &mut stops) {
                         return None;
                     }

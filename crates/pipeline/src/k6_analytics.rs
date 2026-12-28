@@ -2420,6 +2420,69 @@ impl std::hash::Hash for StopPattern<'_> {
     }
 }
 
+/// A trip's stops and their `shape_dist_traveled`, as a map key.
+struct DistancePattern<'a>(&'a [CompactStopTime]);
+
+impl PartialEq for DistancePattern<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.len() == other.0.len()
+            && self.0.iter().zip(other.0).all(|(a, b)| {
+                a.stop_idx == b.stop_idx && a.dist_f32.to_bits() == b.dist_f32.to_bits()
+            })
+    }
+}
+
+impl Eq for DistancePattern<'_> {}
+
+impl std::hash::Hash for DistancePattern<'_> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        for st in self.0 {
+            state.write_u64((st.stop_idx as u64) << 32 | st.dist_f32.to_bits() as u64);
+        }
+    }
+}
+
+/// Per shape, sorted by id: the trips with different stops or distances, each as (first such trip in
+/// file order, number of such trips). Trips without any `shape_dist_traveled` are left out.
+type DistancePatterns<'a> = Vec<(&'a str, Vec<(u32, u32)>)>;
+
+fn distance_patterns<'a>(records: &'a EntityRecords, idx: &StopTimesIndex<'_>) -> DistancePatterns<'a> {
+    if !records.shapes.has_dist() {
+        return Vec::new();
+    }
+    let mut trips_by_shape: FxHashMap<&str, Vec<u32>> = FxHashMap::default();
+    for (i, trip) in records.trips.iter().enumerate() {
+        if let Some(shape_id) = records.trip_interns.shape_id(trip).filter(|s| !s.is_empty()) {
+            trips_by_shape.entry(shape_id).or_default().push(i as u32);
+        }
+    }
+    let mut position: FxHashMap<DistancePattern<'_>, usize> = FxHashMap::default();
+    let mut by_shape: DistancePatterns<'a> = trips_by_shape
+        .into_iter()
+        .map(|(shape_id, trips)| {
+            position.clear();
+            let mut patterns: Vec<(u32, u32)> = Vec::new();
+            for trip in trips {
+                let id = records.trips[trip as usize].trip_id.as_str();
+                let Some(&rows) = idx.by_trip.get(id) else {
+                    continue;
+                };
+                if rows.iter().all(|st| st.dist_f32.is_nan()) {
+                    continue;
+                }
+                let at = *position.entry(DistancePattern(rows)).or_insert(patterns.len());
+                match patterns.get_mut(at) {
+                    Some(pattern) => pattern.1 += 1,
+                    None => patterns.push((trip, 1)),
+                }
+            }
+            (shape_id, patterns)
+        })
+        .collect();
+    by_shape.sort_unstable_by_key(|s| s.0);
+    by_shape
+}
+
 /// STM_014 pattern aggregation: speed exceedances accumulated per (route, direction, segment).
 ///
 /// The same physical segment fired separately for EVERY trip passing it; all 604 TriMet notices
@@ -11155,9 +11218,13 @@ fn check_remaining_analytics<'a>(
     }
 
     // ── STM_024: shape_dist_traveled on two scales in stop_times.txt and shapes.txt ─
+    let distance_patterns = {
+        let _t = Timer::start("K6::rem::distance_patterns");
+        distance_patterns(records, idx)
+    };
     {
         let _t = Timer::start("K6::rem::stm_024");
-        distance_scale::check(records, idx, shape_coords, &stop_coords, notices, ctr);
+        distance_scale::check(records, idx, &distance_patterns, shape_coords, &stop_coords, notices, ctr);
     }
 
     // ── SHP_024: stop-to-shape distance is inconsistent with shape_dist_traveled ─
@@ -11176,14 +11243,6 @@ fn check_remaining_analytics<'a>(
         let coord_without_id = stop_coords.get("").copied();
         // Shape by shape: the points with a distance are copied for one shape at a time. A copy for
         // all shapes took 1.9 GB on mdb-2393 and set its memory peak.
-        let mut trips_by_shape: FxHashMap<&str, Vec<u32>> = FxHashMap::default();
-        if records.shapes.has_dist() {
-            for (i, trip) in records.trips.iter().enumerate() {
-                if let Some(shape_id) = ti_rem.shape_id(trip).filter(|s| !s.is_empty()) {
-                    trips_by_shape.entry(shape_id).or_default().push(i as u32);
-                }
-            }
-        }
         struct Off<'a> {
             trip: u32,
             row: u32,
@@ -11200,7 +11259,7 @@ fn check_remaining_analytics<'a>(
         let mut sdt_pts: Vec<(f64, f64, f64)> = Vec::new();
         // Per stop on the current shape: (serving trips, affected trips, reported finding).
         let mut per_stop: FxHashMap<u32, (u32, u32, Option<usize>)> = FxHashMap::default();
-        for (shape_id, trips) in trips_by_shape {
+        for &(shape_id, ref patterns) in &distance_patterns {
             sdt_pts.clear();
             shape_coords.with_rows(shape_id, |i| {
                 let point = &records.shapes[i];
@@ -11217,7 +11276,7 @@ fn check_remaining_analytics<'a>(
             // Threshold per shape (platform-center deviation is legitimate at rail stations).
             let threshold_km = stop_shape_threshold_m(shape_id, rail_shapes, config) / 1000.0;
             per_stop.clear();
-            for trip_no in trips {
+            for &(trip_no, trip_count) in patterns {
                 let trip = &records.trips[trip_no as usize];
                 let Some(stimes) = idx.by_trip.get(trip.trip_id.as_str()) else {
                     continue;
@@ -11252,9 +11311,9 @@ fn check_remaining_analytics<'a>(
 
                     let dist_km = haversine_km(slat, slon, implied.0, implied.1);
                     let entry = per_stop.entry(st.stop_idx).or_insert((0, 0, None));
-                    entry.0 += 1;
+                    entry.0 += trip_count;
                     if dist_km > threshold_km {
-                        entry.1 += 1;
+                        entry.1 += trip_count;
                         if entry.2.is_none() {
                             entry.2 = Some(found.len());
                             found.push(Off {
@@ -12219,9 +12278,23 @@ fn check_remaining_analytics<'a>(
         let mut runs_forward: FxHashSet<&str> = FxHashSet::default();
         // Projection of the current shape's first and last stops, which its trips mostly share.
         let mut projected: FxHashMap<u32, (f64, f64, Option<f64>)> = FxHashMap::default();
+        // First and last stops already handled on the current shape. Nothing else of a trip is read
+        // below, and of equal trips the first one is reported, so the later ones change nothing.
+        let mut seen: FxHashSet<(u32, u32, bool)> = FxHashSet::default();
+        let mut seen_shape: Option<&str> = None;
         // Everything below is per shape (`agg`, `unreliable`).
         for &(shape_id, at) in &trips_by_shape {
             let (trip_id, stimes) = trips_by_id[at as usize];
+            if seen_shape != Some(shape_id) {
+                seen_shape = Some(shape_id);
+                seen.clear();
+            }
+            let (Some(first), Some(last)) = (stimes.first(), stimes.last()) else {
+                continue;
+            };
+            if !seen.insert((first.stop_idx, last.stop_idx, stimes.len() >= 2)) {
+                continue;
+            }
             let Some(pts) = shape_coords.get(shape_id) else {
                 continue;
             };
@@ -12354,6 +12427,8 @@ fn check_remaining_analytics<'a>(
         let mut near_cache: FxHashMap<&str, Vec<(f64, f64)>> = FxHashMap::default();
         type OrderOutcome = Option<(usize, f64, f64)>;
         let mut order_cache: FxHashMap<Vec<u32>, OrderOutcome> = FxHashMap::default();
+        // The same outcomes by the rows of the trip, found without copying its stops.
+        let mut pattern_cache: FxHashMap<StopPattern<'_>, OrderOutcome> = FxHashMap::default();
         let mut cached_shape: Option<&str> = None;
         // Conflicting trips as (position in `trips_by_id`, shape, outcome); reported in trip_id order.
         let mut conflicts: Vec<(u32, &str, (usize, f64, f64))> = Vec::new();
@@ -12380,6 +12455,14 @@ fn check_remaining_analytics<'a>(
                 cached_shape = Some(shape_id);
                 near_cache.clear();
                 order_cache.clear();
+                pattern_cache.clear();
+            }
+            let pattern = StopPattern::new(stimes);
+            if let Some(&outcome) = pattern.as_ref().and_then(|p| pattern_cache.get(p)) {
+                if let Some(o) = outcome {
+                    conflicts.push((at, shape_id, o));
+                }
+                continue;
             }
             let sorted = by_sequence(stimes);
 
@@ -12432,11 +12515,14 @@ fn check_remaining_analytics<'a>(
                     result
                 }
             };
+            if let Some(pattern) = pattern {
+                pattern_cache.insert(pattern, outcome);
+            }
             if let Some(o) = outcome {
                 conflicts.push((at, shape_id, o));
             }
         }
-        drop((near_cache, order_cache));
+        drop((near_cache, order_cache, pattern_cache));
         conflicts.sort_unstable_by_key(|c| c.0);
 
         // Emit one notice for each (shape_id, problem_stop_id) pair
@@ -12551,10 +12637,23 @@ fn check_remaining_analytics<'a>(
         let mut start_agg: FxHashMap<&str, (f64, String, String)> = FxHashMap::default();
         let mut end_agg: FxHashMap<&str, (f64, String, String)> = FxHashMap::default();
 
-        for (&trip_id, stimes) in &idx.by_trip {
-            let Some(&shape_id) = trip_shape_local.get(trip_id) else {
+        // First and last stops already measured on the current shape. Its trips come in trip_id order,
+        // so the first trip with a stop is the one to report for it.
+        let mut starts: FxHashSet<u32> = FxHashSet::default();
+        let mut ends: FxHashSet<u32> = FxHashSet::default();
+        let mut seen_shape: Option<&str> = None;
+        for &(shape_id, at) in &trips_by_shape {
+            let (trip_id, stimes) = trips_by_id[at as usize];
+            if seen_shape != Some(shape_id) {
+                seen_shape = Some(shape_id);
+                starts.clear();
+                ends.clear();
+            }
+            let first_st = stimes.first().filter(|st| starts.insert(st.stop_idx));
+            let last_st = stimes.last().filter(|st| ends.insert(st.stop_idx));
+            if first_st.is_none() && last_st.is_none() {
                 continue;
-            };
+            }
             let Some(pts) = shape_coords.get(shape_id) else {
                 continue;
             };
@@ -12564,7 +12663,7 @@ fn check_remaining_analytics<'a>(
             let shape_start = pts.at(0);
             let shape_end = pts.last().unwrap();
 
-            if let Some(first_st) = stimes.first() {
+            if let Some(first_st) = first_st {
                 if let Some(&(slat, slon)) = stop_coords.get(idx.stop_id_of(first_st)) {
                     let d_km = haversine_km(slat, slon, shape_start.0, shape_start.1);
                     let e = start_agg
@@ -12578,7 +12677,7 @@ fn check_remaining_analytics<'a>(
                 }
             }
 
-            if let Some(last_st) = stimes.last() {
+            if let Some(last_st) = last_st {
                 if let Some(&(slat, slon)) = stop_coords.get(idx.stop_id_of(last_st)) {
                     let d_km = haversine_km(slat, slon, shape_end.0, shape_end.1);
                     let e = end_agg
@@ -13903,54 +14002,67 @@ fn check_shp012<'a>(
         // Planner context: the first trip (file order) that serves each far stop. A shape may be
         // shared by trips with different stops; the card's trip must serve the far stop.
         let mut first_trip: FxHashMap<(&str, &str), &str> = FxHashMap::default();
-        for trip in &records.trips {
-            let Some(shape_id) = ti_shp012.shape_id(trip).filter(|s| !s.is_empty()) else {
-                continue;
-            };
+        // Shape by shape, in file order within a shape, so that only one shape's patterns are held.
+        let mut trips_by_shape: FxHashMap<&str, Vec<u32>> = FxHashMap::default();
+        for (i, trip) in records.trips.iter().enumerate() {
+            if let Some(shape_id) = ti_shp012.shape_id(trip).filter(|s| !s.is_empty()) {
+                trips_by_shape.entry(shape_id).or_default().push(i as u32);
+            }
+        }
+        // Trips with the same stops add nothing after the first of them.
+        let mut seen: FxHashSet<StopPattern<'_>> = FxHashSet::default();
+        for (shape_id, trips) in trips_by_shape {
             let Some(pts) = shape_coords.get(shape_id) else {
-                continue;
-            };
-            let Some(stimes) = idx.by_trip.get(trip.trip_id.as_str()) else {
                 continue;
             };
             // Threshold per shape: rail routes need wider tolerance for station geometry.
             let shp_stop_threshold_m = stop_shape_threshold_m(shape_id, rail_shapes, config);
 
-            for st in stimes.iter() {
-                let stop_id = idx.stop_id_of(st);
-                let Some(&(slat, slon)) = stop_coords.get(stop_id) else {
+            seen.clear();
+            for trip in trips {
+                let trip = &records.trips[trip as usize];
+                let Some(&stimes) = idx.by_trip.get(trip.trip_id.as_str()) else {
                     continue;
                 };
-                // Distance to the nearest SEGMENT of the shape (not point-to-point): avoids
-                // false positives for stops between sparse shape points.
-                let min_dist_m = *dist_cache.entry((shape_id, stop_id)).or_insert_with(|| {
-                    // B3 bbox shortcut (following GEO_009): a stop outside bbox+500m is certainly
-                    // >500m away → use clamped-corner haversine (>500m guaranteed) instead of a full
-                    // polyline calculation. The >threshold boolean, viol_count, and message are preserved exactly.
-                    if let Some(&[bmin_la, bmax_la, bmin_lo, bmax_lo]) = shape_bbox.get(shape_id) {
-                        let cos_lat = slat.to_radians().cos();
-                        let margin_lat = shp_stop_threshold_m / 111_320.0_f64;
-                        let margin_lon = shp_stop_threshold_m / (111_320.0_f64 * cos_lat);
-                        if slat < bmin_la - margin_lat
-                            || slat > bmax_la + margin_lat
-                            || slon < bmin_lo - margin_lon
-                            || slon > bmax_lo + margin_lon
-                        {
-                            let clat = slat.clamp(bmin_la, bmax_la);
-                            let clon = slon.clamp(bmin_lo, bmax_lo);
-                            return haversine_km(slat, slon, clat, clon) * 1000.0;
+                if StopPattern::new(stimes).is_some_and(|pattern| !seen.insert(pattern)) {
+                    continue;
+                }
+                for st in stimes.iter() {
+                    let stop_id = idx.stop_id_of(st);
+                    let Some(&(slat, slon)) = stop_coords.get(stop_id) else {
+                        continue;
+                    };
+                    // Distance to the nearest SEGMENT of the shape (not point-to-point): avoids
+                    // false positives for stops between sparse shape points.
+                    let min_dist_m = *dist_cache.entry((shape_id, stop_id)).or_insert_with(|| {
+                        // B3 bbox shortcut (following GEO_009): a stop outside bbox+500m is certainly
+                        // >500m away → use clamped-corner haversine (>500m guaranteed) instead of a full
+                        // polyline calculation. The >threshold boolean, viol_count, and message are preserved exactly.
+                        if let Some(&[bmin_la, bmax_la, bmin_lo, bmax_lo]) = shape_bbox.get(shape_id) {
+                            let cos_lat = slat.to_radians().cos();
+                            let margin_lat = shp_stop_threshold_m / 111_320.0_f64;
+                            let margin_lon = shp_stop_threshold_m / (111_320.0_f64 * cos_lat);
+                            if slat < bmin_la - margin_lat
+                                || slat > bmax_la + margin_lat
+                                || slon < bmin_lo - margin_lon
+                                || slon > bmax_lo + margin_lon
+                            {
+                                let clat = slat.clamp(bmin_la, bmax_la);
+                                let clon = slon.clamp(bmin_lo, bmax_lo);
+                                return haversine_km(slat, slon, clat, clon) * 1000.0;
+                            }
                         }
+                        point_to_polyline_dist_m(slat, slon, pts)
+                    });
+                    if min_dist_m > shp_stop_threshold_m {
+                        shape_stop_violations
+                            .entry(shape_id)
+                            .or_default()
+                            .insert(stop_id);
+                        first_trip
+                            .entry((shape_id, stop_id))
+                            .or_insert(trip.trip_id.as_str());
                     }
-                    point_to_polyline_dist_m(slat, slon, pts)
-                });
-                if min_dist_m > shp_stop_threshold_m {
-                    shape_stop_violations
-                        .entry(shape_id)
-                        .or_default()
-                        .insert(stop_id);
-                    first_trip
-                        .entry((shape_id, stop_id))
-                        .or_insert(trip.trip_id.as_str());
                 }
             }
         }
@@ -25495,6 +25607,106 @@ mod tests {
         assert!(
             !result.notices.iter().any(|n| n.rule_id == "TRP_020"),
             "headsign son durağın adıyla eşleşiyor → yön adı doğru, TRP_020 olmamalı"
+        );
+    }
+
+    /// The same three stops on five shapes: what one shape's trips showed must not decide for the
+    /// trips of another shape.
+    #[test]
+    fn trips_sharing_a_stop_pattern_are_judged_on_their_own_shape() {
+        use crate::k2::shapes::ShapePointRecord;
+        let (a, b, c) = ((41.0, 29.0), (41.0, 29.05), (41.0, 29.1));
+        let shapes = [
+            ("S1", vec![a, b, c]),
+            ("S2", vec![c, b, a]),
+            ("S3", vec![(41.2, 29.0), (41.2, 29.05), (41.2, 29.1)]),
+            // Reaches C without passing B, then goes back to it.
+            ("S4", vec![a, (41.1, 29.05), c, b]),
+            ("S5", vec![(41.3, 29.0), (41.3, 29.05), (41.3, 29.1)]),
+        ];
+        let mut shape_ti = ShapeInternTable::new();
+        let (mut points, mut trips, mut rows) = (Vec::new(), Vec::new(), Vec::new());
+        for (shape, line_points) in &shapes {
+            for (i, &(lat, lon)) in line_points.iter().enumerate() {
+                let line = points.len() as u32 + 2;
+                let shape = shape_ti.intern(shape);
+                points.push(ShapePointRecord::new(shape, Some(lat), Some(lon), Some(i as u32 + 1), None, line));
+            }
+            for n in 1..=2 {
+                let id = format!("{shape}-T{n}");
+                trips.push(trip_sh(&id, "R1", shape));
+                for (i, stop) in ["A", "B", "C"].into_iter().enumerate() {
+                    let time = (8, 10 * i as u32, 0);
+                    rows.push(stoptime(&id, i as u32 + 1, stop, time, time, rows.len() as u64 + 2));
+                }
+            }
+        }
+        let stops = vec![stop("A", a.0, a.1), stop("B", b.0, b.1), stop("C", c.0, c.1)];
+        let mut records = records_with(stops, vec![route("R1", 3)], trips, rows);
+        records.shapes = points.into();
+        records.shape_interns = shape_ti;
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let found = |rule: &str| -> Vec<String> {
+            let mut v: Vec<String> = result
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == rule)
+                .map(|n| n.details.as_ref().and_then(|d| d.get("trip_id")).cloned())
+                .map(|trip| trip.unwrap_or_default().to_string())
+                .collect();
+            v.sort();
+            v
+        };
+        assert_eq!(found("SHP_012"), ["S3-T1", "S5-T1"]);
+        assert_eq!(found("SHP_016"), ["S2-T1"]);
+        // Both ends of S2, S3 and S5, the end of S4.
+        assert_eq!(found("SHP_014"), ["S2-T1", "S2-T1", "S3-T1", "S3-T1", "S4-T1", "S5-T1", "S5-T1"]);
+        let order: Vec<_> = result.notices.iter().filter(|n| n.rule_id == "SHP_017").collect();
+        assert_eq!(order.len(), 1);
+        let get = |key: &str| order[0].details.as_ref().and_then(|d| d.get(key)).map(String::as_str);
+        assert_eq!(get("shape_id"), Some("S4"));
+        assert_eq!(get("conflict_trip_count"), Some("2"));
+        assert_eq!(get("conflict_example_trips"), Some("S4-T1,S4-T2"));
+    }
+
+    #[test]
+    fn distance_patterns_count_trips_by_stops_and_distances() {
+        use crate::k2::shapes::ShapePointRecord;
+        // T2 repeats T1; T3 differs in a distance, T4 in a stop; T5 has no distance; S1 comes last.
+        let trips = [
+            ("T1", "S2", "A", Some(1.0)),
+            ("T2", "S2", "A", Some(1.0)),
+            ("T3", "S2", "A", Some(2.0)),
+            ("T4", "S2", "B", Some(1.0)),
+            ("T5", "S2", "A", None),
+            ("T6", "S1", "A", None),
+            ("T7", "S2", "A", Some(1.0)),
+        ];
+        let rows = trips
+            .iter()
+            .map(|&(id, _, stop, dist)| StopTimeRecord {
+                shape_dist_traveled: dist,
+                ..stoptime(id, 1, stop, (8, 0, 0), (8, 0, 0), 2)
+            })
+            .collect();
+        let mut records = records_with(
+            vec![stop("A", 41.0, 29.0), stop("B", 41.0, 29.1)],
+            vec![route("R1", 3)],
+            trips.iter().map(|&(id, shape, _, _)| trip_sh(id, "R1", shape)).collect(),
+            rows,
+        );
+        let trip_shape = Default::default();
+        let idx = StopTimesIndex::build(&records, &trip_shape, &records.stop_times_index);
+        assert!(distance_patterns(&records, &idx).is_empty(), "shapes.txt has no distances");
+        let mut shape_ti = ShapeInternTable::new();
+        let shape = shape_ti.intern("S1");
+        let points = vec![ShapePointRecord::new(shape, Some(41.0), Some(29.0), Some(1), Some(0.0), 2)];
+        drop(idx);
+        records.shapes = points.into();
+        let idx = StopTimesIndex::build(&records, &trip_shape, &records.stop_times_index);
+        assert_eq!(
+            distance_patterns(&records, &idx),
+            [("S1", vec![]), ("S2", vec![(0, 3), (2, 1), (3, 1)])]
         );
     }
 
