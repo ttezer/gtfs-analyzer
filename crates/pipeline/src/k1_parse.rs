@@ -604,10 +604,21 @@ fn strip_bom(bytes: &[u8]) -> (&[u8], bool) {
 /// ARC_002/ARC_003 evidence: where the first invalid UTF-8 byte is, so the planner can find the
 /// broken name (line, the readable text just before it, the raw bytes). `offset_base` is the
 /// number of bytes stripped before `bytes` (a BOM), so the offset counts from the file's start.
-fn add_utf8_error_context(notice: &mut Notice, bytes: &[u8], err: std::str::Utf8Error, offset_base: usize) {
+/// `csv`: the line is the one the unreadable record starts on, as K2 reports it for the streamed
+/// files; in GeoJSON it is the line of the byte.
+fn add_utf8_error_context(
+    notice: &mut Notice,
+    bytes: &[u8],
+    err: std::str::Utf8Error,
+    offset_base: usize,
+    csv: bool,
+) {
     let pos = err.valid_up_to();
-    let line = 1 + bytes[..pos].iter().filter(|&&b| b == b'\n').count();
-    let line_start = bytes[..pos].iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
+    let line = csv.then(|| crate::k2::stop_times::first_invalid_utf8_line(bytes)).flatten().unwrap_or_else(|| {
+        let breaks = |i: usize| bytes[i] == b'\n' || (bytes[i] == b'\r' && bytes[i + 1] != b'\n');
+        1 + (0..pos).filter(|&i| breaks(i)).count() as u64
+    });
+    let line_start = bytes[..pos].iter().rposition(|b| matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
     // `bytes[..pos]` is valid UTF-8 by definition of `valid_up_to`.
     let before = std::str::from_utf8(&bytes[line_start..pos]).unwrap_or_default();
     let skip = before.chars().count().saturating_sub(40);
@@ -3277,7 +3288,7 @@ fn parse_archive(
                     format!("'{raw_name}' cannot be read as UTF-8."),
                     "Re-save the file with UTF-8 encoding.",
                 );
-                add_utf8_error_context(&mut arc002, bytes, utf8_err, bom_len);
+                add_utf8_error_context(&mut arc002, bytes, utf8_err, bom_len, true);
                 let shift_jis = looks_like_shift_jis(bytes);
                 if shift_jis {
                     add_shift_jis_cause(
@@ -3301,7 +3312,7 @@ fn parse_archive(
                         format!("'{raw_name}' was skipped because it is not UTF-8."),
                         "Save all GTFS files with UTF-8 encoding.",
                     );
-                    add_utf8_error_context(&mut arc003, bytes, utf8_err, bom_len);
+                    add_utf8_error_context(&mut arc003, bytes, utf8_err, bom_len, true);
                     if shift_jis {
                         add_shift_jis_cause(
                             &mut arc003,
@@ -3798,7 +3809,7 @@ fn parse_archive(
         // Check calendar_dates.txt stream_mode here too (K2 has no total_rows).
         let stream_empty = stream_mode
             && raw_name == "calendar_dates.txt"
-            && text.lines().filter(|l| !l.trim().is_empty()).count() <= 1;
+            && text.split(['\n', '\r']).filter(|l| !l.trim().is_empty()).count() <= 1;
         if (!stream_mode && rows.is_empty() || stream_empty)
             && !(raw_name == "calendar_dates.txt" && has_calendar_txt)
             && !(raw_name == "calendar.txt" && has_calendar_dates_txt)
@@ -4287,7 +4298,7 @@ fn validate_locations_geojson_inner(
                 format!("'{fname}' cannot be read as UTF-8."),
                 "Re-save the file with UTF-8 encoding.",
             );
-            add_utf8_error_context(&mut arc002, bytes, utf8_err, 0);
+            add_utf8_error_context(&mut arc002, bytes, utf8_err, 0, false);
             notices.push(arc002);
             return false;
         }
@@ -5909,6 +5920,70 @@ mod tests {
             assert_eq!(fares.get("invalid_line").map(String::as_str), Some("2"));
             assert_eq!(fares.get("text_before").map(String::as_str), Some("F1,2.5,EUR,0,"));
             assert_eq!(fares.get("invalid_bytes").map(String::as_str), Some("E7"));
+        }
+    }
+
+    /// The same feed with LF, CRLF and CR line ends: ARC_002/003 name the same line and the same
+    /// text, for files K1 reads in full and for the sample of a streamed one. The line is where
+    /// the record starts, also after quoted line breaks.
+    #[test]
+    fn arc_002_line_does_not_depend_on_the_line_ends() {
+        for eol in ["\n", "\r\n", "\r"] {
+            let file = |lines: &[&[u8]]| -> Vec<u8> {
+                lines.iter().flat_map(|l| [*l, eol.as_bytes()].concat()).collect()
+            };
+            let stops = file(&[
+                b"stop_id,stop_name,stop_lat,stop_lon", b"S1,\"two", b"lines\",41.0,29.0", b"",
+                b"S2,\"three", b"lines K\xFC", b"x\",41.1,29.1",
+            ]);
+            let times = file(&[
+                b"trip_id,arrival_time,departure_time,stop_id,stop_sequence",
+                b"T1,08:00:00,08:00:00,S1,1", b"T1,08:05:00,08:05:00,S\xFC,2",
+            ]);
+            let zip = zip_with_files(&[
+                ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n1,Test,http://x.com,UTC\n"),
+                ("stops.txt", &stops),
+                ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\n"),
+                ("trips.txt", b"route_id,service_id,trip_id\nR1,SVC1,T1\n"),
+                ("stop_times.txt", &times),
+                ("calendar_dates.txt", b"service_id,date,exception_type\nSVC1,20240101,1\n"),
+            ]);
+            let result = parse(&zip).unwrap();
+            // A lone CR inside quotes is no line end for the readers.
+            let quoted_line = if eol == "\r" { "4" } else { "5" };
+            for (name, line, before) in [
+                ("stops.txt", quoted_line, "lines K"),
+                ("stop_times.txt", "3", "T1,08:05:00,08:05:00,S"),
+            ] {
+                let notice = result.notices.iter()
+                    .find(|n| n.rule_id == "ARC_002" && n.file.as_deref() == Some(name))
+                    .unwrap_or_else(|| panic!("{eol:?}: no ARC_002 for {name}"));
+                let details = notice.details.as_ref().unwrap();
+                assert_eq!(details.get("invalid_line").map(String::as_str), Some(line), "{eol:?} {name}");
+                assert_eq!(details.get("text_before").map(String::as_str), Some(before), "{eol:?} {name}");
+            }
+        }
+    }
+
+    /// ARC_009: a calendar_dates.txt with rows is not empty because its lines end in a lone CR.
+    #[test]
+    fn arc_009_counts_rows_that_end_in_a_lone_cr() {
+        for eol in ["\n", "\r\n", "\r"] {
+            for (rows, empty) in [("", true), ("SVC1,20240101,1", false)] {
+                let dates = ["service_id,date,exception_type", rows, ""].join(eol);
+                let zip = zip_with_files(&[
+                    ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n1,Test,http://x.com,UTC\n"),
+                    ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\nS1,Merkez,41.0,29.0\n"),
+                    ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\n"),
+                    ("trips.txt", b"route_id,service_id,trip_id\nR1,SVC1,T1\n"),
+                    ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\n"),
+                    ("calendar_dates.txt", dates.as_bytes()),
+                ]);
+                let result = parse(&zip).unwrap();
+                let found = result.notices.iter()
+                    .any(|n| n.rule_id == "ARC_009" && n.file.as_deref() == Some("calendar_dates.txt"));
+                assert_eq!(found, empty, "{eol:?} {rows:?}");
+            }
         }
     }
 

@@ -2829,6 +2829,14 @@ fn last_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
     }
 }
 
+/// Line on which the first record with invalid UTF-8 starts (header = 1).
+pub(crate) fn first_invalid_utf8_line(csv: &[u8]) -> Option<u64> {
+    let mut reader = ZipCsvReader::new(csv);
+    let mut fields = Vec::new();
+    while reader.first_invalid_utf8().is_none() && reader.next_record(&mut fields) {}
+    reader.first_invalid_utf8()
+}
+
 /// Lines in `body[from..]` before the row that holds the byte `at`, which is no line break.
 #[cfg(feature = "parallel")]
 fn lines_before_row(body: &[u8], from: usize, at: usize, quoted: &[usize]) -> u64 {
