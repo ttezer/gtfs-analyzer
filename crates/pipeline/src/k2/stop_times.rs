@@ -1853,7 +1853,7 @@ impl WholeFileTimes {
 //   stop_set<SmolStr> → stop_idx_set<u32> (intern indeksler, ~560MB tasarruf)
 //   first_line: u64 → u32 (CSV line number 28M < u32::MAX, safe)
 //   last_seq: Option<u32> → u32 sentinel (u32::MAX = None, 4B tasarruf)
-#[derive(Default)]
+#[derive(Default, Clone, Copy)]
 struct TripAgg {
     idx: u32,
     first_line: u32,
@@ -2108,6 +2108,50 @@ impl<R: Read> ZipCsvReader<R> {
         self.first_invalid_utf8
     }
 
+    /// The next line, if the window holds all of it and it is `fields` values of plain text (see
+    /// `is_plain_row`) without quotes. Nothing is taken; `take_plain_line` does that.
+    #[inline]
+    fn plain_line(&self, fields: usize) -> Option<PlainLine> {
+        let row_limit = self.max_data_rows.is_some_and(|max| self.records_seen > max);
+        if row_limit || fields > PLAIN_FIELDS || self.pending.is_some() || self.rfc.is_some() {
+            return None;
+        }
+        let bytes = &self.buf[self.pos..self.filled];
+        let mut line = PlainLine { start: self.pos, ends: [0; PLAIN_FIELDS], next: 0 };
+        let (mut from, mut at, mut count) = (0, 0, 0);
+        loop {
+            let class = BYTE_CLASS[usize::from(*bytes.get(at)?)];
+            if class == TEXT {
+                at += 1;
+                continue;
+            }
+            let crlf = class == CR && bytes.get(at + 1) == Some(&b'\n');
+            if class == OTHER || (class == CR && !crlf) || count == fields {
+                return None;
+            }
+            if at > from && (bytes[from] == b' ' || bytes[at - 1] == b' ') {
+                return None;
+            }
+            line.ends[count] = self.pos + at;
+            count += 1;
+            at += 1;
+            from = at;
+            if class != COMMA {
+                line.next = self.pos + at + usize::from(crlf);
+                return (count == fields).then_some(line);
+            }
+        }
+    }
+
+    /// Takes the line `plain_line` found, as `next_record` would.
+    #[inline]
+    fn take_plain_line(&mut self, line: &PlainLine) {
+        self.pos = line.next;
+        self.lines_read += 1;
+        self.line = self.lines_read;
+        self.records_seen = self.records_seen.saturating_add(1);
+    }
+
     fn next_record_raw(&mut self, out: &mut Vec<Vec<u8>>) -> bool {
         if let Some(max) = self.max_data_rows {
             // Record count including the header: 1 + allowed data rows.
@@ -2266,6 +2310,49 @@ impl<R: Read> ZipCsvReader<R> {
         }
     }
 }
+
+/// Rows with more columns than this are always read by `ZipCsvReader::next_record`.
+const PLAIN_FIELDS: usize = 32;
+
+/// A line of plain values in the window of a `ZipCsvReader`; positions count from its start.
+struct PlainLine {
+    start: usize,
+    /// Where each value ends.
+    ends: [usize; PLAIN_FIELDS],
+    /// Start of the line after it.
+    next: usize,
+}
+
+impl PlainLine {
+    /// Value of column `col`; empty if the file does not have the column.
+    #[inline]
+    fn value<'a>(&self, buf: &'a [u8], col: Option<usize>) -> &'a [u8] {
+        let Some(i) = col else { return b"" };
+        let from = if i == 0 { self.start } else { self.ends[i - 1] + 1 };
+        &buf[from..self.ends[i]]
+    }
+}
+
+const TEXT: u8 = 0;
+const COMMA: u8 = 1;
+const LF: u8 = 2;
+const CR: u8 = 3;
+/// A quote, or a character that one of the checks behind `is_plain_row` looks for.
+const OTHER: u8 = 4;
+const BYTE_CLASS: [u8; 256] = {
+    let mut class = [OTHER; 256];
+    let mut b = b' ';
+    while b <= b'~' {
+        if !matches!(b, b'"' | b'<' | b'&') {
+            class[b as usize] = TEXT;
+        }
+        b += 1;
+    }
+    class[b',' as usize] = COMMA;
+    class[b'\n' as usize] = LF;
+    class[b'\r' as usize] = CR;
+    class
+};
 
 /// STM_050: number of example rows carried by the feed summary.
 const STM050_EXAMPLES: usize = 50;
@@ -3094,6 +3181,307 @@ impl StChunk {
     }
 }
 
+/// `HH:MM:SS` or `H:MM:SS` in seconds; `None` for anything else, also if `parse_gtfs_time_raw`
+/// accepts it.
+#[inline]
+fn plain_time(raw: &[u8]) -> Option<u32> {
+    let two = |tens: u8, ones: u8| {
+        let (tens, ones) = (tens.wrapping_sub(b'0'), ones.wrapping_sub(b'0'));
+        (tens <= 9 && ones <= 9).then_some(u32::from(tens) * 10 + u32::from(ones))
+    };
+    let (hour, rest) = match raw {
+        [a, b, rest @ ..] if raw.len() == 8 => (two(*a, *b)?, rest),
+        [b, rest @ ..] if raw.len() == 7 => (two(b'0', *b)?, rest),
+        _ => return None,
+    };
+    let [b':', m1, m2, b':', s1, s2] = *rest else { return None };
+    let (minute, second) = (two(m1, m2)?, two(s1, s2)?);
+    (minute < 60 && second < 60).then_some(hour * 3600 + minute * 60 + second)
+}
+
+/// The f64 that `str::parse` gives, for a number of at most 15 digits: both the digits and the
+/// power of ten are exact in an f64, so the division is the only rounding.
+#[inline]
+fn plain_decimal(raw: &[u8]) -> Option<f64> {
+    const POWERS: [f64; 16] = [
+        1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
+    ];
+    if raw.len() > 16 || !raw.first()?.is_ascii_digit() {
+        return None;
+    }
+    let (mut value, mut digits, mut decimals, mut point) = (0u64, 0, 0, false);
+    for &b in raw {
+        if b == b'.' && !point {
+            point = true;
+            continue;
+        }
+        let digit = b.wrapping_sub(b'0');
+        if digit > 9 {
+            return None;
+        }
+        value = value * 10 + u64::from(digit);
+        digits += 1;
+        decimals += usize::from(point);
+    }
+    (digits <= 15).then(|| value as f64 / POWERS[decimals])
+}
+
+/// What the row loop needs to know about the file.
+struct RowSource<'a> {
+    file: &'a RawFile,
+    cols: &'a Cols,
+    has_flex_cols: bool,
+}
+
+/// Reads plain rows straight from the bytes into a `StChunk`, for rows on which no check has
+/// anything to report. It must leave the chunk as the row handler would.
+#[derive(Default)]
+struct PlainRows {
+    /// Trip of the last rows and its state, written back by `end_run`.
+    run: Option<(SmolStr, TripAgg)>,
+    run_start: usize,
+    /// Where the run before this one starts: trips often share their stops, so its stops are
+    /// tried before the lookup.
+    previous_start: usize,
+    /// By stop index: `stop_first_line` has the stop.
+    stop_seen: Vec<bool>,
+    taken: usize,
+    refused: usize,
+}
+
+impl PlainRows {
+    /// False when most rows are refused; trying them first would only cost time.
+    #[inline]
+    fn pays_off(&self) -> bool {
+        self.refused < 64 || self.refused < self.taken / 8
+    }
+
+    /// The row handler looks the trip up itself, so this comes before every row given to it.
+    fn end_run(&mut self, st: &mut StChunk) {
+        if let Some((trip, agg)) = self.run.take() {
+            if let Some(slot) = st.trips_agg.get_mut(&trip) {
+                *slot = agg;
+            }
+        }
+    }
+
+    /// Stores the row and returns true, or returns false and leaves the row to the row handler;
+    /// then no result has changed.
+    #[inline]
+    fn take(&mut self, st: &mut StChunk, buf: &[u8], row: &PlainLine, src: &RowSource<'_>, line: u64) -> bool {
+        let taken = self.store(st, buf, row, src, line).is_some();
+        if taken {
+            self.taken += 1;
+        } else {
+            self.refused += 1;
+        }
+        taken
+    }
+
+    #[inline]
+    fn store(&mut self, st: &mut StChunk, buf: &[u8], row: &PlainLine, src: &RowSource<'_>, line: u64) -> Option<()> {
+        let cols = src.cols;
+        let get = |col| row.value(buf, col);
+        // A plain row is ASCII, so these conversions do not fail.
+        let trip = std::str::from_utf8(get(cols.trip_id)).ok()?;
+        let stop = std::str::from_utf8(get(cols.stop_id)).ok()?;
+        let headsign = std::str::from_utf8(get(cols.stop_headsign)).ok()?;
+        if trip.is_empty() || stop.is_empty() {
+            return None;
+        }
+        // STM_042
+        if headsign.bytes().any(|b| matches!(b, b'!' | b'$' | b'%' | b'\\' | b'*' | b'=' | b'_')) {
+            return None;
+        }
+        // Digits only, so the row is not a repeated header either (ARC_034).
+        let sequence = get(cols.stop_sequence);
+        if sequence.is_empty() || sequence.len() > 9 || !sequence.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        let sequence = sequence.iter().fold(0, |n, b| n * 10 + u32::from(b - b'0'));
+
+        let choice = |col| match get(col) {
+            [] => Some(None),
+            [b @ b'0'..=b'3'] => Some(Some(u32::from(b - b'0'))),
+            _ => None,
+        };
+        let pickup = choice(cols.pickup_type)?;
+        let drop_off = choice(cols.drop_off_type)?;
+        let continuous = [choice(cols.continuous_pickup)?, choice(cols.continuous_drop_off)?];
+        // STM_059
+        if st.has_booking_rules && (pickup == Some(2) || drop_off == Some(2)) {
+            return None;
+        }
+        let flex = [
+            cols.start_pickup_drop_off_window,
+            cols.end_pickup_drop_off_window,
+            cols.location_id,
+            cols.location_group_id,
+            cols.pickup_booking_rule_id,
+            cols.drop_off_booking_rule_id,
+        ];
+        if src.has_flex_cols && flex.into_iter().any(|col| !get(col).is_empty()) {
+            return None;
+        }
+
+        // Both times or none (STM_034).
+        let (arrival, departure) = (get(cols.arrival_time), get(cols.departure_time));
+        let times = match (arrival, departure) {
+            ([], []) => None,
+            _ if arrival == departure => plain_time(arrival).map(|t| Some((t, t)))?,
+            _ => Some((plain_time(arrival)?, plain_time(departure)?)),
+        };
+        let mut empty_timepoint = false;
+        match get(cols.timepoint) {
+            b"0" => {}
+            // STM_047
+            b"1" if times.is_some() => {}
+            // STM_050 counts these rows and describes the first ones.
+            [] => {
+                empty_timepoint = cols.timepoint.is_some() && times.is_some();
+                if empty_timepoint && st.stm050_examples.len() < STM050_EXAMPLES {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+        let distance = match get(cols.shape_dist_traveled) {
+            [] => f32::NAN,
+            raw => {
+                let value = match plain_decimal(raw) {
+                    Some(value) => value,
+                    None => std::str::from_utf8(raw).ok()?.parse::<f64>().ok()?,
+                };
+                // STM_030
+                if value < 0.0 {
+                    return None;
+                }
+                value as f32
+            }
+        };
+
+        // STM_036: a row that does not increase is reported once per trip.
+        let falls = |agg: &TripAgg| {
+            !agg.unsorted_fired && agg.last_seq != u32::MAX && sequence <= agg.last_seq
+        };
+        match &self.run {
+            Some((current, agg)) if current == trip => {
+                if falls(agg) {
+                    return None;
+                }
+                st.time_groups.rows += 1;
+            }
+            _ => {
+                self.end_run(st);
+                if st.trips_agg.get(trip).is_some_and(falls) {
+                    return None;
+                }
+                let trip = intern_smolstr(trip, &mut st.trip_id_cache);
+                let next = st.trips_agg.len() as u32;
+                let agg = *st.trips_agg.entry(trip.clone()).or_insert_with(|| TripAgg::new(line, next));
+                st.time_groups.row(&trip);
+                self.previous_start = self.run_start;
+                self.run_start = st.all_rows.len();
+                self.run = Some((trip, agg));
+            }
+        }
+        let (_, agg) = self.run.as_mut()?;
+
+        let guess = st
+            .all_rows
+            .get(self.previous_start + (st.all_rows.len() - self.run_start))
+            .map(|row| row.stop_idx)
+            .filter(|&i| st.stop_intern.get(i as usize).is_some_and(|id| id == stop));
+        let stop_idx = match guess.or_else(|| st.stop_id_to_idx.get(stop).copied()) {
+            Some(i) => i,
+            None => {
+                let i = st.stop_intern.len() as u32;
+                let id = SmolStr::new(stop);
+                st.stop_id_to_idx.insert(id.clone(), i);
+                st.stop_intern.push(id);
+                i
+            }
+        };
+        if self.stop_seen.get(stop_idx as usize) != Some(&true) {
+            st.stop_first_line.entry(st.stop_intern[stop_idx as usize].clone()).or_insert(line);
+            self.stop_seen.resize(st.stop_intern.len(), false);
+            self.stop_seen[stop_idx as usize] = true;
+        }
+
+        if !agg.unsorted_fired {
+            agg.last_seq = sequence;
+            agg.last_stop = stop_idx;
+        }
+        agg.continuous |= continuous.iter().any(|c| matches!(c, Some(0 | 2 | 3)));
+        st.stm050_empty += u32::from(empty_timepoint);
+        st.total_rows += 1;
+        if !headsign.is_empty() {
+            st.stop_headsigns.insert(line as u32, &SmolStr::new(headsign));
+        }
+        let restriction = boarding_restriction_bits(pickup, drop_off);
+        if restriction != 0 {
+            st.boarding_restrictions.insert(line as u32, restriction);
+        }
+        let (arrival_secs, departure_secs) = times.unwrap_or((u32::MAX, u32::MAX));
+        st.row_trip.push(agg.idx);
+        st.all_rows.push(CompactStopTime {
+            stop_idx,
+            arrival_secs,
+            departure_secs,
+            sequence,
+            dist_f32: distance,
+            line: line as u32,
+        });
+        Some(())
+    }
+}
+
+/// Reads the rows of `rdr` into `st`: plain ones with `PlainRows`, the others with `process`.
+/// `first_line` is the file line that `rdr` starts on; `has_header`: its first row is the header.
+fn read_rows<R: Read>(
+    rdr: &mut ZipCsvReader<R>,
+    st: &mut StChunk,
+    src: &RowSource<'_>,
+    first_line: u64,
+    mut has_header: bool,
+    process: impl Fn(&mut StChunk, &[Cow<'_, str>], u64),
+) {
+    let columns = src.file.headers.len();
+    let mut fields: Vec<Vec<u8>> = Vec::with_capacity(columns + 1);
+    let mut plain = PlainRows::default();
+    loop {
+        if !has_header && plain.pays_off() {
+            if let Some(row) = rdr.plain_line(columns) {
+                if plain.take(st, &rdr.buf, &row, src, first_line + rdr.lines_read) {
+                    rdr.take_plain_line(&row);
+                    continue;
+                }
+            } else {
+                plain.refused += 1;
+            }
+        }
+        plain.end_run(st);
+        if !rdr.next_record(&mut fields) {
+            break;
+        }
+        if fields.len() == 1 && fields[0].is_empty() {
+            continue;
+        }
+        if has_header {
+            has_header = false;
+            continue;
+        }
+        let line = first_line + rdr.line() - 1;
+        let row: Vec<Cow<'_, str>> = fields.iter().map(|f| String::from_utf8_lossy(f)).collect();
+        st.unclosed |= rdr.unclosed;
+        if let Some((k, ex, col)) = rdr.rfc.take() {
+            st.rfc.observe(line, k, &ex, col);
+            st.rfc.attach_row(line, &row, &src.file.headers, &src.file.name);
+        }
+        process(st, &row, line);
+    }
+}
+
 /// `has_booking_rules`: does the feed contain `booking_rules.txt`? `STM_059` depends on this gate.
 /// Writing a booking rule ID when the file is absent breaks the FK (`BKR_017`), so the recommendation
 /// cannot apply and the rule must stay silent.
@@ -3146,7 +3534,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
         || cols.location_group_id.is_some()
         || cols.pickup_booking_rule_id.is_some()
         || cols.drop_off_booking_rule_id.is_some();
-    let header_count = file.headers.len();
+    let source = RowSource { file, cols: &cols, has_flex_cols };
     // Intern cache: one Arc allocation per unique long (>22-byte) trip_id.
     // #38: stop_id intern table (u32 index instead of SmolStr → 4B stop field in CompactStopTime).
     // #38: side maps—keyed by CSV line (independent of sorting/permutation).
@@ -4485,29 +4873,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                     None,
                                                 )
                                                     .after_header();
-                                                let mut fields: Vec<Vec<u8>> =
-                                                    Vec::with_capacity(header_count + 1);
-                                                while rdr.next_record(&mut fields) {
-                                                    if fields.len() == 1 && fields[0].is_empty() {
-                                                        continue;
-                                                    }
-                                                    let line = first_line + rdr.line() - 1;
-                                                    let row: Vec<Cow<'_, str>> = fields
-                                                        .iter()
-                                                        .map(|f| match std::str::from_utf8(f) {
-                                                            Ok(x) => Cow::Borrowed(x),
-                                                            Err(_) => Cow::Owned(
-                                                                String::from_utf8_lossy(f).into_owned(),
-                                                            ),
-                                                        })
-                                                        .collect();
-                                                    c.unclosed |= rdr.unclosed;
-                                                    if let Some((k, ex, col)) = rdr.rfc.take() {
-                                                        c.rfc.observe(line, k, &ex, col);
-                                                        c.rfc.attach_row(line, &row, &file.headers, &file.name);
-                                                    }
-                                                    process(&mut c, &row, line);
-                                                }
+                                                read_rows(&mut rdr, &mut c, &source, first_line, false, process);
                                                 c
                                             })
                                             .collect();
@@ -4617,29 +4983,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                                 max_data_rows,
                                             )
                                                 .after_header();
-                                            let mut fields: Vec<Vec<u8>> =
-                                                Vec::with_capacity(header_count + 1);
-                                            while rdr.next_record(&mut fields) {
-                                                if fields.len() == 1 && fields[0].is_empty() {
-                                                    continue;
-                                                }
-                                                let line = first_line + rdr.line() - 1;
-                                                let row: Vec<Cow<'_, str>> = fields
-                                                    .iter()
-                                                    .map(|f| match std::str::from_utf8(f) {
-                                                        Ok(x) => Cow::Borrowed(x),
-                                                        Err(_) => Cow::Owned(
-                                                            String::from_utf8_lossy(f).into_owned(),
-                                                        ),
-                                                    })
-                                                    .collect();
-                                                c.unclosed |= rdr.unclosed;
-                                                if let Some((k, ex, col)) = rdr.rfc.take() {
-                                                    c.rfc.observe(line, k, &ex, col);
-                                                    c.rfc.attach_row(line, &row, &file.headers, &file.name);
-                                                }
-                                                process(&mut c, &row, line);
-                                            }
+                                            read_rows(&mut rdr, &mut c, &source, first_line, false, process);
                                             c.truncated = rdr.truncated();
                                             c
                                         })
@@ -4684,37 +5028,11 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 stream_limit,
                                 max_data_rows,
                             );
-                            let mut raw_fields: Vec<Vec<u8>> = Vec::with_capacity(header_count + 1);
-                            let mut header_skipped = false;
                             // Experiment: use one StChunk for serial streaming. This avoids splitting rows into chunks and
                             // paying the cost of `StChunk::merge` 120 times.
                             let _t_stream =
                                 crate::timing::Timer::start("K2::st::single::stream_process");
-                            while csv_reader.next_record(&mut raw_fields) {
-                                if raw_fields.len() == 1 && raw_fields[0].is_empty() {
-                                    continue;
-                                }
-                                if !header_skipped {
-                                    header_skipped = true;
-                                    continue;
-                                }
-                                let zip_line = csv_reader.line();
-                                let cow_row: Vec<Cow<'_, str>> = raw_fields
-                                    .iter()
-                                    .map(|field| match std::str::from_utf8(field) {
-                                        Ok(value) => Cow::Borrowed(value),
-                                        Err(_) => {
-                                            Cow::Owned(String::from_utf8_lossy(field).into_owned())
-                                        }
-                                    })
-                                    .collect();
-                                st.unclosed |= csv_reader.unclosed;
-                                if let Some((k, ex, col)) = csv_reader.rfc.take() {
-                                    st.rfc.observe(zip_line, k, &ex, col);
-                                    st.rfc.attach_row(zip_line, &cow_row, &file.headers, &file.name);
-                                }
-                                process(&mut st, &cow_row, zip_line);
-                            }
+                            read_rows(&mut csv_reader, &mut st, &source, 1, true, process);
                             drop(_t_stream);
                             if let Some(budget) = stream_budget.as_mut() {
                                 if csv_reader.incomplete() {
@@ -6168,6 +6486,267 @@ mod tests {
         // space is plain in the middle only.
         assert_eq!(plain, 92 * 4 + 1);
         assert!(!is_plain_row(&[]) && !is_plain_row(&[Cow::Borrowed(""), Cow::Borrowed("")]));
+    }
+
+    /// `plain_line` takes only lines that `next_record` reads as the same plain values, and leaves
+    /// the reader where `next_record` would.
+    #[test]
+    fn a_plain_line_is_the_record_the_reader_gives() {
+        let (mut plain, mut other) = (0, 0);
+        let mut check = |line: &[u8]| {
+            let body = [line, b"\nnext,row,3\n"].concat();
+            let mut reader = ZipCsvReader::new(&body[..]);
+            let mut expected = ZipCsvReader::new(&body[..]);
+            // The first call only looks at the window, so it has to be filled.
+            let filled = reader.next_byte();
+            assert!(filled.is_some());
+            reader.pos = 0;
+            let mut fields = Vec::new();
+            assert!(expected.next_record(&mut fields));
+            let Some(found) = reader.plain_line(3) else {
+                other += 1;
+                return;
+            };
+            plain += 1;
+            let values: Vec<&[u8]> = (0..3).map(|i| found.value(&reader.buf, Some(i))).collect();
+            assert_eq!(values, fields, "{line:?}");
+            assert!(found.value(&reader.buf, None).is_empty());
+            let row: Vec<Cow<'_, str>> = fields.iter().map(|f| String::from_utf8_lossy(f)).collect();
+            assert!(is_plain_row(&row) || row.iter().all(|v| v.is_empty()), "{line:?}");
+            reader.take_plain_line(&found);
+            assert_eq!((reader.line(), reader.records_seen), (expected.line(), expected.records_seen));
+            let mut next = Vec::new();
+            loop {
+                let more = expected.next_record(&mut fields);
+                assert_eq!(reader.next_record(&mut next), more, "{line:?}");
+                assert_eq!((&next, reader.line()), (&fields, expected.line()), "{line:?}");
+                if !more {
+                    break;
+                }
+            }
+        };
+        for b in 0..=255u8 {
+            for at in 0..=9 {
+                let mut line = b"T1,ab,cd9".to_vec();
+                line.insert(at, b);
+                check(&line);
+            }
+        }
+        for line in ["a,b,c\r", ",,", ",,\r", "a,b", "a,b,c,d", "", "a, b,c", "a,b ,c", "a,b c,d"] {
+            check(line.as_bytes());
+        }
+        assert!(plain > 800 && other > 1000, "{plain} plain, {other} other");
+        // A line that goes on after the window is left to `next_record`.
+        let mut cut = ZipCsvReader::new(&b"a,b,c"[..]);
+        cut.next_byte();
+        cut.pos = 0;
+        assert!(cut.plain_line(3).is_none());
+    }
+
+    #[test]
+    fn plain_values_parse_like_the_full_parsers() {
+        let pieces = ["", "0", "7", "9", "59", "60", "08", "24", "99", "123", ":", ".", "-", "+", "e", "x", " "];
+        let (mut times, mut numbers) = (0, 0);
+        let mut check = |text: &str| {
+            if let Some(secs) = plain_time(text.as_bytes()) {
+                times += 1;
+                let (h, m, s) = parse_gtfs_time_raw(text, "").unwrap().unwrap();
+                assert_eq!(secs, h * 3600 + m * 60 + s, "{text}");
+            }
+            if let Some(value) = plain_decimal(text.as_bytes()) {
+                numbers += 1;
+                assert_eq!(value.to_bits(), text.parse::<f64>().unwrap().to_bits(), "{text}");
+            }
+        };
+        for a in pieces {
+            for b in pieces {
+                for c in pieces {
+                    for d in pieces {
+                        check(&format!("{a}{b}{c}{d}"));
+                        check(&format!("{a}:{b}:{c}{d}"));
+                    }
+                }
+            }
+        }
+        let mut seed = 11u64;
+        for _ in 0..200_000 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            let digits = format!("{}", (seed >> 8) % 10u64.pow(1 + (seed >> 60) as u32));
+            check(&digits);
+            let at = (seed >> 40) as usize % digits.len() + 1;
+            check(&format!("{}.{}", &digits[..at], &digits[at..]));
+        }
+        assert!(times > 50 && numbers > 300_000, "{times} times, {numbers} numbers");
+    }
+
+    /// Ordinary rows do not reach the row handler, and rows without a timepoint are still counted
+    /// once STM_050 has its examples (the pieces in the other tests are too short for that).
+    #[test]
+    fn ordinary_rows_are_read_as_plain_rows() {
+        let headers = vec!["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence", "timepoint"];
+        let mut body = headers.join(",") + "\n";
+        for i in 0..5000 {
+            let timepoint = ["", "1", "0"][i % 3];
+            body += &format!("T{},08:00:00,08:00:30,S{},{},{timepoint}\r\n", i / 20, i % 20, i % 20);
+        }
+        let file = make_file(headers, vec![]);
+        let cols = Cols::from_headers(&file.headers);
+        let source = RowSource { file: &file, cols: &cols, has_flex_cols: false };
+        let mut st = StChunk { stm050_examples: vec![Default::default(); STM050_EXAMPLES], ..StChunk::default() };
+        let handled = std::cell::Cell::new(0);
+        let mut reader = ZipCsvReader::new(body.as_bytes());
+        read_rows(&mut reader, &mut st, &source, 1, true, |_, _, _| handled.set(handled.get() + 1));
+        // One row at most for each time the 64 KB window is filled.
+        assert!(handled.get() <= body.len() / 65_536 + 1, "{} rows handled", handled.get());
+        assert_eq!(st.total_rows + handled.get(), 5000);
+        assert!((1667 - handled.get()..=1667).contains(&(st.stm050_empty as usize)), "{}", st.stm050_empty);
+        assert_eq!((st.trips_agg.len(), st.stop_intern.len()), (250, 20));
+    }
+
+    /// Rows read by `PlainRows` leave the same index and the same findings as the row handler,
+    /// which reads every row of a body held as text.
+    #[test]
+    fn plain_rows_leave_what_the_row_handler_leaves() {
+        use std::io::Write;
+        let mut seed = 5u64;
+        let mut rnd = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        // Column, its usual values and its odd ones.
+        type Column = (&'static str, &'static [&'static str], &'static [&'static str]);
+        let columns: [Column; 17] = [
+            ("trip_id", &[], &["", "T1", "T2", " T3", "T\u{e9}"]),
+            ("arrival_time", &[], &["", "25:10:00", "7:05:00", "007:05:00", "08:60:00", "08:00", "123:00:00"]),
+            ("departure_time", &[], &["", "25:10:00", "7:05:00", "08:00:60", "ab:cd:ef"]),
+            ("stop_id", &[], &["", "S1", "S 2", "nowhere"]),
+            ("stop_sequence", &[], &["", "0", "-1", "+3", "1", "4294967295", "4294967296", "999999999", "007", "x"]),
+            ("stop_headsign", &["", "Centre", "North"], &["A!", "50%", "a_b", "\"Q\"", "<b>", "A&B"]),
+            ("pickup_type", &["", "0", "1"], &["2", "3", "4", "01", "x"]),
+            ("drop_off_type", &["", "0", "1"], &["2", "3", "4", "x"]),
+            ("continuous_pickup", &["", "1"], &["0", "2", "3", "9"]),
+            ("continuous_drop_off", &["", "1"], &["0", "2", "3", "9"]),
+            ("shape_dist_traveled", &["", "0", "12.5", "431.77700000000004"], &["-1", "-0", "1e3", "nan", ".5", "5.", "1.2.3"]),
+            ("timepoint", &["", "0", "1"], &["2", "x"]),
+            ("start_pickup_drop_off_window", &[""], &["08:00:00", "x"]),
+            ("end_pickup_drop_off_window", &[""], &["09:00:00"]),
+            ("location_id", &[""], &["L1"]),
+            ("pickup_booking_rule_id", &[""], &["B1"]),
+            ("extra", &["", "q"], &["~", "a\u{1}b", "a\tb"]),
+        ];
+        let mut findings = std::collections::BTreeMap::<String, usize>::new();
+        for round in 0..150 {
+            let mut used: Vec<Column> = columns
+                .into_iter()
+                .enumerate()
+                .filter(|(i, _)| *i < 5 || rnd(2) == 0)
+                .map(|(_, column)| column)
+                .collect();
+            if rnd(3) == 0 {
+                let by = rnd(used.len());
+                used.rotate_left(by);
+            }
+            let odd = [0, 400, 60, 12][round % 4];
+            let long_ids = rnd(3) == 0;
+            let headers: Vec<&str> = used.iter().map(|c| c.0).collect();
+            let mut body = headers.join(",") + "\n";
+            // Some feeds have more than STM050_EXAMPLES rows in every piece, and in some the rows of
+            // two trips alternate.
+            let trips = if round % 10 == 0 { 700 } else { rnd(60) + 5 };
+            let alternate = rnd(3) == 0;
+            for first_trip in 0..trips {
+                let without_times = rnd(4) == 0;
+                for stop in 0..rnd(9) + 1 {
+                    let trip = first_trip + usize::from(alternate && stop % 2 == 1);
+                    let minute = 300 + first_trip * 7 % 1000 + stop * 3;
+                    let row: Vec<String> = used
+                        .iter()
+                        .map(|&(name, usual, odd_values)| {
+                            if odd > 0 && rnd(odd) == 0 {
+                                return odd_values[rnd(odd_values.len())].to_string();
+                            }
+                            match name {
+                                "trip_id" if long_ids => format!("a-trip-id-of-more-than-22-bytes-{trip}"),
+                                "trip_id" => format!("T{trip}"),
+                                "arrival_time" | "departure_time" if without_times && stop % 3 == 1 => String::new(),
+                                "arrival_time" => format!("{:02}:{:02}:00", minute / 60, minute % 60),
+                                "departure_time" => format!("{:02}:{:02}:30", minute / 60, minute % 60),
+                                "stop_id" => format!("S{}", (stop + trip % 3) % 12),
+                                "stop_sequence" => (stop + 1).to_string(),
+                                _ => usual[rnd(usual.len())].to_string(),
+                            }
+                        })
+                        .collect();
+                    body += &row.join(",");
+                    body += ["\n", "\n", "\r\n"][rnd(3)];
+                    if odd > 0 && rnd(odd * 4) == 0 {
+                        body += &["\n".to_string(), headers.join(",") + "\n", "x\n".to_string()][rnd(3)];
+                    }
+                }
+            }
+            let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+            writer.start_file("stop_times.txt", zip::write::SimpleFileOptions::default()).unwrap();
+            writer.write_all(body.as_bytes()).unwrap();
+            let zip = writer.finish().unwrap().into_inner();
+            let mut file = make_file(headers, vec![]);
+            let has_booking_rules = rnd(3) == 0;
+            let run = |file: &RawFile| {
+                let (index, notices) =
+                    validate_stop_times(file, Some((&zip[..]).into()), has_booking_rules);
+                let mut rows: Vec<String> = index
+                    .iter_trips()
+                    .flat_map(|(trip, rows)| rows.iter().map(move |row| (trip, row)))
+                    .map(|(trip, row)| {
+                        let stop = index.stop_intern.get(row.stop_idx as usize);
+                        let sign = index.stop_headsigns.get(row.line);
+                        let limits = index.boarding_restrictions.get(&row.line);
+                        let flex = index.flex_map.get(&row.line);
+                        format!(
+                            "{trip} {stop:?} {} {} {} {} {} {sign:?} {limits:?} {flex:?}",
+                            row.line, row.sequence, row.arrival_secs, row.departure_secs, row.dist_f32
+                        )
+                    })
+                    .collect();
+                rows.sort();
+                let mut notices: Vec<String> = notices
+                    .into_iter()
+                    .map(|mut n| {
+                        n.id = Default::default();
+                        serde_json::to_string(&n).unwrap()
+                    })
+                    .collect();
+                notices.sort();
+                let mut first_lines = [
+                    index.stop_first_line.iter().map(|(id, line)| format!("{id} {line}")).collect::<Vec<_>>(),
+                    index.trip_first_line.iter().map(|(id, line)| format!("{id} {line}")).collect(),
+                    index.continuous_trips.iter().map(|id| id.to_string()).collect(),
+                ];
+                first_lines.iter_mut().for_each(|list| list.sort());
+                (rows, notices, first_lines, index.unsorted_seq_trips, index.total_rows)
+            };
+            file.raw_text = None;
+            file.zip_entry_name = Some("stop_times.txt".to_string());
+            let from_zip = run(&file);
+            file.zip_entry_name = None;
+            file.raw_text = Some(body);
+            let from_text = run(&file);
+            for notice in &from_text.1 {
+                let id = notice.split("\"rule_id\":\"").nth(1).unwrap_or_default();
+                *findings.entry(id.split('"').next().unwrap_or_default().to_string()).or_default() += 1;
+            }
+            assert_eq!(from_zip.1, from_text.1, "round {round}: findings differ");
+            assert_eq!(from_zip.0, from_text.0, "round {round}: rows differ");
+            assert_eq!(from_zip.2, from_text.2, "round {round}: trips or stops differ");
+            assert_eq!((from_zip.3, from_zip.4), (from_text.3, from_text.4), "round {round}");
+        }
+        // Every check that a plain row skips had something to find.
+        for rule in [
+            "ARC_012", "ARC_021", "ARC_030", "ARC_032", "ARC_034", "ARC_037", "DQ_016", "STM_003", "STM_004", "STM_005", "STM_006",
+            "STM_009", "STM_010", "STM_018", "STM_019", "STM_022", "STM_030", "STM_034", "STM_036", "STM_037",
+            "STM_042", "STM_046", "STM_047", "STM_050", "STM_059",
+        ] {
+            assert!(findings.contains_key(rule), "{rule} is not in the test feeds: {findings:?}");
+        }
     }
 
     /// Wherever the rows are cut, the merged groups are those of one pass over all rows: a cut
