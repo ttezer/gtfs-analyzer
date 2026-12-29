@@ -2159,7 +2159,7 @@ impl<R: Read> ZipCsvReader<R> {
     }
 
     /// The next line, if the window holds all of it and it is `fields` values of plain text (see
-    /// `is_plain_row`) without quotes. Nothing is taken; `take_plain_line` does that.
+    /// `is_plain_row`), quoted or not. Nothing is taken; `take_plain_line` does that.
     /// `PADDED`: values may start or end with spaces, and `PlainLine::padded` says if one does.
     #[inline]
     pub(super) fn plain_line<const PADDED: bool>(&self, fields: usize) -> Option<PlainLine> {
@@ -2168,28 +2168,49 @@ impl<R: Read> ZipCsvReader<R> {
             return None;
         }
         let bytes = &self.buf[self.pos..self.filled];
-        let mut line = PlainLine { start: self.pos, ends: [0; PLAIN_FIELDS], next: 0, padded: false };
-        let (mut from, mut at, mut count) = (0, 0, 0);
+        let mut line = PlainLine {
+            start: self.pos,
+            values: [(0, 0); PLAIN_FIELDS],
+            next: 0,
+            padded: false,
+        };
+        let class_at = |at: usize| bytes.get(at).map(|&b| BYTE_CLASS[usize::from(b)]);
+        let (mut at, mut count) = (0, 0);
         loop {
-            let class = BYTE_CLASS[usize::from(*bytes.get(at)?)];
-            if class == TEXT {
+            let mut from = at;
+            let to;
+            if bytes.get(at) == Some(&b'"') {
+                // A quoted value may hold commas. A quote in it ends it, or the line is not plain.
+                from += 1;
                 at += 1;
-                continue;
+                while matches!(class_at(at)?, TEXT | COMMA) {
+                    at += 1;
+                }
+                if bytes[at] != b'"' {
+                    return None;
+                }
+                to = at;
+                at += 1;
+            } else {
+                while class_at(at)? == TEXT {
+                    at += 1;
+                }
+                to = at;
             }
+            let class = class_at(at)?;
             let crlf = class == CR && bytes.get(at + 1) == Some(&b'\n');
-            if class == OTHER || (class == CR && !crlf) || count == fields {
+            if matches!(class, TEXT | OTHER) || (class == CR && !crlf) || count == fields {
                 return None;
             }
-            if at > from && (bytes[from] == b' ' || bytes[at - 1] == b' ') {
+            if to > from && (bytes[from] == b' ' || bytes[to - 1] == b' ') {
                 if !PADDED {
                     return None;
                 }
                 line.padded = true;
             }
-            line.ends[count] = self.pos + at;
+            line.values[count] = (from as u32, to as u32);
             count += 1;
             at += 1;
-            from = at;
             if class != COMMA {
                 line.next = self.pos + at + usize::from(crlf);
                 return (count == fields).then_some(line);
@@ -2371,8 +2392,8 @@ const PLAIN_FIELDS: usize = 32;
 /// A line of plain values in the window of a `ZipCsvReader`; positions count from its start.
 pub(super) struct PlainLine {
     start: usize,
-    /// Where each value ends.
-    ends: [usize; PLAIN_FIELDS],
+    /// Where each value starts and ends, from `start`, without its quotes.
+    values: [(u32, u32); PLAIN_FIELDS],
     /// Start of the line after it.
     next: usize,
     pub(super) padded: bool,
@@ -2383,8 +2404,8 @@ impl PlainLine {
     #[inline]
     pub(super) fn value<'a>(&self, buf: &'a [u8], col: Option<usize>) -> &'a [u8] {
         let Some(i) = col else { return b"" };
-        let from = if i == 0 { self.start } else { self.ends[i - 1] + 1 };
-        &buf[from..self.ends[i]]
+        let (from, to) = self.values[i];
+        &buf[self.start + from as usize..self.start + to as usize]
     }
 }
 
@@ -6668,7 +6689,24 @@ mod tests {
         for line in ["a,b,c\r", ",,", ",,\r", "a,b", "a,b,c,d", "", "a, b,c", "a,b ,c", "a,b c,d"] {
             check(line.as_bytes());
         }
-        assert!(plain > 800 && other > 1000, "{plain} plain, {other} other");
+        // Quoted values: every byte at every place of a line with one, two and three of them.
+        for quoted in ["\"T1\",ab,cd9", "T1,\"a,b\",cd9", "T1,ab,\"cd9\"", "\"\",\"ab\",\"9\""] {
+            for b in 0..=255u8 {
+                for at in 0..=quoted.len() {
+                    let mut line = quoted.as_bytes().to_vec();
+                    line.insert(at, b);
+                    check(&line);
+                }
+            }
+        }
+        for line in [
+            "\"a\",\"b\",\"c\"\r", "\"\",\"\",\"\"", "\"a\"\"b\",c,d", "\"a\"b,c,d", "a\"b\",c,d", "\"a,b,c",
+            "\" a\",b,c", "\"a \",b,c", "\"a\" ,b,c", " \"a\",b,c", "a,b,\"c\nd\"", "a,b,\"c", "\"a,b\",\"c,d\",\",\"",
+            "\"a\n,b,c", "\"a\r\n,b,c", "a,\"b\n,c",
+        ] {
+            check(line.as_bytes());
+        }
+        assert!(plain > 4000 && other > 5000, "{plain} plain, {other} other");
         // A line that goes on after the window is left to `next_record`.
         let mut cut = ZipCsvReader::new(&b"a,b,c"[..]);
         cut.next_byte();
