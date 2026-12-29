@@ -3585,11 +3585,36 @@ fn check_fare_origin_destination_coverage(
         served_by_route.push((route_id, served));
     }
 
+    /// Two platforms of one stop are at most this far apart (FRL_009).
+    const SAME_PLACE_KM: f64 = 0.3;
+    // Zones whose stops are all one place (one name, close together) → that place. Where every
+    // platform is its own zone, a loop connects the two sides of one stop: that is no journey.
+    let same_place = |a: &(&str, f64, f64), b: &(&str, f64, f64)| {
+        a.0 == b.0 && crate::k5_derived::haversine_km(a.1, a.2, b.1, b.2) <= SAME_PLACE_KM
+    };
+    let mut places: FxHashMap<&str, Option<(&str, f64, f64)>> = FxHashMap::default();
+    for stop in &records.stops {
+        let zone = row_field(&stop.row, "zone_id");
+        if zone_numbers.contains_key(zone) {
+            let place = stop.stop_name.as_deref().zip(stop.stop_lat.zip(stop.stop_lon)).map(|(n, (lat, lon))| (n, lat, lon));
+            places
+                .entry(zone)
+                .and_modify(|known| {
+                    *known = known.filter(|k| place.as_ref().is_some_and(|p| same_place(k, p)));
+                })
+                .or_insert(place);
+        }
+    }
+    let one_place = |a: &str, b: &str| match (places.get(a), places.get(b)) {
+        (Some(Some(a)), Some(Some(b))) => same_place(a, b),
+        _ => false,
+    };
+
     let mut missing_pairs: BTreeSet<(&str, &str, &str)> = BTreeSet::new();
     for (route_id, served) in served_by_route {
         for (origin, destination) in served {
             let (origin, destination) = (zone_names[origin as usize], zone_names[destination as usize]);
-            if !covered(route_id, origin, destination) {
+            if !covered(route_id, origin, destination) && !one_place(origin, destination) {
                 missing_pairs.insert((route_id, origin, destination));
             }
         }

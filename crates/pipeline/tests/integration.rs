@@ -629,6 +629,29 @@ fn frl_009_does_not_ask_a_fare_back_to_the_same_stop() {
     assert_eq!(missing(["A", "A", "C"]).as_deref(), Some("route_id=R1, origin_id=A, destination_id=A"));
 }
 
+/// Every platform is a zone of its own: a loop connects the two platforms of one stop, which is no
+/// journey. Another name, a longer way or a zone with a second place keeps the pair.
+#[test]
+fn frl_009_does_not_ask_a_fare_between_two_platforms_of_one_stop() {
+    let missing = |names: [&str; 2], lat: &str, more: &str| -> Option<String> {
+        let stops = format!("stop_id,stop_name,stop_lat,stop_lon,zone_id\nS1,{},41.0,29.0,A1\nS2,B,41.1,29.1,B\nS3,{},{lat},29.0,A2\n{more}", names[0], names[1]);
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops.as_bytes());
+        files[4] = ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\nT1,08:20:00,08:20:00,S3,3\n");
+        files.push(("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers\nF1,2,EUR,0,0\n"));
+        files.push(("fare_rules.txt", b"fare_id,route_id,origin_id,destination_id\nF1,R1,A1,B\nF1,R1,B,A2\n"));
+        let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+        let finding = result.notices.iter().find(|n| n.rule_id == "FRL_009");
+        finding.map(|n| n.details.as_ref().unwrap()["example_pairs"].to_string())
+    };
+    let pair = Some("route_id=R1, origin_id=A1, destination_id=A2".to_string());
+    assert_eq!(missing(["A", "A"], "41.0026", ""), None, "289 m");
+    assert_eq!(missing(["A", "A"], "41.0028", ""), pair, "311 m");
+    assert_eq!(missing(["A", "C"], "41.0001", ""), pair, "another name");
+    assert_eq!(missing(["", ""], "41.0001", ""), pair, "no name");
+    assert_eq!(missing(["A", "A"], "41.0001", "S4,D,41.0,29.0,A2\n"), pair, "a second place in the zone");
+}
+
 /// FRL_009 works out zones and pairs once per stop sequence. The pairs must be those of walking
 /// every trip stop by stop: repeated zones, trips of different lengths, closed boardings and a stop
 /// without a zone, which leaves its whole route out. Coming back to the same stop is no journey.
