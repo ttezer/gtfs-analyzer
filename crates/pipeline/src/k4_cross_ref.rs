@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use gtfs_config::GtfsJpProfile;
 use gtfs_core::{EntityType, Notice};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
 use crate::k2::common::RowMap;
@@ -3111,12 +3111,17 @@ fn check_fare_rules(
     // FK violation collectors: (ID) → (first line, number of repetitions).
     // BTreeMap → deterministic emission order.
     let mut frl001_bad: std::collections::BTreeMap<&str, (u64, u64)> = Default::default();
-    let mut frl_zone_bad: std::collections::BTreeMap<(&str, &str, &str), (String, u64, u64)> =
-        Default::default();
+    // Every zone_id seen in origin_id, destination_id and contains_id: `None` when stops.txt defines
+    // it, otherwise the first row and the number of rows. Sorted when emitted: a sorted map searched
+    // for each of the 2.2 million references of mdb-992 took a third of this check.
+    type SeenZones<'a> = FxHashMap<&'a str, Option<(&'a crate::k2::fare_rules::FareRuleRecord, u64)>>;
+    let mut seen_zones: [SeenZones; 3] = Default::default();
+
+    // Routes whose FRL_002 is known to be only a whitespace symptom: the answer depends on the route
+    // id alone, so the finding is built for the first row of each and only counted for the rest.
+    let mut padded_routes: FxHashSet<&str> = FxHashSet::default();
 
     for rec in &records.fare_rules {
-        let eid = Some(rec.fare_id.clone());
-
         // FRL_001: fare_id reference — one notice per DISTINCT ID (emitted below).
         // An undefined fare_id can repeat across thousands of feed rows: in mdb-2837,
         // fare_attributes.txt was ABSENT and fare_rules had 1,128,840 rows → row-level
@@ -3132,12 +3137,16 @@ fn check_fare_rules(
 
         // FRL_002: route_id reference (when present).
         if let Some(ref rid) = rec.route_id {
-            if !map.routes.contains_key(rid.as_str()) {
+            if padded_routes.contains(rid.as_str()) {
+                // The id this row's own notice would take: later ids stay the same.
+                *ctr += 1;
+                whitespace_suppressions.record("fare_rules.txt", "FRL_002");
+            } else if !map.routes.contains_key(rid.as_str()) {
                 let n002 = notice(
                     ctr,
                     "FRL_002",
                     EntityType::Fare,
-                    eid.clone(),
+                    Some(rec.fare_id.clone()),
                     Some(rid.clone()),
                     "fare_rules.txt",
                     Some(rec.line),
@@ -3151,6 +3160,7 @@ fn check_fare_rules(
                     crate::k7_reporting::is_whitespace_derivative(&n002, references)
                 }) {
                     whitespace_suppressions.record("fare_rules.txt", "FRL_002");
+                    padded_routes.insert(rid.as_str());
                 } else {
                     notices.push(n002);
                     fare_rule_context(notices.last_mut(), rec, records, map);
@@ -3159,17 +3169,14 @@ fn check_fare_rules(
         }
 
         // FRL_003-005: zone_id references — one notice per DISTINCT (rule, zone_id).
-        for (rule, field, opt_id) in [
-            ("FRL_003", "origin_id", &rec.origin_id),
-            ("FRL_004", "destination_id", &rec.destination_id),
-            ("FRL_005", "contains_id", &rec.contains_id),
-        ] {
-            if let Some(ref zid) = opt_id {
-                if !map.zone_ids.contains(zid.as_str()) {
-                    frl_zone_bad
-                        .entry((rule, field, zid.as_str()))
-                        .or_insert((rec.fare_id.clone(), rec.line, 0))
-                        .2 += 1;
+        for (seen, opt_id) in
+            seen_zones.iter_mut().zip([&rec.origin_id, &rec.destination_id, &rec.contains_id])
+        {
+            if let Some(zid) = opt_id.as_deref() {
+                let missing =
+                    seen.entry(zid).or_insert_with(|| (!map.zone_ids.contains(zid)).then_some((rec, 0)));
+                if let Some((_, rows)) = missing {
+                    *rows += 1;
                 }
             }
         }
@@ -3184,8 +3191,8 @@ fn check_fare_rules(
                 ctr,
                 "FRL_007",
                 EntityType::Fare,
-                eid.clone(),
-                eid.clone(),
+                Some(rec.fare_id.clone()),
+                Some(rec.fare_id.clone()),
                 "fare_rules.txt",
                 Some(rec.line),
                 // The condition is all FOUR discriminator fields being empty.
@@ -3211,7 +3218,7 @@ fn check_fare_rules(
     // Each aggregated finding names its first row; index rows by line once (large fare_rules
     // files have millions of rows), and only when there is something to name.
     let rule_by_line: HashMap<u64, &crate::k2::fare_rules::FareRuleRecord> =
-        if frl001_bad.is_empty() && frl_zone_bad.is_empty() {
+        if frl001_bad.is_empty() {
             HashMap::new()
         } else {
             records.fare_rules.iter().map(|r| (r.line, r)).collect()
@@ -3235,15 +3242,22 @@ fn check_fare_rules(
             fare_rule_context(notices.last_mut(), rec, records, map);
         }
     }
-    for ((rule, field, zid), (fare_id, line, rows)) in &frl_zone_bad {
-        notices.push(with_rows(notice(
-            ctr, rule, EntityType::Fare, Some(fare_id.clone()), Some(fare_id.clone()),
-            "fare_rules.txt", Some(*line), Some(field),
-            Some((*zid).to_string()), None,
-            format!("{field} '{zid}' is not a zone_id defined in stops.txt (used in {rows} fare_rules rows)."),
-            "Use a valid zone_id.",
-        ), *rows));
-        if let Some(rec) = rule_by_line.get(line) {
+    for (seen, (rule, field)) in seen_zones.iter().zip([
+        ("FRL_003", "origin_id"),
+        ("FRL_004", "destination_id"),
+        ("FRL_005", "contains_id"),
+    ]) {
+        let mut missing: Vec<_> =
+            seen.iter().filter_map(|(zid, bad)| bad.map(|(rec, rows)| (*zid, rec, rows))).collect();
+        missing.sort_unstable_by_key(|&(zid, ..)| zid);
+        for (zid, rec, rows) in missing {
+            notices.push(with_rows(notice(
+                ctr, rule, EntityType::Fare, Some(rec.fare_id.clone()), Some(rec.fare_id.clone()),
+                "fare_rules.txt", Some(rec.line), Some(field),
+                Some(zid.to_string()), None,
+                format!("{field} '{zid}' is not a zone_id defined in stops.txt (used in {rows} fare_rules rows)."),
+                "Use a valid zone_id.",
+            ), rows));
             fare_rule_context(notices.last_mut(), rec, records, map);
         }
     }
@@ -3419,7 +3433,7 @@ fn check_fare_origin_destination_coverage(
     // GTFS v1 matching: an empty route/origin/destination field matches any
     // value. A pair is covered when some rule matches it on all three axes, so
     // lookups try the concrete value and the wildcard for each (8 probes).
-    let coverage: HashSet<(Option<&str>, Option<&str>, Option<&str>)> = rules
+    let coverage: FxHashSet<(Option<&str>, Option<&str>, Option<&str>)> = rules
         .iter()
         .filter(|rule| rule.contains_id.is_none())
         .map(|rule| {
@@ -3464,66 +3478,94 @@ fn check_fare_origin_destination_coverage(
         .filter_map(|rule| rule.route_id.as_deref())
         .collect();
 
-    // Distinct zone sequences per route. Trips sharing a stop pattern yield the
-    // same pairs, so pairs are enumerated once per pattern, not once per trip.
-    let stop_zone = |stop_id: &str| -> Option<&str> {
-        let &idx = map.stops.get(stop_id)?;
-        let zone = row_field(&records.stops[idx].row, "zone_id");
-        (!zone.is_empty()).then_some(zone)
-    };
-    // (zone, restriction bits) per stop; bits come from pickup_type/drop_off_type=1.
-    let mut patterns: BTreeMap<&str, HashSet<Vec<(&str, u8)>>> = BTreeMap::new();
-    let mut unzoned_routes: HashSet<&str> = HashSet::new();
+    // Distinct stop sequences per route, as (stop index, restriction bits); bits come from
+    // pickup_type/drop_off_type=1. Trips sharing one yield the same pairs, so zones and pairs are
+    // worked out once per sequence, not once per trip.
+    type StopSequences = FxHashSet<Box<[(u32, u8)]>>;
+    let mut patterns: BTreeMap<&str, StopSequences> = BTreeMap::new();
+    let mut sequence: Vec<(u32, u8)> = Vec::new();
     for trip in &records.trips {
         let route_id = records.trip_interns.route_id(trip);
         if !map.routes.contains_key(route_id)
             || contains_routes.contains(route_id)
             || !(zoned_any_route || zoned_routes.contains(route_id))
-            || unzoned_routes.contains(route_id)
         {
             continue;
         }
         let Some(stops) = records.stop_times_index.sorted_stops(trip.trip_id.as_str()) else {
             continue;
         };
-        let mut zones = Vec::with_capacity(stops.len());
-        for stop_time in stops {
-            // Flex rows (no stop_id) and unzoned stops cannot be priced by zone;
-            // STP_033 owns the missing zone, so the route is not judged here.
-            let Some(zone) = stop_zone(records.stop_times_index.stop_id_of(stop_time)) else {
-                unzoned_routes.insert(route_id);
-                zones.clear();
-                break;
-            };
-            zones.push((zone, records.stop_times_index.boarding_restriction_of(stop_time)));
-        }
-        if zones.len() >= 2 {
-            patterns.entry(route_id).or_default().insert(zones);
+        sequence.clear();
+        sequence.extend(
+            stops
+                .iter()
+                .map(|st| (st.stop_idx, records.stop_times_index.boarding_restriction_of(st))),
+        );
+        let known = patterns.entry(route_id).or_default();
+        if !known.contains(sequence.as_slice()) {
+            known.insert(sequence.as_slice().into());
         }
     }
 
-    let mut missing_pairs: BTreeSet<(&str, &str, &str)> = BTreeSet::new();
-    for (route_id, route_patterns) in &patterns {
-        if unzoned_routes.contains(route_id) {
-            continue;
+    // Zones by number; `None` = no zone. Flex rows (no stop_id) and unzoned stops cannot be priced
+    // by zone; STP_033 owns the missing zone, so a route with one is not judged here.
+    let mut zone_names: Vec<&str> = Vec::new();
+    let mut zone_numbers: FxHashMap<&str, u32> = FxHashMap::default();
+    let mut stop_zones: FxHashMap<u32, Option<u32>> = FxHashMap::default();
+    let mut zone_of = |stop_idx: u32| -> Option<u32> {
+        *stop_zones.entry(stop_idx).or_insert_with(|| {
+            let &idx = map.stops.get(records.stop_times_index.stop_id_of_idx(stop_idx))?;
+            let zone = row_field(&records.stops[idx].row, "zone_id");
+            (!zone.is_empty()).then(|| {
+                *zone_numbers.entry(zone).or_insert_with(|| {
+                    zone_names.push(zone);
+                    zone_names.len() as u32 - 1
+                })
+            })
+        })
+    };
+    let mut served_by_route: Vec<(&str, FxHashSet<(u32, u32)>)> = Vec::new();
+    'route: for (route_id, sequences) in &patterns {
+        let mut zoned: FxHashSet<Vec<(u32, u8)>> = FxHashSet::default();
+        for sequence in sequences {
+            let mut zones = Vec::with_capacity(sequence.len());
+            for &(stop_idx, bits) in sequence {
+                let Some(zone) = zone_of(stop_idx) else {
+                    continue 'route;
+                };
+                zones.push((zone, bits));
+            }
+            zoned.insert(zones);
         }
-        let mut served: HashSet<(&str, &str)> = HashSet::new();
-        for zones in route_patterns {
-            // A rider boards before alighting: only forward pairs along the
-            // trip are served, from a stop open for pickup to a stop open for
-            // drop-off. Same-zone pairs are real between two stops.
-            for (i, &(origin, origin_bits)) in zones.iter().enumerate() {
-                if origin_bits & crate::k2::stop_times::NO_PICKUP != 0 {
-                    continue;
+        let mut served: FxHashSet<(u32, u32)> = FxHashSet::default();
+        // Zones open for boarding so far on the trip, each once, in order of appearance.
+        let mut origins: Vec<u32> = Vec::new();
+        // How many of `origins` a zone was already paired with as a destination.
+        let mut paired: FxHashMap<u32, usize> = FxHashMap::default();
+        for zones in &zoned {
+            // A rider boards before alighting: only forward pairs along the trip are served, from
+            // a stop open for pickup to a stop open for drop-off. Same-zone pairs are real between
+            // two stops.
+            origins.clear();
+            paired.clear();
+            for &(zone, bits) in zones {
+                if bits & crate::k2::stop_times::NO_DROP_OFF == 0 {
+                    let done = paired.entry(zone).or_insert(0);
+                    served.extend(origins[*done..].iter().map(|&origin| (origin, zone)));
+                    *done = origins.len();
                 }
-                for &(destination, destination_bits) in &zones[i + 1..] {
-                    if destination_bits & crate::k2::stop_times::NO_DROP_OFF == 0 {
-                        served.insert((origin, destination));
-                    }
+                if bits & crate::k2::stop_times::NO_PICKUP == 0 && !origins.contains(&zone) {
+                    origins.push(zone);
                 }
             }
         }
+        served_by_route.push((route_id, served));
+    }
+
+    let mut missing_pairs: BTreeSet<(&str, &str, &str)> = BTreeSet::new();
+    for (route_id, served) in served_by_route {
         for (origin, destination) in served {
+            let (origin, destination) = (zone_names[origin as usize], zone_names[destination as usize]);
             if !covered(route_id, origin, destination) {
                 missing_pairs.insert((route_id, origin, destination));
             }
@@ -12386,6 +12428,29 @@ mod tests {
             with_root.whitespace_suppressions.audit_for("fare_rules.txt"),
             Some((1, ["FRL_002".to_string()].into()))
         );
+        // Repeated rows are counted one by one, and each still takes its notice id.
+        let nope_id = |r: &K4Result| {
+            r.notices
+                .iter()
+                .find(|n| n.observed_value.as_deref() == Some(" NOPE"))
+                .map(|n| n.id.clone())
+        };
+        let two_rules = std::mem::replace(
+            &mut recs.fare_rules,
+            vec![rule(" R1", 2), rule(" R1", 3), rule(" R1", 4), rule(" NOPE", 5)],
+        );
+        let checked = |roots: Option<&HashSet<String>>| {
+            check_with_files_and_whitespace_roots(&recs, &map, 20260515, &FileAvailability::complete(), roots)
+        };
+        let counted = checked(Some(&roots));
+        assert_eq!(frl002(&counted), vec![" NOPE".to_string()]);
+        assert_eq!(
+            counted.whitespace_suppressions.audit_for("fare_rules.txt"),
+            Some((3, ["FRL_002".to_string()].into()))
+        );
+        assert_eq!(nope_id(&counted), nope_id(&checked(None)));
+        recs.fare_rules = two_rules;
+
         let without_root = check(&recs, &map, 20260515);
         assert_eq!(frl002(&without_root).len(), 2);
         assert!(without_root

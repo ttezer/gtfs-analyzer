@@ -591,6 +591,92 @@ fn fare_origin_destination_coverage_checks_zone_pairs_but_accepts_route_uniform_
     assert!(!has(&uniform, "FRL_009"));
 }
 
+/// FRL_009 works out zones and pairs once per stop sequence. The pairs must be those of walking
+/// every trip stop by stop: repeated zones, trips of different lengths, closed boardings and a stop
+/// without a zone, which leaves its whole route out.
+#[test]
+fn missing_fare_pairs_are_those_of_walking_every_trip() {
+    let mut seed = 7u64;
+    let mut random = |below: u64| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) % below
+    };
+    let stops = "stop_id,stop_name,stop_lat,stop_lon,zone_id\nS0,P0,41.0,29.0,A\nS1,P1,41.1,29.0,B\n\
+                 S2,P2,41.2,29.0,C\nS3,P3,41.3,29.0,A\nS4,P4,41.4,29.0,\n";
+    let zones = ["A", "B", "C", "A", ""];
+    let (mut left_out, mut found) = (0, 0);
+    for round in 0..60 {
+        let mut trips = "route_id,service_id,trip_id\n".to_string();
+        let mut times =
+            "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\n".to_string();
+        // Only an unserved pair is priced, so every served pair is missing.
+        let mut expected = std::collections::BTreeSet::new();
+        let mut has_unzoned_stop = false;
+        for trip in 0..1 + random(4) {
+            trips += &format!("R1,SVC1,X{trip}\n");
+            let mut boarded: Vec<&str> = Vec::new();
+            for position in 0..2 + random(5) {
+                let stop = if random(40) == 0 { 4 } else { random(4) as usize };
+                let (no_pickup, no_drop_off) = (random(5) == 0, random(5) == 0);
+                has_unzoned_stop |= stop == 4;
+                times += &format!(
+                    "X{trip},{h:02}:{position}0:00,{h:02}:{position}0:00,S{stop},{position},{},{}\n",
+                    no_pickup as u8,
+                    no_drop_off as u8,
+                    h = 8 + trip
+                );
+                if !no_drop_off {
+                    expected.extend(boarded.iter().map(|origin| (origin.to_string(), zones[stop])));
+                }
+                if !no_pickup {
+                    boarded.push(zones[stop]);
+                }
+            }
+        }
+        if has_unzoned_stop {
+            expected.clear();
+            left_out += 1;
+        }
+        let mut files: Vec<(&str, &[u8])> = base_files();
+        for (name, text) in [("stops.txt", stops), ("trips.txt", &trips), ("stop_times.txt", &times)] {
+            files.iter_mut().find(|(file, _)| *file == name).unwrap().1 = text.as_bytes();
+        }
+        files.push(("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers\nF1,2,EUR,0,0\n"));
+        files.push(("fare_rules.txt", b"fare_id,route_id,origin_id,destination_id\nF1,R1,Z,Z\n"));
+        let ValidateResult::Ok(result) = run(&files) else { panic!("round {round} was not validated") };
+        let finding = result.notices.iter().find(|n| n.rule_id == "FRL_009");
+        let missing = finding.and_then(|n| n.observed_value.as_deref()).map_or(0, |v| v.parse().unwrap());
+        assert_eq!(missing, expected.len(), "round {round}: {expected:?}\n{times}");
+        found += usize::from(missing > 0);
+    }
+    assert!(left_out > 3 && found > 20, "{left_out} {found}");
+}
+
+/// One finding per undefined zone, with its first row and its number of rows.
+#[test]
+fn undefined_fare_zones_are_reported_once_with_their_rows() {
+    let mut files = base_files();
+    files.push(("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers\nF1,2,EUR,0,0\n"));
+    files.push((
+        "fare_rules.txt",
+        b"fare_id,route_id,origin_id,destination_id\nF1,R1,Z9,Z5\nF1,R1,Z1,Z9\nF1,R1,Z5,Z1\nF1,R1,Z9,Z7\nF1,R1,Z3,Z9\nF1,R1,Z9,Z3\n",
+    ));
+    let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+    let mut found: Vec<(u32, String, Option<u64>, String)> = result
+        .notices
+        .iter()
+        .filter(|n| n.rule_id == "FRL_003")
+        .map(|n| {
+            let number = n.id.rsplit('#').next().unwrap().parse().unwrap();
+            let rows = n.details.as_ref().unwrap()["affected_rows"].to_string();
+            (number, n.observed_value.clone().unwrap(), n.line, rows)
+        })
+        .collect();
+    found.sort();
+    let found: Vec<_> = found.iter().map(|(_, zone, line, rows)| (zone.as_str(), *line, rows.as_str())).collect();
+    assert_eq!(found, [("Z9", Some(2), "3"), ("Z1", Some(3), "1"), ("Z5", Some(4), "1"), ("Z3", Some(6), "1")]);
+}
+
 #[test]
 fn stp_033_is_suppressed_only_for_proven_uniform_fares() {
     // No fare_rules → zone_id has no consumer → no STP_033.

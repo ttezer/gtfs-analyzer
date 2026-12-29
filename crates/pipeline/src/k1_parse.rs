@@ -5025,26 +5025,54 @@ fn ring_touches_itself(pts: &[(f64, f64)]) -> bool {
         let d = (a + n - b) % n;
         d <= 1 || d >= n - 1
     };
-    // (1) the same coordinate at two NON-ADJACENT vertices
-    for i in 0..n {
-        for j in (i + 1)..n {
-            if !adjacent(i, j) && pts[i] == pts[j] {
+    // (1) the same coordinate at two NON-ADJACENT vertices. Adding 0.0 turns -0.0 into 0.0: the two
+    // are equal but differ in bits.
+    let mut order: Vec<usize> = (0..n).collect();
+    let bits = |i: usize| ((pts[i].0 + 0.0).to_bits(), (pts[i].1 + 0.0).to_bits());
+    order.sort_unstable_by_key(|&i| bits(i));
+    for same in order.chunk_by(|&a, &b| bits(a) == bits(b)) {
+        for (k, &i) in same.iter().enumerate() {
+            if same[k + 1..].iter().any(|&j| !adjacent(i, j)) {
                 return true;
             }
         }
     }
-    // (2) a vertex on a NON-ADJACENT edge (T-contact; no shared vertex)
-    for i in 0..n {
-        for j in 0..n {
-            if adjacent(i, j) || adjacent(i, (j + 1) % n) {
-                continue;
-            }
-            if point_on_segment(pts[i], pts[j], pts[(j + 1) % n]) {
-                return true;
-            }
-        }
-    }
-    false
+    // (2) a vertex on a NON-ADJACENT edge (T-contact; no shared vertex). Edge i starts at vertex i,
+    // so a vertex lying on edge j is found among the edges whose box meets the box of j.
+    let on_edge = |i: usize, j: usize| {
+        !adjacent(i, j)
+            && !adjacent(i, (j + 1) % n)
+            && point_on_segment(pts[i], pts[j], pts[(j + 1) % n])
+    };
+    any_edges_with_meeting_boxes(n, |i| (pts[i], pts[(i + 1) % n]), |i, j| {
+        on_edge(i, j) || on_edge(j, i)
+    })
+}
+
+/// Is `found(i, j)` true for any two of `n` edges whose bounding boxes meet?
+///
+/// Edges further apart can neither cross nor touch. Sorted by their left end, an edge only has to
+/// be compared with those that start before it ends: comparing every pair took most of the
+/// validation time on feeds with detailed zone polygons (mdb-2446).
+fn any_edges_with_meeting_boxes(
+    n: usize,
+    edge: impl Fn(usize) -> ((f64, f64), (f64, f64)),
+    found: impl Fn(usize, usize) -> bool,
+) -> bool {
+    // (left, right, bottom, top, edge)
+    let mut boxes: Vec<(f64, f64, f64, f64, usize)> = (0..n)
+        .map(|i| {
+            let (a, b) = edge(i);
+            (a.0.min(b.0), a.0.max(b.0), a.1.min(b.1), a.1.max(b.1), i)
+        })
+        .collect();
+    boxes.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    boxes.iter().enumerate().any(|(k, a)| {
+        boxes[k + 1..]
+            .iter()
+            .take_while(|b| b.0 <= a.1)
+            .any(|b| b.2 <= a.3 && a.2 <= b.3 && found(a.4, b.4))
+    })
 }
 
 /// OpenGIS SFS 6.1.11 item 5 — *"the interior of every Polygon is a connected point set"*.
@@ -5190,17 +5218,11 @@ fn ring_is_simple(pts: &[(f64, f64)]) -> bool {
     if n < 4 {
         return true;
     }
-    for i in 0..n {
-        for j in (i + 2)..n {
-            if i == 0 && j == n - 1 {
-                continue; // closing pair is adjacent
-            }
-            if segments_cross(pts[i], pts[i + 1], pts[j], pts[j + 1]) {
-                return false;
-            }
-        }
-    }
-    true
+    !any_edges_with_meeting_boxes(n, |i| (pts[i], pts[i + 1]), |i, j| {
+        let (i, j) = (i.min(j), i.max(j));
+        // Neighbouring edges and the closing pair share an end point.
+        j >= i + 2 && !(i == 0 && j == n - 1) && segments_cross(pts[i], pts[i + 1], pts[j], pts[j + 1])
+    })
 }
 
 /// Is a point inside the ring (ray casting)? Used for hole-containment checks.
@@ -5299,6 +5321,74 @@ mod tests {
         let _ =
             tokenize_csv_budgeted("a,b,c,d\n1,2,3,4\n", None, &mut budget, &mut exceeded).unwrap();
         assert!(exceeded, "budget is shared across files");
+    }
+
+    /// The ring checks compare only edges whose boxes meet. They must agree with comparing every
+    /// pair, on small grids where touching, crossing and repeated points are common.
+    #[test]
+    fn ring_checks_agree_with_comparing_every_pair() {
+        fn simple(pts: &[(f64, f64)]) -> bool {
+            let n = pts.len() - 1;
+            n < 4
+                || !(0..n).any(|i| {
+                    (i + 2..n).any(|j| {
+                        !(i == 0 && j == n - 1) && segments_cross(pts[i], pts[i + 1], pts[j], pts[j + 1])
+                    })
+                })
+        }
+        fn touches(pts: &[(f64, f64)]) -> bool {
+            let n = pts.len() - 1;
+            let adjacent = |a: usize, b: usize| {
+                let d = (a + n - b) % n;
+                d <= 1 || d >= n - 1
+            };
+            n >= 4
+                && (0..n).any(|i| {
+                    (0..n).any(|j| {
+                        let next = (j + 1) % n;
+                        !adjacent(i, j)
+                            && (pts[i] == pts[j]
+                                || !adjacent(i, next) && point_on_segment(pts[i], pts[j], pts[next]))
+                    })
+                })
+        }
+        let mut seed = 1u64;
+        let mut random = |below: u64| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) % below
+        };
+        let mut seen = std::collections::BTreeMap::new();
+        for round in 0..30_000 {
+            let n = 3 + random(9) as usize;
+            // Around zero, so that -0.0 and 0.0 meet; every other ring goes around a centre, which
+            // makes simple rings likely.
+            let mut ring: Vec<(f64, f64)> = (0..n)
+                .map(|i| {
+                    if round % 2 == 0 {
+                        let mut coordinate = || {
+                            let value = random(7) as f64 - 3.0;
+                            if random(2) == 0 { value } else { -value }
+                        };
+                        return (coordinate(), coordinate());
+                    }
+                    let angle = i as f64 / n as f64 * std::f64::consts::TAU;
+                    let radius = 1.0 + random(4) as f64;
+                    ((radius * angle.cos()).round(), (radius * angle.sin()).round())
+                })
+                .collect();
+            // One in eight stays open, as a broken file may have it.
+            if random(8) > 0 {
+                ring.push(ring[0]);
+            }
+            ring.dedup();
+            if ring.len() < 2 {
+                continue;
+            }
+            let expected = (simple(&ring), touches(&ring));
+            assert_eq!((ring_is_simple(&ring), ring_touches_itself(&ring)), expected, "{ring:?}");
+            *seen.entry(expected).or_insert(0) += 1;
+        }
+        assert!(seen.len() == 4 && seen.values().all(|&count| count > 100), "{seen:?}");
     }
 
     /// Security review 11-12 #2: a polygon too large for the LOC_011 pair budget must be
