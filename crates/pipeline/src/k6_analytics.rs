@@ -2499,6 +2499,95 @@ impl std::hash::Hash for DistancePattern<'_> {
     }
 }
 
+/// Everything about a trip that decides whether `check_speed_and_duration` finds something in it, as
+/// a map key: its stops, times and `shape_dist_traveled`, its shape and its route type. Times count
+/// from the minute of the first one, so departures through the day share a key; the seconds stay,
+/// because the zero-travel-time checks treat whole minutes differently.
+#[derive(Clone, Copy)]
+struct TimedPattern<'a> {
+    rows: &'a [CompactStopTime],
+    hash: u64,
+    /// Start of the minute of the first readable time.
+    base: u32,
+    shape: Option<u32>,
+    route_type: Option<u32>,
+}
+
+impl<'a> TimedPattern<'a> {
+    /// `None` unless every row has a `stop_sequence` higher than the row before: the check looks at
+    /// equal values, and the key does not hold them.
+    fn new(rows: &'a [CompactStopTime], shape: Option<u32>, route_type: Option<u32>) -> Option<Self> {
+        use std::hash::{Hash, Hasher};
+        let base = rows
+            .iter()
+            .flat_map(|st| [st.arrival_secs, st.departure_secs])
+            .find(|&secs| secs < crate::k2::stop_times::TIME_MALFORMED)
+            .map_or(0, |secs| secs - secs % 60);
+        let mut hasher = rustc_hash::FxHasher::default();
+        (shape, route_type).hash(&mut hasher);
+        let mut previous = None;
+        for st in rows {
+            let sequence = st.stop_sequence()?;
+            if previous.is_some_and(|p| sequence <= p) {
+                return None;
+            }
+            previous = Some(sequence);
+            hasher.write_u64((st.stop_idx as u64) << 32 | st.dist_f32.to_bits() as u64);
+            let (arrival, departure) =
+                (Self::since(st.arrival_secs, base), Self::since(st.departure_secs, base));
+            hasher.write_u64((arrival as u32 as u64) << 32 | departure as u32 as u64);
+        }
+        Some(Self { rows, hash: hasher.finish(), base, shape, route_type })
+    }
+
+    /// Seconds after `base`, or a value no time can have for a missing or unreadable one.
+    fn since(secs: u32, base: u32) -> i64 {
+        if secs >= crate::k2::stop_times::TIME_MALFORMED {
+            i64::MAX - i64::from(u32::MAX - secs)
+        } else {
+            i64::from(secs) - i64::from(base)
+        }
+    }
+}
+
+impl PartialEq for TimedPattern<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.hash == other.hash
+            && self.shape == other.shape
+            && self.route_type == other.route_type
+            && self.rows.len() == other.rows.len()
+            && self.rows.iter().zip(other.rows).all(|(a, b)| {
+                a.stop_idx == b.stop_idx
+                    && a.dist_f32.to_bits() == b.dist_f32.to_bits()
+                    && Self::since(a.arrival_secs, self.base) == Self::since(b.arrival_secs, other.base)
+                    && Self::since(a.departure_secs, self.base)
+                        == Self::since(b.departure_secs, other.base)
+            })
+    }
+}
+
+impl Eq for TimedPattern<'_> {}
+
+impl std::hash::Hash for TimedPattern<'_> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        state.write_u64(self.hash);
+    }
+}
+
+/// What a trip without findings of its own still adds to the feed's counts.
+#[derive(Clone, Copy)]
+struct QuietTrip {
+    timed_segments: usize,
+    same_times: SameTimes,
+}
+
+/// The first longest run of rows with one time (STM_053): its length and its last row.
+#[derive(Clone, Copy)]
+struct SameTimes {
+    rows: usize,
+    end: usize,
+}
+
 /// Per shape, sorted by id: the trips with different stops or distances, each as (first such trip in
 /// file order, number of such trips). Trips without any `shape_dist_traveled` are left out.
 type DistancePatterns<'a> = Vec<(&'a str, Vec<(u32, u32)>)>;
@@ -2715,6 +2804,36 @@ impl<'a> SdTrips<'a> {
     /// The trip's shape as its number in `trip_interns`.
     fn shape_idx(&self, trip_id: &str) -> Option<u32> {
         Some(self.record(self.by_id.get(trip_id)?.shape)?.shape_idx)
+    }
+}
+
+/// STM_053 per route: longest run, affected trips, and the example trip with its first line and
+/// planner context.
+type SameTimeRoutes<'a> = FxHashMap<&'a str, (usize, usize, &'a str, u64, BTreeMap<String, String>)>;
+
+/// Counts a trip for STM_053 when three or more consecutive rows have one time.
+fn add_same_times<'a>(
+    routes: &mut SameTimeRoutes<'a>,
+    idx: &StopTimesIndex<'_>,
+    route: &'a str,
+    trip_id: &'a str,
+    stimes: &[CompactStopTime],
+    run: SameTimes,
+) {
+    if run.rows < 3 {
+        return;
+    }
+    let first_line = stimes.first().map(|s| s.line as u64).unwrap_or(0);
+    let entry = routes.entry(route).or_insert_with(|| (0, 0, trip_id, first_line, BTreeMap::new()));
+    entry.0 = entry.0.max(run.rows);
+    entry.1 += 1;
+    // Representative = trip with the fewest rows. `by_trip` is an FxHashMap and FxHash
+    // depends on `usize` width: the "first seen" trip differed between 64-bit native and
+    // 32-bit WASM (same feed, different line/example_trip).
+    if entry.4.is_empty() || (first_line == 0, first_line, trip_id) < (entry.3 == 0, entry.3, entry.2) {
+        entry.2 = trip_id;
+        entry.3 = first_line;
+        entry.4 = stm053_run_details(idx, stimes, trip_id, run.end + 1 - run.rows, run.rows);
     }
 }
 
@@ -3019,11 +3138,10 @@ fn check_speed_and_duration<'a>(
     // STM_053: collect affected trips within one route into one route-level notice.
     // Detection and threshold are unchanged; only per-trip Quality noise moves into the Analytics summary.
     // The last field is the representative trip's planner context (`stm053_run_details`).
-    #[allow(clippy::type_complexity)]
-    let mut stm053_routes: FxHashMap<
-        &str,
-        (usize, usize, &str, u64, BTreeMap<String, String>),
-    > = FxHashMap::default();
+    let mut stm053_routes: SameTimeRoutes<'_> = FxHashMap::default();
+
+    // Trips without a finding, by pattern: a later trip of the same pattern has none either.
+    let mut quiet_trips: FxHashMap<TimedPattern<'_>, QuietTrip> = FxHashMap::default();
 
     {
         let _t = Timer::start("K6::sd::loop");
@@ -3031,8 +3149,19 @@ fn check_speed_and_duration<'a>(
             if stimes.len() < 2 {
                 continue;
             }
-            let route_type = sd_trips.route_type(trip_id).unwrap_or(3);
             let trip_shape = sd_trips.shape_idx(trip_id);
+            let pattern = TimedPattern::new(stimes, trip_shape, sd_trips.route_type(trip_id));
+            if let Some(quiet) = pattern.as_ref().and_then(|p| quiet_trips.get(p)) {
+                timed_segments += quiet.timed_segments;
+                let route = sd_trips.route(trip_id).unwrap_or(trip_id);
+                add_same_times(&mut stm053_routes, idx, route, trip_id, stimes, quiet.same_times);
+                continue;
+            }
+            let notices_before = notices.len() + stm007_pending.len();
+            let segments_before = timed_segments;
+            // Set where a finding goes to a feed-level summary instead of `notices`.
+            let mut in_summary = false;
+            let route_type = sd_trips.route_type(trip_id).unwrap_or(3);
             let threshold = max_speed_kmh(route_type, config);
             let ws_join = ws_route_type
                 .get(trip_id)
@@ -3252,30 +3381,8 @@ fn check_speed_and_duration<'a>(
                 }
                 previous_time = event_time;
             }
-            if max_same_run >= 3 {
-                let first_line = stimes.first().map(|s| s.line as u64).unwrap_or(0);
-                let entry = stm053_routes
-                    .entry(route)
-                    .or_insert_with(|| (0, 0, trip_id, first_line, BTreeMap::new()));
-                entry.0 = entry.0.max(max_same_run);
-                entry.1 += 1;
-                // Representative = trip with the fewest rows. `by_trip` is an FxHashMap and FxHash
-                // depends on `usize` width: the "first seen" trip differed between 64-bit native and
-                // 32-bit WASM (same feed, different line/example_trip).
-                if entry.4.is_empty()
-                    || (first_line == 0, first_line, trip_id) < (entry.3 == 0, entry.3, entry.2)
-                {
-                    entry.2 = trip_id;
-                    entry.3 = first_line;
-                    entry.4 = stm053_run_details(
-                        idx,
-                        stimes,
-                        trip_id,
-                        max_run_end + 1 - max_same_run,
-                        max_same_run,
-                    );
-                }
-            }
+            let same_times = SameTimes { rows: max_same_run, end: max_run_end };
+            add_same_times(&mut stm053_routes, idx, route, trip_id, stimes, same_times);
 
             // ── STM_008: chronology across untimed stops ───────────────────────
             // MobilityData keeps the latest row with a known departure_time and
@@ -3427,6 +3534,7 @@ fn check_speed_and_duration<'a>(
                         // Select the worst pair per trip, but DEFER EMISSION: reporting the same physical
                         // pair once per trip would scale findings with timetable frequency, not defect size.
                         if let Some((speed, dist_km, i, j)) = worst {
+                            in_summary = true;
                             let departure =
                                 stimes[i].departure_time().map(hms_to_secs).unwrap_or(0);
                             let arrival = stimes[j].arrival_time().map(hms_to_secs).unwrap_or(0);
@@ -3745,6 +3853,7 @@ fn check_speed_and_duration<'a>(
                 // STM_025: <10s is not an error by itself; speed rules assess physical consistency.
                 // Emission is deferred: one notice per (route, direction, stop pair).
                 if dt_sec < 10 {
+                    in_summary = true;
                     let dt = dt_sec;
                     let seg = stm025_segs
                         .entry((route, dir_sd, idx.stop_id_of(a), idx.stop_id_of(b)))
@@ -3874,6 +3983,7 @@ fn check_speed_and_duration<'a>(
                             ws_real: false,
                             ws_file: None,
                         });
+                    in_summary = true;
                     seg.speed_min = seg.speed_min.min(speed);
                     seg.speed_max = seg.speed_max.max(speed);
                     seg.distance_min_km = seg.distance_min_km.min(dist_km);
@@ -4030,6 +4140,7 @@ fn check_speed_and_duration<'a>(
                             ws_real: false,
                             ws_file: None,
                         });
+                    in_summary = true;
                     seg.speed_min = seg.speed_min.min(speed);
                     seg.speed_max = seg.speed_max.max(speed);
                     seg.distance_min_km = seg.distance_min_km.min(path_km);
@@ -4170,8 +4281,16 @@ fn check_speed_and_duration<'a>(
                 n.details = Some(details.into());
                 notices.push(n);
             }
+
+            if !in_summary && notices.len() + stm007_pending.len() == notices_before {
+                if let Some(pattern) = pattern {
+                    let timed_segments = timed_segments - segments_before;
+                    quiet_trips.insert(pattern, QuietTrip { timed_segments, same_times });
+                }
+            }
         }
     } // K6::sd::loop
+    drop(quiet_trips);
 
     let mut stm053_keys: Vec<&str> = stm053_routes.keys().copied().collect();
     stm053_keys.sort_unstable();
@@ -17867,6 +17986,167 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].entity_type, EntityType::Route);
         assert_eq!(found[0].entity_id.as_deref(), Some("R1"));
+    }
+
+    #[test]
+    fn a_trip_is_skipped_only_when_its_whole_pattern_had_no_finding() {
+        // Trips that share a pattern without findings are decided once. Each kind below differs from
+        // the quiet one (kind 0) in ONE respect that must still be seen, whichever trip comes first.
+        let mut trips = Vec::new();
+        let mut stop_times = Vec::new();
+        let mut line = 1;
+        for i in 0..70u32 {
+            let kind = i % 7;
+            let id = format!("K{kind}-{i:02}");
+            trips.push(trip(&id, if kind == 1 { "TRAM" } else { "BUS" }));
+            let start = 6 * 3600 + i * 600 + if kind == 2 { 30 } else { 0 };
+            // A → B in the same minute (0.5 km), B → C at 80 km/h, C → D at 50 km/h.
+            let mut rows = [("A", 0, 1), ("B", 0, 2), ("C", 600, 3), ("D", 1200, 4)];
+            match kind {
+                4 => rows[1].0 = "A",
+                // Kind 4 with one stop_sequence: the same row twice, which is STM_032's.
+                6 => (rows[1].0, rows[1].2) = ("A", 1),
+                _ => {}
+            }
+            for (stop_id, after, sequence) in rows {
+                line += 1;
+                let secs = start + after;
+                let time = (secs / 3600, secs / 60 % 60, secs % 60);
+                let mut row = stoptime(&id, sequence, stop_id, time, time, line);
+                if kind == 3 && sequence == 4 {
+                    let early = start + 60;
+                    row.arrival_time = Some((early / 3600, early / 60 % 60, early % 60));
+                }
+                if kind == 5 && sequence == 3 {
+                    let early = secs - 300;
+                    row.departure_time = Some((early / 3600, early / 60 % 60, early % 60));
+                }
+                stop_times.push(row);
+            }
+        }
+        let records = records_with(
+            vec![
+                stop("A", 41.0, 29.0),
+                stop("B", 41.0045, 29.0),
+                stop("C", 41.1244, 29.0),
+                stop("D", 41.2, 29.0),
+            ],
+            vec![route("BUS", 3), route("TRAM", 0)],
+            trips,
+            stop_times,
+        );
+        let trip_shape = HashMap::new();
+        let idx = StopTimesIndex::build(&records, &trip_shape, &records.stop_times_index);
+        let shapes = ShapeIndex::build(&records);
+        let mut config = default_config();
+        config.max_speed_tram_kmh = 70.0;
+        config.service_day_start_hour = 0;
+        let mut notices = Vec::new();
+        check_speed_and_duration(&records, &config, &idx, &shapes, &mut notices, &mut 0);
+        let mut found: BTreeMap<&str, usize> = BTreeMap::new();
+        for n in &notices {
+            *found.entry(n.rule_id.as_str()).or_default() += 1;
+        }
+assert_eq!(
+            found,
+            // One per trip of kinds 5, 3, 2 and 4; per stop pair for the tram's speed and the far pairs.
+            BTreeMap::from([
+                ("STM_007", 10),
+                ("STM_008", 10),
+                ("STM_014", 1),
+                ("STM_020", 10),
+                ("STM_035", 10),
+                ("STM_061", 2),
+            ])
+        );
+        let speed = notices.iter().find(|n| n.rule_id == "STM_014").unwrap();
+        assert!(speed.message.contains("10 trips"), "{}", speed.message);
+    }
+
+    #[test]
+    fn skipped_trips_still_count_towards_the_share_of_short_segments() {
+        // 60 short segments of 130 are under half, so STM_025 names each stop pair. Counting the 70
+        // trips of one pattern once would make it 60 of 61 and one feed-wide summary.
+        // Those trips also pass three stops at one time, each a trip for STM_053.
+        let mut stops = vec![stop("A", 41.0, 29.0), stop("A2", 41.0005, 29.0), stop("A3", 41.001, 29.0)];
+        stops.push(stop("B", 41.05, 29.0));
+        let mut trips = vec![trip("SHORT", "R1")];
+        let mut stop_times = Vec::new();
+        for i in 0..61u32 {
+            stops.push(stop(&format!("P{i}"), 42.0 + f64::from(i) * 1e-4, 29.0));
+            let secs = i * 5;
+            let time = (8, secs / 60, secs % 60);
+            stop_times.push(stoptime("SHORT", i + 1, &format!("P{i}"), time, time, 2 + u64::from(i)));
+        }
+        for i in 0..70u32 {
+            let id = format!("T{i}");
+            let (hour, minute) = (6 + i / 60, i % 60);
+            for (n, (stop_id, later)) in [("A", 0), ("A2", 0), ("A3", 0), ("B", 1)].into_iter().enumerate() {
+                let time = (hour + later, minute, 0);
+                let line = 100 + u64::from(i) * 4 + n as u64;
+                stop_times.push(stoptime(&id, n as u32 + 1, stop_id, time, time, line));
+            }
+            trips.push(trip(&id, "R1"));
+        }
+        let records = records_with(stops, vec![route("R1", 3)], trips, stop_times);
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        assert_eq!(result.notices.iter().filter(|n| n.rule_id == "STM_025").count(), 60);
+        let same = result.notices.iter().find(|n| n.rule_id == "STM_053").expect("STM_053");
+        assert_eq!(same.observed_value.as_deref(), Some("70 trips; max 3 consecutive stops"));
+    }
+
+    #[test]
+    fn trips_with_the_same_times_are_told_apart_by_shape_and_written_distance() {
+        use crate::k2::shapes::ShapePointRecord;
+        // A → B, 11.1 km in ten minutes. STRAIGHT follows it, DETOUR takes 25 km, and TWICE passes B
+        // a second time after 33 km, so there the trip's own distance says which pass it means.
+        type Point = (f64, f64, f64);
+        let lines: [(&str, &[Point]); 3] = [
+            ("STRAIGHT", &[(41.0, 29.0, 0.0), (41.1, 29.0, 11_119.5)]),
+            ("DETOUR", &[(41.0, 29.0, 0.0), (41.0, 29.083, 6_965.0), (41.1, 29.083, 18_085.0), (41.1, 29.0, 25_040.0)]),
+            ("TWICE", &[(41.0, 29.0, 0.0), (41.1, 29.0, 11_119.5), (41.2, 29.0, 22_239.0), (41.1, 29.0, 33_358.5)]),
+        ];
+        let shape_of: Vec<u32> = lines.iter().map(|(id, _)| trip_sh("-", "-", id).shape_idx).collect();
+        let kinds = [("STRAIGHT", 0, None), ("DETOUR", 1, None), ("FIRST", 2, Some(11_119.5)), ("SECOND", 2, Some(33_358.5))];
+        let (mut trips, mut stop_times) = (Vec::new(), Vec::new());
+        for i in 0..40u32 {
+            let (route_id, shape, distance) = kinds[i as usize % 4];
+            let id = format!("T{i}");
+            let mut t = trip(&id, route_id);
+            t.shape_idx = shape_of[shape];
+            trips.push(t);
+            let line = 2 + u64::from(i) * 2;
+            let mut from = stoptime(&id, 1, "A", (8, i, 0), (8, i, 0), line);
+            let mut to = stoptime(&id, 2, "B", (8, i + 10, 0), (8, i + 10, 0), line + 1);
+            from.shape_dist_traveled = distance.map(|_| 0.0);
+            to.shape_dist_traveled = distance;
+            stop_times.extend([from, to]);
+        }
+        let mut records = records_with(
+            vec![stop("A", 41.0, 29.0), stop("B", 41.1, 29.0)],
+            kinds.iter().map(|&(route_id, ..)| route(route_id, 3)).collect(),
+            trips,
+            stop_times,
+        );
+        let mut shape_ti = ShapeInternTable::new();
+        let mut points = Vec::new();
+        for (id, line) in lines {
+            for (n, &(lat, lon, dist)) in line.iter().enumerate() {
+                let n = n as u32 + 1;
+                points.push(ShapePointRecord::new(shape_ti.intern(id), Some(lat), Some(lon), Some(n), Some(dist), n + 1));
+            }
+        }
+        records.shapes = points.into();
+        records.shape_interns = shape_ti;
+        let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+        let mut fast: Vec<_> = result
+            .notices
+            .iter()
+            .filter(|n| n.rule_id == "STM_014")
+            .map(|n| (n.entity_id.as_deref().unwrap(), n.message.contains("10 trips")))
+            .collect();
+        fast.sort_unstable();
+        assert_eq!(fast, [("DETOUR:-:A→B", true), ("SECOND:-:A→B", true)]);
     }
 
     #[test]
