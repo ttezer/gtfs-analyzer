@@ -1086,6 +1086,8 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('Takvim listesinin 4. satırında takvim kodu boş');
     out = render(notice('a', 'CAL_025', 'HIGH', { entity_type: 'Row', entity_id: 'EXP', field: 'sunday', details: usage }));
     expect(out.html).toContain('EXP takviminin Pazar alanı boş');
+    out = render(notice('a', 'CAL_025', 'HIGH', { entity_type: 'Row', entity_id: 'EXP', field: 'monday', details: { empty_fields: 'monday, sunday', message_variant: 'several_days', ...usage } }));
+    expect(out.html).toContain('EXP takviminin şu alanları boş: Pazartesi, Pazar;');
     expect(out.html).toContain('<td>10, 20</td>');
     // CAL_024: the next service day, or none.
     out = render(notice('a', 'CAL_024', 'LOW', { entity_type: 'Service', entity_id: 'EXP', observed_value: '3', details: { next_active: '20260701', ...usage } }));

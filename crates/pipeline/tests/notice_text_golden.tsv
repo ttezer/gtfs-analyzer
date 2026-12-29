@@ -163,8 +163,8 @@ en	ARC_011	File size (info)	'calendar.txt' size: 121 bytes.	Informational notice
 en	ARC_011	File size (info)	'calendar.txt' size: 125 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'calendar.txt' size: 134 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'calendar.txt' size: 162 bytes.	Informational notice; no action required.
-en	ARC_011	File size (info)	'calendar.txt' size: 340 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'calendar.txt' size: 347 bytes.	Informational notice; no action required.
+en	ARC_011	File size (info)	'calendar.txt' size: 375 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'calendar_dates.txt' size: 1007 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'calendar_dates.txt' size: 143 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'calendar_dates.txt' size: 43 bytes.	Informational notice; no action required.
@@ -668,6 +668,7 @@ en	CAL_011	Unused service	Calendar 'SVC4' is not used by any trip.	Remove the un
 en	CAL_011	Unused service	Calendar 'SVC5' is not used by any trip.	Remove the unused service or assign it to at least one trip.
 en	CAL_011	Unused service	Calendar 'SVC6' is not used by any trip.	Remove the unused service or assign it to at least one trip.
 en	CAL_011	Unused service	Calendar 'SVC7' is not used by any trip.	Remove the unused service or assign it to at least one trip.
+en	CAL_011	Unused service	Calendar 'SVC8' is not used by any trip.	Remove the unused service or assign it to at least one trip.
 en	CAL_012	Service gap in the near future	A near-term inactive range of 17 days in service 'SVC1' between 20260516 and 20260603. (id: 20260516-20260603)	No action is needed if this inactive interval is planned; otherwise verify the service calendar.
 en	CAL_012	Service gap in the near future	A near-term inactive range of 363 days in service 'SVC1' between 20260101 and 20261231. (id: 20260101-20261231)	No action is needed if this inactive interval is planned; otherwise verify the service calendar.
 en	CAL_013	Expired service period	Calendar 'SVC1' has expired (last active date: 20201231) — no trips of this service can be found for today.	Update the feed with current validity dates or remove the service.
@@ -714,6 +715,7 @@ en	CAL_025	Calendar day field is empty	The 'sunday' field is empty for service_i
 en	CAL_025	Calendar day field is empty	The 'thursday' field is empty for service_id 'SVC4'; weekday fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 en	CAL_025	Calendar day field is empty	The 'tuesday' field is empty for service_id 'SVC2'; weekday fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 en	CAL_025	Calendar day field is empty	The 'wednesday' field is empty for service_id 'SVC3'; weekday fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
+en	CAL_025	Calendar day field is empty	The monday, friday fields are empty for service_id 'SVC8'; weekday fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 en	CAL_026	Feed validity period extends beyond the service window	The feed_info period (20190101..20200101) extends more than 14 days beyond the service window.	Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.
 en	CAL_026	Feed validity period extends beyond the service window	The feed_info period (20200101..20271231) extends more than 14 days beyond the service window.	Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.
 en	CAL_026	Feed validity period extends beyond the service window	The feed_info period (20250101..20290101) extends more than 14 days beyond the service window.	Set feed_start_date and feed_end_date to the period the timetable actually covers, or add the missing service.
@@ -1973,8 +1975,8 @@ fr	ARC_011	Taille du fichier (info)	Fichier « calendar.txt » : 121 bytes
 fr	ARC_011	Taille du fichier (info)	Fichier « calendar.txt » : 125 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « calendar.txt » : 134 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « calendar.txt » : 162 bytes.	Signalement informatif ; aucune action requise.
-fr	ARC_011	Taille du fichier (info)	Fichier « calendar.txt » : 340 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « calendar.txt » : 347 bytes.	Signalement informatif ; aucune action requise.
+fr	ARC_011	Taille du fichier (info)	Fichier « calendar.txt » : 375 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « calendar_dates.txt » : 1007 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « calendar_dates.txt » : 143 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « calendar_dates.txt » : 43 bytes.	Signalement informatif ; aucune action requise.
@@ -2478,6 +2480,7 @@ fr	CAL_011	Service inutilisé	Le service « SVC4 » est défini mais utilis�
 fr	CAL_011	Service inutilisé	Le service « SVC5 » est défini mais utilisé par aucune course.	Supprimez le service inutilisé, ou rattachez-le à au moins une course.
 fr	CAL_011	Service inutilisé	Le service « SVC6 » est défini mais utilisé par aucune course.	Supprimez le service inutilisé, ou rattachez-le à au moins une course.
 fr	CAL_011	Service inutilisé	Le service « SVC7 » est défini mais utilisé par aucune course.	Supprimez le service inutilisé, ou rattachez-le à au moins une course.
+fr	CAL_011	Service inutilisé	Le service « SVC8 » est défini mais utilisé par aucune course.	Supprimez le service inutilisé, ou rattachez-le à au moins une course.
 fr	CAL_012	Interruption de service dans un futur proche	Interruption de service dans un futur proche 20260101-20261231 : 363 jours ; services concernés : SVC1.	Aucune action n’est nécessaire si cette période d’inactivité est planifiée ; sinon vérifiez le calendrier de service.
 fr	CAL_012	Interruption de service dans un futur proche	Interruption de service dans un futur proche 20260516-20260603 : 17 jours ; services concernés : SVC1.	Aucune action n’est nécessaire si cette période d’inactivité est planifiée ; sinon vérifiez le calendrier de service.
 fr	CAL_013	Période de service expirée	Période de service expirée (dernière date active : 20201231) ; services concernés : SVC1.	Mettez à jour le jeu de données avec des dates de validité actuelles, ou supprimez le service.
@@ -2524,6 +2527,7 @@ fr	CAL_025	Champ de jour du calendrier vide	Le champ « sunday » est vide p
 fr	CAL_025	Champ de jour du calendrier vide	Le champ « thursday » est vide pour service_id « SVC4 » ; les champs de jour sont obligatoires (0 ou 1).	Saisissez 0 ou 1 pour chaque jour de la semaine.
 fr	CAL_025	Champ de jour du calendrier vide	Le champ « tuesday » est vide pour service_id « SVC2 » ; les champs de jour sont obligatoires (0 ou 1).	Saisissez 0 ou 1 pour chaque jour de la semaine.
 fr	CAL_025	Champ de jour du calendrier vide	Le champ « wednesday » est vide pour service_id « SVC3 » ; les champs de jour sont obligatoires (0 ou 1).	Saisissez 0 ou 1 pour chaque jour de la semaine.
+fr	CAL_025	Champ de jour du calendrier vide	Les champs monday, friday sont vides pour service_id « SVC8 » ; les champs de jour sont obligatoires (0 ou 1).	Saisissez 0 ou 1 pour chaque jour de la semaine.
 fr	CAL_026	La période de validité du flux dépasse la fenêtre de service	La période de feed_info (20190101..20200101) dépasse la fenêtre de service de plus de 14 jours.	Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.
 fr	CAL_026	La période de validité du flux dépasse la fenêtre de service	La période de feed_info (20200101..20271231) dépasse la fenêtre de service de plus de 14 jours.	Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.
 fr	CAL_026	La période de validité du flux dépasse la fenêtre de service	La période de feed_info (20250101..20290101) dépasse la fenêtre de service de plus de 14 jours.	Alignez feed_start_date et feed_end_date sur la période réellement couverte par les horaires, ou ajoutez le service manquant.
@@ -3625,8 +3629,8 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar.txt'：121 by
 ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar.txt'：125 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar.txt'：134 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar.txt'：162 bytes。	情報通知のため対応不要です。
-ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar.txt'：340 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar.txt'：347 bytes。	情報通知のため対応不要です。
+ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar.txt'：375 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar_dates.txt'：1007 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar_dates.txt'：143 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'calendar_dates.txt'：43 bytes。	情報通知のため対応不要です。
@@ -4130,6 +4134,7 @@ ja	CAL_011	使用されていないサービス	サービス'SVC4'は定義さ�
 ja	CAL_011	使用されていないサービス	サービス'SVC5'は定義されていますが、どの便にも使用されていません。	未使用のサービスを削除するか、少なくとも1つの便に割り当ててください。
 ja	CAL_011	使用されていないサービス	サービス'SVC6'は定義されていますが、どの便にも使用されていません。	未使用のサービスを削除するか、少なくとも1つの便に割り当ててください。
 ja	CAL_011	使用されていないサービス	サービス'SVC7'は定義されていますが、どの便にも使用されていません。	未使用のサービスを削除するか、少なくとも1つの便に割り当ててください。
+ja	CAL_011	使用されていないサービス	サービス'SVC8'は定義されていますが、どの便にも使用されていません。	未使用のサービスを削除するか、少なくとも1つの便に割り当ててください。
 ja	CAL_012	近い将来のサービス空白	近い将来の非運行期間 20260101-20261231：363 日。対象サービス：SVC1。	計画された非運行期間であれば対応不要です。そうでなければサービスカレンダーを確認してください。
 ja	CAL_012	近い将来のサービス空白	近い将来の非運行期間 20260516-20260603：17 日。対象サービス：SVC1。	計画された非運行期間であれば対応不要です。そうでなければサービスカレンダーを確認してください。
 ja	CAL_013	サービス期間が終了（最終日が過去）	サービス期間が終了しています（最終有効日：20201231）。対象サービス：SVC1。	現在の有効日付でフィードを更新するか、サービスを削除してください。
@@ -4176,6 +4181,7 @@ ja	CAL_025	カレンダーの曜日フィールドが空	The 'sunday' field is e
 ja	CAL_025	カレンダーの曜日フィールドが空	The 'thursday' field is empty for service_id 'SVC4'; day fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 ja	CAL_025	カレンダーの曜日フィールドが空	The 'tuesday' field is empty for service_id 'SVC2'; day fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 ja	CAL_025	カレンダーの曜日フィールドが空	The 'wednesday' field is empty for service_id 'SVC3'; day fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
+ja	CAL_025	カレンダーの曜日フィールドが空	The monday, friday fields are empty for service_id 'SVC8'; day fields are required (0 or 1).	Enter 0 or 1 for every day of the week.
 ja	CAL_026	フィードの有効期間が運行期間を超えている	feed_infoの有効期間（20190101..20200101）が運行期間を14日より長く超えています。	feed_start_dateとfeed_end_dateを時刻表が実際に対象とする期間に合わせるか、不足している運行を追加してください。
 ja	CAL_026	フィードの有効期間が運行期間を超えている	feed_infoの有効期間（20200101..20271231）が運行期間を14日より長く超えています。	feed_start_dateとfeed_end_dateを時刻表が実際に対象とする期間に合わせるか、不足している運行を追加してください。
 ja	CAL_026	フィードの有効期間が運行期間を超えている	feed_infoの有効期間（20250101..20290101）が運行期間を14日より長く超えています。	feed_start_dateとfeed_end_dateを時刻表が実際に対象とする期間に合わせるか、不足している運行を追加してください。
@@ -5290,8 +5296,8 @@ tr	ARC_011	Dosya boyutu (bilgi)	'calendar.txt' boyutu: 121 bayt.	Bilgi amaçlı;
 tr	ARC_011	Dosya boyutu (bilgi)	'calendar.txt' boyutu: 125 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'calendar.txt' boyutu: 134 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'calendar.txt' boyutu: 162 bayt.	Bilgi amaçlı; düzeltme gerekmez.
-tr	ARC_011	Dosya boyutu (bilgi)	'calendar.txt' boyutu: 340 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'calendar.txt' boyutu: 347 bayt.	Bilgi amaçlı; düzeltme gerekmez.
+tr	ARC_011	Dosya boyutu (bilgi)	'calendar.txt' boyutu: 375 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'calendar_dates.txt' boyutu: 1007 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'calendar_dates.txt' boyutu: 143 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'calendar_dates.txt' boyutu: 43 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5786,6 +5792,7 @@ tr	CAL_011	Kullanılmayan servis	'SVC4' takvimi hiçbir sefer tarafından kullan
 tr	CAL_011	Kullanılmayan servis	'SVC5' takvimi hiçbir sefer tarafından kullanılmıyor.	Kullanılmayan servisi silin veya bir sefere atayın.
 tr	CAL_011	Kullanılmayan servis	'SVC6' takvimi hiçbir sefer tarafından kullanılmıyor.	Kullanılmayan servisi silin veya bir sefere atayın.
 tr	CAL_011	Kullanılmayan servis	'SVC7' takvimi hiçbir sefer tarafından kullanılmıyor.	Kullanılmayan servisi silin veya bir sefere atayın.
+tr	CAL_011	Kullanılmayan servis	'SVC8' takvimi hiçbir sefer tarafından kullanılmıyor.	Kullanılmayan servisi silin veya bir sefere atayın.
 tr	CAL_012	Yakın gelecekte servis boşluğu var	20260101-20261231 arası 363 günlük yakın dönem inaktif aralık 'SVC1' servisinde.	Bu aralık planlıysa işlem gerekmez; değilse servis takvimini doğrulayın.
 tr	CAL_012	Yakın gelecekte servis boşluğu var	20260516-20260603 arası 17 günlük yakın dönem inaktif aralık 'SVC1' servisinde.	Bu aralık planlıysa işlem gerekmez; değilse servis takvimini doğrulayın.
 tr	CAL_013	Geçmiş tarihli servis dönemi	'SVC1' takviminin süresi dolmuş (son aktif tarih: 20201231) — bu servise ait seferler bugün için bulunamaz.	Feed'i yeni geçerlilik tarihleriyle güncelleyin veya servisleri silin.
@@ -5832,6 +5839,7 @@ tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC4' için 
 tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC5' için 'friday' alanı boş; gün alanları zorunludur (0 veya 1).	Haftanın her günü için 0 ya da 1 girin.
 tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC6' için 'saturday' alanı boş; gün alanları zorunludur (0 veya 1).	Haftanın her günü için 0 ya da 1 girin.
 tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC7' için 'sunday' alanı boş; gün alanları zorunludur (0 veya 1).	Haftanın her günü için 0 ya da 1 girin.
+tr	CAL_025	Takvim gün alanı boş (değer verilmemiş)	service_id 'SVC8' için monday, friday alanları boş; gün alanları zorunludur (0 veya 1).	Haftanın her günü için 0 ya da 1 girin.
 tr	CAL_026	Feed geçerlilik dönemi servis penceresini aşıyor	feed_info dönemi (20190101–20200101) servis penceresini (20250101–20271231) 14 günden fazla aşıyor: 2192 gün önce, 0 gün sonra.	feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.
 tr	CAL_026	Feed geçerlilik dönemi servis penceresini aşıyor	feed_info dönemi (20200101–20271231) servis penceresini (20250101–20271231) 14 günden fazla aşıyor: 1827 gün önce, 0 gün sonra.	feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.
 tr	CAL_026	Feed geçerlilik dönemi servis penceresini aşıyor	feed_info dönemi (20250101–20290101) servis penceresini (20250101–20271231) 14 günden fazla aşıyor: 0 gün önce, 367 gün sonra.	feed_start_date ve feed_end_date'i tarifenin gerçekten kapsadığı döneme göre ayarlayın ya da eksik servisi ekleyin.

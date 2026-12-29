@@ -4785,13 +4785,13 @@ fn dq021_flags_duplicate_rows_in_stop_areas_and_fare_rules() {
 }
 
 /// CAL_025 finds an empty weekday in any column; one that holds only blanks is empty, a missing
-/// column is not (ARC_025).
+/// column is not (ARC_025). A row with several gives one finding that names them all.
 #[test]
 fn cal025_finds_an_empty_weekday_in_any_column() {
     let mut files: Vec<_> = base_files().into_iter().filter(|(name, _)| *name != "calendar.txt").collect();
     files.push((
         "calendar.txt",
-        b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,start_date,end_date\nA,1,,1,1,1,0,20260101,20271231\nB,1,1,1,1,1,1,20260101,20271231\nC,,1,1,1,1,1,20260101,20271231\nD,1,1,1,1,1,  ,20260101,20271231\n",
+        b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,start_date,end_date\nA,1,,1,1,1,0,20260101,20271231\nB,1,1,1,1,1,1,20260101,20271231\nC,,1,1,1,1,1,20260101,20271231\nD,1,1,1,1,1,  ,20260101,20271231\nE,1,,1,1, ,,20260101,20271231\n",
     ));
     let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
     let mut found: Vec<_> = result
@@ -4801,7 +4801,13 @@ fn cal025_finds_an_empty_weekday_in_any_column() {
         .map(|n| (n.entity_id.as_deref().unwrap_or(""), n.line, n.field.as_deref().unwrap_or("")))
         .collect();
     found.sort_unstable();
-    assert_eq!(found, [("A", Some(2), "tuesday"), ("C", Some(4), "monday"), ("D", Some(5), "saturday")]);
+    assert_eq!(found, [("A", Some(2), "tuesday"), ("C", Some(4), "monday"), ("D", Some(5), "saturday"), ("E", Some(6), "tuesday")]);
+    let detail = |id: &str, key: &str| {
+        let n = result.notices.iter().find(|n| n.rule_id == "CAL_025" && n.entity_id.as_deref() == Some(id)).unwrap();
+        n.details.as_ref().and_then(|d| d.get(key)).map(String::as_str)
+    };
+    assert_eq!(detail("E", "empty_fields"), Some("tuesday, friday, saturday"));
+    assert_eq!(detail("A", "empty_fields"), None);
 }
 
 /// XFL_013 reports only the shapes that trips of both directions use, with all their routes and

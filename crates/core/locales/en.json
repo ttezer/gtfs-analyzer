@@ -690,6 +690,7 @@
     "BKR_023": "{field} '{observed_value}' cannot be read as an integer.",
     "BKR_024": "prior_notice_start_day is forbidden when booking_type=1 and prior_notice_duration_max is set.",
     "CAL_025": "The '{field}' field is empty for service_id '{entity_id}'; day fields are required (0 or 1).",
+    "CAL_025.several_days": "The {empty_fields} fields are empty for service_id '{entity_id}'; day fields are required (0 or 1).",
     "FAR_013": "{observed_value} in fare_attributes.txt do not carry the ISO 4217 decimal places of their currency (expected {expected_value}).",
     "FMD_004": "fare_media_id is required.",
     "FPD_007": "{observed_value} in fare_products.txt do not carry the ISO 4217 decimal places of their currency (expected {expected_value}).",

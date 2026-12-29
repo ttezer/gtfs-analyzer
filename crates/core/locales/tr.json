@@ -1994,7 +1994,8 @@
       "Calendar '{service_id}' is not active in the next 7 days — {count} trips affected.": "'{service_id}' takvimi önümüzdeki 7 günde aktif değil — {count} sefer etkileniyor."
     },
     "CAL_025": {
-      "The '{day}' field is empty for service_id '{a0}'; weekday fields are required (0 or 1).": "service_id '{a0}' için '{day}' alanı boş; gün alanları zorunludur (0 veya 1)."
+      "The '{day}' field is empty for service_id '{a0}'; weekday fields are required (0 or 1).": "service_id '{a0}' için '{day}' alanı boş; gün alanları zorunludur (0 veya 1).",
+      "The {days} fields are empty for service_id '{a0}'; weekday fields are required (0 or 1).": "service_id '{a0}' için {days} alanları boş; gün alanları zorunludur (0 veya 1)."
     },
     "CLD_002": {
       "date is required.": "date zorunludur."

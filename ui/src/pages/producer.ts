@@ -2800,6 +2800,9 @@ function calRuleText(n: Notice, result: ValidationResult): string | null {
         svc, n: localizedNumber(n.observed_value), next: ymdText(d.next_active),
       });
     case 'CAL_025':
+      if (svc && d.empty_fields) {
+        return t('producer.card.CAL_025.what_detail_several', { svc, days: d.empty_fields.split(', ').map(plannerFieldName).join(', ') });
+      }
       return svc && n.field ? t('producer.card.CAL_025.what_detail', { svc, day: plannerFieldName(n.field) }) : null;
     default:
       return null;

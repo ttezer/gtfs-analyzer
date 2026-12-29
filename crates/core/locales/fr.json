@@ -690,6 +690,7 @@
     "BKR_023": "{field} « {observed_value} » ne peut pas être lu comme un entier.",
     "BKR_024": "prior_notice_start_day est interdit lorsque booking_type=1 et que prior_notice_duration_max est défini.",
     "CAL_025": "Le champ « {field} » est vide pour service_id « {entity_id} » ; les champs de jour sont obligatoires (0 ou 1).",
+    "CAL_025.several_days": "Les champs {empty_fields} sont vides pour service_id « {entity_id} » ; les champs de jour sont obligatoires (0 ou 1).",
     "FAR_013": "{observed_value} dans fare_attributes.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu {expected_value}).",
     "FMD_004": "fare_media_id est obligatoire.",
     "FPD_007": "{observed_value} dans fare_products.txt ne respectent pas le nombre de décimales ISO 4217 de leur devise (attendu {expected_value}).",

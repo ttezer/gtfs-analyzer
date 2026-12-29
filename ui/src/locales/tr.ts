@@ -604,6 +604,7 @@ const tr = {
     'producer.card.CAL_023.what_detail': "{svc} takviminin bitiş tarihi {date}; bu kadar uzak bir tarih genellikle gerçek bitiş tarihi değil, yer tutucudur (ör. 2099).",
     'producer.card.CAL_024.what_detail': "{svc} takvimi önümüzdeki 7 günde hiç çalışmıyor; bir sonraki çalışma günü {next}. Bu takvime bağlı {n} sefer bu günlerde yolcu uygulamalarında görünmez.",
     'producer.card.CAL_024.what_none': "{svc} takvimi önümüzdeki 7 günde ve sonrasında hiç çalışmıyor; bu takvime bağlı {n} sefer yolcu uygulamalarında görünmez.",
+    'producer.card.CAL_025.what_detail_several': "{svc} takviminin şu alanları boş: {days}; o günlerde çalışıp çalışmadığı yazılmamış. Her biri 1 (çalışır) ya da 0 (çalışmaz) olmalı.",
     'producer.card.CAL_025.what_detail': "{svc} takviminin {day} alanı boş; o gün çalışıp çalışmadığı yazılmamış. Bu alan 1 (çalışır) ya da 0 (çalışmaz) olmalı.",
     'producer.card.CLD.kind_1': "hizmet eklendi",
     'producer.card.CLD.kind_2': "hizmet kaldırıldı",
@@ -6594,6 +6595,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   },
   'CAL_025': {
     'The \'{day}\' field is empty for service_id \'{a0}\'; weekday fields are required (0 or 1).': 'service_id \'{a0}\' için \'{day}\' alanı boş; gün alanları zorunludur (0 veya 1).',
+    'The {days} fields are empty for service_id \'{a0}\'; weekday fields are required (0 or 1).': 'service_id \'{a0}\' için {days} alanları boş; gün alanları zorunludur (0 veya 1).',
   },
   'CLD_002': {
     'date is required.': 'date zorunludur.',

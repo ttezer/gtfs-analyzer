@@ -7731,8 +7731,9 @@ fn check_xfl(
                 &mut notices[first_notice..],
             );
         }
+        // One finding per calendar row, naming every empty weekday.
         for r in &records.calendars {
-            for day in [
+            let empty: Vec<&str> = [
                 "monday",
                 "tuesday",
                 "wednesday",
@@ -7740,14 +7741,29 @@ fn check_xfl(
                 "friday",
                 "saturday",
                 "sunday",
-            ] {
-                if r.row.get(day).is_none_or(|v| !v.trim().is_empty()) {
-                    continue;
+            ]
+            .into_iter()
+            .filter(|day| r.row.get(day).is_some_and(|v| v.trim().is_empty()))
+            .collect();
+            let Some(&first) = empty.first() else {
+                continue;
+            };
+            let days = empty.join(", ");
+            let message = if empty.len() == 1 {
+                format!("The '{first}' field is empty for service_id '{}'; weekday fields are required (0 or 1).", r.service_id)
+            } else {
+                format!("The {days} fields are empty for service_id '{}'; weekday fields are required (0 or 1).", r.service_id)
+            };
+            let first_notice = notices.len();
+            require_nonempty(&r.row, first, "CAL_025", EntityType::Row,
+                (!r.service_id.is_empty()).then(|| r.service_id.clone()), "calendar.txt", r.line,
+                message, "Enter 0 or 1 for every day of the week.", notices, ctr);
+            if empty.len() > 1 {
+                for n in &mut notices[first_notice..] {
+                    let details = n.details.get_or_insert_with(Default::default);
+                    details.insert("empty_fields".to_string(), days.clone());
+                    details.insert("message_variant".to_string(), "several_days".to_string());
                 }
-                require_nonempty(&r.row, day, "CAL_025", EntityType::Row,
-                    (!r.service_id.is_empty()).then(|| r.service_id.clone()), "calendar.txt", r.line,
-                    format!("The '{day}' field is empty for service_id '{}'; weekday fields are required (0 or 1).", r.service_id),
-                    "Enter 0 or 1 for every day of the week.", notices, ctr);
             }
         }
         for r in &records.fare_media {

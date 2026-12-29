@@ -605,6 +605,7 @@ const ja: LocaleShape = {
     'producer.card.CAL_023.what_detail': "カレンダー{svc}の終了日は{date}です。これほど先の日付は通常、実際の終了日ではなく仮の値です（例：2099）。",
     'producer.card.CAL_024.what_detail': "カレンダー{svc}は今後7日間運行しません。次の運行日は{next}です。その間、この{n}便は乗客向けアプリに表示されません。",
     'producer.card.CAL_024.what_none': "カレンダー{svc}は今後7日間もそれ以降も運行しません。この{n}便は乗客向けアプリに表示されません。",
+    'producer.card.CAL_025.what_detail_several': "カレンダー{svc}の次の曜日が空です：{days}。その曜日に運行するか書かれていません。それぞれ1（運行）か0（運休）にしてください。",
     'producer.card.CAL_025.what_detail': "カレンダー{svc}の{day}が空です。その曜日に運行するか書かれていません。1（運行）か0（運休）にしてください。",
     'producer.card.CLD.kind_1': "運行追加",
     'producer.card.CLD.kind_2': "運行削除",
