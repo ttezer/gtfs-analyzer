@@ -815,7 +815,7 @@ impl<'a> IdSets<'a> {
             fare_media_id: id_set(records.fare_media.len()),
             rider_category_id: id_set(records.rider_categories.len()),
             network_id: id_set(records.networks.len()),
-            shape_id: id_set(records.trips.len() + records.shapes.len()),
+            shape_id: id_set(records.shape_interns.len()),
             zone_id: id_set(records.stops.len()),
             stop_times_trip_id: id_set(records.stop_times_index.trip_id_set.len()),
             fare_attributes_fare_id: id_set(records.fare_attributes.len()),
@@ -875,8 +875,7 @@ impl<'a> IdSets<'a> {
                 .iter()
                 .filter_map(|r| records.trip_interns.shape_id(r)),
         );
-        refs.shape_id
-            .extend(records.shapes.iter().map(|r| records.shape_interns.id(r)));
+        refs.shape_id.extend(used_shape_ids(records));
         refs.zone_id.extend(
             records
                 .stops
@@ -1948,6 +1947,26 @@ fn r4_display_label(rule_id: &str) -> String {
     }
 }
 
+/// The distinct shape ids among the points of shapes.txt, "" for points without one.
+///
+/// Ids are interned (one index per distinct string), so this marks indices instead of collecting
+/// the id of every point: a set reserved for the POINT count takes gigabytes (89.7M points on
+/// mdb-2014, 70.6M on mdb-2939) for a few hundred thousand ids.
+fn used_shape_ids(records: &EntityRecords) -> Vec<&str> {
+    let interns = &records.shape_interns;
+    let mut seen = vec![false; interns.len().max(1)];
+    for point in &records.shapes {
+        // An index outside the table reads as "" like index 0, so it counts as index 0.
+        let i = point.shape_idx() as usize;
+        seen[if i < interns.len() { i } else { 0 }] = true;
+    }
+    (0u32..)
+        .zip(seen)
+        .filter(|&(_, used)| used)
+        .map(|(i, _)| if i == 0 { "" } else { interns.id_at(i) })
+        .collect()
+}
+
 // ── Metrics ───────────────────────────────────────────────────────────────────
 
 fn build_metrics(
@@ -1957,23 +1976,7 @@ fn build_metrics(
     file_stats: Vec<FileInfo>,
     coverage_complete: bool,
 ) -> FeedMetrics {
-    // Distinct shape ids among the points. Ids are interned (one index per distinct string),
-    // so mark indices instead of collecting `&str`s into a set: `collect` reserved the set for
-    // the POINT count (89.7M on mdb-2014, ~2.2 GB transient) for a few hundred thousand ids.
-    let shape_count = {
-        let mut seen = vec![false; records.shape_interns.len().max(1)];
-        let mut n = 0u32;
-        for s in &records.shapes {
-            // An index outside the table reads as "" like index 0, so it counts as index 0.
-            let i = s.shape_idx() as usize;
-            let slot = &mut seen[if i < records.shape_interns.len() { i } else { 0 }];
-            if !*slot {
-                *slot = true;
-                n += 1;
-            }
-        }
-        n
-    };
+    let shape_count = used_shape_ids(records).len() as u32;
 
     let calendars = &derived.calendar_bitmap.active_dates;
     let active_service_days = distinct_days(calendars.values()) as u32;
@@ -2145,6 +2148,26 @@ mod tests {
         records.shapes = vec![p(a), p(99)].into();
         let m = build_metrics(&[], &records, &crate::k5_derived::DerivedData::default(), vec![], true);
         assert_eq!(m.shape_count, 2);
+    }
+
+    #[test]
+    fn shape_id_set_is_sized_for_ids_not_points() {
+        use crate::k2::shapes::{ShapeInternTable, ShapePointRecord};
+        let mut interns = ShapeInternTable::new();
+        let (a, padded, _unused) = (interns.intern("A"), interns.intern(" B"), interns.intern("C"));
+        let point = |idx: u32| ShapePointRecord::new(idx, Some(1.0), Some(1.0), Some(1), None, 2);
+        let points = (0..10_000).map(|i| point(if i % 2 == 0 { a } else { padded }));
+        let records = crate::k2::EntityRecords {
+            shapes: points.chain([point(0)]).collect::<Vec<_>>().into(),
+            shape_interns: interns,
+            ..Default::default()
+        };
+        let sets = WhitespaceReferences::from_records(&records);
+        // Ids that points use, and "" for the point without one; "C" has no point.
+        assert_eq!(sets.raw.shape_id, ["", "A", " B"].into_iter().collect());
+        assert_eq!(sets.trimmed.shape_id, ["", "A", "B"].into_iter().collect());
+        let capacity = sets.raw.shape_id.capacity();
+        assert!(capacity < 100, "room for {capacity} ids");
     }
 
     fn notice(id: &str, rule_id: &str, severity: Severity, class: RuleClass) -> Notice {
