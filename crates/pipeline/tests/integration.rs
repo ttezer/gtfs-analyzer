@@ -610,9 +610,28 @@ fn frl_007_accepts_a_single_flat_fare() {
     assert_eq!(reported("F1,,,,\nF1,,,,Z\n"), [Some(2)], "beside a zone rule of the same fare");
 }
 
+/// A loop where every stop is a zone of its own: the way round to the first stop is no journey.
+#[test]
+fn frl_009_does_not_ask_a_fare_back_to_the_same_stop() {
+    let missing = |zones: [&str; 3]| -> Option<String> {
+        let stops = format!("stop_id,stop_name,stop_lat,stop_lon,zone_id\nS1,A,41.0,29.0,{}\nS2,B,41.1,29.1,{}\nS3,C,41.2,29.2,{}\n", zones[0], zones[1], zones[2]);
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops.as_bytes());
+        files[4] = ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\nT1,08:20:00,08:20:00,S3,3\nT1,08:30:00,08:30:00,S1,4\n");
+        files.push(("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers\nF1,2,EUR,0,0\n"));
+        files.push(("fare_rules.txt", b"fare_id,route_id,origin_id,destination_id\nF1,R1,A,B\nF1,R1,A,C\nF1,R1,B,C\nF1,R1,B,A\nF1,R1,C,A\n"));
+        let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+        let finding = result.notices.iter().find(|n| n.rule_id == "FRL_009");
+        finding.map(|n| n.details.as_ref().unwrap()["example_pairs"].to_string())
+    };
+    assert_eq!(missing(["A", "B", "C"]), None);
+    // S1 and S2 share zone A: a real journey inside the zone.
+    assert_eq!(missing(["A", "A", "C"]).as_deref(), Some("route_id=R1, origin_id=A, destination_id=A"));
+}
+
 /// FRL_009 works out zones and pairs once per stop sequence. The pairs must be those of walking
 /// every trip stop by stop: repeated zones, trips of different lengths, closed boardings and a stop
-/// without a zone, which leaves its whole route out.
+/// without a zone, which leaves its whole route out. Coming back to the same stop is no journey.
 #[test]
 fn missing_fare_pairs_are_those_of_walking_every_trip() {
     let mut seed = 7u64;
@@ -633,7 +652,7 @@ fn missing_fare_pairs_are_those_of_walking_every_trip() {
         let mut has_unzoned_stop = false;
         for trip in 0..1 + random(4) {
             trips += &format!("R1,SVC1,X{trip}\n");
-            let mut boarded: Vec<&str> = Vec::new();
+            let mut boarded: Vec<usize> = Vec::new();
             for position in 0..2 + random(5) {
                 let stop = if random(40) == 0 { 4 } else { random(4) as usize };
                 let (no_pickup, no_drop_off) = (random(5) == 0, random(5) == 0);
@@ -645,10 +664,11 @@ fn missing_fare_pairs_are_those_of_walking_every_trip() {
                     h = 8 + trip
                 );
                 if !no_drop_off {
-                    expected.extend(boarded.iter().map(|origin| (origin.to_string(), zones[stop])));
+                    let origins = boarded.iter().filter(|&&origin| origin != stop);
+                    expected.extend(origins.map(|&origin| (zones[origin], zones[stop])));
                 }
                 if !no_pickup {
-                    boarded.push(zones[stop]);
+                    boarded.push(stop);
                 }
             }
         }

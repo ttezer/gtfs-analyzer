@@ -3537,6 +3537,9 @@ fn check_fare_origin_destination_coverage(
     let mut served_by_route: Vec<(&str, FxHashSet<(u32, u32)>)> = Vec::new();
     'route: for (route_id, sequences) in &patterns {
         let mut zoned: FxHashSet<Vec<(u32, u8)>> = FxHashSet::default();
+        let mut served: FxHashSet<(u32, u32)> = FxHashSet::default();
+        // Zone → its first stop open for boarding on the trip.
+        let mut boarded: FxHashMap<u32, (u32, bool)> = FxHashMap::default();
         for sequence in sequences {
             let mut zones = Vec::with_capacity(sequence.len());
             for &(stop_idx, bits) in sequence {
@@ -3544,24 +3547,34 @@ fn check_fare_origin_destination_coverage(
                     continue 'route;
                 };
                 zones.push((zone, bits));
+                // A journey inside one zone needs two stops: a loop back to the same stop is none.
+                if bits & crate::k2::stop_times::NO_DROP_OFF == 0
+                    && boarded.get(&zone).is_some_and(|&(first, more)| more || first != stop_idx)
+                {
+                    served.insert((zone, zone));
+                }
+                if bits & crate::k2::stop_times::NO_PICKUP == 0 {
+                    let (first, more) = boarded.entry(zone).or_insert((stop_idx, false));
+                    *more |= *first != stop_idx;
+                }
             }
+            boarded.clear();
             zoned.insert(zones);
         }
-        let mut served: FxHashSet<(u32, u32)> = FxHashSet::default();
         // Zones open for boarding so far on the trip, each once, in order of appearance.
         let mut origins: Vec<u32> = Vec::new();
         // How many of `origins` a zone was already paired with as a destination.
         let mut paired: FxHashMap<u32, usize> = FxHashMap::default();
         for zones in &zoned {
             // A rider boards before alighting: only forward pairs along the trip are served, from
-            // a stop open for pickup to a stop open for drop-off. Same-zone pairs are real between
-            // two stops.
+            // a stop open for pickup to a stop open for drop-off. Pairs inside a zone are above.
             origins.clear();
             paired.clear();
             for &(zone, bits) in zones {
                 if bits & crate::k2::stop_times::NO_DROP_OFF == 0 {
                     let done = paired.entry(zone).or_insert(0);
-                    served.extend(origins[*done..].iter().map(|&origin| (origin, zone)));
+                    let other = origins[*done..].iter().filter(|&&origin| origin != zone);
+                    served.extend(other.map(|&origin| (origin, zone)));
                     *done = origins.len();
                 }
                 if bits & crate::k2::stop_times::NO_PICKUP == 0 && !origins.contains(&zone) {
