@@ -3123,6 +3123,17 @@ fn check_fare_rules(
     // Routes whose FRL_002 is known to be only a whitespace symptom: the answer depends on the route
     // id alone, so the finding is built for the first row of each and only counted for the rest.
     let mut padded_routes: FxHashSet<&str> = FxHashSet::default();
+    let unconditional = |rec: &crate::k2::fare_rules::FareRuleRecord| {
+        rec.route_id.is_none()
+            && rec.origin_id.is_none()
+            && rec.destination_id.is_none()
+            && rec.contains_id.is_none()
+    };
+    // One fare for every journey, and nothing else: a flat fare, not a forgotten condition.
+    let flat_fare = records
+        .fare_rules
+        .iter()
+        .all(|rec| unconditional(rec) && rec.fare_id == records.fare_rules[0].fare_id);
 
     for rec in &records.fare_rules {
         // FRL_001: fare_id reference — one notice per DISTINCT ID (emitted below).
@@ -3185,11 +3196,7 @@ fn check_fare_rules(
         }
 
         // FRL_007: no discriminator (route/zone/contains) — applies to all trips.
-        if rec.route_id.is_none()
-            && rec.origin_id.is_none()
-            && rec.destination_id.is_none()
-            && rec.contains_id.is_none()
-        {
+        if !flat_fare && unconditional(rec) {
             notices.push(notice(
                 ctr,
                 "FRL_007",

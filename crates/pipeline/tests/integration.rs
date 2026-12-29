@@ -591,6 +591,25 @@ fn fare_origin_destination_coverage_checks_zone_pairs_but_accepts_route_uniform_
     assert!(!has(&uniform, "FRL_009"));
 }
 
+/// One fare for every journey is a flat fare. A rule without conditions is doubtful only where
+/// another fare or a rule with a condition stands beside it.
+#[test]
+fn frl_007_accepts_a_single_flat_fare() {
+    let reported = |rules: &str| -> Vec<Option<u64>> {
+        let rules = format!("fare_id,route_id,origin_id,destination_id,contains_id\n{rules}");
+        let mut files = base_files();
+        files.push(("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers\nF1,2,EUR,0,0\nF2,3,EUR,0,0\n"));
+        files.push(("fare_rules.txt", rules.as_bytes()));
+        let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+        result.notices.iter().filter(|n| n.rule_id == "FRL_007").map(|n| n.line).collect()
+    };
+    assert!(reported("F1,,,,\n").is_empty(), "flat fare");
+    assert!(reported("F1,,,,\nF1,,,,\n").is_empty(), "the same flat fare twice");
+    assert_eq!(reported("F1,,,,\nF2,,,,\n"), [Some(2), Some(3)], "two fares for every journey");
+    assert_eq!(reported("F2,R1,,,\nF1,,,,\n"), [Some(3)], "beside a route fare");
+    assert_eq!(reported("F1,,,,\nF1,,,,Z\n"), [Some(2)], "beside a zone rule of the same fare");
+}
+
 /// FRL_009 works out zones and pairs once per stop sequence. The pairs must be those of walking
 /// every trip stop by stop: repeated zones, trips of different lengths, closed boardings and a stop
 /// without a zone, which leaves its whole route out.

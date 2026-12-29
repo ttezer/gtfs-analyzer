@@ -2271,10 +2271,11 @@ fn fixtures() -> Vec<Fixture> {
         ]),
         // FRL_006: fare_attributes exists but fare_rules is absent.
         fx("FRL_006", vec![("fare_attributes.txt", "fare_id,price,currency_type,payment_method\nF1,2.5,USD,0\n")]),
-        // FRL_007: rule has no discriminating criterion (route/zone/contains all empty).
+        // FRL_007: rule has no discriminating criterion (route/zone/contains all empty) beside one
+        // that has; alone it would be a flat fare.
         fx("FRL_007", vec![
-            ("fare_attributes.txt", "fare_id,price,currency_type,payment_method\nF1,2.5,USD,0\n"),
-            ("fare_rules.txt", "fare_id\nF1\n"),
+            ("fare_attributes.txt", "fare_id,price,currency_type,payment_method\nF1,2.5,USD,0\nF2,3.5,USD,0\n"),
+            ("fare_rules.txt", "fare_id,route_id\nF1,\nF2,R1\n"),
         ]),
         // FRL_008: route-based fare but some routes are out of scope (R2).
         fx("FRL_008", vec![

@@ -201,7 +201,6 @@ en	ARC_011	File size (info)	'fare_products.txt' size: 67 bytes.	Informational no
 en	ARC_011	File size (info)	'fare_products.txt' size: 68 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_products.txt' size: 78 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_products.txt' size: 80 bytes.	Informational notice; no action required.
-en	ARC_011	File size (info)	'fare_rules.txt' size: 11 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_rules.txt' size: 21 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_rules.txt' size: 23 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'fare_rules.txt' size: 26 bytes.	Informational notice; no action required.
@@ -2012,7 +2011,6 @@ fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 67 b
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 68 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 78 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_products.txt » : 80 bytes.	Signalement informatif ; aucune action requise.
-fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 11 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 21 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 23 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « fare_rules.txt » : 26 bytes.	Signalement informatif ; aucune action requise.
@@ -3665,7 +3663,6 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：6
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：68 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：78 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_products.txt'：80 bytes。	情報通知のため対応不要です。
-ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：11 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：21 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：23 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'fare_rules.txt'：26 bytes。	情報通知のため対応不要です。
@@ -5331,7 +5328,6 @@ tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 67 bayt.	Bilgi amaç
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 68 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 78 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_products.txt' boyutu: 80 bayt.	Bilgi amaçlı; düzeltme gerekmez.
-tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 11 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 21 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 23 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'fare_rules.txt' boyutu: 26 bayt.	Bilgi amaçlı; düzeltme gerekmez.
