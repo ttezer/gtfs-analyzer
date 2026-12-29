@@ -677,6 +677,30 @@ fn geo_022_leaves_impossible_latitudes_to_stp_003() {
     assert_eq!(found("-19403"), (false, true));
 }
 
+/// FRL_008 names routes without a fare rule; a rule without a route is for every route. STP_033 asks
+/// for a zone only where a rule uses zones.
+#[test]
+fn fare_scope_rules_follow_the_columns_the_rules_use() {
+    let found = |rules: &str| -> (Option<String>, bool) {
+        let rules = format!("fare_id,route_id,origin_id,destination_id,contains_id\n{rules}");
+        let mut files = base_files();
+        files[2] = ("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\nR2,1,102,3\n");
+        files[3] = ("trips.txt", b"route_id,service_id,trip_id\nR1,SVC1,T1\nR2,SVC1,T2\n");
+        files.push(("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers\nF1,2,EUR,0,0\n"));
+        files.push(("fare_rules.txt", rules.as_bytes()));
+        let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+        let routes = result.notices.iter().find(|n| n.rule_id == "FRL_008").map(|n| n.message.to_string());
+        (routes, has(&result, "STP_033"))
+    };
+    let r2 = Some("fare_rules.txt has no fare rule for these routes: R2.".to_string());
+    assert_eq!(found("F1,R1,,,\n"), (r2.clone(), false), "route fares, no zones");
+    assert_eq!(found("F1,R1,A,,\n"), (r2.clone(), true));
+    assert_eq!(found("F1,R1,,A,\n"), (r2.clone(), true));
+    assert_eq!(found("F1,R1,,,A\n"), (r2, true));
+    assert_eq!(found("F1,R1,,,\nF1,,A,B,\n"), (None, true), "a zone fare for every route");
+    assert_eq!(found("F1,,A,B,\n"), (None, true));
+}
+
 /// Every platform is a zone of its own: a loop connects the two platforms of one stop, which is no
 /// journey. Another name, a longer way or a zone with a second place keeps the pair.
 #[test]

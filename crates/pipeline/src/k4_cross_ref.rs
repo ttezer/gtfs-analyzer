@@ -3272,8 +3272,9 @@ fn check_fare_rules(
         }
     }
 
-    // FRL_008: the fare system is route-based, but some routes are out of scope.
-    if !records.fare_attributes.is_empty() && !records.fare_rules.is_empty() {
+    // FRL_008: the fare system is route-based, but some routes are out of scope. A rule without a
+    // route_id applies to every route, so no route is out of scope beside one.
+    if !records.fare_attributes.is_empty() && records.fare_rules.iter().all(|fr| fr.route_id.is_some()) {
         let routes_in_rules: HashSet<&str> = records
             .fare_rules
             .iter()

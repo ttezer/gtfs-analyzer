@@ -509,7 +509,7 @@ fn extract_positions(
 /// `validate_bytes` and both WASM paths). Runs after K6 and before K7 so that
 /// removed notices cannot affect scores, report views, or the R9 queue.
 ///
-/// 1. STP_033 is dropped when the feed has no fare_rules or proves uniform fare coverage.
+/// 1. STP_033 is dropped when no fare rule uses zones or the feed proves uniform fare coverage.
 /// 2. Rules listed in `config.disabled_rule_ids` are dropped.
 /// 3. Rules listed in `config.disabled_rule_ids_gtfs_jp` are dropped ONLY when the
 ///    feed is a detected GTFS-JP feed. Japanese publishing practice makes some
@@ -2404,10 +2404,15 @@ pub fn apply_report_scope(
     config: &ValidatorConfig,
 ) {
     // `zone_id` is Optional in the spec; its only consumers are fare_rules zone columns. If
-    // fare_rules is absent, a missing zone does not break any fare calculation (including free/
-    // single-fare feeds).
+    // fare_rules is absent or no rule fills one of them, a missing zone does not break any fare
+    // calculation (including free/single-fare feeds).
+    let zones_unused = || {
+        records.fare_rules.iter().all(|rule| {
+            rule.origin_id.is_none() && rule.destination_id.is_none() && rule.contains_id.is_none()
+        })
+    };
     if notices.iter().any(|n| n.rule_id == "STP_033")
-        && (records.fare_rules.is_empty() || has_uniform_fare_coverage(records))
+        && (zones_unused() || has_uniform_fare_coverage(records))
     {
         notices.retain(|notice| notice.rule_id != "STP_033");
     }
