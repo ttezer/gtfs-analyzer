@@ -1887,7 +1887,7 @@ pub(crate) struct ZipCsvReader<R: Read> {
     /// 64 KB read window. Kept directly instead of using `BufReader`: previously every byte was read
     /// with `BufReader::read(&mut [0u8; 1])`—about 402 million `read` calls for 402 MB of stop_times.txt.
     /// Now each byte only advances an index, and actual reads happen every 64 KB.
-    buf: Box<[u8]>,
+    pub(super) buf: Box<[u8]>,
     pos: usize,
     filled: usize,
     pending: Option<u8>,
@@ -1912,7 +1912,7 @@ pub(crate) struct ZipCsvReader<R: Read> {
     first_invalid_utf8: Option<u64>,
     /// File line on which the last record starts; see `CsvScanState::line`.
     line: u64,
-    lines_read: u64,
+    pub(super) lines_read: u64,
     /// False for a piece of the body: its first record is not the header.
     at_file_start: bool,
 }
@@ -2110,14 +2110,15 @@ impl<R: Read> ZipCsvReader<R> {
 
     /// The next line, if the window holds all of it and it is `fields` values of plain text (see
     /// `is_plain_row`) without quotes. Nothing is taken; `take_plain_line` does that.
+    /// `PADDED`: values may start or end with spaces, and `PlainLine::padded` says if one does.
     #[inline]
-    fn plain_line(&self, fields: usize) -> Option<PlainLine> {
+    pub(super) fn plain_line<const PADDED: bool>(&self, fields: usize) -> Option<PlainLine> {
         let row_limit = self.max_data_rows.is_some_and(|max| self.records_seen > max);
         if row_limit || fields > PLAIN_FIELDS || self.pending.is_some() || self.rfc.is_some() {
             return None;
         }
         let bytes = &self.buf[self.pos..self.filled];
-        let mut line = PlainLine { start: self.pos, ends: [0; PLAIN_FIELDS], next: 0 };
+        let mut line = PlainLine { start: self.pos, ends: [0; PLAIN_FIELDS], next: 0, padded: false };
         let (mut from, mut at, mut count) = (0, 0, 0);
         loop {
             let class = BYTE_CLASS[usize::from(*bytes.get(at)?)];
@@ -2130,7 +2131,10 @@ impl<R: Read> ZipCsvReader<R> {
                 return None;
             }
             if at > from && (bytes[from] == b' ' || bytes[at - 1] == b' ') {
-                return None;
+                if !PADDED {
+                    return None;
+                }
+                line.padded = true;
             }
             line.ends[count] = self.pos + at;
             count += 1;
@@ -2145,7 +2149,7 @@ impl<R: Read> ZipCsvReader<R> {
 
     /// Takes the line `plain_line` found, as `next_record` would.
     #[inline]
-    fn take_plain_line(&mut self, line: &PlainLine) {
+    pub(super) fn take_plain_line(&mut self, line: &PlainLine) {
         self.pos = line.next;
         self.lines_read += 1;
         self.line = self.lines_read;
@@ -2315,18 +2319,19 @@ impl<R: Read> ZipCsvReader<R> {
 const PLAIN_FIELDS: usize = 32;
 
 /// A line of plain values in the window of a `ZipCsvReader`; positions count from its start.
-struct PlainLine {
+pub(super) struct PlainLine {
     start: usize,
     /// Where each value ends.
     ends: [usize; PLAIN_FIELDS],
     /// Start of the line after it.
     next: usize,
+    pub(super) padded: bool,
 }
 
 impl PlainLine {
     /// Value of column `col`; empty if the file does not have the column.
     #[inline]
-    fn value<'a>(&self, buf: &'a [u8], col: Option<usize>) -> &'a [u8] {
+    pub(super) fn value<'a>(&self, buf: &'a [u8], col: Option<usize>) -> &'a [u8] {
         let Some(i) = col else { return b"" };
         let from = if i == 0 { self.start } else { self.ends[i - 1] + 1 };
         &buf[from..self.ends[i]]
@@ -3202,7 +3207,7 @@ fn plain_time(raw: &[u8]) -> Option<u32> {
 /// The f64 that `str::parse` gives, for a number of at most 15 digits: both the digits and the
 /// power of ten are exact in an f64, so the division is the only rounding.
 #[inline]
-fn plain_decimal(raw: &[u8]) -> Option<f64> {
+pub(super) fn plain_decimal(raw: &[u8]) -> Option<f64> {
     const POWERS: [f64; 16] = [
         1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
     ];
@@ -3451,7 +3456,7 @@ fn read_rows<R: Read>(
     let mut plain = PlainRows::default();
     loop {
         if !has_header && plain.pays_off() {
-            if let Some(row) = rdr.plain_line(columns) {
+            if let Some(row) = rdr.plain_line::<false>(columns) {
                 if plain.take(st, &rdr.buf, &row, src, first_line + rdr.lines_read) {
                     rdr.take_plain_line(&row);
                     continue;
@@ -6503,7 +6508,7 @@ mod tests {
             reader.pos = 0;
             let mut fields = Vec::new();
             assert!(expected.next_record(&mut fields));
-            let Some(found) = reader.plain_line(3) else {
+            let Some(found) = reader.plain_line::<false>(3) else {
                 other += 1;
                 return;
             };
@@ -6540,7 +6545,7 @@ mod tests {
         let mut cut = ZipCsvReader::new(&b"a,b,c"[..]);
         cut.next_byte();
         cut.pos = 0;
-        assert!(cut.plain_line(3).is_none());
+        assert!(cut.plain_line::<false>(3).is_none());
     }
 
     #[test]

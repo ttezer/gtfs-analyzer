@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use gtfs_core::{EntityType, Severity};
 
 use super::common::{get_col, get_col_raw, make_k2_notice, parse_f64_col, parse_u32_col};
-use super::stop_times::{next_csv_record, ZipCsvReader};
+use super::stop_times::{next_csv_record, plain_decimal, PlainLine, ZipCsvReader};
 use crate::k1_parse::RawFile;
 
 /// shape_id interning table — same pattern as `TripInternTable`.
@@ -262,6 +262,16 @@ struct SeqSeen {
 }
 
 impl SeqSeen {
+    /// Whether the shape may already use `seq`. Never false for a used one; a value below the
+    /// largest counts as used until the set is built.
+    #[inline]
+    fn has(&self, seq: u32) -> bool {
+        match (&self.set, self.max) {
+            (Some(set), _) => set.contains(&seq),
+            (None, max) => max.is_some_and(|max| seq <= max),
+        }
+    }
+
     /// Records `seq` of the row about to be stored at `pos`; false when the shape already used it.
     fn insert(&mut self, seq: u32, pos: u32, rows: &ShapeRows) -> bool {
         if let Some(set) = &mut self.set {
@@ -292,6 +302,137 @@ impl SeqSeen {
         let new = set.insert(seq);
         self.set = Some(set);
         new
+    }
+}
+
+/// What the rows of the file leave behind.
+#[derive(Default)]
+struct Points {
+    records: ShapeRows,
+    intern: ShapeInternTable,
+    intern_map: rustc_hash::FxHashMap<smol_str::SmolStr, u32>,
+    /// Points of a shape follow each other, so nearly every row finds its shape here.
+    last_shape: Option<(smol_str::SmolStr, u32)>,
+    /// SHP_008 state per shape, by intern index (dense).
+    seq_seen: Vec<SeqSeen>,
+    total_rows: usize,
+}
+
+impl Points {
+    /// Index of a shape_id; a new one is added. Text is stored once, points carry the index.
+    #[inline]
+    fn shape_idx(&mut self, shape_id: &str) -> u32 {
+        if shape_id.is_empty() {
+            return 0;
+        }
+        if let Some((_, i)) = self.last_shape.as_ref().filter(|(s, _)| s.as_str() == shape_id) {
+            return *i;
+        }
+        let key = smol_str::SmolStr::from(shape_id);
+        let idx = match self.intern_map.get(&key) {
+            Some(&i) => i,
+            None => {
+                self.intern.ids.push(key.clone());
+                let i = (self.intern.ids.len() - 1) as u32;
+                self.intern_map.insert(key.clone(), i);
+                i
+            }
+        };
+        self.last_shape = Some((key, idx));
+        idx
+    }
+
+    /// Records `seq` of the row about to be stored; false when the shape already used it.
+    #[inline]
+    fn insert_seq(&mut self, shape_idx: u32, seq: u32) -> bool {
+        if self.seq_seen.len() <= shape_idx as usize {
+            self.seq_seen.resize_with(shape_idx as usize + 1, SeqSeen::default);
+        }
+        self.seq_seen[shape_idx as usize].insert(seq, self.records.len() as u32, &self.records)
+    }
+
+    /// Stores a row on which no check has anything to report, straight from its bytes, and
+    /// returns true. Returns false, with no result changed, to leave the row to the row handler.
+    #[inline]
+    fn store_plain(
+        &mut self,
+        buf: &[u8],
+        row: &PlainLine,
+        cols: &Cols,
+        columns: usize,
+        line: u64,
+        dq016: &mut crate::k1_parse::Dq016Acc,
+    ) -> bool {
+        self.try_store_plain(buf, row, cols, columns, line, dq016).is_some()
+    }
+
+    #[inline]
+    fn try_store_plain(
+        &mut self,
+        buf: &[u8],
+        row: &PlainLine,
+        cols: &Cols,
+        columns: usize,
+        line: u64,
+        dq016: &mut crate::k1_parse::Dq016Acc,
+    ) -> Option<()> {
+        let get = |col| row.value(buf, col).trim_ascii();
+        // The id keeps its spaces, as in the row handler.
+        let shape_id = row.value(buf, cols.shape_id);
+        // Digits only, so the row is not a repeated header either (ARC_034).
+        let sequence = get(cols.shape_pt_sequence);
+        if get(cols.shape_id).is_empty() || sequence.is_empty() || sequence.len() > 9 {
+            return None;
+        }
+        let mut seq = 0u32;
+        for &b in sequence {
+            if !b.is_ascii_digit() {
+                return None;
+            }
+            seq = seq * 10 + u32::from(b - b'0');
+        }
+        let lat = signed_decimal(get(cols.shape_pt_lat)).filter(|v| (-90.0..=90.0).contains(v))?;
+        let lon = signed_decimal(get(cols.shape_pt_lon)).filter(|v| (-180.0..=180.0).contains(v))?;
+        let dist = match get(cols.shape_dist_traveled) {
+            b"" => None,
+            raw => Some(plain_decimal(raw)?),
+        };
+        let known = match &self.last_shape {
+            Some((id, i)) if id.as_bytes() == shape_id => Some(*i),
+            // A plain row is ASCII, so this conversion does not fail.
+            _ => self.intern_map.get(std::str::from_utf8(shape_id).ok()?).copied(),
+        };
+        // SHP_008
+        if known.and_then(|i| self.seq_seen.get(i as usize)).is_some_and(|seen| seen.has(seq)) {
+            return None;
+        }
+        // DQ_016
+        if row.padded {
+            let padded = |&i: &usize| {
+                let value = row.value(buf, Some(i));
+                value.first() == Some(&b' ') || value.last() == Some(&b' ')
+            };
+            if !dq016.count_known(line, (0..columns).filter(padded)) {
+                return None;
+            }
+        }
+        let shape_idx = match known {
+            Some(i) if self.last_shape.as_ref().is_some_and(|(_, last)| *last == i) => i,
+            _ => self.shape_idx(std::str::from_utf8(shape_id).ok()?),
+        };
+        self.insert_seq(shape_idx, seq);
+        self.total_rows += 1;
+        self.records.push(ShapePointRecord::new(shape_idx, Some(lat), Some(lon), Some(seq), dist, line as u32));
+        Some(())
+    }
+}
+
+/// `plain_decimal` with an optional minus sign.
+#[inline]
+fn signed_decimal(raw: &[u8]) -> Option<f64> {
+    match raw.strip_prefix(b"-") {
+        Some(rest) => plain_decimal(rest).map(|v| -v),
+        None => plain_decimal(raw),
     }
 }
 
@@ -388,14 +529,7 @@ pub fn validate_shapes_with_limits(
     let cols = Cols::from_headers(&file.headers);
     let mut arc021_fired = false;
     let mut arc030_fired = false;
-    // SHP_008 state per shape, by intern index (dense).
-    let mut seq_seen: Vec<SeqSeen> = Vec::new();
-    // shape_id interning state. Since points for the same shape arrive consecutively, remember
-    // the last id and skip hash lookup entirely on ~99.9% of rows.
-    let mut intern = ShapeInternTable::new();
-    let mut intern_map: rustc_hash::FxHashMap<smol_str::SmolStr, u32> = Default::default();
-    let mut last_shape: Option<(smol_str::SmolStr, u32)> = None;
-    let mut total_rows: usize = 0;
+    let mut points = Points { records, ..Default::default() };
     let mut stream_truncated = false;
     let mut dq016 = crate::k1_parse::Dq016Acc::default();
     let mut arc037 = crate::k1_parse::Arc037Acc::default();
@@ -403,7 +537,7 @@ pub fn validate_shapes_with_limits(
 
     {
         // Row processor — called by both the stream (raw_text) and rows fallback paths.
-        let mut process = |row: &[Cow<'_, str>], line: u64| {
+        let mut process = |st: &mut Points, dq016: &mut crate::k1_parse::Dq016Acc, row: &[Cow<'_, str>], line: u64| {
             // ── Moved generic file/row-level notices (from K1) ──
             // ARC_012: inconsistent column count
             if let Some((msg, tip, observed, is_info, cause)) =
@@ -459,7 +593,7 @@ pub fn validate_shapes_with_limits(
                 ));
                 return;
             }
-            total_rows += 1;
+            st.total_rows += 1;
 
             // Capacity sampling (stream path only): derive the average from the first SAMPLE_ROWS
             // rows' actual lengths and reserve the remaining capacity ONCE. This avoids both
@@ -469,10 +603,10 @@ pub fn validate_shapes_with_limits(
                 if let Some(total) = stream_bytes {
                     // field lengths + separators/line ending ≈ raw row bytes
                     sampled_bytes += row.iter().map(|v| v.len()).sum::<usize>() + row.len();
-                    if total_rows >= SAMPLE_ROWS {
-                        let avg = (sampled_bytes / total_rows).max(1);
+                    if st.total_rows >= SAMPLE_ROWS {
+                        let avg = (sampled_bytes / st.total_rows).max(1);
                         let est = (total / avg).saturating_mul(105) / 100;
-                        records.reserve(est.saturating_sub(records.len()));
+                        st.records.reserve(est.saturating_sub(st.records.len()));
                         capacity_set = true;
                     }
                 }
@@ -534,29 +668,7 @@ pub fn validate_shapes_with_limits(
 
             // ── Shape-specific rules ──
             let shape_id = get_col_raw(row, cols.shape_id);
-            // Interning: text is stored once and the point carries a 4-byte index. For consecutive
-            // identical shape_ids (the normal case), there is no hash lookup or allocation.
-            let shape_idx: u32 = if shape_id.is_empty() {
-                0
-            } else {
-                match &last_shape {
-                    Some((s, i)) if s.as_str() == shape_id => *i,
-                    _ => {
-                        let key = smol_str::SmolStr::from(shape_id);
-                        let idx = match intern_map.get(&key) {
-                            Some(&i) => i,
-                            None => {
-                                intern.ids.push(key.clone());
-                                let i = (intern.ids.len() - 1) as u32;
-                                intern_map.insert(key.clone(), i);
-                                i
-                            }
-                        };
-                        last_shape = Some((key, idx));
-                        idx
-                    }
-                }
-            };
+            let shape_idx = st.shape_idx(shape_id);
             // entity_id is needed only when producing a notice; it used to be cloned on EVERY row.
             let entity_id = || (!shape_id.is_empty()).then(|| shape_id.to_string());
 
@@ -623,11 +735,8 @@ pub fn validate_shapes_with_limits(
             // SHP_008: repeated shape_pt_sequence. Rows without a shape_id are not one shape; SHP_001
             // reports them.
             if let Some(seq) = shape_pt_sequence.filter(|_| !shape_id.is_empty()) {
-                if seq_seen.len() <= shape_idx as usize {
-                    seq_seen.resize_with(shape_idx as usize + 1, SeqSeen::default);
-                }
-                // `records.len()` is this row's position: every row that gets here is stored below.
-                if !seq_seen[shape_idx as usize].insert(seq, records.len() as u32, &records) {
+                // Every row that gets here is stored below.
+                if !st.insert_seq(shape_idx, seq) {
                     notices.push(make_k2_notice(
                         &mut counter,
                         "SHP_008",
@@ -808,7 +917,7 @@ pub fn validate_shapes_with_limits(
             // ordered by shape_pt_sequence, NOT file row order. For valid feeds where file order
             // differs from sequence, the old file-order check produced false "decrease" findings.
 
-            records.push(ShapePointRecord::new(
+            st.records.push(ShapePointRecord::new(
                 shape_idx,
                 shape_pt_lat,
                 shape_pt_lon,
@@ -843,7 +952,24 @@ pub fn validate_shapes_with_limits(
                         let mut rdr = ZipCsvReader::with_limits(src, stream_limit, max_data_rows);
                         let mut fields: Vec<Vec<u8>> = Vec::with_capacity(8);
                         let mut header_skipped = false;
-                        while rdr.next_record(&mut fields) {
+                        let columns = file.headers.len();
+                        let (mut taken, mut refused) = (0usize, 0usize);
+                        loop {
+                            // Plain rows first, unless most turn out not to be.
+                            if header_skipped && (refused < 64 || refused < taken / 8) {
+                                if let Some(row) = rdr.plain_line::<true>(columns) {
+                                    let line = rdr.lines_read + 1;
+                                    if points.store_plain(&rdr.buf, &row, &cols, columns, line, &mut dq016) {
+                                        rdr.take_plain_line(&row);
+                                        taken += 1;
+                                        continue;
+                                    }
+                                }
+                                refused += 1;
+                            }
+                            if !rdr.next_record(&mut fields) {
+                                break;
+                            }
                             if fields.len() == 1 && fields[0].is_empty() {
                                 continue;
                             }
@@ -864,7 +990,7 @@ pub fn validate_shapes_with_limits(
                                 rfc_acc.observe(line, k, &ex, col);
                                 rfc_acc.attach_row(line, &row, &file.headers, &file.name);
                             }
-                            process(&row, line);
+                            process(&mut points, &mut dq016, &row, line);
                         }
                         if let Some(budget) = stream_budget.as_mut() {
                             if rdr.incomplete() {
@@ -903,18 +1029,19 @@ pub fn validate_shapes_with_limits(
                     rfc_acc.observe(scan.line, k, &ex, col);
                     rfc_acc.attach_row(scan.line, &buf, &file.headers, &file.name);
                 }
-                process(&buf, scan.line);
+                process(&mut points, &mut dq016, &buf, scan.line);
             }
         } else {
             // Fallback (test/legacy): use pre-parsed rows.
             for (row_idx, row) in file.rows.iter().enumerate() {
                 let cow_row: Vec<Cow<'_, str>> =
                     row.iter().map(|s| Cow::Borrowed(s.as_str())).collect();
-                process(&cow_row, file.line_of(row_idx));
+                process(&mut points, &mut dq016, &cow_row, file.line_of(row_idx));
             }
         }
     }
 
+    let Points { mut records, intern, mut total_rows, .. } = points;
     if stream_truncated {
         if let Some(max) = max_data_rows {
             total_rows = total_rows.max(max.saturating_add(1));
@@ -1290,6 +1417,75 @@ mod tests {
             records.capacity(),
             records.len()
         );
+    }
+
+    /// Plain rows of a ZIP skip the row handler; the text path gives every row to it.
+    #[test]
+    fn plain_rows_leave_what_the_row_handler_would() {
+        use std::io::Write;
+        let mut x: u32 = 2_463_534_242;
+        let mut next = |n: usize| {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            x as usize % n
+        };
+        let odd_ids = ["", " ", "A ", " A", "\"A\"", "Ş1", "A<b>", "shape_id"];
+        let odd_numbers = [
+            "", " ", "-0", "-0.0", "+4", "--1", "4-1", "1e1", ".5", "5.", "90", "90.0001", "-90.01", "180", "181", "-181",
+            "12.1234567890123456", "007", "x", "NaN", " 7", "7 ", "\"7\"",
+        ];
+        let odd_sequences = ["", " ", "-1", "+3", "1.0", "4294967295", "4294967296", "999999999", "1234567890", " 8", "x", "\"9\""];
+        let ends = ["\n", "\n", "\n", "\r\n", "\r", "\n\n", ",\n"];
+        let mut rules = std::collections::BTreeSet::new();
+        for round in 0..120 {
+            // Every tenth file has plain rows only.
+            let clean = round % 10 == 9;
+            let odd = if clean { usize::MAX } else { [40, 400, 12][round % 3] };
+            let padded = round % 4 == 1;
+            let mut text = String::from("shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n");
+            for i in 0..150 {
+                let shape = if round % 5 == 0 { next(4) } else { i / 40 };
+                let mut row = [
+                    format!("S{shape}"),
+                    format!("{}.{:05}", 40 + next(3), next(100_000)),
+                    format!("-{}.{:06}", next(170), next(1_000_000)),
+                    (if !clean && next(60) == 0 { next(40) } else { i }).to_string(),
+                    if round % 2 == 0 { String::new() } else { format!("{i}.5") },
+                ];
+                if next(odd) == 0 {
+                    row[0] = odd_ids[next(odd_ids.len())].to_string();
+                }
+                for field in [1, 2, 4] {
+                    if next(odd) == 0 {
+                        row[field] = odd_numbers[next(odd_numbers.len())].to_string();
+                    }
+                }
+                if next(odd) == 0 {
+                    row[3] = odd_sequences[next(odd_sequences.len())].to_string();
+                }
+                let separator = if padded { ", " } else { "," };
+                text.push_str(&row.join(separator));
+                text.push_str(if next(odd) == 0 { ends[next(ends.len())] } else { "\n" });
+            }
+            let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+            writer.start_file("shapes.txt", zip::write::SimpleFileOptions::default()).unwrap();
+            writer.write_all(text.as_bytes()).unwrap();
+            let zip_bytes = writer.finish().unwrap().into_inner();
+            let mut file = stream_file(text);
+            file.headers.push("shape_dist_traveled".to_string());
+            let expected = validate_shapes(&file, None);
+            file.raw_text = None;
+            file.zip_entry_name = Some("shapes.txt".to_string());
+            let found = validate_shapes(&file, Some((&zip_bytes).into()));
+            assert_eq!(format!("{:?}", found.0), format!("{:?}", expected.0), "round {round}");
+            assert_eq!(found.1.ids, expected.1.ids, "round {round}");
+            assert_eq!(format!("{:?}", found.2), format!("{:?}", expected.2), "round {round}");
+            rules.extend(found.2.into_iter().map(|n| n.rule_id));
+        }
+        for rule in ["SHP_001", "SHP_002", "SHP_003", "SHP_004", "SHP_008", "SHP_021", "DQ_016", "ARC_012", "ARC_032", "ARC_037"] {
+            assert!(rules.contains(rule), "{rule} not reached: {rules:?}");
+        }
     }
 
     #[test]

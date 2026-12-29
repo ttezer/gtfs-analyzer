@@ -1496,6 +1496,16 @@ impl Dq016Acc {
         }
     }
 
+    /// Counts a row whose padded columns are all known; false, and nothing counted, if one is new.
+    pub(crate) fn count_known(&mut self, line: u64, mut padded: impl Iterator<Item = usize>) -> bool {
+        if !padded.all(|i| self.known.get(i) == Some(&true)) {
+            return false;
+        }
+        self.last_line = line;
+        self.rows += 1;
+        true
+    }
+
     /// Summary text: (observed, message, column list). `None` when empty.
     /// Merges counters accumulated by another chunk (stop_times chunk merging).
     /// `other` is the chunk that comes LATER in the file; keep the smallest `first_line`,
