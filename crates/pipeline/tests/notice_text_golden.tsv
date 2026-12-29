@@ -151,7 +151,6 @@ en	ARC_011	File size (info)	'booking_rules.txt' size: 52 bytes.	Informational no
 en	ARC_011	File size (info)	'booking_rules.txt' size: 53 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'booking_rules.txt' size: 55 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'booking_rules.txt' size: 59 bytes.	Informational notice; no action required.
-en	ARC_011	File size (info)	'booking_rules.txt' size: 63 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'booking_rules.txt' size: 64 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'booking_rules.txt' size: 67 bytes.	Informational notice; no action required.
 en	ARC_011	File size (info)	'booking_rules.txt' size: 73 bytes.	Informational notice; no action required.
@@ -601,8 +600,8 @@ en	BKR_003	prior_notice_start_time only valid with prior_notice_start_day	prior_
 en	BKR_004	prior_notice fields prohibited for real-time booking	prior_notice fields must be empty when booking_type=0 (real-time booking). (id: BR1)	Remove prior_notice fields for instant booking or correct the booking_type value.
 en	BKR_005	prior_notice_duration_max only valid with booking_type=1	prior_notice_duration_max is forbidden when booking_type=2. (id: BR1)	prior_notice_duration_max can only be used with booking_type=1 (same-day).
 en	BKR_005	prior_notice_duration_max only valid with booking_type=1	prior_notice_duration_max is forbidden when booking_type=2. (id: BR2)	prior_notice_duration_max can only be used with booking_type=1 (same-day).
-en	BKR_006	prior_notice_duration_min invalid (≤ 0 or non-numeric)	prior_notice_duration_min cannot be zero or negative. (id: BR1)	Enter a positive number of minutes for the minimum advance notice period.
-en	BKR_006	prior_notice_duration_min invalid (≤ 0 or non-numeric)	prior_notice_duration_min is not a numeric value. (id: BR1)	Enter a positive number of minutes for the minimum advance notice period.
+en	BKR_006	prior_notice_duration_min invalid (negative or non-numeric)	prior_notice_duration_min cannot be negative. (id: BR1)	Enter the minimum advance notice period in minutes (0 or more).
+en	BKR_006	prior_notice_duration_min invalid (negative or non-numeric)	prior_notice_duration_min is not a numeric value. (id: BR1)	Enter the minimum advance notice period in minutes (0 or more).
 en	BKR_007	prior_notice_duration_min required for booking_type=1	prior_notice_duration_min is required when booking_type=1. (id: BR1)	Enter the minimum advance notice (minutes) for same-day booking.
 en	BKR_008	prior_notice_last_day required for booking_type=2	prior_notice_last_day is required when booking_type=2. (id: BR1)	Enter the last notice day for prior-day booking.
 en	BKR_008	prior_notice_last_day required for booking_type=2	prior_notice_last_day is required when booking_type=2. (id: BR2)	Enter the last notice day for prior-day booking.
@@ -1963,7 +1962,6 @@ fr	ARC_011	Taille du fichier (info)	Fichier « booking_rules.txt » : 52 b
 fr	ARC_011	Taille du fichier (info)	Fichier « booking_rules.txt » : 53 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « booking_rules.txt » : 55 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « booking_rules.txt » : 59 bytes.	Signalement informatif ; aucune action requise.
-fr	ARC_011	Taille du fichier (info)	Fichier « booking_rules.txt » : 63 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « booking_rules.txt » : 64 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « booking_rules.txt » : 67 bytes.	Signalement informatif ; aucune action requise.
 fr	ARC_011	Taille du fichier (info)	Fichier « booking_rules.txt » : 73 bytes.	Signalement informatif ; aucune action requise.
@@ -2413,8 +2411,8 @@ fr	BKR_003	prior_notice_start_time valide uniquement avec prior_notice_start_day
 fr	BKR_004	Champs prior_notice interdits pour la réservation en temps réel	Règle de réservation « BR1 » : les champs prior_notice sont interdits pour la réservation en temps réel.	Retirez les champs prior_notice pour la réservation instantanée, ou corrigez la valeur booking_type.
 fr	BKR_005	prior_notice_duration_max valide uniquement avec booking_type=1	Règle de réservation « BR1 » : prior_notice_duration_max n’est valide qu’avec booking_type=1.	prior_notice_duration_max ne peut être utilisé qu’avec booking_type=1 (jour même).
 fr	BKR_005	prior_notice_duration_max valide uniquement avec booking_type=1	Règle de réservation « BR2 » : prior_notice_duration_max n’est valide qu’avec booking_type=1.	prior_notice_duration_max ne peut être utilisé qu’avec booking_type=1 (jour même).
-fr	BKR_006	prior_notice_duration_min invalide (≤ 0 ou non numérique)	Règle de réservation « BR1 » : prior_notice_duration_min est invalide (0).	Saisissez un nombre de minutes positif pour le délai de préavis minimal.
-fr	BKR_006	prior_notice_duration_min invalide (≤ 0 ou non numérique)	Règle de réservation « BR1 » : prior_notice_duration_min est invalide (abc).	Saisissez un nombre de minutes positif pour le délai de préavis minimal.
+fr	BKR_006	prior_notice_duration_min invalide (négatif ou non numérique)	Règle de réservation « BR1 » : prior_notice_duration_min est invalide (-5).	Saisissez le délai de préavis minimal en minutes (0 ou plus).
+fr	BKR_006	prior_notice_duration_min invalide (négatif ou non numérique)	Règle de réservation « BR1 » : prior_notice_duration_min est invalide (abc).	Saisissez le délai de préavis minimal en minutes (0 ou plus).
 fr	BKR_007	prior_notice_duration_min obligatoire pour booking_type=1	Règle de réservation « BR1 » : prior_notice_duration_min est obligatoire pour booking_type=1.	Saisissez le préavis minimal (en minutes) pour la réservation le jour même.
 fr	BKR_008	prior_notice_last_day obligatoire pour booking_type=2	Règle de réservation « BR1 » : prior_notice_last_day est obligatoire pour booking_type=2.	Saisissez le dernier jour de préavis pour la réservation en jour antérieur.
 fr	BKR_008	prior_notice_last_day obligatoire pour booking_type=2	Règle de réservation « BR2 » : prior_notice_last_day est obligatoire pour booking_type=2.	Saisissez le dernier jour de préavis pour la réservation en jour antérieur.
@@ -3617,7 +3615,6 @@ ja	ARC_011	ファイルサイズ（情報）	ファイル'booking_rules.txt'：5
 ja	ARC_011	ファイルサイズ（情報）	ファイル'booking_rules.txt'：53 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'booking_rules.txt'：55 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'booking_rules.txt'：59 bytes。	情報通知のため対応不要です。
-ja	ARC_011	ファイルサイズ（情報）	ファイル'booking_rules.txt'：63 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'booking_rules.txt'：64 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'booking_rules.txt'：67 bytes。	情報通知のため対応不要です。
 ja	ARC_011	ファイルサイズ（情報）	ファイル'booking_rules.txt'：73 bytes。	情報通知のため対応不要です。
@@ -4067,8 +4064,8 @@ ja	BKR_003	prior_notice_start_timeにprior_notice_start_dayが必要	予約ル�
 ja	BKR_004	リアルタイム予約でprior_noticeフィールドが禁止	予約ルール'BR1'：リアルタイム予約ではprior_noticeフィールドは禁止されています。	インスタント予約のprior_noticeフィールドを削除するか、booking_typeの値を修正してください。
 ja	BKR_005	prior_notice_duration_maxはbooking_type=1のみ有効	予約ルール'BR1'：prior_notice_duration_maxはbooking_type=1のみ有効です。	prior_notice_duration_maxはbooking_type=1（当日）の場合にのみ使用できます。
 ja	BKR_005	prior_notice_duration_maxはbooking_type=1のみ有効	予約ルール'BR2'：prior_notice_duration_maxはbooking_type=1のみ有効です。	prior_notice_duration_maxはbooking_type=1（当日）の場合にのみ使用できます。
-ja	BKR_006	prior_notice_duration_minが無効	予約ルール'BR1'：prior_notice_duration_minが無効です（0）。	最小事前通知期間の分数として正の数を入力してください。
-ja	BKR_006	prior_notice_duration_minが無効	予約ルール'BR1'：prior_notice_duration_minが無効です（abc）。	最小事前通知期間の分数として正の数を入力してください。
+ja	BKR_006	prior_notice_duration_minが無効	予約ルール'BR1'：prior_notice_duration_minが無効です（-5）。	最小事前通知期間を分単位(0 以上)で入力してください。
+ja	BKR_006	prior_notice_duration_minが無効	予約ルール'BR1'：prior_notice_duration_minが無効です（abc）。	最小事前通知期間を分単位(0 以上)で入力してください。
 ja	BKR_007	booking_type=1でprior_notice_duration_minが必須	予約ルール'BR1'：booking_type=1にはprior_notice_duration_minが必要です。	当日予約の最小事前通知（分）を入力してください。
 ja	BKR_008	booking_type=2でprior_notice_last_dayが必須	予約ルール'BR1'：booking_type=2にはprior_notice_last_dayが必要です。	前日予約の最終通知日を入力してください。
 ja	BKR_008	booking_type=2でprior_notice_last_dayが必須	予約ルール'BR2'：booking_type=2にはprior_notice_last_dayが必要です。	前日予約の最終通知日を入力してください。
@@ -5284,7 +5281,6 @@ tr	ARC_011	Dosya boyutu (bilgi)	'booking_rules.txt' boyutu: 52 bayt.	Bilgi amaç
 tr	ARC_011	Dosya boyutu (bilgi)	'booking_rules.txt' boyutu: 53 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'booking_rules.txt' boyutu: 55 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'booking_rules.txt' boyutu: 59 bayt.	Bilgi amaçlı; düzeltme gerekmez.
-tr	ARC_011	Dosya boyutu (bilgi)	'booking_rules.txt' boyutu: 63 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'booking_rules.txt' boyutu: 64 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'booking_rules.txt' boyutu: 67 bayt.	Bilgi amaçlı; düzeltme gerekmez.
 tr	ARC_011	Dosya boyutu (bilgi)	'booking_rules.txt' boyutu: 73 bayt.	Bilgi amaçlı; düzeltme gerekmez.
@@ -5732,8 +5728,8 @@ tr	BKR_001	Önceki gün rezervasyon alanı yasak bağlamda dolu	booking_type=1 i
 tr	BKR_003	prior_notice_start_time yalnızca prior_notice_start_day ile kullanılabilir	prior_notice_start_time yalnızca prior_notice_start_day ile birlikte kullanılabilir.	prior_notice_start_day ekleyin ya da prior_notice_start_time kaldırın.
 tr	BKR_004	Anlık rezervasyonda prior_notice alanları yasak	booking_type=0 (anlık rezervasyon) iken prior_notice alanları dolu olmamalı.	Anlık rezervasyon için prior_notice alanlarını kaldırın ya da booking_type değerini düzeltin.
 tr	BKR_005	prior_notice_duration_max yalnızca booking_type=1 ile geçerli (booking_type=0/2 ile yasak)	booking_type=2 iken prior_notice_duration_max yasaktır.	prior_notice_duration_max yalnızca booking_type=1 (aynı gün) ile kullanılabilir.
-tr	BKR_006	prior_notice_duration_min geçersiz (≤ 0 veya sayısal değil)	prior_notice_duration_min sayısal bir değer değil.	Geçerli bir tam sayı (dakika) girin.
-tr	BKR_006	prior_notice_duration_min geçersiz (≤ 0 veya sayısal değil)	prior_notice_duration_min sıfır veya negatif olamaz.	Minimum bildirim süresini pozitif bir dakika değeri olarak girin.
+tr	BKR_006	prior_notice_duration_min geçersiz (negatif veya sayısal değil)	prior_notice_duration_min negatif olamaz.	Minimum bildirim süresini dakika olarak girin (0 veya daha büyük).
+tr	BKR_006	prior_notice_duration_min geçersiz (negatif veya sayısal değil)	prior_notice_duration_min sayısal bir değer değil.	Geçerli bir tam sayı (dakika) girin.
 tr	BKR_007	booking_type=1 için prior_notice_duration_min zorunlu	booking_type=1 iken prior_notice_duration_min zorunludur.	Aynı gün rezervasyon için minimum önceden bildirim süresini (dakika) girin.
 tr	BKR_008	booking_type=2 için prior_notice_last_day zorunlu	booking_type=2 iken prior_notice_last_day zorunludur.	Önceki gün rezervasyonu için son bildirim gününü girin.
 tr	BKR_009	booking_type=2 için prior_notice_last_time zorunlu	booking_type=2 iken prior_notice_last_time zorunludur.	Son bildirim günü için saat bilgisini girin (HH:MM:SS).

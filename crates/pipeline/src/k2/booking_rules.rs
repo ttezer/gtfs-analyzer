@@ -391,10 +391,11 @@ pub fn validate_booking_rules(file: &RawFile) -> (Vec<BookingRuleRecord>, Vec<gt
             }
         }
 
-        // BKR_006: prior_notice_duration_min ≤ 0 or non-numeric
+        // BKR_006: prior_notice_duration_min negative or non-numeric. GTFS types it as a plain
+        // Integer, so 0 (book until departure) is allowed.
         if has_duration_min {
             match duration_min {
-                Some(v) if v <= 0 => {
+                Some(v) if v < 0 => {
                     notices.push(make_k2_notice(
                         &mut ctr,
                         "BKR_006",
@@ -405,9 +406,9 @@ pub fn validate_booking_rules(file: &RawFile) -> (Vec<BookingRuleRecord>, Vec<gt
                         Some(line),
                         Some("prior_notice_duration_min"),
                         Some(v.to_string()),
-                        Some("> 0".to_string()),
-                        "prior_notice_duration_min cannot be zero or negative.".to_string(),
-                        "Enter the minimum notice period as a positive number of minutes.",
+                        Some(">= 0".to_string()),
+                        "prior_notice_duration_min cannot be negative.".to_string(),
+                        "Enter the minimum notice period in minutes (0 or more).",
                     ));
                 }
                 None => {
@@ -422,7 +423,7 @@ pub fn validate_booking_rules(file: &RawFile) -> (Vec<BookingRuleRecord>, Vec<gt
                         Some("prior_notice_duration_min"),
                         get_trimmed_field(&row_map, "prior_notice_duration_min")
                             .map(str::to_string),
-                        Some("integer > 0".to_string()),
+                        Some("integer >= 0".to_string()),
                         "prior_notice_duration_min is not a numeric value.".to_string(),
                         "Enter a valid integer (minutes).",
                     ));
@@ -819,20 +820,30 @@ mod tests {
     }
 
     #[test]
-    fn bkr_006_duration_min_zero() {
-        let file = make_file(
-            vec![
-                "booking_rule_id",
-                "booking_type",
-                "prior_notice_duration_min",
-            ],
-            vec![vec!["BR1", "1", "0"]],
-        );
-        let (_, notices) = validate_booking_rules(&file);
-        assert!(
-            notices.iter().any(|n| n.rule_id == "BKR_006"),
-            "BKR_006 bekleniyor"
-        );
+    fn bkr_006_accepts_zero_and_rejects_negative_or_non_numeric() {
+        // GTFS types the field as a plain Integer: 0 (book until departure) is allowed.
+        let found = |value: &str| {
+            let file = make_file(
+                vec![
+                    "booking_rule_id",
+                    "booking_type",
+                    "prior_notice_duration_min",
+                ],
+                vec![vec!["BR1", "1", value]],
+            );
+            let (_, notices) = validate_booking_rules(&file);
+            assert!(
+                !notices.iter().any(|n| n.rule_id == "BKR_007"),
+                "{value}: a filled field is not a missing one"
+            );
+            notices.iter().filter(|n| n.rule_id == "BKR_006").count()
+        };
+        for value in ["0", "1", "30"] {
+            assert_eq!(found(value), 0, "{value}");
+        }
+        for value in ["-1", "-30", "abc", "1.5"] {
+            assert_eq!(found(value), 1, "{value}");
+        }
     }
 
     #[test]

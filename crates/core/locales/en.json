@@ -1805,7 +1805,7 @@
     "BKR_003": "Add prior_notice_start_day or remove prior_notice_start_time.",
     "BKR_004": "Remove prior_notice fields for instant booking or correct the booking_type value.",
     "BKR_005": "prior_notice_duration_max can only be used with booking_type=1 (same-day).",
-    "BKR_006": "Enter a positive number of minutes for the minimum advance notice period.",
+    "BKR_006": "Enter the minimum advance notice period in minutes (0 or more).",
     "BKR_007": "Enter the minimum advance notice (minutes) for same-day booking.",
     "BKR_008": "Enter the last notice day for prior-day booking.",
     "BKR_009": "Enter the time of the last notice day (HH:MM:SS).",
@@ -2153,7 +2153,7 @@
     "BKR_003": "prior_notice_start_time only valid with prior_notice_start_day",
     "BKR_004": "prior_notice fields prohibited for real-time booking",
     "BKR_005": "prior_notice_duration_max only valid with booking_type=1",
-    "BKR_006": "prior_notice_duration_min invalid (≤ 0 or non-numeric)",
+    "BKR_006": "prior_notice_duration_min invalid (negative or non-numeric)",
     "BKR_007": "prior_notice_duration_min required for booking_type=1",
     "BKR_008": "prior_notice_last_day required for booking_type=2",
     "BKR_009": "prior_notice_last_time required for booking_type=2",
@@ -3151,8 +3151,8 @@
     },
     "BKR_006": {
       "title": "Minimum notice invalid",
-      "what": "The minimum advance notice is not a number, or is zero or negative.",
-      "action": "Enter the duration in minutes as a positive whole number."
+      "what": "The minimum advance notice is not a number, or is negative.",
+      "action": "Enter the duration in minutes as a whole number (0 or more)."
     },
     "BKR_007": {
       "title": "Same-day booking has no notice time",

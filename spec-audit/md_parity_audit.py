@@ -101,7 +101,7 @@ MAP = {
     "inconsistent_agency_timezone":     ["AGN_005"],            # 2/2
     "invalid_language_code":            ["AGN_006"],            # 1/1
     "fast_travel_between_far_stops":    ["STM_061"],  # >10 km apart, NON-CONSECUTIVE pair — added in #168
-    "invalid_prior_notice_duration_min": ["BKR_006"],  # birebir (#165)
+    # invalid_prior_notice_duration_min has no counterpart: MD compares max with min, BKR_006 checks the value itself.
     "forbidden_prior_notice_start_day": ["BKR_024"],   # MD: "forbidden when prior_notice_duration_max is set" (#165)
     "unsupported_geometry_type":        ["LOC_001"],   # locations.geojson geometri tipi (#165)
     "fare_transfer_rule_duration_limit_without_type": ["FTR_011"],  # birebir (#165)

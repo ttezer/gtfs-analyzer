@@ -1176,7 +1176,7 @@
     "BKR_003": "Ajoutez prior_notice_start_day, ou retirez prior_notice_start_time.",
     "BKR_004": "Retirez les champs prior_notice pour la réservation instantanée, ou corrigez la valeur booking_type.",
     "BKR_005": "prior_notice_duration_max ne peut être utilisé qu’avec booking_type=1 (jour même).",
-    "BKR_006": "Saisissez un nombre de minutes positif pour le délai de préavis minimal.",
+    "BKR_006": "Saisissez le délai de préavis minimal en minutes (0 ou plus).",
     "BKR_007": "Saisissez le préavis minimal (en minutes) pour la réservation le jour même.",
     "BKR_008": "Saisissez le dernier jour de préavis pour la réservation en jour antérieur.",
     "BKR_009": "Saisissez l’heure du dernier jour de préavis (HH:MM:SS).",
@@ -1524,7 +1524,7 @@
     "BKR_003": "prior_notice_start_time valide uniquement avec prior_notice_start_day",
     "BKR_004": "Champs prior_notice interdits pour la réservation en temps réel",
     "BKR_005": "prior_notice_duration_max valide uniquement avec booking_type=1",
-    "BKR_006": "prior_notice_duration_min invalide (≤ 0 ou non numérique)",
+    "BKR_006": "prior_notice_duration_min invalide (négatif ou non numérique)",
     "BKR_007": "prior_notice_duration_min obligatoire pour booking_type=1",
     "BKR_008": "prior_notice_last_day obligatoire pour booking_type=2",
     "BKR_009": "prior_notice_last_time obligatoire pour booking_type=2",
@@ -2522,8 +2522,8 @@
     },
     "BKR_006": {
       "title": "Préavis minimal invalide",
-      "what": "Le préavis minimal n’est pas un nombre, ou il est nul ou négatif.",
-      "action": "Saisissez la durée en minutes, en nombre entier positif."
+      "what": "Le préavis minimal n’est pas un nombre, ou il est négatif.",
+      "action": "Saisissez la durée en minutes, en nombre entier (0 ou plus)."
     },
     "BKR_007": {
       "title": "Réservation le jour même sans préavis",

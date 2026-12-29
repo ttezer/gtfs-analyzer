@@ -58,7 +58,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | BKR_003 | prior_notice_start_time valide uniquement avec prior_notice_start_day | ÉLEVÉE | Spec |
 | BKR_004 | Champs prior_notice interdits pour la réservation en temps réel | ÉLEVÉE | Spec |
 | BKR_005 | prior_notice_duration_max valide uniquement avec booking_type=1 | MOYENNE | Spec |
-| BKR_006 | prior_notice_duration_min invalide (≤ 0 ou non numérique) | ÉLEVÉE | Spec |
+| BKR_006 | prior_notice_duration_min invalide (négatif ou non numérique) | ÉLEVÉE | Spec |
 | BKR_007 | prior_notice_duration_min obligatoire pour booking_type=1 | CRITIQUE | Spec |
 | BKR_008 | prior_notice_last_day obligatoire pour booking_type=2 | CRITIQUE | Spec |
 | BKR_009 | prior_notice_last_time obligatoire pour booking_type=2 | CRITIQUE | Spec |

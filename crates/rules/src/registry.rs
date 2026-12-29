@@ -247,7 +247,7 @@ pub static RULES: &[RuleMeta] = &[
     r!("BKR_005", Orta,   Spec, 1, &[], Some("booking_rule_id"), VS, Entity,
         "prior_notice_duration_max only valid with booking_type=1"),
     r!("BKR_006", Yuksek, Spec, 1, &[], Some("booking_rule_id"), VS, Entity,
-        "prior_notice_duration_min invalid (≤ 0 or non-numeric)"),
+        "prior_notice_duration_min invalid (negative or non-numeric)"),
     r!("BKR_007", Kritik, Spec, 1, &[], Some("booking_rule_id"), VS_K, Entity,
         "prior_notice_duration_min required for booking_type=1"),
     r!("BKR_008", Kritik, Spec, 1, &[], Some("booking_rule_id"), VS_K, Entity,

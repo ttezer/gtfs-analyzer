@@ -432,8 +432,8 @@ const tr = {
     'producer.card.BKR_005.what': "En uzun önceden bildirim süresi, yalnızca \"aynı gün\" rezervasyonunda kullanılabilir; burada \"önceki gün\" kuralında girilmiş.",
     'producer.card.BKR_005.action': "Bu süreyi silin ya da rezervasyon türünü \"aynı gün\" yapın.",
     'producer.card.BKR_006.title': "En kısa bildirim süresi geçersiz",
-    'producer.card.BKR_006.what': "Önceden bildirim için en kısa süre sayı değil ya da sıfır veya negatif.",
-    'producer.card.BKR_006.action': "Süreyi dakika olarak pozitif tam sayıyla girin.",
+    'producer.card.BKR_006.what': "Önceden bildirim için en kısa süre sayı değil ya da negatif.",
+    'producer.card.BKR_006.action': "Süreyi dakika olarak tam sayıyla girin (0 veya daha büyük).",
     'producer.card.BKR_007.title': "Aynı gün rezervasyonda bildirim süresi yok",
     'producer.card.BKR_007.what': "\"Aynı gün\" rezervasyon kuralında, yolculuktan en az kaç dakika önce rezervasyon yapılması gerektiği girilmemiş.",
     'producer.card.BKR_007.action': "En kısa önceden bildirim süresini dakika olarak girin.",
@@ -4565,7 +4565,7 @@ const tr = {
     'BKR_003': 'prior_notice_start_time yalnızca prior_notice_start_day ile kullanılabilir',
     'BKR_004': 'Anlık rezervasyonda prior_notice alanları yasak',
     'BKR_005': 'prior_notice_duration_max yalnızca booking_type=1 ile geçerli (booking_type=0/2 ile yasak)',
-    'BKR_006': 'prior_notice_duration_min geçersiz (≤ 0 veya sayısal değil)',
+    'BKR_006': 'prior_notice_duration_min geçersiz (negatif veya sayısal değil)',
     'BKR_007': 'booking_type=1 için prior_notice_duration_min zorunlu',
     'BKR_008': 'booking_type=2 için prior_notice_last_day zorunlu',
     'BKR_009': 'booking_type=2 için prior_notice_last_time zorunlu',
@@ -5338,7 +5338,7 @@ export const trRemediationTexts: Record<string, Record<string, string>> = {
   },
   'BKR_006': {
     'Enter a valid integer (minutes).': 'Geçerli bir tam sayı (dakika) girin.',
-    'Enter the minimum notice period as a positive number of minutes.': 'Minimum bildirim süresini pozitif bir dakika değeri olarak girin.',
+    'Enter the minimum notice period in minutes (0 or more).': 'Minimum bildirim süresini dakika olarak girin (0 veya daha büyük).',
   },
   'BKR_017': {
     'Reference an existing booking_rule_id or add the rule to booking_rules.txt.': 'Geçerli bir booking_rule_id kullanın ya da kuralı booking_rules.txt\'e ekleyin.',
@@ -5787,7 +5787,7 @@ export const trMessageTexts: Record<string, Record<string, string>> = {
     'prior_notice_duration_max is forbidden when booking_type=2.': 'booking_type=2 iken prior_notice_duration_max yasaktır.',
   },
   'BKR_006': {
-    'prior_notice_duration_min cannot be zero or negative.': 'prior_notice_duration_min sıfır veya negatif olamaz.',
+    'prior_notice_duration_min cannot be negative.': 'prior_notice_duration_min negatif olamaz.',
     'prior_notice_duration_min is not a numeric value.': 'prior_notice_duration_min sayısal bir değer değil.',
   },
   'BKR_007': {

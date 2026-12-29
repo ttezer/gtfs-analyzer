@@ -58,7 +58,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | BKR_003 | prior_notice_start_time yalnızca prior_notice_start_day ile kullanılabilir | YÜKSEK | Spec |
 | BKR_004 | Anlık rezervasyonda prior_notice alanları yasak | YÜKSEK | Spec |
 | BKR_005 | prior_notice_duration_max yalnızca booking_type=1 ile geçerli (booking_type=0/2 ile yasak) | ORTA | Spec |
-| BKR_006 | prior_notice_duration_min geçersiz (≤ 0 veya sayısal değil) | YÜKSEK | Spec |
+| BKR_006 | prior_notice_duration_min geçersiz (negatif veya sayısal değil) | YÜKSEK | Spec |
 | BKR_007 | booking_type=1 için prior_notice_duration_min zorunlu | KRİTİK | Spec |
 | BKR_008 | booking_type=2 için prior_notice_last_day zorunlu | KRİTİK | Spec |
 | BKR_009 | booking_type=2 için prior_notice_last_time zorunlu | KRİTİK | Spec |

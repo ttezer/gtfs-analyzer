@@ -377,8 +377,8 @@
     },
     "BKR_006": {
       "title": "Antelación mínima no válida",
-      "what": "La antelación mínima no es un número, o es cero o negativa.",
-      "action": "Indique el plazo en minutos como un número entero positivo."
+      "what": "La antelación mínima no es un número, o es negativa.",
+      "action": "Indique el plazo en minutos como un número entero (0 o más)."
     },
     "BKR_007": {
       "title": "La reserva del mismo día no tiene antelación",
