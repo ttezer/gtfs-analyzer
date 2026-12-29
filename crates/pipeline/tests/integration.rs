@@ -8800,6 +8800,65 @@ fn short_time_and_long_distance_segments_carry_their_stops_and_measures() {
 }
 
 #[test]
+fn stm_028_ignores_days_added_by_mistake() {
+    // The midnight correction adds a day whenever an early time goes backwards. Where that is not
+    // a real midnight, the days pile up and a half-hour trip read as hundreds of hours.
+    let durations = |rows: &str| -> Vec<String> {
+        let body = format!("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n{rows}");
+        let mut files = base_files();
+        files[4] = ("stop_times.txt", body.as_bytes());
+        match run(&files) {
+            ValidateResult::Ok(vr) => vr
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == "STM_028")
+                .map(|n| n.observed_value.clone().unwrap_or_default())
+                .collect(),
+            other => panic!("ValidateResult::Ok expected, got: {other:?}"),
+        }
+    };
+    let row = |time: &str, stop: &str, seq: u32| format!("T1,{time},{time},{stop},{seq}\n");
+    let trip = |times: &[(&str, u32)]| -> String {
+        times
+            .iter()
+            .enumerate()
+            .map(|(i, (time, seq))| row(time, if i % 2 == 0 { "S1" } else { "S2" }, *seq))
+            .collect()
+    };
+
+    // A small step back after midnight is a wrong time, not a new day.
+    let small = trip(&[("00:10:00", 1), ("00:05:00", 2), ("00:30:00", 3)]);
+    assert!(durations(&small).is_empty(), "small step back");
+    let after_midnight = trip(&[("23:50:00", 1), ("00:30:00", 2), ("00:05:00", 3)]);
+    assert!(durations(&after_midnight).is_empty(), "small step back after a real midnight");
+
+    // Several departures under one trip_id: the same stop_sequence comes with many times.
+    let repeated = trip(&[
+        ("00:00:00", 1),
+        ("23:00:00", 1),
+        ("00:05:00", 2),
+        ("23:05:00", 2),
+        ("00:10:00", 3),
+        ("23:10:00", 3),
+    ]);
+    assert!(durations(&repeated).is_empty(), "repeated stop_sequence");
+
+    // Real midnights still count: two nights written as 00:xx make a 49-hour trip.
+    let nights = trip(&[
+        ("23:00:00", 1),
+        ("00:30:00", 2),
+        ("23:30:00", 3),
+        ("00:30:00", 4),
+        ("23:59:00", 5),
+    ]);
+    assert_eq!(durations(&nights), ["48:59:00"], "two real midnights");
+
+    // No day was added: the times of the file themselves are over the limit.
+    let written = trip(&[("08:00:00", 1), ("09:00:00", 1), ("33:00:00", 2)]);
+    assert_eq!(durations(&written), ["25:00:00"], "written over 24:00");
+}
+
+#[test]
 fn trip_duration_and_invalid_distance_findings_carry_planner_context() {
     // STM_028 names the longest step between timed stops (a day rolled over by mistake),
     // STM_029 the stop count and the straight-line distance between the end stops, and STM_030

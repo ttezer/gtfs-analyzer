@@ -386,6 +386,10 @@ pub struct StopTimesIndex {
     pub scattered_trips: FxHashSet<SmolStr>,
     /// K6/diagnostic: number of trips shifted from 00:xx→24:xx by normalize_service_day.
     pub midnight_wrapped_trips: u32,
+    /// K6: STM_028—trips where normalize_service_day added a day that cannot be trusted: the time
+    /// went back by less than a real midnight does, or the trip repeats a stop_sequence, so rows of
+    /// several departures alternate. Their total duration is not a real one.
+    pub doubtful_day_trips: FxHashSet<SmolStr>,
     /// #38: stop_idx → stop_id (intern table). Index = stop_idx value.
     pub stop_intern: Vec<SmolStr>,
     /// #38: stop_id → stop_idx (reverse lookup; for K4 XFL_021).
@@ -887,15 +891,18 @@ impl StopTimesIndex {
         }
         let start_secs = start_hour * 3600;
         let mut wrapped = 0u32;
-        for &(s, e) in self.trip_ranges.values() {
+        let mut doubtful = FxHashSet::default();
+        for (trip_id, &(s, e)) in &self.trip_ranges {
             let slice = &mut self.rows[s as usize..e as usize];
             let mut offset: u32 = 0;
             let mut prev: Option<u32> = None;
+            let mut small_step_back = false;
             for st in slice.iter_mut() {
                 if st.arrival_secs < TIME_MALFORMED {
                     let raw = st.arrival_secs;
                     if let Some(p) = prev {
                         if raw.saturating_add(offset) < p && raw < start_secs {
+                            small_step_back |= !raw_midnight_rollover(p - offset, raw);
                             offset += 86400;
                         }
                     }
@@ -915,9 +922,17 @@ impl StopTimesIndex {
             }
             if offset > 0 {
                 wrapped += 1;
+                // Rows are ordered by stop_sequence, so a repeated one stands next to its twin.
+                let repeats_sequence = slice.windows(2).any(|w| {
+                    w[0].stop_sequence().is_some() && w[0].stop_sequence() == w[1].stop_sequence()
+                });
+                if small_step_back || repeats_sequence {
+                    doubtful.insert(trip_id.clone());
+                }
             }
         }
         self.midnight_wrapped_trips = wrapped;
+        self.doubtful_day_trips = doubtful;
     }
 
     /// Iterate over all trips as (trip_id, ordered stop slice). Use THIS instead of iterating `&idx.trips`.

@@ -3279,7 +3279,8 @@ fn check_speed_and_duration<'a>(
                     let is_rail = is_rail_route_type(rt);
                     let max_sec = max_trip_duration_secs(rt, config);
 
-                    if duration_sec > max_sec {
+                    // Days added by mistake would make a short trip look hundreds of hours long.
+                    if duration_sec > max_sec && !idx.k2.doubtful_day_trips.contains(trip_id) {
                         let mut n = k6_notice(
                         ctr,
                         "STM_028",
