@@ -494,7 +494,7 @@ pub fn validate_calendar_dates_with_limits(
                         let bytes_read = csv_reader.bytes_read();
                         if let Some(budget) = stream_budget.as_mut() {
                             if csv_reader.incomplete() {
-                                budget.mark_incomplete(&file.name);
+                                budget.mark_unread(&file.name, csv_reader.damage());
                             }
                             if let Some(record) = csv_reader.first_invalid_utf8() {
                                 budget.mark_invalid_utf8(&file.name, record);

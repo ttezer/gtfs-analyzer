@@ -617,7 +617,11 @@ mod tests {
                 .param("file", "stops.txt")
                 .param("detail", "bad crc");
         translator.translate_fatal(&mut known);
-        assert_eq!(known.message, "'stops.txt' could not be read: bad crc");
+        assert_eq!(
+            known.message,
+            "'stops.txt' could not be read because the ZIP file is damaged. \
+             Create the ZIP again or download it again. Detail: bad crc"
+        );
 
         let mut unknown = FatalError::new(crate::FatalCode::ZipUnreadable, "özgün metin")
             .variant("no_such_variant");

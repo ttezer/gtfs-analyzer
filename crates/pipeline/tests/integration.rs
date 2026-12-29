@@ -1403,6 +1403,40 @@ fn arc001_corrupt_zip_returns_fatal_zip_unreadable() {
     }
 }
 
+/// A wrong checksum ends validation and the message names the file. K1 finds it here; in a streamed
+/// file longer than K1's sample K2 finds it, see
+/// `stop_times_unreadable_in_k2_does_not_look_like_trips_without_times`.
+#[test]
+fn arc001_a_damaged_entry_is_fatal_in_every_file() {
+    for name in ["trips.txt", "stop_times.txt"] {
+        let mut zip = make_zip(&base_files());
+        assert!(matches!(
+            validate_bytes(&zip, &ValidatorConfig::default(), TODAY),
+            ValidateResult::Ok(_)
+        ));
+        // The checksum is in the local header (14 bytes in) and in the central directory (16).
+        for (signature, crc, name_at) in [(b"PK\x03\x04", 14, 30), (b"PK\x01\x02", 16, 46)] {
+            let at = (0..zip.len() - 4)
+                .find(|&i| &zip[i..i + 4] == signature && zip[i + name_at..].starts_with(name.as_bytes()))
+                .unwrap();
+            zip[at + crc] ^= 1;
+        }
+        match validate_bytes(&zip, &ValidatorConfig::default(), TODAY) {
+            ValidateResult::Fatal(e) => {
+                assert_eq!(e.code, FatalCode::ZipUnreadable);
+                assert_eq!(
+                    e.message,
+                    format!(
+                        "'{name}' could not be read because the ZIP file is damaged. Create the ZIP \
+                         again or download it again. Detail: invalid ZIP entry: entry CRC32 mismatch"
+                    )
+                );
+            }
+            _ => panic!("{name}: a damaged entry must be fatal"),
+        }
+    }
+}
+
 // ── Test 1b: Required file missing → PARTIAL + ARC_004 ───────────────────────
 // The ZIP remains readable, so independent findings are preserved; only rules
 // genuinely dependent on the missing file do not run.
@@ -1577,6 +1611,24 @@ fn stop_times_unreadable_in_k2_does_not_look_like_trips_without_times() {
         (vec!["stop_times.txt".to_string()], vec![], SKIPPED.to_vec()),
         "unreadable file"
     );
+    // Such a feed used to be judged on rows that decompression made up; one damaged byte gave
+    // millions of findings and no word about the ZIP.
+    let outcome = |read_by_k2: &[u8], cut: bool| {
+        let mut k1 = parse(&sound, &config).expect("K1");
+        let mut k2 = validate_k2_with_stream_limit(k1.files, Some(read_by_k2.into()), &config, None);
+        if cut {
+            k2.incomplete_streams.push("stop_times.txt".to_string());
+        }
+        let result = gtfs_pipeline::apply_k2_stream_outcome(&mut k1.partial, &k1.notices, &mut k2);
+        (result.err().map(|e| (e.code, e.message)), k1.partial.incomplete_files)
+    };
+    let (fatal, _) = outcome(&damaged, false);
+    let (code, message) = fatal.expect("a damaged entry is fatal");
+    assert_eq!(code, FatalCode::ZipUnreadable);
+    assert!(message.starts_with("'stop_times.txt' could not be read because the ZIP file is damaged."));
+    assert_eq!(outcome(&sound, false), (None, vec![]));
+    // A decompression limit is no damage: the validation stays partial.
+    assert_eq!(outcome(&sound, true), (None, vec!["stop_times.txt".to_string()]));
 
     // Read to its end and really without rows: every claim is true and nothing is skipped.
     let mut files = base_files();

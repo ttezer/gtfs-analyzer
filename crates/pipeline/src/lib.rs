@@ -90,11 +90,16 @@ pub fn mark_incomplete_streams(partial: &mut gtfs_core::PartialReport, files: &[
 /// UTF-8 after K1's sample gets the SAME treatment K1 gives a buffered file (ARC_002, plus
 /// ARC_003 for an optional file, and the file becomes unavailable to later stages).
 /// Before, those bytes silently became U+FFFD (security review 11-12, #9).
+/// A damaged ZIP entry is fatal, as it is for the files K1 reads whole.
 pub fn apply_k2_stream_outcome(
     partial: &mut gtfs_core::PartialReport,
     k1_notices: &[gtfs_core::Notice],
     k2: &mut k2::K2Result,
-) {
+) -> Result<(), FatalError> {
+    // By name, so that the build (files read at once or one by one) does not decide which.
+    if let Some((file, detail)) = k2.damaged_streams.iter().min() {
+        return Err(k1_parse::damaged_entry(file, detail));
+    }
     mark_incomplete_streams(partial, &k2.incomplete_streams);
     let mut counter = 0u32;
     for (file, record) in &k2.invalid_utf8_streams {
@@ -142,6 +147,7 @@ pub fn apply_k2_stream_outcome(
         }
         partial.mark_unavailable(file.clone());
     }
+    Ok(())
 }
 
 pub fn reconcile_flex_stop_requirement(
@@ -2560,7 +2566,9 @@ fn validate_bytes_inspected_with_name_index(
     // "today" for K4/K6 date rules: fixed by the caller, or "now" in the feed's agency_timezone.
     let resolved_date = resolve_validation_date(&k2.records, clock);
     let today = resolved_date.date;
-    apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2);
+    if let Err(e) = apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2) {
+        return ValidateResult::Fatal(e);
+    }
     reconcile_flex_stop_requirement(
         &mut k1.notices,
         &mut k2.notices,

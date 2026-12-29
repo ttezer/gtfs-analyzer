@@ -2060,7 +2060,7 @@
     "ZipUnreadable.archive.cd_truncated": "ZIPアーカイブを開けませんでした：中央ディレクトリを{cursor}バイト目以降読み取れません（想定エントリ数：{entry_count}）。ライブラリのエラー：{detail}",
     "ZipUnreadable.archive.local_header": "ZIPアーカイブを開けませんでした：'{name}'のローカルヘッダーが{local_offset}バイト目で壊れています（署名なし）。EOCDと中央ディレクトリは正常なため、直前のエントリの圧縮データがはみ出した可能性があります。ライブラリのエラー：{detail}",
     "ZipUnreadable.archive.entry_data": "ZIPアーカイブを開けませんでした：EOCD、中央ディレクトリ、すべてのローカルヘッダーは正常です。エントリの圧縮データが破損している可能性があります。ライブラリのエラー：{detail}",
-    "ZipUnreadable.entry_read": "'{file}'を読み取れませんでした：{detail}",
+    "ZipUnreadable.entry_read": "ZIPファイルが破損しているため、'{file}'を読み取れませんでした。ZIPを作り直すか、もう一度ダウンロードしてください。詳細：{detail}",
     "ZipUnreadable.entry_index": "ZIPエントリ{index}を読み取れませんでした：{detail}",
     "DecompressionLimit.entry_cap": "'{file}'が展開保護の上限を超えました：エントリごとの展開後サイズ上限を超えています（{got} > {cap}バイト）",
     "DecompressionLimit.total_cap": "'{file}'が展開保護の上限を超えました：アーカイブ全体の展開後サイズ上限を超えています（{got} > {cap}バイト）",

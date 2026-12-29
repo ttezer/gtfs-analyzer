@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
 
 ### Fixed
+- **A large, damaged `stop_times.txt` in the ZIP now stops validation with a clear message**, as other files already did: `ZipUnreadable`, exit code 2 instead of 1. Before, one damaged byte could produce millions of findings about rows that were never written. This concerned files over 16 MB; the same holds for `trips.txt`, `shapes.txt` and `calendar_dates.txt`. The message now says that the ZIP is damaged and asks to create or download it again.
 - **`STM_024` says "different units" only when the ratio fits a unit difference.** Otherwise it says that the stop and shape distances do not match. Counts and severity are unchanged.
 - **`TRN_002` is Info when the file has the translated column.** GTFS allows translating columns outside the specification; two feeds were unpublishable only for this. A column the file does not have stays Critical.
 - **`STM_014` and `OPR_008`: where a line passes a stop more than once, only a way forward along it counts.** Distance back along the line, stops over 100 m from it, and stops side by side on a loop could read as impossible speeds; the straight line is used there. The same holds when the way is over three times the feed's own distance for the leg: a line drawn back and forth over one road (mdb-1900, 1088 m for 292 m).

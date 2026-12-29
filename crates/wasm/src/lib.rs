@@ -829,7 +829,9 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
     // Same resolution point as native validate_bytes: right after K2 has the agency records.
     let resolved_date = resolve_validation_date(&k2.records, clock);
     let today = resolved_date.date;
-    gtfs_pipeline::apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2);
+    if let Err(e) = gtfs_pipeline::apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2) {
+        return ValidateResult::Fatal(e);
+    }
     reconcile_flex_stop_requirement(
         &mut k1.notices,
         &mut k2.notices,
@@ -1034,7 +1036,7 @@ fn run_k1_k5(
         Some(&whitespace_root_files),
     ); // #15 W2 + #38: stop_times ZIP stream
     let today = resolve_validation_date(&k2.records, clock).date;
-    gtfs_pipeline::apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2);
+    gtfs_pipeline::apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2)?;
     reconcile_flex_stop_requirement(
         &mut k1.notices,
         &mut k2.notices,

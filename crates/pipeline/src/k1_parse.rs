@@ -559,14 +559,22 @@ fn read_fatal<R: Read>(
                 |err, (key, value)| err.param(key, value),
             )
         }
-        None => FatalError::new(
-            FatalCode::ZipUnreadable,
-            format!("'{raw_name}' could not be read: {e}"),
-        )
-        .variant("entry_read")
-        .param("file", raw_name)
-        .param("detail", e),
+        None => damaged_entry(raw_name, e),
     }
+}
+
+/// The ZIP entry of `file` is damaged. The same for a file read whole and for a streamed one.
+pub(crate) fn damaged_entry(file: &str, detail: &impl std::fmt::Display) -> FatalError {
+    FatalError::new(
+        FatalCode::ZipUnreadable,
+        format!(
+            "'{file}' could not be read because the ZIP file is damaged. \
+             Create the ZIP again or download it again. Detail: {detail}"
+        ),
+    )
+    .variant("entry_read")
+    .param("file", file)
+    .param("detail", detail)
 }
 
 /// Truncates a partially read buffer to the last COMPLETE UTF-8 character boundary.

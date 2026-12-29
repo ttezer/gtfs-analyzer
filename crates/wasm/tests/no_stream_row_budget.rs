@@ -139,7 +139,7 @@ fn every_wasm_path_applies_the_k2_stream_outcome_before_later_stages() {
     assert_eq!(paths.len(), 2);
     for path in paths {
         let outcome = path
-            .find("apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2);")
+            .find("apply_k2_stream_outcome(&mut partial, &k1.notices, &mut k2)")
             .expect("each K2 path must apply the stream outcome");
         let availability = path
             .find("FileAvailability::from_k1(")

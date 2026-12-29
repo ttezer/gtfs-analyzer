@@ -3910,7 +3910,7 @@ const fr: LocaleShape = {
     'ZipUnreadable.archive.cd_truncated': "L’archive ZIP n’a pas pu être ouverte : le répertoire central est illisible après l’octet {cursor} (entrées attendues : {entry_count}). Erreur de la bibliothèque : {detail}",
     'ZipUnreadable.archive.local_header': "L’archive ZIP n’a pas pu être ouverte : l’en-tête local de « {name} » à l’octet {local_offset} est corrompu (signature absente) ; l’EOCD et le répertoire central sont intacts, les données compressées de l’entrée précédente l’ont peut-être écrasé. Erreur de la bibliothèque : {detail}",
     'ZipUnreadable.archive.entry_data': "L’archive ZIP n’a pas pu être ouverte : l’EOCD, le répertoire central et tous les en-têtes locaux sont en place ; la corruption se trouve peut-être dans les données compressées des entrées. Erreur de la bibliothèque : {detail}",
-    'ZipUnreadable.entry_read': "« {file} » n’a pas pu être lu : {detail}",
+    'ZipUnreadable.entry_read': "« {file} » n’a pas pu être lu, car le fichier ZIP est endommagé. Recréez le ZIP ou téléchargez-le à nouveau. Détail : {detail}",
     'ZipUnreadable.entry_index': "L’entrée ZIP {index} n’a pas pu être lue : {detail}",
     'DecompressionLimit.entry_cap': "« {file} » a déclenché la protection de décompression : la taille décompressée maximale par entrée est dépassée ({got} > {cap} octets)",
     'DecompressionLimit.total_cap': "« {file} » a déclenché la protection de décompression : la taille décompressée maximale de l’archive est dépassée ({got} > {cap} octets)",

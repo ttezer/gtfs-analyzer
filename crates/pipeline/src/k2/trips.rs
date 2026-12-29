@@ -891,7 +891,7 @@ pub fn validate_trips_with_limits(
                         }
                         if let Some(budget) = stream_budget.as_mut() {
                             if csv_reader.incomplete() {
-                                budget.mark_incomplete(&file.name);
+                                budget.mark_unread(&file.name, csv_reader.damage());
                             }
                             if let Some(record) = csv_reader.first_invalid_utf8() {
                                 budget.mark_invalid_utf8(&file.name, record);

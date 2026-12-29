@@ -12,9 +12,9 @@ const zip: FatalError = {
 
 describe('tFatal', () => {
   it('fills the template in the requested locale', () => {
-    expect(tFatal(zip, 'en')).toBe("'stops.txt' could not be read: bad crc");
-    expect(tFatal(zip, 'fr')).toBe('« stops.txt » n’a pas pu être lu : bad crc');
-    expect(tFatal(zip, 'ja')).toBe("'stops.txt'を読み取れませんでした：bad crc");
+    expect(tFatal(zip, 'en')).toBe("'stops.txt' could not be read because the ZIP file is damaged. Create the ZIP again or download it again. Detail: bad crc");
+    expect(tFatal(zip, 'fr')).toBe("« stops.txt » n’a pas pu être lu, car le fichier ZIP est endommagé. Recréez le ZIP ou téléchargez-le à nouveau. Détail : bad crc");
+    expect(tFatal(zip, 'ja')).toBe("ZIPファイルが破損しているため、'stops.txt'を読み取れませんでした。ZIPを作り直すか、もう一度ダウンロードしてください。詳細：bad crc");
   });
 
   it('keeps the pipeline text for Turkish, unknown variants and old payloads', () => {

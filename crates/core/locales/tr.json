@@ -2101,7 +2101,7 @@
       "fare_attributes.txt has {n} amounts without the ISO 4217 decimal places of their currency (e.g. line {line}: amount {amount} in {currency} — {want} decimal places expected).": "fare_attributes.txt dosyasında {n} tutar, para biriminin ISO 4217 ondalık basamak sayısını taşımıyor (ör. satır {line}: {currency} {amount} — {want} basamak beklenir)."
     },
     "FATAL": {
-      "'{file}' could not be read: {e}": "'{file}' okunamadı: {e}",
+      "'{file}' could not be read because the ZIP file is damaged. Create the ZIP again or download it again. Detail: {detail}": "'{file}' okunamadı, çünkü ZIP dosyası bozuk. ZIP dosyasını yeniden oluşturun ya da yeniden indirin. Ayrıntı: {detail}",
       "'{file}' exceeded the decompression guard: {f_trip}": "'{file}' sıkıştırma koruması sınırını aştı: {f_trip}",
       "Config parse error: {detail}": "Config ayrıştırma hatası: {detail}",
       "Invalid 'today' value: {today} (expected YYYYMMDD, e.g. 20260716)": "Geçersiz 'today' değeri: {today} (beklenen YYYYMMDD, ör. 20260716)",

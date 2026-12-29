@@ -269,6 +269,9 @@ pub struct K2Result {
     /// Streamed files not read to the end (byte budget, decompression guard, read
     /// error). Callers must surface these as PARTIAL coverage.
     pub incomplete_streams: Vec<String>,
+    /// Streamed files whose ZIP entry is damaged: (file, what the ZIP reader said). They are in
+    /// `incomplete_streams` too; validation ends with a fatal error.
+    pub damaged_streams: Vec<(String, String)>,
     /// Streamed files with invalid UTF-8 past K1's sample: (file, record number, header = 1).
     pub invalid_utf8_streams: Vec<(String, u64)>,
 }
@@ -941,7 +944,7 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
     // "`feed_lang` is empty, AGN_013 does not run"). Registry `Feed` dedup folded both into
     // one notice, so it was hidden; moving dedup to `Entity` exposed the duplicate finding.
 
-    let (incomplete_streams, invalid_utf8_streams) = stream_budget
+    let (incomplete_streams, invalid_utf8_streams, damaged_streams) = stream_budget
         .map(StreamBudget::into_parts)
         .unwrap_or_default();
     for file in &incomplete_streams {
@@ -952,6 +955,7 @@ pub fn validate_with_stream_limit_and_jp_signal_and_whitespace_roots(
         notices,
         whitespace_suppressions,
         incomplete_streams,
+        damaged_streams,
         invalid_utf8_streams,
     }
 }
@@ -1218,7 +1222,9 @@ mod tests {
                 (names[0], &dates.1, &d.1), (names[1], &shapes.2, &s.2),
                 (names[2], &trips.2, &t.2), (names[3], &times.1, &st.1),
             ] {
-                assert!(!a.is_empty(), "{name}: the test feed should have findings");
+                // The rows of a damaged stop_times.txt are not judged.
+                let judged = name != names[3] || broken != Some(name);
+                assert_eq!(!a.is_empty(), judged, "{name}, broken {broken:?}");
                 assert_eq!(text(a), text(b), "{name}, broken {broken:?}");
             }
             assert_eq!(dates.0.raw_row_count, d.0.raw_row_count);
@@ -1228,6 +1234,7 @@ mod tests {
             assert_eq!(turn.limit(), shared.limit(), "broken {broken:?}");
             let left = turn.into_parts();
             assert_eq!(left.0, broken.map(str::to_string).into_iter().collect::<Vec<_>>());
+            assert_eq!(left.2.iter().map(|(file, _)| file.as_str()).collect::<Vec<_>>(), Vec::from_iter(broken));
             assert_eq!(left, shared.into_parts(), "broken {broken:?}");
         }
     }

@@ -994,7 +994,7 @@ pub fn validate_shapes_with_limits(
                         }
                         if let Some(budget) = stream_budget.as_mut() {
                             if rdr.incomplete() {
-                                budget.mark_incomplete(&file.name);
+                                budget.mark_unread(&file.name, rdr.damage());
                             }
                             if let Some(record) = rdr.first_invalid_utf8() {
                                 budget.mark_invalid_utf8(&file.name, record);

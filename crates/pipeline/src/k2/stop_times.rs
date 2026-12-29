@@ -41,6 +41,13 @@ const fn saturating_usize(v: u64) -> usize {
     }
 }
 
+/// What is wrong with the ZIP entry when `error` comes from the ZIP reader (bad checksum, wrong
+/// size, broken deflate data). `None` for a decompression guard trip: there the file is too
+/// large, not damaged.
+pub(crate) fn zip_damage(error: &std::io::Error) -> Option<String> {
+    error.get_ref()?.downcast_ref::<gtfszip_core::Error>().map(ToString::to_string)
+}
+
 /// Wraps a reopened ZIP entry in the same ratio/size guard K1 uses. K1 only probes
 /// the first ~16 MiB of a streamed entry, so without this a payload that turns
 /// highly compressible after the probe escaped the ratio check.
@@ -117,6 +124,8 @@ pub struct StreamBudget {
     /// guard or read error). lib.rs turns these into a PARTIAL root error so a cut
     /// stream is never reported as a complete validation.
     incomplete: Vec<String>,
+    /// Streamed files whose ZIP entry is damaged: (file, what the ZIP reader said).
+    damaged: Vec<(String, String)>,
     /// Streamed files with invalid UTF-8 after K1's sample: (file, record number).
     invalid_utf8: Vec<(String, u64)>,
 }
@@ -130,6 +139,7 @@ impl StreamBudget {
             remaining: total,
             per_entry,
             incomplete: Vec::new(),
+            damaged: Vec::new(),
             invalid_utf8: Vec::new(),
         }
     }
@@ -138,8 +148,16 @@ impl StreamBudget {
             self.invalid_utf8.push((file.to_string(), record));
         }
     }
-    pub(crate) fn into_parts(self) -> (Vec<String>, Vec<(String, u64)>) {
-        (self.incomplete, self.invalid_utf8)
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn into_parts(self) -> (Vec<String>, Vec<(String, u64)>, Vec<(String, String)>) {
+        (self.incomplete, self.invalid_utf8, self.damaged)
+    }
+    /// The body was not read to its end; `damage` is set when the ZIP entry itself is broken.
+    pub(crate) fn mark_unread(&mut self, file: &str, damage: Option<&str>) {
+        self.mark_incomplete(file);
+        if let Some(detail) = damage {
+            self.damaged.push((file.to_string(), detail.to_string()));
+        }
     }
     pub(crate) fn mark_incomplete(&mut self, file: &str) {
         if !self.is_incomplete(file) {
@@ -162,6 +180,7 @@ impl StreamBudget {
     pub(crate) fn absorb<T>(&mut self, own: StreamBudget, read: T) -> T {
         self.consume(own.per_entry - own.remaining);
         self.incomplete.extend(own.incomplete);
+        self.damaged.extend(own.damaged);
         self.invalid_utf8.extend(own.invalid_utf8);
         read
     }
@@ -1253,8 +1272,9 @@ fn parse_gtfs_time_raw(raw: &str, field: &str) -> Result<Option<(u32, u32, u32)>
                     hour_overflow = true;
                 }
             }
-            1 => minute = minute * 10 + digit,
-            2 => second = second * 10 + digit,
+            // More than two digits are rejected by width, whatever the value wraps to.
+            1 => minute = minute.wrapping_mul(10).wrapping_add(digit),
+            2 => second = second.wrapping_mul(10).wrapping_add(digit),
             _ => unreachable!(),
         }
     }
@@ -1908,6 +1928,8 @@ pub(crate) struct ZipCsvReader<R: Read> {
     /// Body ended early because of the BYTE budget or a read/decompression error
     /// (not the SDK row budget, which ARC_022 already reports).
     incomplete: bool,
+    /// Why the ZIP entry is damaged, if that ended the body; see [`zip_damage`].
+    damage: Option<String>,
     /// File line (header = 1) of the first record with invalid UTF-8.
     first_invalid_utf8: Option<u64>,
     /// File line on which the last record starts; see `CsvScanState::line`.
@@ -1934,6 +1956,7 @@ impl<R: Read> ZipCsvReader<R> {
             records_seen: 0,
             truncated: false,
             incomplete: false,
+            damage: None,
             first_invalid_utf8: None,
             line: 0,
             lines_read: 0,
@@ -1970,6 +1993,9 @@ impl<R: Read> ZipCsvReader<R> {
     pub(crate) fn incomplete(&self) -> bool {
         self.incomplete
     }
+    pub(crate) fn damage(&self) -> Option<&str> {
+        self.damage.as_deref()
+    }
     pub(crate) fn bytes_read(&self) -> usize {
         self.bytes_read
     }
@@ -1995,9 +2021,10 @@ impl<R: Read> ZipCsvReader<R> {
             };
             match self.inner.read(read_buf) {
                 Ok(0) => return None,
-                Err(_) => {
+                Err(e) => {
                     // Decompression guard trip or corrupt deflate: previously this looked
                     // exactly like EOF and the rest of the file was silently skipped.
+                    self.damage = zip_damage(&e);
                     self.truncated = true;
                     self.incomplete = true;
                     return None;
@@ -2874,6 +2901,7 @@ fn next_row_end(buf: &[u8], from: usize, quoted: &[usize]) -> Option<usize> {
 struct UntilError<R> {
     inner: R,
     failed: bool,
+    damage: Option<String>,
 }
 
 #[cfg(feature = "parallel")]
@@ -2885,6 +2913,7 @@ impl<R: Read> Read for UntilError<R> {
         match self.inner.read(buf) {
             Err(e) if e.kind() != io::ErrorKind::Interrupted => {
                 self.failed = true;
+                self.damage = zip_damage(&e);
                 Ok(0)
             }
             read => read,
@@ -4798,6 +4827,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         compressed_size,
                                     ),
                                     failed: false,
+                                    damage: None,
                                 };
                                 let mut pending = Vec::with_capacity(STREAM_CHUNK_BYTES);
                                 let mut header_read = false;
@@ -4820,6 +4850,9 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         &mut eof,
                                     )
                                     .ok()??;
+                                    if guarded.damage.is_some() {
+                                        return None;
+                                    }
                                     if guarded.failed {
                                         cut_row(&mut chunk, &quoted);
                                     }
@@ -4909,10 +4942,16 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                     parse(&mut chunks);
                                 }
                                 let failed = guarded.failed;
+                                let damage = guarded.damage.take();
+                                if damage.is_some() {
+                                    // Validation ends with a fatal error: drop the findings
+                                    // about rows that decompression made up.
+                                    st = StChunk::default();
+                                }
                                 if let Some(budget) = stream_budget.as_mut() {
                                     // The guard tripped or the deflate stream failed.
                                     if failed || !eof {
-                                        budget.mark_incomplete(&file.name);
+                                        budget.mark_unread(&file.name, damage.as_deref());
                                     }
                                     budget.consume(total_decompressed as usize);
                                 }
@@ -4940,6 +4979,7 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         compressed_size,
                                     ),
                                     failed: false,
+                                    damage: None,
                                 };
                                 let mut body: Vec<u8> = Vec::new();
                                 if read_body(&mut guarded, &mut body).is_ok() {
@@ -4947,8 +4987,13 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                         let mut quoted = QuotedBreaks::default();
                                         quoted.scan(&body, true);
                                         cut_row(&mut body, &quoted.breaks);
+                                        if guarded.damage.is_some() {
+                                            // Validation ends with a fatal error: do not judge
+                                            // rows that decompression made up.
+                                            body.clear();
+                                        }
                                         if let Some(budget) = stream_budget.as_mut() {
-                                            budget.mark_incomplete(&file.name);
+                                            budget.mark_unread(&file.name, guarded.damage.as_deref());
                                         }
                                     }
                                     crate::timing::mem_log("K2 st body read");
@@ -5039,9 +5084,13 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                                 crate::timing::Timer::start("K2::st::single::stream_process");
                             read_rows(&mut csv_reader, &mut st, &source, 1, true, process);
                             drop(_t_stream);
+                            if csv_reader.damage().is_some() {
+                                // Validation ends with a fatal error.
+                                st = StChunk::default();
+                            }
                             if let Some(budget) = stream_budget.as_mut() {
                                 if csv_reader.incomplete() {
-                                    budget.mark_incomplete(&file.name);
+                                    budget.mark_unread(&file.name, csv_reader.damage());
                                 }
                                 if let Some(record) = csv_reader.first_invalid_utf8() {
                                     budget.mark_invalid_utf8(&file.name, record);
@@ -6219,7 +6268,7 @@ mod tests {
             let body = ["trip_id,stop_id", "T1,S1", "T1,\"a\nb\r\nc\"", "", "T2,\"x\"\"y\"", "T2,S3", ""].join(end);
             for cut in 0..=body.len() {
                 let part = &body.as_bytes()[..cut];
-                let mut reader = UntilError { inner: Broken(part), failed: false };
+                let mut reader = UntilError { inner: Broken(part), failed: false, damage: None };
                 let mut kept = Vec::new();
                 read_body(&mut reader, &mut kept).unwrap();
                 assert!(reader.failed);
@@ -6913,70 +6962,83 @@ mod tests {
                     }
                 };
                 let empty = notices.iter().any(|n| n.rule_id == rule);
-                (empty, budget.into_parts().0)
+                let (incomplete, _, damaged) = budget.into_parts();
+                (empty, incomplete, damaged.into_iter().map(|(file, _)| file).collect::<Vec<_>>())
             };
             let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
             writer.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
             writer.write_all(format!("{header}\n").as_bytes()).unwrap();
             let mut zip = writer.finish().unwrap().into_inner();
-            assert_eq!(run(&zip), (true, vec![]), "{name}: header only");
+            assert_eq!(run(&zip), (true, vec![], vec![]), "{name}: header only");
 
             // Block type 3 does not exist, so decompression fails at the first byte.
             let data = 30
                 + usize::from(u16::from_le_bytes([zip[26], zip[27]]))
                 + usize::from(u16::from_le_bytes([zip[28], zip[29]]));
             zip[data] = 0x07;
-            assert_eq!(run(&zip), (false, vec![name.to_string()]), "{name}: unreadable");
+            let unread = vec![name.to_string()];
+            assert_eq!(run(&zip), (false, unread.clone(), unread), "{name}: unreadable");
         }
     }
 
-    /// A ZIP entry that breaks in the middle: the path that reads large files in chunks keeps the
-    /// rows a serial reader keeps, without the row the break fell in, and marks the file incomplete.
-    #[cfg(feature = "parallel")]
+    /// A ZIP entry that breaks in the middle: the rows before the break may already be made up, so
+    /// every path (chunks, whole body, serial) reports the damage and nothing about the rows.
     #[test]
-    fn a_broken_large_file_keeps_its_whole_rows_only() {
+    fn a_damaged_file_reports_no_rows() {
         use std::io::Write;
         let headers = vec!["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"];
-        let mut seed = 5u64;
-        let mut body = headers.join(",") + "\n";
-        for row in 0..12_000 {
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            body += &format!("T{},08:00:00,08:00:00,S{},{}\n", row / 9, seed >> 40, row % 9);
-        }
-        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
-        writer.start_file("stop_times.txt", zip::write::SimpleFileOptions::default()).unwrap();
-        writer.write_all(body.as_bytes()).unwrap();
-        let zip = writer.finish().unwrap().into_inner();
-        let mut file = make_file(headers, vec![]);
-        file.raw_text = None;
-        file.zip_entry_name = Some("stop_times.txt".to_string());
-        for percent in [55, 65, 75, 85, 95] {
-            let mut zip = zip.clone();
-            let at = zip.len() * percent / 100;
-            zip[at..at + 200].fill(0xFF);
-
-            let mut archive = crate::gtfszip::open(crate::gtfszip::ZipInput::from(&zip[..])).unwrap();
-            let mut serial = ZipCsvReader::new(archive.by_name("stop_times.txt").unwrap());
-            let (mut fields, mut expected) = (Vec::new(), Vec::new());
-            while serial.next_record(&mut fields) {
-                if serial.line() > 1 {
-                    expected.push((serial.line(), String::from_utf8(fields[3].clone()).unwrap()));
-                }
+        for rows in [150, 12_000] {
+            let mut seed = 5u64;
+            let mut body = headers.join(",") + "\n";
+            for row in 0..rows {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                body += &format!("T{},08:00:00,08:00:00,S{},{}\n", row / 9, seed >> 40, row % 9);
             }
-            assert!(serial.incomplete() && expected.len() > 1000, "{percent}%: {}", expected.len());
+            #[cfg(feature = "parallel")]
+            assert_eq!(body.len() as u64 > PARALLEL_BODY_STREAM_THRESHOLD, rows > 150);
+            let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+            writer.start_file("stop_times.txt", zip::write::SimpleFileOptions::default()).unwrap();
+            writer.write_all(body.as_bytes()).unwrap();
+            let zip = writer.finish().unwrap().into_inner();
+            let mut file = make_file(headers.clone(), vec![]);
+            file.raw_text = None;
+            file.zip_entry_name = Some("stop_times.txt".to_string());
+            for percent in [55, 65, 75, 85] {
+                let mut zip = zip.clone();
+                let at = zip.len() * percent / 100;
+                zip[at..at + 40].fill(0xFF);
 
-            let mut budget = StreamBudget::new(8 << 20);
-            let input = Some((&zip[..]).into());
-            let (index, _) = validate_stop_times_with_limits(&file, input, false, None, Some(&mut budget));
-            let mut rows: Vec<_> = index
-                .iter_trips()
-                .flat_map(|(_, rows)| rows.iter())
-                .map(|r| (r.line as u64, index.stop_intern[r.stop_idx as usize].to_string()))
-                .collect();
-            rows.sort();
-            assert!(rows == expected, "{percent}%: {} rows, not {}", rows.len(), expected.len());
-            assert_eq!(budget.into_parts().0, vec!["stop_times.txt".to_string()], "{percent}%");
+                let mut budget = StreamBudget::new(8 << 20);
+                let input = Some((&zip[..]).into());
+                let (index, notices) =
+                    validate_stop_times_with_limits(&file, input, false, None, Some(&mut budget));
+                assert_eq!(index.iter_trips().count(), 0, "{rows} rows, {percent}%");
+                assert!(notices.iter().all(|n| n.line.is_none()), "{rows} rows, {percent}%: {notices:?}");
+                let (incomplete, _, damaged) = budget.into_parts();
+                assert_eq!(incomplete, vec!["stop_times.txt".to_string()], "{rows} rows, {percent}%");
+                assert_eq!(damaged.len(), 1, "{rows} rows, {percent}%");
+            }
         }
+    }
+
+    /// A file over the decompression limits is too large, not damaged: it must stay a partial
+    /// validation and not become "the ZIP file is damaged".
+    #[test]
+    fn a_decompression_limit_is_not_damage() {
+        use crate::decompress_guard::{DecompressionLimits, GuardedReader};
+        let limits = DecompressionLimits {
+            max_total_decompressed: 100,
+            max_entry_decompressed: 100,
+            ratio_floor: 1000,
+            max_ratio: 10,
+        };
+        let mut total = 0;
+        let body = [b'x'; 500];
+        let guarded = GuardedReader::new(&body[..], limits, &mut total, 500);
+        let mut reader = ZipCsvReader::with_limits(guarded, usize::MAX, None);
+        while reader.next_record(&mut Vec::new()) {}
+        assert!(reader.incomplete());
+        assert_eq!(reader.damage(), None);
     }
 
     /// ARC_002 names the line on which the first unreadable record starts. The parallel paths (whole
