@@ -14990,6 +14990,12 @@ fn check_calendar_override_analytics(
         HashMap::new();
     if !multi_svc_routes.is_empty() {
         use std::hash::{Hash, Hasher};
+        // Rows without a stop share one number, whether the field is absent or empty.
+        let no_stop: Vec<bool> = idx.k2.stop_intern.iter().map(|s| s.is_empty()).collect();
+        let stop_number = |i: u32| match no_stop.get(i as usize) {
+            Some(false) => u64::from(i),
+            _ => u64::MAX,
+        };
         for trip in &records.trips {
             let route_id = ti_cal_ov.route_id(trip);
             if !multi_svc_routes.contains(route_id) {
@@ -15014,21 +15020,26 @@ fn check_calendar_override_analytics(
                 .map(hms_to_secs)
                 .unwrap_or(u32::MAX)
                 .hash(&mut h);
-            let mut full = std::collections::hash_map::DefaultHasher::new();
+            let mut same_stops = h.finish();
+            let mut full = 0u64;
             for st in stops.iter() {
-                idx.stop_id_of(st).hash(&mut h);
-                idx.stop_id_of(st).hash(&mut full);
-                st.arrival_time().hash(&mut full);
-                st.departure_time().hash(&mut full);
+                let stop = stop_number(st.stop_idx);
+                same_stops = fold_hash(same_stops, stop);
+                full = fold_hash(full, stop);
+                full = fold_hash(
+                    full,
+                    u64::from(known_secs(st.arrival_secs)) << 32
+                        | u64::from(known_secs(st.departure_secs)),
+                );
             }
             route_svc_sigs
                 .entry(route_id)
                 .or_default()
                 .entry(svc_id)
                 .or_default()
-                .entry(h.finish())
+                .entry(same_stops)
                 .or_default()
-                .insert(full.finish());
+                .insert(full);
         }
     }
     // Do any services active on one day share the SAME signature?
@@ -16545,12 +16556,18 @@ fn check_vat_analytics(
         let max_km = config.max_transfer_distance_m / 1000.0;
         let band = max_km / 111.0;
         let start = xfer_sorted_stops.partition_point(|&(l, _, _)| l < la - band);
+        let max_dlon = max_lon_gap(la, band);
         let mut best: Option<NearbyStop<'_>> = None;
         for &(nla, nlo, nid) in &xfer_sorted_stops[start..] {
             if nla > la + band {
                 break;
             }
             if nid == stop_id {
+                continue;
+            }
+            // Too far east or west: skipped without the exact distance.
+            let dlon = (nlo - lo).abs();
+            if dlon > max_dlon && dlon < 180.0 {
                 continue;
             }
             let dist = haversine_km(la, lo, nla, nlo);
@@ -16691,12 +16708,8 @@ fn check_vat_analytics(
                 if arr > dep {
                     // Hash the ORDERED stop sequence. Stop count is not distinctive enough:
                     // different patterns with the same number of stops can be mixed together.
-                    use std::hash::{Hash, Hasher};
-                    let mut h = std::collections::hash_map::DefaultHasher::new();
-                    for st in stops.iter() {
-                        st.stop_idx.hash(&mut h);
-                    }
-                    let pattern_hash = h.finish();
+                    let pattern_hash =
+                        stops.iter().fold(0, |h, st| fold_hash(h, u64::from(st.stop_idx)));
                     let key = match trip_shape.get(trip_id) {
                         Some(&sh) => DurKey::ShapePattern(sh, pattern_hash),
                         None => DurKey::Pattern(route, pattern_hash),
@@ -16896,19 +16909,19 @@ fn check_vat_analytics(
             root
         };
 
+        let named: Vec<bool> = idx.k2.stop_intern.iter().map(|s| !s.is_empty()).collect();
+        // The trips of one path add the same links: one trip per path is enough.
+        let mut paths_seen: FxHashSet<u64> = FxHashSet::default();
         for stops in idx.by_trip.values() {
+            let path = stops.iter().fold(0, |h, st| fold_hash(h, u64::from(st.stop_idx)));
+            if !paths_seen.insert(path) {
+                continue;
+            }
             for w in stops.windows(2) {
                 let a = w[0].stop_idx;
                 let b = w[1].stop_idx;
-                if a == u32::MAX
-                    || b == u32::MAX
-                    || idx.k2.stop_id_of_idx(a).is_empty()
-                    || idx.k2.stop_id_of_idx(b).is_empty()
-                {
-                    continue;
-                }
                 let (a_idx, b_idx) = (a as usize, b as usize);
-                if a_idx >= stop_count || b_idx >= stop_count {
+                if !(named.get(a_idx) == Some(&true) && named.get(b_idx) == Some(&true)) {
                     continue;
                 }
                 active[a_idx] = true;
@@ -17282,20 +17295,16 @@ fn check_vat_analytics(
         // Planner context: (duration, trip) for the shortest trips.
         let mut timed_trips: Vec<(u64, &str)> = Vec::new();
         for (trip_id, stops) in records.stop_times_index.iter_trips() {
-            let mut min_dep: Option<u32> = None;
-            let mut max_dep: Option<u32> = None;
-            for st in stops {
-                if let Some((h, m, s)) = st.departure_time() {
-                    let secs = h * 3600 + m * 60 + s;
-                    min_dep = Some(min_dep.map_or(secs, |prev: u32| prev.min(secs)));
-                    max_dep = Some(max_dep.map_or(secs, |prev: u32| prev.max(secs)));
+            let (mut f, mut l) = (u32::MAX, 0);
+            for secs in stops.iter().map(|st| known_secs(st.departure_secs)) {
+                if secs != u32::MAX {
+                    f = f.min(secs);
+                    l = l.max(secs);
                 }
             }
-            if let (Some(f), Some(l)) = (min_dep, max_dep) {
-                if l > f {
-                    trip_durations.push((l - f) as u64);
-                    timed_trips.push(((l - f) as u64, trip_id.as_str()));
-                }
+            if l > f {
+                trip_durations.push((l - f) as u64);
+                timed_trips.push(((l - f) as u64, trip_id.as_str()));
             }
         }
         if trip_durations.len() >= 5 {
@@ -17376,6 +17385,32 @@ fn check_vat_analytics(
 }
 
 // ── Testler ───────────────────────────────────────────────────────────────────
+
+/// One step of a 64-bit hash over numbers: multiply, then fold the high half into the low half.
+fn fold_hash(h: u64, v: u64) -> u64 {
+    let m = u128::from(h.rotate_left(23) ^ v ^ 0x9E37_79B9_7F4A_7C15) * 0xD6E8_FEB8_6659_FD93;
+    (m as u64) ^ ((m >> 64) as u64)
+}
+
+/// A stored time, with absent and malformed values as one: `u32::MAX`.
+fn known_secs(secs: u32) -> u32 {
+    if secs >= crate::k2::stop_times::TIME_MALFORMED {
+        u32::MAX
+    } else {
+        secs
+    }
+}
+
+/// Longitude difference (degrees) beyond which a stop at about latitude `lat` is surely farther
+/// than `band` degrees of latitude, with 1% to spare. No limit near the poles.
+fn max_lon_gap(lat: f64, band: f64) -> f64 {
+    let farthest = lat.abs() + band;
+    if farthest > 85.0 {
+        f64::INFINITY
+    } else {
+        1.01 * band / farthest.to_radians().cos()
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -20623,6 +20658,89 @@ assert_eq!(
             !result.notices.iter().any(|n| n.rule_id == "OPR_019" || n.rule_id == "OPR_020"),
             "birebir kopya TRP_036'nın bulgusu, OPR_019/020 çıkmamalı"
         );
+    }
+
+    /// One trip in two services: the versions conflict when the stops are the same and a time
+    /// differs anywhere, and are separate trips when a stop or the order of the stops differs.
+    #[test]
+    fn opr_019_compares_every_stop_and_time_of_two_versions() {
+        use crate::k5_derived::CalendarBitmap;
+        let conflict = |stops_b: [&str; 4], change: &dyn Fn(&mut Vec<crate::k2::stop_times::StopTimeRecord>)| {
+            let mut st = Vec::new();
+            for (tid, stops) in [("T_A", ["A", "B", "C", "D"]), ("T_B", stops_b)] {
+                for (i, id) in stops.iter().enumerate() {
+                    let i = i as u32;
+                    st.push(stoptime(tid, i + 1, id, (8, 10 * i, 0), (8, 10 * i + 1, 0), 2));
+                }
+            }
+            change(&mut st);
+            let r = crate::k2::EntityRecords {
+                stops: ["A", "B", "C", "D", "E"]
+                    .iter()
+                    .enumerate()
+                    .map(|(i, id)| stop(id, 41.0 + i as f64 * 0.05, 29.0))
+                    .collect(),
+                routes: vec![route("R1", 3)],
+                trips: vec![
+                    trip_with_service("T_A", "R1", "SVC_A"),
+                    trip_with_service("T_B", "R1", "SVC_B"),
+                ],
+                trip_interns: take_ti(),
+                stop_times: st,
+                ..Default::default()
+            };
+            let derived = DerivedData {
+                calendar_bitmap: CalendarBitmap {
+                    active_dates: ["SVC_A", "SVC_B"]
+                        .iter()
+                        .map(|s| (s.to_string(), [20260518u32].into_iter().collect()))
+                        .collect(),
+                },
+                ..Default::default()
+            };
+            let result = analyze(&r, &derived, &default_config(), 20260518);
+            result.notices.iter().any(|n| n.rule_id == "OPR_019")
+        };
+        let same = ["A", "B", "C", "D"];
+        assert!(!conflict(same, &|_| {}), "an exact copy is not a conflict");
+        assert!(conflict(same, &|st| st[5].arrival_time = Some((8, 9, 0))), "arrival");
+        assert!(conflict(same, &|st| st[5].departure_time = Some((8, 12, 0))), "departure");
+        assert!(conflict(same, &|st| st[6].arrival_time = None), "a missing time");
+        let moved = |st: &mut Vec<crate::k2::stop_times::StopTimeRecord>| st[7].arrival_time = Some((8, 45, 0));
+        assert!(conflict(same, &moved));
+        assert!(!conflict(["A", "B", "E", "D"], &moved), "another stop");
+        assert!(!conflict(["A", "C", "B", "D"], &moved), "another order");
+    }
+
+    #[test]
+    fn known_secs_joins_absent_and_malformed_times() {
+        assert_eq!(known_secs(u32::MAX), u32::MAX);
+        assert_eq!(known_secs(crate::k2::stop_times::TIME_MALFORMED), u32::MAX);
+        assert_eq!(known_secs(0), 0);
+        assert_eq!(known_secs(90_000), 90_000);
+    }
+
+    /// The quick longitude check never drops a stop that the exact distance keeps.
+    #[test]
+    fn max_lon_gap_keeps_every_stop_in_range() {
+        for max_km in [0.1, 0.5, 5.0, 50.0] {
+            let band = max_km / 111.0;
+            for lat in [0.0, 23.0, 41.0, -60.0, 70.0, 84.0, 86.0, 89.9] {
+                let gap = max_lon_gap(lat, band);
+                assert!(gap >= band);
+                for step in -10..=10 {
+                    let other = lat + band * f64::from(step) / 10.0;
+                    for i in 1..200 {
+                        let dlon = band * f64::from(i) * 0.1;
+                        if haversine_km(lat, 29.0, other, 29.0 + dlon) <= max_km {
+                            assert!(dlon <= gap, "lat {lat}, {max_km} km: {dlon} > {gap}");
+                        }
+                    }
+                }
+            }
+        }
+        // And it does drop stops: at 60° a degree of longitude is half a degree of latitude.
+        assert!(max_lon_gap(60.0, 0.0045) < 0.0045 * 2.1);
     }
 
     // ── WP-R: CLD_007 only when a base schedule exists ───────────────────────
@@ -27681,6 +27799,40 @@ assert_eq!(
         );
     }
 
+    /// A lone trip on another path is not measured against this path's trips, even with the same
+    /// route, stop count and terminals.
+    #[test]
+    fn vat_003_keeps_a_lone_trip_of_another_path_apart() {
+        let flagged = |middle_of_long_trip: &str| {
+            let mut trips_v = Vec::new();
+            let mut st_v = Vec::new();
+            for i in 0..9u32 {
+                let (mid, minutes) = if i == 4 { (middle_of_long_trip, 55) } else { ("B", 20 + i % 2) };
+                let tid = format!("T{i}");
+                for (seq, id, m) in [(1, "A", 0), (2, mid, 10), (3, "C", minutes)] {
+                    st_v.push(stoptime(&tid, seq, id, (6 + i, m, 0), (6 + i, m, 0), 2));
+                }
+                trips_v.push(trip(&tid, "R1"));
+            }
+            let r = crate::k2::EntityRecords {
+                stops: ["A", "B", "C", "D"]
+                    .iter()
+                    .enumerate()
+                    .map(|(i, id)| stop(id, 41.0 + i as f64 * 0.05, 29.0))
+                    .collect(),
+                routes: vec![route("R1", 3)],
+                trips: trips_v,
+                trip_interns: take_ti(),
+                stop_times: st_v,
+                ..Default::default()
+            };
+            let result = analyze(&r, &empty_derived(), &default_config(), 20260514);
+            result.notices.iter().filter(|n| n.rule_id == "VAT_003").count()
+        };
+        assert_eq!(flagged("B"), 1, "55 minutes on the path of the 20-minute trips");
+        assert_eq!(flagged("D"), 0, "another path");
+    }
+
     #[test]
     fn vat_003_same_shape_different_stop_patterns_do_not_cross_flag() {
         // Real BART regression: the same shape_id can be shared by a short-turn trip
@@ -28178,6 +28330,49 @@ assert_eq!(
                 .is_some_and(|stops| stops == "X"),
             "self-loop bileşeninin tek düğümü details içinde korunmalı"
         );
+    }
+
+    /// Trips that share a path count once; one trip that differs only in its last stop still links
+    /// that stop to the network.
+    #[test]
+    fn vat_005_follows_every_path_not_every_trip() {
+        let isolated = |last_of_t9: &str| {
+            let mut trips_v = Vec::new();
+            let mut st_v = Vec::new();
+            let mut add = |tid: String, ids: &[&str]| {
+                for (i, id) in ids.iter().enumerate() {
+                    let t = (8, 5 * i as u32, 0);
+                    st_v.push(stoptime(&tid, i as u32 + 1, id, t, t, 2));
+                }
+                trips_v.push(trip(&tid, "R1"));
+            };
+            for i in 0..9 {
+                add(format!("T{i}"), &["A", "B", "C", "D", "E"]);
+            }
+            add("T9".into(), &["A", "B", "C", "D", last_of_t9]);
+            add("X1".into(), &["X", "Y"]);
+            add("X2".into(), &["X", "Y"]);
+            let r = crate::k2::EntityRecords {
+                stops: ["A", "B", "C", "D", "E", "X", "Y"]
+                    .iter()
+                    .enumerate()
+                    .map(|(i, id)| stop(id, 41.0 + i as f64 * 0.1, 29.0))
+                    .collect(),
+                routes: vec![route("R1", 3)],
+                trips: trips_v,
+                trip_interns: take_ti(),
+                stop_times: st_v,
+                ..Default::default()
+            };
+            let result = analyze(&r, &empty_derived(), &default_config(), 20260514);
+            result
+                .notices
+                .iter()
+                .find(|n| n.rule_id == "VAT_005")
+                .map(|n| n.details.as_ref().unwrap().get("isolated_stops").unwrap().to_string())
+        };
+        assert_eq!(isolated("E").as_deref(), Some("X,Y"));
+        assert_eq!(isolated("X"), None, "T9 links X, and Y through X");
     }
 
     /// The list of stops is cut at 200, the number in the message is not (tld-641: 200 for 514).
