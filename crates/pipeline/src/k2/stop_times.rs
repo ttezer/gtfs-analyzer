@@ -386,9 +386,9 @@ pub struct StopTimesIndex {
     pub scattered_trips: FxHashSet<SmolStr>,
     /// K6/diagnostic: number of trips shifted from 00:xx→24:xx by normalize_service_day.
     pub midnight_wrapped_trips: u32,
-    /// K6: STM_028—trips where normalize_service_day added a day that cannot be trusted: the time
-    /// went back by less than a real midnight does, or the trip repeats a stop_sequence, so rows of
-    /// several departures alternate. Their total duration is not a real one.
+    /// K6: STM_028—trips where normalize_service_day added a day that cannot be trusted: the trip
+    /// repeats a stop_sequence, so rows of several departures alternate. Their total duration is not
+    /// a real one.
     pub doubtful_day_trips: FxHashSet<SmolStr>,
     /// #38: stop_idx → stop_id (intern table). Index = stop_idx value.
     pub stop_intern: Vec<SmolStr>,
@@ -880,8 +880,8 @@ impl StopTimesIndex {
     /// `start_hour` (0–6): service-day start hour; `0` disables normalization.
     ///
     /// Walks each trip's ordered stops: a midnight rollover is accepted when a stop's `arrival_time`
-    /// is LESS than the previous normalized time **and** its raw value is BELOW `start_hour*3600`
-    /// seconds; apply a `+24sa` offset from that point onward. `departure_time` follows the same offset
+    /// is at least `RAW_MIDNIGHT_MIN_BACKSTEP_SECS` before the previous time **and** BELOW
+    /// `start_hour*3600` seconds (both as written); apply a `+24sa` offset from that point onward. `departure_time` follows the same offset
     /// but does NOT trigger its own unwrap—so a real same-row `dep < arr` error (STM_007) is not hidden.
     /// Regressions ABOVE the threshold (real errors) are untouched; STM_008 continues to catch them.
     /// Monotonic trips keep offset 0 → rows are not rewritten.
@@ -896,13 +896,12 @@ impl StopTimesIndex {
             let slice = &mut self.rows[s as usize..e as usize];
             let mut offset: u32 = 0;
             let mut prev: Option<u32> = None;
-            let mut small_step_back = false;
             for st in slice.iter_mut() {
                 if st.arrival_secs < TIME_MALFORMED {
                     let raw = st.arrival_secs;
                     if let Some(p) = prev {
-                        if raw.saturating_add(offset) < p && raw < start_secs {
-                            small_step_back |= !raw_midnight_rollover(p - offset, raw);
+                        // A smaller step back is a wrong time, not a new day: STM_008 reports it.
+                        if raw < start_secs && raw_midnight_rollover(p.saturating_sub(offset), raw) {
                             offset += 86400;
                         }
                     }
@@ -926,7 +925,7 @@ impl StopTimesIndex {
                 let repeats_sequence = slice.windows(2).any(|w| {
                     w[0].stop_sequence().is_some() && w[0].stop_sequence() == w[1].stop_sequence()
                 });
-                if small_step_back || repeats_sequence {
+                if repeats_sequence {
                     doubtful.insert(trip_id.clone());
                 }
             }
@@ -7360,6 +7359,28 @@ mod tests {
             t2[1].arrival_time(),
             Some((7, 55, 0)),
             "gerçek hata (eşik üstü) korunur"
+        );
+
+        // A small step back after midnight is a wrong time, not another day, before and after a
+        // real midnight. 6 hours back is a midnight.
+        let times = |list: &[(u32, u32)]| -> Vec<Option<(u32, u32, u32)>> {
+            let recs: Vec<_> =
+                list.iter().zip(1..).map(|(&(h, m), seq)| rec("T3", seq, (h, m, 0))).collect();
+            let mut idx = StopTimesIndex::from_records(&recs);
+            idx.normalize_service_day(3);
+            idx.sorted_stops("T3").unwrap().iter().map(|st| st.arrival_time()).collect()
+        };
+        assert_eq!(times(&[(0, 10), (0, 5), (0, 20)]), [Some((0, 10, 0)), Some((0, 5, 0)), Some((0, 20, 0))]);
+        assert_eq!(
+            times(&[(23, 50), (0, 10), (0, 5), (1, 0)]),
+            [Some((23, 50, 0)), Some((24, 10, 0)), Some((24, 5, 0)), Some((25, 0, 0))]
+        );
+        assert_eq!(times(&[(8, 0), (2, 0)]), [Some((8, 0, 0)), Some((26, 0, 0))]);
+        assert_eq!(times(&[(7, 59), (2, 0)]), [Some((7, 59, 0)), Some((2, 0, 0))]);
+        // A second midnight, after times already written past 24:00 too.
+        assert_eq!(
+            times(&[(23, 0), (1, 0), (23, 0), (1, 0)]),
+            [Some((23, 0, 0)), Some((25, 0, 0)), Some((47, 0, 0)), Some((49, 0, 0))]
         );
 
         // start_hour = 0 → normalization disabled.
