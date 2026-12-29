@@ -612,14 +612,14 @@ pub fn analyze_with_files(
 
     #[cfg(feature = "parallel")]
     let parts: Vec<Vec<Notice>> = 'parts: {
-        // Running K6 tasks with unlimited parallelism on a large feed (>15M stop_times) raises peak RAM
-        // because each task has its own temporary maps. Small feeds run every task at once; a large
-        // feed runs one task at a time in WASM (browser memory limit) and three at a time on native —
-        // there, one at a time increased runtime by +1…+11% (2026-10-30, measurement of 5 feeds).
-        let large = records.stop_times_index.total_rows > crate::LARGE_STOP_TIMES_ROWS;
-        if large && !cfg!(target_family = "wasm") {
+        // Every task has its own temporary maps, so running all of them at once raises peak RAM. WASM
+        // runs one task at a time above 15M stop_times (browser memory limit). Native limits the
+        // tasks only above `K6_PHASED_ROWS`.
+        let rows = records.stop_times_index.total_rows;
+        if runs_k6_in_phases(rows) {
             break 'parts run_in_phases(&tasks, &task_names, 3);
         }
+        let large = cfg!(target_family = "wasm") && rows > crate::LARGE_STOP_TIMES_ROWS;
         let batch = if large { 1 } else { tasks.len() };
         let mut out: Vec<Vec<Notice>> = tasks.iter().map(|_| Vec::new()).collect();
         let order: Vec<usize> = (0..tasks.len()).collect();
@@ -668,6 +668,17 @@ pub fn analyze_with_files(
         skipped_checks,
         headway_coverage,
     }
+}
+
+/// Native runs at most three K6 tasks at a time above this many stop_times rows. Measured 2026-12-29:
+/// all at once, feeds of 17-21M rows took 9-18% less time for 0.1-0.5 GB more heap, but mdb-784 (65M
+/// rows) needed 1.8 GB more and took twice as long on a 16 GB computer.
+#[cfg(feature = "parallel")]
+const K6_PHASED_ROWS: usize = 30_000_000;
+
+#[cfg(feature = "parallel")]
+fn runs_k6_in_phases(rows: usize) -> bool {
+    !cfg!(target_family = "wasm") && rows > K6_PHASED_ROWS
 }
 
 /// K6 tasks that take long on a large feed, longest first (measured on four feeds of 14–21M rows).
@@ -28706,6 +28717,13 @@ mod task_order_tests {
         for name in K6_LONG_TASKS.into_iter().chain(K6_SECOND_PHASE) {
             assert!(source.contains(&format!("add_task!(\n        \"{name}\"")), "{name}");
         }
+    }
+
+    /// Row counts of be-gtfs (all tasks at once) and mdb-784 (its heap peak needs the limit).
+    #[test]
+    fn only_the_largest_feeds_limit_the_tasks() {
+        assert!(!runs_k6_in_phases(21_275_465));
+        assert!(runs_k6_in_phases(65_000_000));
     }
 
     #[test]
