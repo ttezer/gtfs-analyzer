@@ -2014,7 +2014,7 @@ fn straight_runs_over_open_water_are_no_shape_jumps() {
 /// finding for the feed; other jumps stay one by one.
 #[test]
 fn shapes_that_join_the_stops_with_straight_lines_are_one_finding() {
-    // Stops 0.2° (22 km) apart on one meridian, S7 and S8 28 km; the drawing starts `off` degrees
+    // Stops 0.2° (22 km) apart on one meridian, S3 and S4 like S7 and S8 28 km; the drawing starts `off` degrees
     // beside a stop. Every shape has one stretch from stop i to stop i+1 (its rows in reverse
     // order), SH0 one more to S2, where its trip does not go.
     let found = |shapes: usize, off: f64, skip: bool| {
@@ -2022,7 +2022,7 @@ fn shapes_that_join_the_stops_with_straight_lines_are_one_finding() {
         let mut trips = "route_id,service_id,trip_id,shape_id\n".to_string();
         let mut times = "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n".to_string();
         let mut points = "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n".to_string();
-        let lat = |i: usize| 30.0 + 0.2 * i as f64 + if i > 7 { 0.05 } else { 0.0 };
+        let lat = |i: usize| 30.0 + 0.2 * i as f64 + 0.05 * (usize::from(i > 3) + usize::from(i > 7)) as f64;
         for i in 0..=shapes + 1 {
             stops += &format!("S{i},Stop {i},{:.4},29.0\n", lat(i));
         }
@@ -2059,10 +2059,14 @@ fn shapes_that_join_the_stops_with_straight_lines_are_one_finding() {
     assert_eq!(get("message_variant"), "stop_to_stop");
     assert_eq!((get("jump_count"), get("shape_count")), ("51".into(), "51".into()));
     assert_eq!(get("longest_km"), "28");
-    // The longest stretch is the example, with its two ends, routes and a trip.
-    assert_eq!((get("shape_id"), get("from_lat"), get("to_lat")), ("SH7".into(), "31.4004".into(), "31.65".into()));
+    // The longest stretch is the example, with its two ends, routes and a trip. Of equal ones it is
+    // always the first shape by name (the shapes come in a random order).
+    assert_eq!((get("shape_id"), get("from_lat"), get("to_lat")), ("SH3".into(), "30.6004".into(), "30.85".into()));
+    for _ in 0..10 {
+        assert_eq!(found(51, 0.0004, false)[0].message, n.message);
+    }
     assert_eq!((get("from_seq"), get("to_seq")), ("1".into(), "2".into()));
-    assert_eq!((get("routes"), get("example_trip_id")), ("R1".into(), "T7".into()));
+    assert_eq!((get("routes"), get("example_trip_id")), ("R1".into(), "T3".into()));
     // Drawn 90 m beside the stop, or past a call in between: another cause.
     for other in [found(51, 0.0008, false), found(51, 0.0, true)] {
         assert_eq!((other.len(), summaries(&other)), (51, 0));

@@ -6383,7 +6383,9 @@ fn summarize_stop_to_stop_shapes(records: &EntityRecords, notices: &mut Vec<Noti
         d.and_then(|v| v.as_str().parse().ok()).unwrap_or(0.0)
     };
     let mut order: Vec<usize> = straight.iter().copied().collect();
-    order.sort_by(|&a, &b| km(b).total_cmp(&km(a)).then(a.cmp(&b)));
+    // Findings come in the random order of the shape map: equal stretches go by shape and segment.
+    let name = |i: usize| (notices[i].entity_id.as_deref(), segment_of(&notices[i]));
+    order.sort_by(|&a, &b| km(b).total_cmp(&km(a)).then_with(|| name(a).cmp(&name(b))));
     let first = &notices[order[0]];
     let (longest, example) = (km(order[0]), first.entity_id.clone().unwrap_or_default());
     let segment = segment_of(first).unwrap_or_default();
