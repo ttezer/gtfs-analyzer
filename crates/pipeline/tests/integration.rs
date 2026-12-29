@@ -4784,6 +4784,27 @@ fn dq021_flags_duplicate_rows_in_stop_areas_and_fare_rules() {
     }
 }
 
+/// DQ_021 counts each repeated fare rule once, however often it is written; an empty field is a
+/// value of its own and the column a value stands in matters.
+#[test]
+fn dq021_counts_each_repeated_fare_rule_once() {
+    let mut files = base_files();
+    files.push(("fare_attributes.txt", b"fare_id,price,currency_type,payment_method,transfers\nF1,2.50,USD,0,0\n"));
+    files.push((
+        "fare_rules.txt",
+        b"fare_id,route_id,origin_id,destination_id\nF1,R1,A,\nF1,R1,,A\nF1,R1,A,\nF1,,A,A\nF1,R1,A,\nF1,R1,B,A\nF1,,A,A\n",
+    ));
+    let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+    let finding = result
+        .notices
+        .iter()
+        .find(|n| n.rule_id == "DQ_021" && n.file.as_deref() == Some("fare_rules.txt"))
+        .expect("DQ_021");
+    assert_eq!(finding.observed_value.as_deref(), Some("2"));
+    let text = format!("{:?}", finding.details);
+    assert!(text.contains("F1, R1, A, , ") && text.contains("F1, , A, A, "), "{text}");
+}
+
 // ── PTH_031: a stop with stop_access=1 cannot be a pathway endpoint ──────────
 //
 // Spec `pathways.from_stop_id`/`to_stop_id`: "Values for stop_id that identify stations

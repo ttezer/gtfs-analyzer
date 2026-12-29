@@ -9523,21 +9523,31 @@ fn check_data_quality(
             ));
         }
 
-        for dup in composite_dups(
-            records
-                .fare_rules
-                .iter()
-                .filter(|_| availability.present_and_available("fare_rules.txt"))
-                .map(|r| {
-                    vec![
-                        r.fare_id.clone(),
-                        opt(&r.route_id),
-                        opt(&r.origin_id),
-                        opt(&r.destination_id),
-                        opt(&r.contains_id),
-                    ]
-                }),
-        ) {
+        // fare_rules.txt can have over a million rows, so its values are compared as numbers
+        // instead of building a text per row as `composite_dups` does.
+        let mut fare_rule_dups: Vec<String> = Vec::new();
+        if availability.present_and_available("fare_rules.txt") {
+            let mut numbers: FxHashMap<&str, u32> = FxHashMap::default();
+            let mut seen: FxHashSet<[u32; 5]> = FxHashSet::default();
+            let mut reported: FxHashSet<[u32; 5]> = FxHashSet::default();
+            for r in &records.fare_rules {
+                let fields = [
+                    r.fare_id.as_str(),
+                    r.route_id.as_deref().unwrap_or(""),
+                    r.origin_id.as_deref().unwrap_or(""),
+                    r.destination_id.as_deref().unwrap_or(""),
+                    r.contains_id.as_deref().unwrap_or(""),
+                ];
+                let key = fields.map(|text| {
+                    let next = numbers.len() as u32;
+                    *numbers.entry(text).or_insert(next)
+                });
+                if !seen.insert(key) && reported.insert(key) {
+                    fare_rule_dups.push(fields.join(", "));
+                }
+            }
+        }
+        for dup in fare_rule_dups {
             notices.push(k6_notice(ctr, "DQ_021", EntityType::Row,
                 Some(format!("fare_rules.txt: {dup}")), None,
                 "fare_rules.txt", None, Some("fare_id|route_id|origin_id|destination_id|contains_id"),

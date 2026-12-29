@@ -149,7 +149,7 @@ impl SkippedLines {
     }
 
     /// Records `count` skipped lines right before kept row `next_row`.
-    fn skip(&mut self, next_row: usize, count: u64) {
+    pub(crate) fn skip(&mut self, next_row: usize, count: u64) {
         if count == 0 {
             return;
         }
@@ -1428,6 +1428,8 @@ pub(crate) struct Dq016Acc {
     sample_records: std::collections::BTreeMap<String, (u64, String)>,
     /// The key column (name, index), chosen once from the headers; `Some(None)` when none.
     key: Option<Option<(String, usize)>>,
+    /// Columns (by index) already in `cols` and `samples`: their later rows are only counted.
+    known: Vec<bool>,
     pub first_line: Option<u64>,
     last_line: u64,
 }
@@ -1470,6 +1472,11 @@ impl Dq016Acc {
                     self.first_line = Some(line);
                 }
             }
+            if self.known.get(i) == Some(&true) {
+                continue;
+            }
+            self.known.resize(self.known.len().max(i + 1), false);
+            self.known[i] = true;
             self.cols.insert(name.to_string());
             if !self.samples.contains_key(name) {
                 self.samples.insert(name.to_string(), s.to_string());
@@ -6537,6 +6544,20 @@ mod tests {
             !k1.notices.iter().any(|n| n.rule_id == "ARC_034"),
             "tek alan eşleşmesi ARC_034 üretmemeli"
         );
+    }
+
+    #[test]
+    fn dq016_finds_padded_columns_in_any_order() {
+        let headers = ["fare_id", "route_id", "origin_id"].map(String::from);
+        let mut acc = Dq016Acc::default();
+        for (line, row) in [(2, ["F1", "R1", " A"]), (3, ["F1", "R1", " B"]), (4, [" F1", "R1", "A"]), (5, ["F1", " R1", " A"])] {
+            acc.observe(line, row.into_iter(), &headers);
+        }
+        assert_eq!(acc.rows, 4);
+        assert_eq!(acc.summary("fare_rules.txt").unwrap().2, "fare_id, origin_id, route_id");
+        let samples: Vec<_> = acc.samples.iter().map(|(field, value)| (field.as_str(), value.as_str())).collect();
+        assert_eq!(samples, [("fare_id", " F1"), ("origin_id", " A"), ("route_id", " R1")]);
+        assert_eq!(acc.sample_records["route_id"].0, 5);
     }
 
     #[test]

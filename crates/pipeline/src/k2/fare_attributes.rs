@@ -19,7 +19,7 @@ pub struct FareAttributeRecord {
     pub transfers: Option<u32>,
     pub transfer_duration: Option<u32>,
     pub agency_id: Option<String>,
-    /// The file's column names; all records share the same list.
+    /// The file's column names; the records of a run (`ROWS_PER_RUN`) share one list.
     pub columns: Arc<[String]>,
     /// The row's raw values (in `columns` order; extra cells are discarded).
     ///
@@ -56,6 +56,39 @@ pub(super) fn validate_fare_attributes_with_suppression(
     validate_fare_attributes_inner(file, true)
 }
 
+/// What a run of consecutive rows gave.
+#[derive(Default)]
+struct CheckedRows {
+    records: Vec<FareAttributeRecord>,
+    notices: Vec<gtfs_core::Notice>,
+    whitespace_suppressions: WhitespaceSuppressions,
+    counter: u32,
+    // FAR_013: ONE summary per file — one feed produced 1.1M rows in the measurement.
+    iso_bad: u64,
+    iso_first: Option<(u64, String, String)>,
+}
+
+impl CheckedRows {
+    /// Adds the run that follows. Each run numbers its findings from 1, so they continue here.
+    fn append(&mut self, mut next: CheckedRows) {
+        if self.counter > 0 {
+            for (n, finding) in (self.counter + 1..).zip(&mut next.notices) {
+                finding.id = format!("k2/{}#{n}", finding.rule_id);
+            }
+        }
+        self.counter += next.counter;
+        self.records.append(&mut next.records);
+        self.notices.append(&mut next.notices);
+        self.whitespace_suppressions.merge(next.whitespace_suppressions);
+        self.iso_bad += next.iso_bad;
+        self.iso_first = self.iso_first.take().or(next.iso_first);
+    }
+}
+
+/// Rows checked together on one thread. Smaller files are checked in one run.
+const ROWS_PER_RUN: usize = 8_192;
+const RUNS_AT_ONCE: usize = 16;
+
 fn validate_fare_attributes_inner(
     file: &RawFile,
     suppress_whitespace_derivatives: bool,
@@ -64,17 +97,80 @@ fn validate_fare_attributes_inner(
     Vec<gtfs_core::Notice>,
     WhitespaceSuppressions,
 ) {
-    let mut notices = Vec::new();
-    let mut records = Vec::new();
-    let mut whitespace_suppressions = WhitespaceSuppressions::default();
-    let mut counter = 0;
-    // FAR_013: ONE summary per file — one feed produced 1.1M rows in the measurement.
-    let mut iso_bad: u64 = 0;
-    let mut iso_first: Option<(u64, String, String)> = None;
+    let mut all = CheckedRows::default();
+    all.records.reserve_exact(file.rows.len());
+    // A few runs at a time: their results are held twice until they are joined.
+    for (batch, rows) in file.rows.chunks(ROWS_PER_RUN * RUNS_AT_ONCE).enumerate() {
+        let check = |(run, rows): (usize, &[Vec<SmolStr>])| {
+            let first_row = (batch * RUNS_AT_ONCE + run) * ROWS_PER_RUN;
+            check_rows(file, first_row, rows, suppress_whitespace_derivatives)
+        };
+        #[cfg(feature = "parallel")]
+        let runs: Vec<CheckedRows> = {
+            use rayon::prelude::*;
+            rows.par_chunks(ROWS_PER_RUN).enumerate().map(check).collect()
+        };
+        #[cfg(not(feature = "parallel"))]
+        let runs = rows.chunks(ROWS_PER_RUN).enumerate().map(check);
+        for run in runs {
+            all.append(run);
+        }
+    }
+    let CheckedRows { records, mut notices, whitespace_suppressions, mut counter, iso_bad, iso_first } = all;
+
+    // FAR_013: one summary per FILE (DQ_016/ARC_032 pattern). Per-row emission meant
+    // 2 million notices in the measurement, with 99.7% coming from two feeds.
+    if let Some((line, amount, currency)) = iso_first {
+        // ⚠️ `None` = the code is not in the table or its decimal places are undefined;
+        // the message must say this instead of inventing a "2 places" expectation.
+        let minor_unit = iso4217_minor_unit(&currency);
+        let want_value = minor_unit.map_or_else(|| "undefined".to_string(), |u| u.to_string());
+        // An undefined minor unit is its own sentence, so the Turkish dictionary can say "tanımsız".
+        let want = minor_unit.map_or_else(
+            || "decimal places undefined".to_string(),
+            |u| format!("{u} decimal places expected"),
+        );
+        notices.push(make_k2_notice(
+            &mut counter, "FAR_013", EntityType::File, None, None,
+            &file.name, Some(line), Some("price"),
+            Some(format!("{iso_bad} rows")), Some(format!("{want_value} decimal places")),
+            format!(
+                "fare_attributes.txt has {iso_bad} amounts without the ISO 4217 decimal places of their currency \
+                 (e.g. line {line}: amount {amount} in {currency} — {want})."
+            ),
+            "Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).",
+        ));
+        // Planner context: the first amount and currency as written.
+        if let Some(last) = notices.last_mut() {
+            let d = last.details.get_or_insert_with(Default::default);
+            d.insert("example_amount".to_string(), amount.to_string());
+            d.insert("example_currency".to_string(), currency.to_string());
+        }
+    }
+
+    (records, notices, whitespace_suppressions)
+}
+
+/// Checks `rows`, the first of which is row `first_row` of the file.
+fn check_rows(
+    file: &RawFile,
+    first_row: usize,
+    rows: &[Vec<SmolStr>],
+    suppress_whitespace_derivatives: bool,
+) -> CheckedRows {
+    let CheckedRows {
+        mut records,
+        mut notices,
+        mut whitespace_suppressions,
+        mut counter,
+        mut iso_bad,
+        mut iso_first,
+    } = CheckedRows::default();
+    // Every row counts its use of the list; one shared by all threads would make them wait.
     let columns = shared_columns(&file.headers);
 
-    for (row_idx, row) in file.rows.iter().enumerate() {
-        let line = file.line_of(row_idx);
+    for (row_idx, row) in rows.iter().enumerate() {
+        let line = file.line_of(first_row + row_idx);
         let row_map = build_row_map(&columns, row);
         let first_notice = notices.len();
         let fare_id = get_raw_field(&row_map, "fare_id").unwrap_or("").to_string();
@@ -328,37 +424,7 @@ fn validate_fare_attributes_inner(
         });
     }
 
-    // FAR_013: one summary per FILE (DQ_016/ARC_032 pattern). Per-row emission meant
-    // 2 million notices in the measurement, with 99.7% coming from two feeds.
-    if let Some((line, amount, currency)) = iso_first {
-        // ⚠️ `None` = the code is not in the table or its decimal places are undefined;
-        // the message must say this instead of inventing a "2 places" expectation.
-        let minor_unit = iso4217_minor_unit(&currency);
-        let want_value = minor_unit.map_or_else(|| "undefined".to_string(), |u| u.to_string());
-        // An undefined minor unit is its own sentence, so the Turkish dictionary can say "tanımsız".
-        let want = minor_unit.map_or_else(
-            || "decimal places undefined".to_string(),
-            |u| format!("{u} decimal places expected"),
-        );
-        notices.push(make_k2_notice(
-            &mut counter, "FAR_013", EntityType::File, None, None,
-            &file.name, Some(line), Some("price"),
-            Some(format!("{iso_bad} rows")), Some(format!("{want_value} decimal places")),
-            format!(
-                "fare_attributes.txt has {iso_bad} amounts without the ISO 4217 decimal places of their currency \
-                 (e.g. line {line}: amount {amount} in {currency} — {want})."
-            ),
-            "Write amounts with the decimal places of their currency (for example 0.90 for EUR, 150 for JPY).",
-        ));
-        // Planner context: the first amount and currency as written.
-        if let Some(last) = notices.last_mut() {
-            let d = last.details.get_or_insert_with(Default::default);
-            d.insert("example_amount".to_string(), amount.to_string());
-            d.insert("example_currency".to_string(), currency.to_string());
-        }
-    }
-
-    (records, notices, whitespace_suppressions)
+    CheckedRows { records, notices, whitespace_suppressions, counter, iso_bad, iso_first }
 }
 
 // This helper handles different FAR enum fields with the same explicit parse/emit table;
@@ -444,6 +510,41 @@ mod tests {
             raw_text: None,
             zip_entry_name: None,
             skipped: Default::default(),
+        }
+    }
+
+    /// A file longer than one run must read as if it were checked row by row.
+    #[test]
+    fn a_long_file_gives_the_findings_of_checking_it_in_one_run() {
+        let n = ROWS_PER_RUN * (RUNS_AT_ONCE + 1) + 100;
+        let ids: Vec<String> = (0..n).map(|i| format!("F{i}")).collect();
+        let rows = (0..n)
+            .map(|i| {
+                let id = if i % 9_973 == 0 { "" } else { ids[i].as_str() };
+                // The first amount with wrong decimals stands in the second run.
+                let price = match i {
+                    _ if i > ROWS_PER_RUN + 5 && i % 5_003 == 0 => "2.5",
+                    _ if i % 7_001 == 0 => " 2.50",
+                    _ if i % 6_007 == 0 => "-1.00",
+                    _ => "2.50",
+                };
+                vec![id, price, if i % 8_009 == 0 { "XXX" } else { "EUR" }, if i % 4_001 == 0 { "7" } else { "0" }, "0"]
+            })
+            .collect();
+        let mut file = make_file(&["fare_id", "price", "currency_type", "payment_method", "transfers"], rows);
+        file.skipped.skip(ROWS_PER_RUN + 3, 2);
+        for suppress in [false, true] {
+            let expected = check_rows(&file, 0, &file.rows, suppress);
+            let (records, mut notices, suppressions) = validate_fare_attributes_inner(&file, suppress);
+            let summary = notices.pop().unwrap();
+            assert_eq!((summary.rule_id.as_str(), summary.line), ("FAR_013", expected.iso_first.map(|f| f.0)));
+            assert_eq!(summary.id, format!("k2/FAR_013#{}", expected.counter + 1));
+            assert_eq!(summary.observed_value, Some(format!("{} rows", expected.iso_bad)));
+            assert!(expected.counter > 50 && expected.iso_bad > 10);
+            assert_eq!(format!("{notices:?}"), format!("{:?}", expected.notices));
+            assert_eq!(format!("{suppressions:?}"), format!("{:?}", expected.whitespace_suppressions));
+            assert_eq!(format!("{suppressions:?}").contains("FAR_002"), suppress);
+            assert_eq!(format!("{records:?}"), format!("{:?}", expected.records));
         }
     }
 
