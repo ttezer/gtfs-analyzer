@@ -479,6 +479,17 @@ fn row_time_label(secs: u32, raw: Option<&str>) -> String {
     }
 }
 
+/// `filter_map` over `items` on several threads, keeping the order; one by one without threads.
+fn filter_map_ordered<T: Sync, U: Send>(items: &[T], f: impl Fn(&T) -> Option<U> + Sync) -> Vec<U> {
+    #[cfg(feature = "parallel")]
+    {
+        use rayon::prelude::*;
+        items.par_iter().with_min_len(256).filter_map(&f).collect()
+    }
+    #[cfg(not(feature = "parallel"))]
+    items.iter().filter_map(f).collect()
+}
+
 impl StopTimesIndex {
     /// STM_003/004: let the planner see which stop has the malformed time and the times of the previous
     /// and next stops. Neighboring rows are unknown while streaming, so they are found by line number
@@ -787,8 +798,7 @@ impl StopTimesIndex {
     /// applied here. Small within-day regressions (such as 08:00 → 07:55) are left to STM_008;
     /// a large backward jump strongly indicates raw 00:xx notation.
     pub fn find_raw_midnight_wraps(&self) -> Vec<MidnightViolation> {
-        let mut violations = Vec::new();
-        for (trip_id, &(s, e)) in &self.trip_ranges {
+        self.collect_from_trips(|trip_id, s, e, violations| {
             let slice = &self.rows[s as usize..e as usize];
             let mut prev = None;
             for st in slice {
@@ -810,8 +820,7 @@ impl StopTimesIndex {
                     prev = Some(raw);
                 }
             }
-        }
-        violations
+        })
     }
 
     /// Compatibility measurement for the old aggregate API; production emit uses the event list.
@@ -823,8 +832,7 @@ impl StopTimesIndex {
     /// STM_049 now uses the same GTFS Spec basis as STM_048, so this count is also independent of
     /// `service_day_start_hour`.
     pub fn find_raw_same_row_midnight_departures(&self) -> Vec<MidnightViolation> {
-        let mut violations = Vec::new();
-        for (trip_id, &(s, e)) in &self.trip_ranges {
+        self.collect_from_trips(|trip_id, s, e, violations| {
             for st in &self.rows[s as usize..e as usize] {
                 if st.arrival_secs >= TIME_MALFORMED || st.departure_secs >= TIME_MALFORMED {
                     continue;
@@ -841,8 +849,23 @@ impl StopTimesIndex {
                     });
                 }
             }
-        }
-        violations
+        })
+    }
+
+    /// Runs `check` on every trip and joins what it pushes in the order of `trip_ranges`.
+    fn collect_from_trips(
+        &self,
+        check: impl Fn(&SmolStr, u32, u32, &mut Vec<MidnightViolation>) + Sync,
+    ) -> Vec<MidnightViolation> {
+        let trips: Vec<_> = self.trip_ranges.iter().collect();
+        filter_map_ordered(&trips, |&(trip_id, &(s, e))| {
+            let mut found = Vec::new();
+            check(trip_id, s, e, &mut found);
+            (!found.is_empty()).then_some(found)
+        })
+        .into_iter()
+        .flatten()
+        .collect()
     }
 
     pub fn count_raw_same_row_midnight_departures(&self) -> u32 {
@@ -5366,12 +5389,19 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
     // rows has rows somewhere else in the file.
     let mut runs = vec![0u8; n_trips];
     let mut prev_trip = u32::MAX;
-    for &ti in &st.row_trip {
+    // Most files are written in the output order already; then nothing has to move.
+    let mut in_order = true;
+    let mut prev_seq = 0;
+    for (&ti, row) in st.row_trip.iter().zip(&st.all_rows) {
         counts[ti as usize] += 1;
         if ti != prev_trip {
             runs[ti as usize] = runs[ti as usize].saturating_add(1);
+            in_order &= prev_trip == u32::MAX || ti > prev_trip;
             prev_trip = ti;
+        } else {
+            in_order &= row.sequence >= prev_seq;
         }
+        prev_seq = row.sequence;
     }
     // offsets[i] = start of trip i in rows; offsets[n_trips] = total.
     let mut offsets = vec![0u32; n_trips + 1];
@@ -5392,70 +5422,96 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
     // no equal-key nondeterminism. Exactly the old behavior: trip grouping + within-trip
     // stable-by-sequence (file-order ties) == this total-order key.
     let n = st.all_rows.len();
-    let mut perm: Vec<u32> = (0..n as u32).collect();
-    let _t_sort = crate::timing::Timer::start("K2::st::fin::sort");
-    perm.sort_unstable_by(|&a, &b| {
-        let (ia, ib) = (a as usize, b as usize);
-        st.row_trip[ia]
-            .cmp(&st.row_trip[ib])
-            .then_with(|| st.all_rows[ia].sequence.cmp(&st.all_rows[ib].sequence))
-            .then_with(|| a.cmp(&b))
-    });
-    drop(_t_sort);
-    crate::timing::mem_note(&format!(
-        "K2 finalize temp: perm len/cap {}/{} ~{:.1}MB",
-        perm.len(),
-        perm.capacity(),
-        perm.capacity() as f64 * std::mem::size_of::<u32>() as f64 / 1_048_576.0,
-    ));
-    st.log_mem_report("after-sort");
-    crate::timing::mem_log("K2 after stop_times perm sort");
-    // Experiment B: invert perm in place without allocating a second `dest` Vec.
-    // Sort result is perm[pos] = src; cycle-swap needs the direction src → pos.
-    // The high bit is safe as a temporary visited marker: real indices in these WASM feeds are below
-    // 2^31, and no second 228 MB buffer is created.
-    const PERM_MARK: u32 = 1 << 31;
-    debug_assert!(n < PERM_MARK as usize);
-    for i in 0..n {
-        if perm[i] & PERM_MARK != 0 {
-            continue;
+    if in_order {
+        drop(std::mem::take(&mut st.row_trip));
+    } else {
+        let mut perm: Vec<u32> = vec![0; n];
+        let _t_sort = crate::timing::Timer::start("K2::st::fin::sort");
+        // Place each trip's rows in its range in file order, then sort only the trips that need it.
+        let mut next: Vec<u32> = offsets[..n_trips].to_vec();
+        for (src, &ti) in st.row_trip.iter().enumerate() {
+            let at = &mut next[ti as usize];
+            perm[*at as usize] = src as u32;
+            *at += 1;
         }
-        let mut current = i;
-        let mut next = perm[current] as usize;
-        loop {
-            let next_next = perm[next] as usize;
-            perm[next] = PERM_MARK | current as u32;
-            current = next;
-            next = next_next;
-            if next == i {
-                break;
+        drop(next);
+        let all_rows = &st.all_rows;
+        let key = |&src: &u32| (all_rows[src as usize].sequence, src);
+        let sort_trip = |trip: &mut [u32]| {
+            if !trip.is_sorted_by_key(key) {
+                trip.sort_unstable_by_key(key);
+            }
+        };
+        let mut trips = Vec::with_capacity(n_trips);
+        let mut rest = perm.as_mut_slice();
+        for &count in &counts {
+            let (trip, tail) = std::mem::take(&mut rest).split_at_mut(count as usize);
+            trips.push(trip);
+            rest = tail;
+        }
+        #[cfg(feature = "parallel")]
+        {
+            use rayon::prelude::*;
+            trips.into_par_iter().for_each(sort_trip);
+        }
+        #[cfg(not(feature = "parallel"))]
+        trips.into_iter().for_each(sort_trip);
+        drop(_t_sort);
+        crate::timing::mem_note(&format!(
+            "K2 finalize temp: perm len/cap {}/{} ~{:.1}MB",
+            perm.len(),
+            perm.capacity(),
+            perm.capacity() as f64 * std::mem::size_of::<u32>() as f64 / 1_048_576.0,
+        ));
+        st.log_mem_report("after-sort");
+        crate::timing::mem_log("K2 after stop_times perm sort");
+        // Experiment B: invert perm in place without allocating a second `dest` Vec.
+        // Sort result is perm[pos] = src; cycle-swap needs the direction src → pos.
+        // The high bit is safe as a temporary visited marker: real indices in these WASM feeds are below
+        // 2^31, and no second 228 MB buffer is created.
+        const PERM_MARK: u32 = 1 << 31;
+        debug_assert!(n < PERM_MARK as usize);
+        for i in 0..n {
+            if perm[i] & PERM_MARK != 0 {
+                continue;
+            }
+            let mut current = i;
+            let mut next = perm[current] as usize;
+            loop {
+                let next_next = perm[next] as usize;
+                perm[next] = PERM_MARK | current as u32;
+                current = next;
+                next = next_next;
+                if next == i {
+                    break;
+                }
+            }
+            perm[i] = PERM_MARK | current as u32;
+        }
+        for value in &mut perm {
+            *value &= !PERM_MARK;
+        }
+        crate::timing::mem_note(&format!(
+            "K2 finalize temp: perm inverse in-place len/cap {}/{} ~{:.1}MB",
+            perm.len(),
+            perm.capacity(),
+            perm.capacity() as f64 * std::mem::size_of::<u32>() as f64 / 1_048_576.0,
+        ));
+        drop(std::mem::take(&mut st.row_trip)); // perm built; free the 4B/row tag ONCE before applying in place
+                                                // perm[src] = pos. Cycle-swap is applied without a second Vec.
+        st.log_mem_report("after-row_trip-perm-drop");
+        crate::timing::mem_log("K2 after stop_times perm inverse");
+        let _t_perm = crate::timing::Timer::start("K2::st::fin::permute");
+        for k in 0..n {
+            while perm[k] as usize != k {
+                let d = perm[k] as usize;
+                st.all_rows.swap(k, d);
+                perm.swap(k, d);
             }
         }
-        perm[i] = PERM_MARK | current as u32;
+        drop(_t_perm);
+        drop(perm);
     }
-    for value in &mut perm {
-        *value &= !PERM_MARK;
-    }
-    crate::timing::mem_note(&format!(
-        "K2 finalize temp: perm inverse in-place len/cap {}/{} ~{:.1}MB",
-        perm.len(),
-        perm.capacity(),
-        perm.capacity() as f64 * std::mem::size_of::<u32>() as f64 / 1_048_576.0,
-    ));
-    drop(std::mem::take(&mut st.row_trip)); // perm built; free the 4B/row tag ONCE before applying in place
-                                            // perm[src] = pos. Cycle-swap is applied without a second Vec.
-    st.log_mem_report("after-row_trip-perm-drop");
-    crate::timing::mem_log("K2 after stop_times perm inverse");
-    let _t_perm = crate::timing::Timer::start("K2::st::fin::permute");
-    for k in 0..n {
-        while perm[k] as usize != k {
-            let d = perm[k] as usize;
-            st.all_rows.swap(k, d);
-            perm.swap(k, d);
-        }
-    }
-    drop(_t_perm);
-    drop(perm);
     let rows = st.all_rows; // zero-copy: yerinde gruplandi + siralandi
     crate::timing::mem_log("K2 after stop_times in-place permute");
 
@@ -5482,7 +5538,18 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
         let mut stm032_tail = PendingTail::default();
         let mut stm056_tail = PendingTail::default();
         // trips_agg is a HashMap; walk by trip_id for deterministic emission order.
-        let mut tids: Vec<&SmolStr> = st.trips_agg.keys().collect();
+        // Only trips with a violating pair matter below, and they are few.
+        let all: Vec<(&SmolStr, u32)> = st.trips_agg.iter().map(|(tid, agg)| (tid, agg.idx)).collect();
+        let mut tids: Vec<&SmolStr> = filter_map_ordered(&all, |&(tid, i)| {
+            let trip = &rows[offsets[i as usize] as usize..offsets[i as usize + 1] as usize];
+            trip.windows(2)
+                .any(|w| {
+                    (w[0].sequence != u32::MAX && w[0].sequence == w[1].sequence)
+                        || w[1].dist_f32 <= w[0].dist_f32
+                })
+                .then_some(tid)
+        });
+        drop(all);
         tids.sort_unstable();
         for tid in tids {
             if tid.is_empty() {
@@ -5744,26 +5811,38 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
     index.flex_map = st.flex_map;
     index.boarding_restrictions = st.boarding_restrictions;
     let _t_maps = crate::timing::Timer::start("K2::st::fin::maps");
-    for (tid, agg) in st.trips_agg {
-        if tid.is_empty() {
-            continue; // empty trip_id does not enter output (original `if !trip_id.is_empty()` guard)
-        }
-        let i = agg.idx as usize;
-        index
-            .trip_ranges
-            .insert(tid.clone(), (offsets[i], offsets[i + 1]));
+    // An empty trip_id does not enter the output. Every map gets the trips in the same order.
+    let trips: Vec<(SmolStr, TripAgg)> =
+        st.trips_agg.into_iter().filter(|(tid, _)| !tid.is_empty()).collect();
+    let range = |agg: &TripAgg| (offsets[agg.idx as usize], offsets[agg.idx as usize + 1]);
+    let ranges = || trips.iter().for_each(|(tid, agg)| {
+        index.trip_ranges.insert(tid.clone(), range(agg));
+    });
+    let ids = || trips.iter().for_each(|(tid, _)| {
         index.trip_id_set.insert(tid.clone());
-        index
-            .trip_first_line
-            .insert(tid.clone(), agg.first_line as u64);
+    });
+    let lines = || trips.iter().for_each(|(tid, agg)| {
+        index.trip_first_line.insert(tid.clone(), agg.first_line as u64);
+    });
+    let flags = || for (tid, agg) in &trips {
         if agg.continuous {
             index.continuous_trips.insert(tid.clone());
         }
-        if runs.get(i).is_some_and(|&r| r > 1) {
+        if runs.get(agg.idx as usize).is_some_and(|&r| r > 1) {
             index.scattered_trips.insert(tid.clone());
         }
-        // stop_idx_set removed from TripAgg—trip_stop_set is built below.
+    };
+    #[cfg(feature = "parallel")]
+    rayon::join(|| rayon::join(ranges, ids), || rayon::join(lines, flags));
+    #[cfg(not(feature = "parallel"))]
+    {
+        let (mut ranges, mut ids, mut lines, mut flags) = (ranges, ids, lines, flags);
+        ranges();
+        ids();
+        lines();
+        flags();
     }
+    drop(trips);
     drop(_t_maps);
 
     // STM_048: record the raw GTFS service-day violation BEFORE normalization.
@@ -5861,10 +5940,8 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
     crate::timing::mem_log("K2 before trip_stop_set rebuild (st.trips_agg freed)");
     if build_trip_stop_set {
         let _t_tss = crate::timing::Timer::start("K2::st::fin::trip_stop_set");
-        for (tid, &(s, e)) in &index.trip_ranges {
-            if s == e {
-                continue;
-            }
+        let trips: Vec<_> = index.trip_ranges.iter().collect();
+        let sets = filter_map_ordered(&trips, |&(tid, &(s, e))| {
             let mut set: Vec<u32> = index.rows[s as usize..e as usize]
                 .iter()
                 .map(|st| st.stop_idx)
@@ -5872,9 +5949,11 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 .collect();
             set.sort_unstable();
             set.dedup();
-            if !set.is_empty() {
-                index.trip_stop_set.insert(tid.clone(), set);
-            }
+            (!set.is_empty()).then(|| (tid.clone(), set))
+        });
+        drop(trips);
+        for (tid, set) in sets {
+            index.trip_stop_set.insert(tid, set);
         }
     } else {
         crate::timing::mem_note("trip_stop_set skipped: K4 consumer files absent");
@@ -7256,6 +7335,110 @@ mod tests {
             raw_text: Some(text),
             zip_entry_name: None,
             skipped: Default::default(),
+        }
+    }
+
+    /// However the rows are ordered in the file, each trip gets its own rows by stop_sequence (an
+    /// empty one last, equal ones in file order), and the checks that follow see exactly those. The
+    /// expected values are worked out here from the rows, without the index.
+    #[test]
+    fn rows_are_grouped_by_trip_whatever_the_order_of_the_file() {
+        type Row = (usize, Option<u32>, u32, u32, u32, u32);
+        let mut seed = 7u64;
+        let mut rnd = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        // (trip, sequence, stop, arrival, departure, distance); a few trips break a rule.
+        let mut sorted: Vec<Row> = Vec::new();
+        for trip in 0..900 {
+            for k in 0..(1 + trip % 6) as u32 {
+                let seq = match trip {
+                    100 | 700 if k > 0 => Some(k - 1),
+                    200 if k > 0 => None,
+                    _ => Some(k),
+                };
+                let time = if trip == 299 && k >= 3 { 60 * k } else { 86_000 + 60 * k };
+                let left = if trip == 401 && k == 2 { 30 } else { time };
+                let dist = if trip == 503 { 5 } else { k };
+                sorted.push((trip, seq, (trip as u32 + k) % 11, time, left, dist));
+            }
+        }
+        let clock = |s: u32| format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60);
+        for order in ["sorted", "swapped", "reversed", "halves", "rotated", "one trip apart", "shuffled"] {
+            let mut rows = sorted.clone();
+            let n = rows.len();
+            match order {
+                "sorted" => {}
+                "swapped" => rows.swap(1500, 1501),
+                "reversed" => rows.reverse(),
+                "halves" => rows = (0..2).flat_map(|h| sorted.iter().skip(h).step_by(2).copied()).collect(),
+                "rotated" => rows.rotate_left(1000),
+                "one trip apart" => {
+                    let row = rows.remove(1200);
+                    rows.push(row);
+                }
+                _ => (1..n).rev().for_each(|i| rows.swap(i, rnd(i + 1))),
+            }
+            let mut text = "trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n".to_string();
+            for &(trip, seq, stop, arrival, departure, dist) in &rows {
+                let seq = seq.map(|s| s.to_string()).unwrap_or_default();
+                text += &format!("T{trip},{},{},S{stop},{seq},{dist}\n", clock(arrival), clock(departure));
+            }
+            let headers = text.lines().next().unwrap().split(',').collect();
+            let mut file = make_file(headers, vec![]);
+            file.raw_text = Some(text.clone());
+            let (index, notices) =
+                validate_stop_times_with_limits_and_trip_stop_set(&file, None, false, None, None, true);
+
+            let mut found: Vec<(&str, u64)> = Vec::new();
+            for trip in 0..900 {
+                let id = format!("T{trip}");
+                let mut own: Vec<(u64, Row)> = rows
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, row)| row.0 == trip)
+                    .map(|(i, row)| (i as u64 + 2, *row))
+                    .collect();
+                assert_eq!(index.trip_first_line[id.as_str()], own[0].0, "{order} {id}");
+                let apart = own.windows(2).any(|w| w[1].0 != w[0].0 + 1);
+                assert_eq!(index.scattered_trips.contains(id.as_str()), apart, "{order} {id}");
+                assert!(index.trip_id_set.contains(id.as_str()));
+                own.sort_by_key(|(_, row)| row.1.unwrap_or(u32::MAX));
+                let got = index.sorted_stops(&id).unwrap();
+                assert!(got.iter().map(|r| r.line as u64).eq(own.iter().map(|r| r.0)), "{order} {id}");
+                let stops = |ids: &mut dyn Iterator<Item = String>| ids.collect::<std::collections::BTreeSet<_>>();
+                assert_eq!(
+                    stops(&mut index.trip_stop_set[id.as_str()].iter().map(|&i| index.stop_id_of_idx(i).to_string())),
+                    stops(&mut own.iter().map(|(_, row)| format!("S{}", row.2))),
+                    "{order} {id}"
+                );
+                for (_, row) in own.iter().filter(|(_, row)| raw_midnight_rollover(row.3, row.4)) {
+                    let line = own.iter().find(|(_, r)| r == row).unwrap().0;
+                    found.push(("STM_049", line));
+                }
+                for pair in own.windows(2) {
+                    let ((_, a), (line, b)) = (pair[0], pair[1]);
+                    if raw_midnight_rollover(a.3, b.3) {
+                        found.push(("STM_048", line));
+                    }
+                    if a.1.is_some() && a.1 == b.1 {
+                        found.push(("STM_032", line));
+                    }
+                    if b.5 <= a.5 {
+                        found.push(("STM_056", line));
+                    }
+                }
+            }
+            for rule in ["STM_032", "STM_048", "STM_049", "STM_056"] {
+                assert!(found.iter().any(|f| f.0 == rule), "{order}: the rows should break {rule}");
+                let mut lines: Vec<u64> = found.iter().filter(|f| f.0 == rule).map(|f| f.1).collect();
+                let mut got: Vec<u64> =
+                    notices.iter().filter(|n| n.rule_id == rule).map(|n| n.line.unwrap()).collect();
+                lines.sort();
+                got.sort();
+                assert_eq!(got, lines, "{order} {rule}");
+            }
         }
     }
 
