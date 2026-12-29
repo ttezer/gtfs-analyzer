@@ -1958,6 +1958,58 @@ fn an_unreadable_routes_file_does_not_measure_railways_as_buses() {
     assert_eq!(found(b"route_id,agency_id,route_short_name,route_type\nR1,1,101,2\n\xFE\n"), ["SH2"]);
 }
 
+/// A ferry or an aircraft goes straight from stop to stop: GEO_006/007 accept a straight run as long
+/// as the farthest two consecutive stops of the shape's trips, but no longer one.
+#[test]
+fn straight_runs_over_open_water_are_no_shape_jumps() {
+    // S1–S2 22 km, S2–S3 89 km, S1–S3 111 km. The shape is one straight run between two latitudes.
+    let found = |route_type: u32, trips: &[&[&str]], (from, to): (f64, f64)| -> Vec<String> {
+        let routes = format!("route_id,agency_id,route_short_name,route_type\nR1,1,1,{route_type}\nR2,1,2,3\n");
+        let shapes = format!(
+            "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,{from},29.0,1\nSH1,{to},29.0,2\nBUS,{from},29.0,1\nBUS,{to},29.0,2\nNONE,{from},29.0,1\nNONE,{to},29.0,2\n"
+        );
+        let mut trip_rows = "route_id,service_id,trip_id,shape_id\nR2,SVC1,B,BUS\n".to_string();
+        let mut times = "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nB,08:00:00,08:00:00,S1,1\nB,18:00:00,18:00:00,S3,2\n".to_string();
+        for (t, stops) in trips.iter().enumerate() {
+            trip_rows += &format!("R1,SVC1,T{t},SH1\n");
+            for (i, stop) in stops.iter().enumerate() {
+                times += &format!("T{t},{h:02}:00:00,{h:02}:00:00,{stop},{i}\n", h = 6 + 6 * i);
+            }
+        }
+        let mut files = base_files();
+        files.retain(|f| !["stops.txt", "routes.txt", "trips.txt", "stop_times.txt"].contains(&f.0));
+        files.push(("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\nS1,A,41.0,29.0\nS2,B,41.2,29.0\nS3,C,42.0,29.0\n"));
+        files.push(("routes.txt", routes.as_bytes()));
+        files.push(("trips.txt", trip_rows.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        files.push(("shapes.txt", shapes.as_bytes()));
+        let ValidateResult::Ok(vr) = run(&files) else { panic!("result") };
+        let jumps = |shape: &str| -> Vec<String> {
+            let of = vr.notices.iter().filter(|n| n.entity_id.as_deref() == Some(shape));
+            of.filter(|n| n.rule_id == "GEO_006" || n.rule_id == "GEO_007").map(|n| n.rule_id.to_string()).collect()
+        };
+        // The bus and the shape without trips are judged as before, whatever R1 is.
+        assert_eq!(jumps("BUS").len(), 1, "{route_type} {from} {to}");
+        assert_eq!(jumps("NONE").len(), 1, "{route_type} {from} {to}");
+        jumps("SH1")
+    };
+    let none: [&str; 0] = [];
+    let (near, far): (&[&str], &[&str]) = (&["S1", "S2"], &["S1", "S3"]);
+    assert_eq!(found(3, &[near], (41.0, 41.2)), ["GEO_006"]);
+    assert_eq!(found(3, &[far], (41.0, 42.0)), ["GEO_007"]);
+    for open_way in [4, 1000, 1200, 1100] {
+        assert_eq!(found(open_way, &[near], (41.0, 41.2)), none, "{open_way}");
+        assert_eq!(found(open_way, &[far], (41.0, 42.0)), none, "{open_way}");
+    }
+    // The drawing may start a little beside the stop; a clearly longer run has a wrong point.
+    assert_eq!(found(4, &[far], (40.98, 42.02)), none);
+    assert_eq!(found(4, &[far], (40.95, 42.1)), ["GEO_007"]);
+    assert_eq!(found(4, &[near], (41.0, 41.25)), ["GEO_006"]);
+    // Only consecutive stops count, on any trip of the shape.
+    assert_eq!(found(4, &[&["S1", "S2", "S3"]], (41.0, 42.0)), ["GEO_007"]);
+    assert_eq!(found(4, &[near, far, near], (41.0, 42.0)), none);
+}
+
 #[test]
 fn malformed_stops_does_not_produce_stop_count_quality_findings() {
     let mut files = base_files();

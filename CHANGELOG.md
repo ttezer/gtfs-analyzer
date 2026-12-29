@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
 
 ### Fixed
+- **`GEO_006` and `GEO_007` accept straight lines of ferries and aircraft.** A run no longer than the farthest two consecutive stops of the shape's trips is normal there. A longer one still means that a point is out of place.
 - **`FRL_007` accepts a flat fare.** When `fare_rules.txt` holds only one fare without conditions, that fare applies to every journey and nothing is unclear. The finding stays where several such fares, or a rule with a condition, stand beside it. 64 of 67 checked feeds lose it.
 - **`FRL_009` no longer asks for a fare from a stop back to itself** on loop trips. Pairs inside one zone still need a fare when the trip serves two stops there. 36 checked feeds have fewer missing pairs, 9 of them none.
 - **`GEO_002` no longer reports far stops that the timetable reaches.** A stop far from the middle of the network counts as in place when a trip can get to it from its neighbouring stops at the speed of the route type and the stops link back to the network. Night coaches, ferries and cross-border trains were reported as coordinate errors. Stops no trip serves are still reported. The station of a stop in place, and its other stops close by, count as in place too. In 32 checked feeds with the finding, 204 of 307 findings disappear.

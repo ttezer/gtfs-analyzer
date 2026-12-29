@@ -397,7 +397,7 @@ pub fn analyze_with_files(
             let _t = Timer::start("K6::geo_shapes");
             let mut v = Vec::new();
             let mut c = 0u32;
-            check_geo_shape_analytics(records, derived, config, &rail, &mut v, &mut c);
+            check_geo_shape_analytics(records, derived, config, &rail, idx.k2, &mut v, &mut c);
             v
         }
     );
@@ -6289,12 +6289,56 @@ fn check_geo_stop_analytics(
     }
 }
 
-/// Geographic checks requiring only `shapes.txt`.
+/// Shapes of ferries and aircraft → the longest straight run that is normal on them (km): the
+/// farthest two consecutive stops of their trips. Open water needs no points in between, but a
+/// longer run means that a point is out of place.
+fn straight_run_km<'a>(
+    records: &'a EntityRecords,
+    stop_times: &K2StopTimesIndex,
+) -> FxHashMap<&'a str, f64> {
+    // Drawn points lie a little beside the stops.
+    const MARGIN: f64 = 1.1;
+    let mut longest: FxHashMap<&str, f64> = FxHashMap::default();
+    let open_way: FxHashSet<&str> = records
+        .routes
+        .iter()
+        .filter(|r| matches!(r.route_type, Some(4 | 1000..=1021 | 1100..=1114 | 1200)))
+        .map(|r| r.route_id.as_str())
+        .collect();
+    if open_way.is_empty() {
+        return longest;
+    }
+    let at: FxHashMap<&str, (f64, f64)> = records
+        .stops
+        .iter()
+        .filter_map(|s| Some((s.stop_id.as_str(), recoverable_stop_coord(s)?)))
+        .collect();
+    let ti = &records.trip_interns;
+    for trip in records.trips.iter().filter(|t| open_way.contains(ti.route_id(t))) {
+        let Some(shape_id) = ti.shape_id(trip).filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        let Some(rows) = stop_times.sorted_stops(trip.trip_id.as_str()) else {
+            continue;
+        };
+        let km = longest.entry(shape_id).or_insert(0.0);
+        for pair in rows.windows(2) {
+            let (a, b) = (stop_times.stop_id_of(&pair[0]), stop_times.stop_id_of(&pair[1]));
+            if let (Some(a), Some(b)) = (at.get(a), at.get(b)) {
+                *km = km.max(haversine_km(a.0, a.1, b.0, b.1) * MARGIN);
+            }
+        }
+    }
+    longest
+}
+
+/// Geographic checks requiring only `shapes.txt`; the timetable can only clear a GEO_006 run.
 fn check_geo_shape_analytics(
     records: &EntityRecords,
     derived: &DerivedData,
     config: &ValidatorConfig,
     rail: &RailIndex<'_>,
+    stop_times: &K2StopTimesIndex,
     notices: &mut Vec<Notice>,
     ctr: &mut u32,
 ) {
@@ -6307,6 +6351,7 @@ fn check_geo_shape_analytics(
     // mutually exclusive → a jump above 3× produced BOTH GEO_006 and GEO_007, so the same segment
     // was reported twice and counted twice in the R5 score. Now they are layered: this range is
     // GEO_006's, above it is GEO_007's.
+    let straight_km = straight_run_km(records, stop_times);
     for (shape_id, seg) in &derived.shape_geometry.shapes {
         // Threshold per shape: simplified long straight sections are legitimate on rail routes.
         let max_jump_km = shape_jump_threshold_km(shape_id, rail_shapes, config);
@@ -6316,7 +6361,7 @@ fn check_geo_shape_analytics(
             if dist > severe_km {
                 continue; // → GEO_007
             }
-            if dist > max_jump_km {
+            if dist > max_jump_km && straight_km.get(shape_id.as_str()).is_none_or(|&km| dist > km) {
                 let mut n = k6_notice(
                     ctr,
                     "GEO_006",
@@ -11385,12 +11430,13 @@ fn check_shape_distances<'a>(
     // ── GEO_007: severe shape jump (3× threshold) ───────────────────────────
     {
         let _tg7 = Timer::start("K6::rem::geo_007");
+        let straight_km = straight_run_km(records, idx.k2);
         for (shape_id, seg) in &derived.shape_geometry.shapes {
             // Same per-shape threshold as GEO_006; preserve layering (this is above 3×).
             let severe_km = shape_jump_threshold_km(shape_id, rail_shapes, config) * 3.0;
             for &(i, dist) in &seg.jumps {
                 let i = i as usize;
-                if dist > severe_km {
+                if dist > severe_km && straight_km.get(shape_id.as_str()).is_none_or(|&km| dist > km) {
                     let mut n = k6_notice(
                         ctr,
                         "GEO_007",
