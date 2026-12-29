@@ -5,6 +5,7 @@ use crate::{EntityType, RuleClass, Severity};
 use serde::de::Deserializer;
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Index;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -37,7 +38,7 @@ pub fn intern_notice_text(value: &str) -> Arc<str> {
     interned
 }
 
-fn intern_detail_key(key: String) -> u32 {
+fn intern_shared_key(key: String) -> u32 {
     let keys = DETAIL_KEYS.get_or_init(|| {
         Mutex::new(DetailKeyInterner {
             ids: HashMap::new(),
@@ -55,10 +56,45 @@ fn intern_detail_key(key: String) -> u32 {
     id
 }
 
+/// One thread's copy of the shared key list: reading a key takes no lock. With the lock, every key
+/// comparison waited for the other threads, and writing details on all cores took four times as
+/// long as on one.
+#[derive(Default)]
+struct LocalKeys {
+    ids: HashMap<&'static str, u32>,
+    values: Vec<&'static str>,
+}
+
+impl LocalKeys {
+    fn text(&mut self, id: u32) -> &'static str {
+        if id as usize >= self.values.len() {
+            let keys = DETAIL_KEYS.get().expect("detail key interner not initialized");
+            let keys = keys.lock().expect("detail key interner poisoned");
+            // Keys are only ever appended, so what this thread already has stays valid.
+            self.values.extend_from_slice(&keys.values[self.values.len()..]);
+        }
+        self.values[id as usize]
+    }
+}
+
+thread_local! {
+    static LOCAL_KEYS: RefCell<LocalKeys> = RefCell::default();
+}
+
+fn intern_detail_key(key: String) -> u32 {
+    LOCAL_KEYS.with_borrow_mut(|local| {
+        if let Some(&id) = local.ids.get(key.as_str()) {
+            return id;
+        }
+        let id = intern_shared_key(key);
+        let text = local.text(id);
+        local.ids.insert(text, id);
+        id
+    })
+}
+
 fn detail_key(id: u32) -> &'static str {
-    let keys = DETAIL_KEYS.get().expect("detail key interner not initialized");
-    let keys = keys.lock().expect("detail key interner poisoned");
-    keys.values[id as usize]
+    LOCAL_KEYS.with_borrow_mut(|local| local.text(id))
 }
 
 /// Compact, deterministic replacement for the per-notice `BTreeMap` used by
@@ -290,6 +326,42 @@ mod tests {
         assert_eq!(json, r#"{"a":"first","z":"updated"}"#);
         let decoded: NoticeDetails = serde_json::from_str(&json).expect("details deserialize");
         assert_eq!(decoded, details);
+    }
+
+    /// Every thread keeps its own copy of the key list. Threads that add keys at the same time, in
+    /// different orders, must still agree on what each key is.
+    #[test]
+    fn details_written_on_many_threads_read_the_same_everywhere() {
+        let key = |i: usize| format!("many_threads_key_{i:03}");
+        let start = std::sync::Barrier::new(8);
+        let written: Vec<NoticeDetails> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..8usize)
+                .map(|t| {
+                    let start = &start;
+                    scope.spawn(move || {
+                        start.wait();
+                        let mut details = NoticeDetails::new();
+                        for step in 0..200 {
+                            let i = (step * 7 + t * 25) % 200;
+                            details.insert(key(i), i.to_string());
+                        }
+                        details
+                    })
+                })
+                .collect();
+            threads.into_iter().map(|t| t.join().unwrap()).collect()
+        });
+        // This thread has seen none of the keys yet.
+        for details in &written {
+            assert_eq!(details, &written[0]);
+            for i in 0..200 {
+                assert_eq!(details.get(&key(i)), Some(&i.to_string()));
+            }
+        }
+        let json = serde_json::to_string(&written[0]).unwrap();
+        let sorted: std::collections::BTreeMap<String, String> =
+            (0..200).map(|i| (key(i), i.to_string())).collect();
+        assert_eq!(json, serde_json::to_string(&sorted).unwrap());
     }
 }
 

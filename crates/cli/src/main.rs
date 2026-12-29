@@ -440,6 +440,7 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
             return cli_error(err);
         }
         gtfs_pipeline::diagnostic_mem_log("CLI after JSON write");
+        std::mem::forget(result);
         return exit;
     }
 
@@ -455,7 +456,8 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
     if let Err(err) = write_output(&rendered, args.output.as_deref()) {
         return cli_error(err);
     }
-
+    // The process ends here: freeing a million findings first only delays the exit.
+    std::mem::forget(result);
     exit
 }
 

@@ -121,16 +121,19 @@ pub fn report_prepared(
         resolve_symptoms(&notices)
     };
     crate::timing::mem_log("K7 after resolve_symptoms");
-    let reports = {
+    let reports = || {
         let _t = Timer::start("K7::build_reports");
         build_report_set(&notices, &resolution, coverage_complete)
     };
-    crate::timing::mem_log("K7 after build_reports");
-    let mut metrics = {
+    let metrics = || {
         let _t = Timer::start("K7::build_metrics");
         build_metrics(&notices, records, derived, file_stats, coverage_complete)
     };
-    crate::timing::mem_log("K7 after build_metrics");
+    #[cfg(feature = "parallel")]
+    let (reports, mut metrics) = rayon::join(reports, metrics);
+    #[cfg(not(feature = "parallel"))]
+    let (reports, mut metrics) = (reports(), metrics());
+    crate::timing::mem_log("K7 after reports and metrics");
     metrics.overall_score = reports.r5.score;
     K7Result {
         notices,
@@ -983,7 +986,7 @@ fn fill_service_ids(mut notices: Vec<Notice>, records: &EntityRecords) -> Vec<No
         .filter(|t| !ti.service_id(t).is_empty())
         .map(|t| (t.trip_id.as_str(), ti.service_id(t)))
         .collect();
-    for n in &mut notices {
+    crate::for_each_notice(&mut notices, |n| {
         if n.service_id.is_none() && matches!(n.entity_type, EntityType::Trip) {
             if let Some(eid) = n.entity_id.as_deref() {
                 if let Some(&svc) = trip_service.get(eid) {
@@ -1006,7 +1009,7 @@ fn fill_service_ids(mut notices: Vec<Notice>, records: &EntityRecords) -> Vec<No
                 }
             }
         }
-    }
+    });
     notices
 }
 
@@ -1033,6 +1036,9 @@ pub fn dedup(notices: Vec<Notice>) -> Vec<Notice> {
     let mut notices = notices;
     // MUST BE STABLE: otherwise which of two equal-key findings becomes the keep-first
     // representative depends on input permutation and therefore on HashMap iteration.
+    #[cfg(feature = "parallel")]
+    rayon::slice::ParallelSliceMut::par_sort_by(&mut notices[..], |a, b| notice_order_key(a).cmp(&notice_order_key(b)));
+    #[cfg(not(feature = "parallel"))]
     notices.sort_by(|a, b| notice_order_key(a).cmp(&notice_order_key(b)));
     let mut seen: FxHashSet<String> = FxHashSet::default();
     seen.reserve(notices.len());
@@ -1632,40 +1638,46 @@ fn build_report_set(
     // Per-report timer: "K7 is slow" is not actionable by itself; which report is slow is.
     // Added to locate where the total 78 seconds went in mdb-2727 (#155), and permanent —
     // the same question will matter on the next pathological feed.
-    ReportSet {
-        r1: {
-            let _t = crate::timing::Timer::start("K7::r1");
-            build_r1(notices, coverage_complete)
-        },
-        r2: {
-            let _t = crate::timing::Timer::start("K7::r2");
-            build_r2(notices)
-        },
-        r3: {
-            let _t = crate::timing::Timer::start("K7::r3");
-            build_r3(notices)
-        },
-        r4: {
-            let _t = crate::timing::Timer::start("K7::r4");
-            build_r4(notices)
-        },
-        r5: {
-            let _t = crate::timing::Timer::start("K7::r5");
-            build_r5(notices)
-        },
-        r7: {
-            let _t = crate::timing::Timer::start("K7::r7");
-            build_r7(notices)
-        },
-        r8: {
-            let _t = crate::timing::Timer::start("K7::r8");
-            build_r8(notices)
-        },
-        r9: {
-            let _t = crate::timing::Timer::start("K7::r9");
-            build_r9(notices, resolution)
-        },
-    }
+    let r1 = || {
+        let _t = crate::timing::Timer::start("K7::r1");
+        build_r1(notices, coverage_complete)
+    };
+    let r2 = || {
+        let _t = crate::timing::Timer::start("K7::r2");
+        build_r2(notices)
+    };
+    let r3 = || {
+        let _t = crate::timing::Timer::start("K7::r3");
+        build_r3(notices)
+    };
+    let r4 = || {
+        let _t = crate::timing::Timer::start("K7::r4");
+        build_r4(notices)
+    };
+    let r5 = || {
+        let _t = crate::timing::Timer::start("K7::r5");
+        build_r5(notices)
+    };
+    let r7 = || {
+        let _t = crate::timing::Timer::start("K7::r7");
+        build_r7(notices)
+    };
+    let r8 = || {
+        let _t = crate::timing::Timer::start("K7::r8");
+        build_r8(notices)
+    };
+    let r9 = || {
+        let _t = crate::timing::Timer::start("K7::r9");
+        build_r9(notices, resolution)
+    };
+    #[cfg(feature = "parallel")]
+    let ((r9, r5), ((r1, r2), ((r3, r4), (r7, r8)))) = rayon::join(
+        || rayon::join(r9, r5),
+        || rayon::join(|| rayon::join(r1, r2), || rayon::join(|| rayon::join(r3, r4), || rayon::join(r7, r8))),
+    );
+    #[cfg(not(feature = "parallel"))]
+    let (r1, r2, r3, r4, r5, r7, r8, r9) = (r1(), r2(), r3(), r4(), r5(), r7(), r8(), r9());
+    ReportSet { r1, r2, r3, r4, r5, r7, r8, r9 }
 }
 
 /// R1 publication gate.
@@ -2222,6 +2234,44 @@ mod tests {
         n1.file = Some("agency.txt".into());
         n2.file = Some("stops.txt".into());
         assert_eq!(dedup(vec![n1, n2]).len(), 1);
+    }
+
+    /// The reports are built side by side: each must land in its own place, complete.
+    #[test]
+    fn the_report_set_holds_every_report_as_built_alone() {
+        use serde_json::to_value;
+        let all = vec![
+            notice("a", "ARC_002", Severity::Kritik, RuleClass::Spec),
+            notice("b", "CAL_010", Severity::Orta, RuleClass::Analytics),
+            notice("c", "STM_017", Severity::Bilgi, RuleClass::Quality),
+        ];
+        let resolution = resolve_symptoms(&all);
+        let set = build_report_set(&all, &resolution, true);
+        assert_eq!((set.r2.items.len(), set.r3.items.len()), (3, 1));
+        let alone = serde_json::json!({
+            "r1": build_r1(&all, true), "r2": build_r2(&all), "r3": build_r3(&all), "r4": build_r4(&all),
+            "r5": build_r5(&all), "r7": build_r7(&all), "r8": build_r8(&all), "r9": build_r9(&all, &resolution),
+        });
+        assert_eq!(to_value(&set).unwrap(), alone);
+    }
+
+    /// Enough findings for the sort to run on several cores: of those with the same key, the first
+    /// one given must stay.
+    #[test]
+    fn dedup_keeps_the_first_of_equal_findings_in_a_long_list() {
+        let all: Vec<Notice> = (0..60_000usize)
+            .map(|i| {
+                let mut n = notice(&i.to_string(), "ARC_002", Severity::Kritik, RuleClass::Spec);
+                n.file = Some(format!("file_{:03}.txt", (i * 7919) % 300));
+                n
+            })
+            .collect();
+        let mut first = std::collections::BTreeMap::new();
+        for n in &all {
+            first.entry(n.file.clone().unwrap()).or_insert_with(|| n.id.clone());
+        }
+        let kept: Vec<_> = dedup(all).into_iter().map(|n| (n.file.unwrap(), n.id)).collect();
+        assert_eq!(kept, first.into_iter().collect::<Vec<_>>());
     }
 
     // AGN_011 → File dedup: it reports routes.txt and fare_attributes.txt separately. Under Feed

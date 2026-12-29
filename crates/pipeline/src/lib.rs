@@ -3778,6 +3778,21 @@ fn annotate_arc033_groups(all: &mut [gtfs_core::Notice], records: &EntityRecords
 /// Routes listed per calendar finding (most trips first).
 const CALENDAR_USAGE_ROUTES: usize = 10;
 
+/// Runs `annotate` once for every notice, on all cores where the build has threads. It may change
+/// only the notice it is given, so the order does not matter.
+pub(crate) fn for_each_notice(
+    notices: &mut [gtfs_core::Notice],
+    annotate: impl Fn(&mut gtfs_core::Notice) + Send + Sync,
+) {
+    #[cfg(feature = "parallel")]
+    {
+        use rayon::prelude::*;
+        notices.par_iter_mut().with_min_len(1024).for_each(annotate);
+    }
+    #[cfg(not(feature = "parallel"))]
+    notices.iter_mut().for_each(annotate);
+}
+
 /// Planner context for the calendar findings (CAL_001–CAL_025 but CAL_020/022, and the CLD calendar exceptions): which trips and routes run on the
 /// calendar(s) the finding is about — `trip_count`, `route_count`, the routes with the most trips
 /// (`route_<i>_{route_id,trips,example_trip_id}`) and one `example_trip_id` to draw on the map
@@ -3814,9 +3829,9 @@ fn annotate_calendar_usage(all: &mut [gtfs_core::Notice], records: &EntityRecord
             entry.2 = timed;
         }
     }
-    for n in all.iter_mut() {
+    for_each_notice(all, |n| {
         if !CALENDAR_USAGE_RULES.contains(&n.rule_id.as_str()) {
-            continue;
+            return;
         }
         let mut services: Vec<String> = if n.rule_id == "CAL_009" {
             records
@@ -3849,7 +3864,7 @@ fn annotate_calendar_usage(all: &mut [gtfs_core::Notice], records: &EntityRecord
         services.sort_unstable();
         services.dedup();
         if services.is_empty() {
-            continue;
+            return;
         }
         // Routes across the calendars: summed trips; the example comes from the first calendar
         // (sorted) that has one, preferring a trip with stop times.
@@ -3885,7 +3900,7 @@ fn annotate_calendar_usage(all: &mut [gtfs_core::Notice], records: &EntityRecord
             details.insert(format!("route_{i}_trips"), trips.to_string());
             details.insert(format!("route_{i}_example_trip_id"), trip.to_string());
         }
-    }
+    });
 }
 
 pub fn build_name_index(
@@ -4425,6 +4440,29 @@ mod name_index_tests {
         // The map matches these against trip_directions: the values must be comparable.
         assert_eq!(idx.trip_directions.get("T1").map(String::as_str), Some("0"));
         assert_eq!(idx.trip_directions.get("T2").map(String::as_str), Some("1"));
+    }
+
+    /// A long list is annotated on several cores: every finding must get exactly what it gets when
+    /// it is the only one, and the order must stay.
+    #[test]
+    fn a_long_list_of_calendar_findings_is_annotated_like_single_ones() {
+        let recs = records();
+        let finding = |i: usize| {
+            let mut n = notice_for(if i.is_multiple_of(3) { "NO_TRIPS" } else { "SVC" });
+            n.id = i.to_string();
+            n.rule_id = if i.is_multiple_of(5) { "STM_017" } else { "CAL_010" }.into();
+            n.entity_type = gtfs_core::EntityType::Service;
+            n
+        };
+        let mut long: Vec<_> = (0..10_000).map(finding).collect();
+        annotate_calendar_usage(&mut long, &recs);
+        for (i, n) in long.iter().enumerate() {
+            let mut alone = [finding(i)];
+            annotate_calendar_usage(&mut alone, &recs);
+            assert_eq!((&n.id, &n.details), (&alone[0].id, &alone[0].details));
+        }
+        let trips = |i: usize| long[i].details.as_ref().and_then(|d| d.get("trip_count")).map(String::as_str);
+        assert_eq!((trips(1), trips(3), trips(5)), (Some("2"), Some("0"), None));
     }
 
     #[test]
