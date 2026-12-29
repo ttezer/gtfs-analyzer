@@ -2010,6 +2010,65 @@ fn straight_runs_over_open_water_are_no_shape_jumps() {
     assert_eq!(found(4, &[near, far, near], (41.0, 42.0)), none);
 }
 
+/// More than 50 long stretches that run from a stop straight to the next stop of a trip are one
+/// finding for the feed; other jumps stay one by one.
+#[test]
+fn shapes_that_join_the_stops_with_straight_lines_are_one_finding() {
+    // Stops 0.2° (22 km) apart on one meridian, S7 and S8 28 km; the drawing starts `off` degrees
+    // beside a stop. Every shape has one stretch from stop i to stop i+1 (its rows in reverse
+    // order), SH0 one more to S2, where its trip does not go.
+    let found = |shapes: usize, off: f64, skip: bool| {
+        let mut stops = "stop_id,stop_name,stop_lat,stop_lon\n".to_string();
+        let mut trips = "route_id,service_id,trip_id,shape_id\n".to_string();
+        let mut times = "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n".to_string();
+        let mut points = "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n".to_string();
+        let lat = |i: usize| 30.0 + 0.2 * i as f64 + if i > 7 { 0.05 } else { 0.0 };
+        for i in 0..=shapes + 1 {
+            stops += &format!("S{i},Stop {i},{:.4},29.0\n", lat(i));
+        }
+        for i in 0..shapes {
+            trips += &format!("R1,SVC1,T{i},SH{i}\n");
+            // With `skip` the trip calls somewhere else in between: not from a stop to the next.
+            let middle = if skip { format!("T{i},09:00:00,09:00:00,S{},2\n", shapes + 1) } else { String::new() };
+            times += &format!("T{i},08:00:00,08:00:00,S{i},1\n{middle}T{i},20:00:00,20:00:00,S{},3\n", i + 1);
+            points += &format!("SH{i},{:.4},29.0,2\nSH{i},{:.4},29.0,1\n", lat(i + 1), lat(i) + off);
+        }
+        points += &format!("SH0,{:.4},29.0,3\n", lat(2));
+        let mut files = base_files();
+        files.retain(|f| !["stops.txt", "trips.txt", "stop_times.txt"].contains(&f.0));
+        files.push(("stops.txt", stops.as_bytes()));
+        files.push(("trips.txt", trips.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        files.push(("shapes.txt", points.as_bytes()));
+        let ValidateResult::Ok(vr) = run(&files) else { panic!("result") };
+        let jumps = vr.notices.iter().filter(|n| n.rule_id == "GEO_006" || n.rule_id == "GEO_007");
+        jumps.cloned().collect::<Vec<_>>()
+    };
+    let summaries = |found: &[gtfs_core::Notice]| found.iter().filter(|n| n.entity_id.is_none()).count();
+    // 50 stretches: one by one (a shape shows one). 51: the summary, first, and SH0's other jump.
+    let few = found(50, 0.0, false);
+    assert_eq!((few.len(), summaries(&few)), (50, 0));
+    let many = found(51, 0.0004, false);
+    assert_eq!((many.len(), summaries(&many)), (2, 1));
+    assert_eq!(many[1].rule_id, "GEO_006");
+    assert_eq!(many[1].entity_id.as_deref(), Some("SH0"));
+    let n = &many[0];
+    assert_eq!((n.rule_id.as_str(), n.observed_value.as_deref()), ("GEO_006", Some("51")));
+    let d = n.details.as_ref().unwrap();
+    let get = |k: &str| d.get(k).map(|v| v.to_string()).unwrap_or_default();
+    assert_eq!(get("message_variant"), "stop_to_stop");
+    assert_eq!((get("jump_count"), get("shape_count")), ("51".into(), "51".into()));
+    assert_eq!(get("longest_km"), "28");
+    // The longest stretch is the example, with its two ends, routes and a trip.
+    assert_eq!((get("shape_id"), get("from_lat"), get("to_lat")), ("SH7".into(), "31.4004".into(), "31.65".into()));
+    assert_eq!((get("from_seq"), get("to_seq")), ("1".into(), "2".into()));
+    assert_eq!((get("routes"), get("example_trip_id")), ("R1".into(), "T7".into()));
+    // Drawn 90 m beside the stop, or past a call in between: another cause.
+    for other in [found(51, 0.0008, false), found(51, 0.0, true)] {
+        assert_eq!((other.len(), summaries(&other)), (51, 0));
+    }
+}
+
 #[test]
 fn malformed_stops_does_not_produce_stop_count_quality_findings() {
     let mut files = base_files();

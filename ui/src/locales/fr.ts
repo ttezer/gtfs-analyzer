@@ -1040,6 +1040,9 @@ const fr: LocaleShape = {
     'producer.card.GEO_006.title': "Grand saut dans un tracé",
     'producer.card.GEO_006.what': "Deux points consécutifs d’un tracé sont anormalement éloignés ; la ligne ne suit pas la route.",
     'producer.card.GEO_006.action': "Redessinez cette partie du tracé le long de la route.",
+    'producer.card.GEO_006.title_stops': "Les tracés vont tout droit d’arrêt en arrêt",
+    'producer.card.GEO_006.what_stops': "{shapes} tracés relient les arrêts par des lignes droites : {n} longs tronçons n’ont aucun point de la route. Le plus long fait {km} : {shape}.",
+    'producer.card.GEO_006.action_stops': "Dessinez les tracés le long de la route ou de la voie. S’ils sont produits à partir des seules positions des arrêts, utilisez une source fondée sur le réseau routier.",
     'producer.card.GEO_006.what_detail': "{shape} : entre les points {from} et {to}, la ligne va tout droit sur {km} (limite {limit}) ; elle ne suit pas la route à cet endroit.",
     'producer.card.GEO_007.title': "Très grand saut dans un tracé",
     'producer.card.GEO_007.what': "Deux points consécutifs d’un tracé sont très éloignés ; un point est peut-être mal placé.",
@@ -4529,6 +4532,7 @@ const fr: LocaleShape = {
     // GEO
     'GEO_002': 'L’arrêt « {entity_id} » se situe à {observed_value} de la médiane du jeu de données — possible erreur de coordonnées.',
     'GEO_006': 'Tracé « {entity_id} » : saut de {observed_value} (limite : {expected_value}).',
+    'GEO_006.stop_to_stop': "{shape_count} tracés vont tout droit d’arrêt en arrêt : {jump_count} longs tronçons (jusqu’à {longest_km} km, tracé « {shape_id} ») n’ont aucun point intermédiaire — les points de la route manquent.",
     'GEO_007': 'Tracé « {entity_id} » : saut critique de {observed_value} (3× le seuil).',
     'GEO_009': 'L’arrêt « {entity_id} » est trop éloigné du tracé de sa ligne.',
     'GEO_012': 'Grappe d’arrêts : {observed_value} arrêts sont très proches les uns des autres.',
@@ -4764,6 +4768,7 @@ const fr: LocaleShape = {
     // GEO
     'GEO_002': 'Vérifiez les valeurs stop_lat et stop_lon.',
     'GEO_006': 'Ajoutez des points de tracé intermédiaires pour combler l’écart important.',
+    'GEO_006.stop_to_stop': "Dessinez les tracés le long de la route ou de la voie au lieu de relier les arrêts par des lignes droites.",
     'GEO_007': 'Ajoutez les points de tracé manquants ou vérifiez les coordonnées.',
     'GEO_009': 'Corrigez les coordonnées de l’arrêt ou les points du tracé.',
     'GEO_012': 'Fusionnez les arrêts s’ils représentent le même emplacement physique.',

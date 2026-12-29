@@ -1038,6 +1038,9 @@ const tr = {
     'producer.card.GEO_006.title': "Güzergâhta büyük sıçrama",
     'producer.card.GEO_006.what': "Güzergâh çiziminde art arda iki nokta arasında olağandışı uzun bir boşluk var; çizgi yolu takip etmez.",
     'producer.card.GEO_006.action': "Güzergâhın bu bölümünü yol boyunca yeniden çizin.",
+    'producer.card.GEO_006.title_stops': "Güzergâhlar duraktan durağa düz çizilmiş",
+    'producer.card.GEO_006.what_stops': "{shapes} güzergâh çizimi durakları düz çizgiyle birleştiriyor: {n} uzun aralıkta yolun noktaları yok. En uzunu {km}: {shape}.",
+    'producer.card.GEO_006.action_stops': "Güzergâhları yol veya ray boyunca çizdirin. Çizimler yalnız durakların konumundan üretiliyorsa, yol verisi kullanan bir kaynağa geçin.",
     'producer.card.GEO_006.what_detail': "{shape}: {from}. ve {to}. noktalar arasında çizgi {km} boyunca düz gidiyor (sınır {limit}); bu aralıkta yolu izlemez.",
     'producer.card.GEO_007.title': "Güzergâhta çok büyük sıçrama",
     'producer.card.GEO_007.what': "Güzergâh çiziminde art arda iki nokta arasında çok uzun bir boşluk var; bir nokta yanlış yere düşmüş olabilir.",
@@ -4133,6 +4136,7 @@ const tr = {
     'FTR_011': 'duration_limit_type alanını (0–3) doldurun ya da duration_limit\'i kaldırın.',
     'GEO_002': 'stop_lat ve stop_lon değerlerini doğrulayın.',
     'GEO_006': 'Aralarında koordinat eksik olan güzergah noktalarını ekleyin.',
+    'GEO_006.stop_to_stop': "Güzergahları, durakları düz çizgiyle birleştirmek yerine yol veya ray boyunca çizin.",
     'GEO_007': 'Eksik güzergah noktaları ekleyin veya koordinatları doğrulayın.',
     'GEO_009': 'Durak koordinatlarını veya güzergah noktalarını düzeltin.',
     'GEO_012': 'Duraksallar aynı fiziksel noktayı temsil ediyorsa birleştirin.',
@@ -6876,6 +6880,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Stop \'{a0}\' (code: \'{a1}\') is {d}km from the feed median (threshold {threshold_km}km) — it may be a coordinate error.': '\'{a0}\' durağı (kod: \'{a1}\') feed medianından {d}km uzakta (eşik {threshold_km}km) — koordinat hatası olabilir.',
   },
   'GEO_006': {
+    '{shape_count} shapes go straight from stop to stop: {count} long stretches (up to {longest} km, shape \'{example}\') have no points in between — the points of the road are missing.': '{shape_count} güzergah çizimi duraktan durağa düz gidiyor: {count} uzun aralıkta (en uzunu {longest} km, \'{example}\' çizimi) hiç ara nokta yok — yolun noktaları eksik.',
     'Shape \'{shape_id}\' jumps {dist}km in segment {i}→{a0} — threshold {max_jump_km}km.': '\'{shape_id}\' güzergahının {i}→{a0}. segmentinde {dist}km atlama — eşik {max_jump_km}km.',
   },
   'GEO_007': {

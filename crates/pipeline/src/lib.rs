@@ -3199,7 +3199,9 @@ fn annotate_shape_context(all: &mut [gtfs_core::Notice], records: &EntityRecords
             .as_ref()
             .and_then(|d| d.get("segment_index"))
             .and_then(|v| v.as_str().parse::<usize>().ok());
-        if let (Some(shape), Some(seg)) = (n.entity_id.as_deref(), seg) {
+        // The feed summary names its example shape in `details.shape_id`.
+        let named = n.details.as_ref().and_then(|d| d.get("shape_id")).map(|v| v.as_str());
+        if let (Some(shape), Some(seg)) = (n.entity_id.as_deref().or(named), seg) {
             jumps.entry(shape).or_default().push(seg);
         }
     }

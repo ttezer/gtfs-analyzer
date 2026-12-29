@@ -1997,6 +1997,16 @@ describe('Üretici kartı görünümü', () => {
     expect(out.map.opts.extraPolylines?.some(l => l.zoomTo && l.coords.length === 2)).toBe(true);
     expect(out.map.opts.highlights?.length).toBe(1);
 
+    // GEO_006 feed summary: one cause for all shapes; the longest stretch is the example on the map.
+    const straight = notice('a', 'GEO_006', 'HIGH', { entity_type: 'Feed', entity_id: null, observed_value: '1297',
+      details: { message_variant: 'stop_to_stop', jump_count: '1297', shape_count: '180', longest_km: '20', shape_id: 'SH1', segment_index: '0', routes: 'R1', example_trip_id: 'T1',
+        dist_km: '20.02', from_seq: '3', to_seq: '4', from_lat: '35.62', from_lon: '139.7', to_lat: '35.8', to_lon: '139.7', from_line: '4', to_line: '5' } });
+    out = render(straight);
+    expect(out.html).toContain('Güzergâhlar duraktan durağa düz çizilmiş');
+    expect(out.html).toContain('180 güzergâh çizimi durakları düz çizgiyle birleştiriyor: 1.297 uzun aralıkta yolun noktaları yok. En uzunu 20 km');
+    expect(out.html).toContain('Güzergâhları yol veya ray boyunca çizdirin');
+    expect(out.map.opts.extraPolylines?.some(l => l.zoomTo && l.coords.length === 2)).toBe(true);
+
     // GEO_017: the 0,0 point left out of the line; its neighbours' stretch red.
     const withZero = { ...ni, shape_coords: { SH1: [[35.6, 139.7], [0, 0], [35.61, 139.7]] as [number, number][] } };
     const r17 = result([], [], [], true, withZero);

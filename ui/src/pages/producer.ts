@@ -2312,6 +2312,11 @@ function geoRuleText(n: Notice, result: ValidationResult): string | null {
     case 'GEO_006': case 'GEO_007': {
       if (!d.dist_km) return null;
       const c = shpContext(n);
+      if (d.message_variant === 'stop_to_stop') {
+        return t('producer.card.GEO_006.what_stops', {
+          shapes: localizedNumber(d.shape_count || '—'), n: localizedNumber(d.jump_count || '—'), km: kmText(d.dist_km), shape: shapeText(c.shape, c.routes, result),
+        });
+      }
       return t(`producer.card.${n.rule_id}.what_detail`, {
         shape: shapeText(c.shape, c.routes, result), from: d.from_seq || '—', to: d.to_seq || '—', km: kmText(d.dist_km), limit: kmText(d.threshold_km),
       });
@@ -4020,7 +4025,8 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       // Drawing findings: the example trip whose stops the map numbers.
       const trip = GEO_SHAPE_RULES.has(g.ruleId) ? shpContext(n).at('example_trip_id') : undefined;
       const mapText = trip ? dqTripMapText(dqIndexKey(result.name_index.trip_stops, trip), result) : '';
-      return { title: t(`producer.card.${g.ruleId}.title`), what: [what, mapText].filter(Boolean).join(' '), action: t(`producer.card.${g.ruleId}.action`) };
+      const variant = n.details?.message_variant === 'stop_to_stop' ? '_stops' : '';
+      return { title: t(`producer.card.${g.ruleId}.title${variant}`), what: [what, mapText].filter(Boolean).join(' '), action: t(`producer.card.${g.ruleId}.action${variant}`) };
     }
     case 'VAT_001': case 'VAT_002': case 'VAT_003': case 'VAT_005': case 'VAT_006': case 'VAT_007': case 'VAT_008': {
       const what = vatRuleText(n, result);

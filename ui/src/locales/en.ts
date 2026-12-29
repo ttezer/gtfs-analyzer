@@ -1040,6 +1040,9 @@ const en: LocaleShape = {
     'producer.card.GEO_006.title': "Large jump in a shape",
     'producer.card.GEO_006.what': "There is an unusually long gap between two consecutive points of a route shape; the line does not follow the road.",
     'producer.card.GEO_006.action': "Redraw this part of the shape along the road.",
+    'producer.card.GEO_006.title_stops': "Shapes go straight from stop to stop",
+    'producer.card.GEO_006.what_stops': "{shapes} shapes join the stops with straight lines: {n} long stretches have no points of the road. The longest is {km}: {shape}.",
+    'producer.card.GEO_006.action_stops': "Draw the shapes along the road or track. If they are made from the stop positions only, switch to a source that uses road data.",
     'producer.card.GEO_006.what_detail': "{shape}: between points {from} and {to} the line runs straight for {km} (limit {limit}); it does not follow the road there.",
     'producer.card.GEO_007.title': "Very large jump in a shape",
     'producer.card.GEO_007.what': "There is a very long gap between two consecutive points of a route shape; a point may be in the wrong place.",
@@ -4527,6 +4530,7 @@ const en: LocaleShape = {
     // GEO
     'GEO_002': "Stop '{entity_id}' is {observed_value} from the feed median — possible coordinate error.",
     'GEO_006': "Shape '{entity_id}': jump of {observed_value} (limit: {expected_value}).",
+    'GEO_006.stop_to_stop': "{shape_count} shapes go straight from stop to stop: {jump_count} long stretches (up to {longest_km} km, shape '{shape_id}') have no points in between — the points of the road are missing.",
     'GEO_007': "Shape '{entity_id}': critical jump of {observed_value} (3× the threshold).",
     'GEO_009': "Stop '{entity_id}' is too far from its shape route.",
     'GEO_012': "Stop cluster: {observed_value} stops are very close together.",
@@ -4762,6 +4766,7 @@ const en: LocaleShape = {
     // GEO
     'GEO_002': 'Verify stop_lat and stop_lon values.',
     'GEO_006': 'Add intermediate shape points to close the large gap.',
+    'GEO_006.stop_to_stop': "Draw the shapes along the road or track instead of joining the stops with straight lines.",
     'GEO_007': 'Add missing shape points or verify coordinates.',
     'GEO_009': 'Fix stop coordinates or shape points.',
     'GEO_012': 'Merge stops if they represent the same physical location.',

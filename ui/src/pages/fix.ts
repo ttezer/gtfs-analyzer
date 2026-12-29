@@ -432,7 +432,7 @@ function patternRouteId(notice: Notice, nameIndex: NameIndex): string | null {
   return r && r in nameIndex.routes ? r : null;
 }
 
-function hasMapCoords(notice: Notice, nameIndex: NameIndex): boolean {
+export function hasMapCoords(notice: Notice, nameIndex: NameIndex): boolean {
   const eid = notice.entity_id ?? '';
 
   // Stop-pin rules: entity_id is a stop_id and its coordinates are known.
@@ -501,8 +501,9 @@ function hasMapCoords(notice: Notice, nameIndex: NameIndex): boolean {
   // Rules requiring shape coordinates: entity_id = shape_id.
   // In large-feed mode (map_data_deferred), shape_coords is empty; geometry is fetched
   // on demand when the map icon is clicked → show the icon when eid is present.
-  if (['SHP_009','SHP_010','SHP_012','SHP_014','SHP_015','SHP_016','SHP_018','SHP_019','SHP_020','GEO_006','GEO_007'].includes(notice.rule_id)) {
-    return !!(eid && (eid in nameIndex.shape_coords || nameIndex.map_data_deferred));
+  if (SHAPE_ENTITY_RULES.has(notice.rule_id)) {
+    const shape = shapeIdForNotice(notice, nameIndex);
+    return !!(shape && (shape in nameIndex.shape_coords || nameIndex.map_data_deferred));
   }
   // Rules requiring a trip shape: entity_id = trip_id.
   if (['STM_012','STM_026','STM_033'].includes(notice.rule_id)) {
@@ -537,7 +538,8 @@ const SHAPE_ENTITY_RULES = new Set([
   'SHP_018','SHP_019','SHP_020','GEO_006','GEO_007',
 ]);
 function shapeIdForNotice(notice: Notice, nameIndex: NameIndex): string {
-  if (SHAPE_ENTITY_RULES.has(notice.rule_id)) return notice.entity_id ?? '';
+  // The GEO_006 feed summary has no shape of its own and draws its example (details.shape_id).
+  if (SHAPE_ENTITY_RULES.has(notice.rule_id)) return notice.entity_id ?? notice.details?.['shape_id'] ?? '';
   if (['SHP_017','SHP_022','GEO_009'].includes(notice.rule_id)) return notice.details?.['shape_id'] ?? '';
   // buildMapOptions draws the shape for these rules from trip_shapes[trip_id] (STM_014/008/020/025/
   // 012/026/033/035, OPR_007/008, STM_017, generic trip). Use the same path for on-demand deferred mode.
@@ -554,7 +556,7 @@ function shapeIdForNotice(notice: Notice, nameIndex: NameIndex): string {
 // and became invisible. Black is readable on every basemap and does not compete with the red error segment.
 const SHAPE_BASE_COLOR = '#111827';
 
-function buildMapOptions(notice: Notice, nameIndex: NameIndex): MapOptions {
+export function buildMapOptions(notice: Notice, nameIndex: NameIndex): MapOptions {
   const entityId = notice.entity_id ?? '';
 
   // SHP_017: faulty stop (red) + ±3 context stops (blue) + shape polyline.
@@ -703,8 +705,10 @@ function buildMapOptions(notice: Notice, nameIndex: NameIndex): MapOptions {
   // The jump was already drawn as part of the polyline; because it had the same color, it was
   // impossible to see which part was wrong. Draw the segment over it in a separate color and zoom to it.
   if (notice.rule_id === 'GEO_006' || notice.rule_id === 'GEO_007') {
-    const polyline = entityId ? (nameIndex.shape_coords[entityId] ?? []) : [];
-    const m = notice.observed_value?.match(/segment\s+(\d+)→(\d+)/);
+    const polyline = nameIndex.shape_coords[shapeIdForNotice(notice, nameIndex)] ?? [];
+    const summarySegment = notice.entity_id ? undefined : notice.details?.['segment_index'];
+    const observed = summarySegment ? `segment ${summarySegment}→${Number(summarySegment) + 1}` : notice.observed_value;
+    const m = observed?.match(/segment\s+(\d+)→(\d+)/);
     const pins: MapPin[] = [];
     const extraPolylines: Array<{ coords: [number, number][]; color: string; weight: number; zoomTo: boolean }> = [];
     if (m && polyline.length > 0) {
@@ -1573,11 +1577,10 @@ export function attachFixListeners(root: HTMLElement, result?: ValidationResult,
           }
         }
         if (opts.pins.length === 0 && !opts.polyline && !(opts.extraPolylines?.length)) return;
-        const shapeIdRules = new Set(['SHP_009','SHP_010','SHP_012','SHP_014','SHP_015','SHP_016','SHP_018','SHP_019','SHP_020','GEO_006','GEO_007']);
         const eid = notice.entity_id ?? '';
         let entityLabel: string;
-        if (shapeIdRules.has(notice.rule_id)) {
-          entityLabel = `${t('fix.map.shape')}: ${eid}`;
+        if (SHAPE_ENTITY_RULES.has(notice.rule_id)) {
+          entityLabel = `${t('fix.map.shape')}: ${shapeIdForNotice(notice, result.name_index)}`;
         } else if (TRIP_ID_RULES.has(notice.rule_id)) {
           const rId = result.name_index.trip_routes[eid] ?? '';
           const rName = rId ? (result.name_index.routes[rId] ?? '') : '';

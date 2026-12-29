@@ -653,6 +653,7 @@ pub fn analyze_with_files(
         notices.extend(p);
     }
     crate::recovery::drop_unprovable_findings(records, availability, "K6", &mut notices, &mut skipped_checks);
+    summarize_stop_to_stop_shapes(records, &mut notices);
     // Renumber → EXACT IDs (k6/{rule}#{N}) through the single-threaded global ctr.
     // Because merge order is fixed (canonical), parallel and serial runs are indistinguishable.
     for (i, n) in notices.iter_mut().enumerate() {
@@ -6287,6 +6288,136 @@ fn check_geo_stop_analytics(
             ));
         }
     }
+}
+
+/// Shape jumps (GEO_006/007) from one stop straight to the next above which they are one finding.
+const STOP_TO_STOP_JUMPS_AT: usize = 50;
+/// A jump's end this close to a stop starts or ends at that stop.
+const STOP_TO_STOP_KM: f64 = 0.05;
+
+/// Shapes drawn as straight lines from stop to stop have one cause: the points of the road are
+/// missing. More than `STOP_TO_STOP_JUMPS_AT` such GEO_006/007 jumps become one GEO_006 finding for
+/// the feed. Jumps that do not run from a stop to the next stop of a trip stay as they are.
+fn summarize_stop_to_stop_shapes(records: &EntityRecords, notices: &mut Vec<Notice>) {
+    type LatLon = (f64, f64);
+    type Line = Vec<(u32, Option<LatLon>)>;
+    type Jumps = Vec<([LatLon; 2], usize)>;
+    let segment_of = |n: &Notice| -> Option<usize> {
+        if n.rule_id != "GEO_006" && n.rule_id != "GEO_007" {
+            return None;
+        }
+        n.details.as_ref()?.get("segment_index")?.as_str().parse().ok()
+    };
+    // shape → its jumps as (segment, notice).
+    let mut jumps: FxHashMap<&str, Vec<(usize, usize)>> = FxHashMap::default();
+    let mut total = 0;
+    for (i, n) in notices.iter().enumerate() {
+        if let (Some(segment), Some(shape)) = (segment_of(n), n.entity_id.as_deref()) {
+            jumps.entry(shape).or_default().push((segment, i));
+            total += 1;
+        }
+    }
+    if total <= STOP_TO_STOP_JUMPS_AT {
+        return;
+    }
+    let mut points: FxHashMap<&str, Line> = FxHashMap::default();
+    for p in &records.shapes {
+        if let Some((&shape, _)) = jumps.get_key_value(records.shape_interns.id(p)) {
+            points
+                .entry(shape)
+                .or_default()
+                .push((p.shape_pt_sequence().unwrap_or(0), p.shape_pt_lat().zip(p.shape_pt_lon())));
+        }
+    }
+    // (shape, ends of the jump, notice), counted as the geometry step counts segments: in order, a
+    // point without a position breaks the line.
+    let mut ends: FxHashMap<&str, Jumps> = FxHashMap::default();
+    for (shape, mut line) in points {
+        line.sort_by_key(|p| p.0);
+        let segments: Vec<[LatLon; 2]> =
+            line.windows(2).filter_map(|w| Some([w[0].1?, w[1].1?])).collect();
+        let found = jumps[shape].iter().filter_map(|&(seg, i)| Some((*segments.get(seg)?, i)));
+        ends.insert(shape, found.collect());
+    }
+    let at: FxHashMap<&str, (f64, f64)> = records
+        .stops
+        .iter()
+        .filter_map(|s| Some((s.stop_id.as_str(), recoverable_stop_coord(s)?)))
+        .collect();
+    let ti = &records.trip_interns;
+    let index = &records.stop_times_index;
+    let near = |a: LatLon, b: LatLon| {
+        // 0.001° of latitude is 111 m: most pairs need no distance.
+        (a.0 - b.0).abs() < 0.001 && haversine_km(a.0, a.1, b.0, b.1) < STOP_TO_STOP_KM
+    };
+    let mut straight: FxHashSet<usize> = FxHashSet::default();
+    let mut shapes: FxHashSet<&str> = FxHashSet::default();
+    let mut seen: FxHashSet<(&str, Vec<u32>)> = FxHashSet::default();
+    for trip in &records.trips {
+        let Some((shape, jumps)) = ti.shape_id(trip).and_then(|s| ends.get_key_value(s)) else {
+            continue;
+        };
+        let Some(rows) = index.sorted_stops(trip.trip_id.as_str()) else {
+            continue;
+        };
+        if !seen.insert((shape, rows.iter().map(|r| r.stop_idx).collect())) {
+            continue;
+        }
+        let stops: Vec<_> = rows.iter().map(|r| at.get(index.stop_id_of(r)).copied()).collect();
+        for &([from, to], notice) in jumps {
+            if !straight.contains(&notice)
+                && stops.windows(2).any(|w| {
+                    w[0].is_some_and(|a| near(a, from)) && w[1].is_some_and(|b| near(b, to))
+                })
+            {
+                straight.insert(notice);
+                shapes.insert(shape);
+            }
+        }
+    }
+    if straight.len() <= STOP_TO_STOP_JUMPS_AT {
+        return;
+    }
+    let km = |i: usize| -> f64 {
+        let d = notices[i].details.as_ref().and_then(|d| d.get("dist_km"));
+        d.and_then(|v| v.as_str().parse().ok()).unwrap_or(0.0)
+    };
+    let mut order: Vec<usize> = straight.iter().copied().collect();
+    order.sort_by(|&a, &b| km(b).total_cmp(&km(a)).then(a.cmp(&b)));
+    let first = &notices[order[0]];
+    let (longest, example) = (km(order[0]), first.entity_id.clone().unwrap_or_default());
+    let segment = segment_of(first).unwrap_or_default();
+    let (count, shape_count) = (straight.len(), shapes.len());
+    let mut n = k6_notice(
+        &mut 0,
+        "GEO_006",
+        EntityType::Feed,
+        None,
+        None,
+        "shapes.txt",
+        None,
+        Some("shape_pt_lat|shape_pt_lon"),
+        Some(count.to_string()),
+        None,
+        format!("{shape_count} shapes go straight from stop to stop: {count} long stretches (up to {longest:.0} km, shape '{example}') have no points in between — the points of the road are missing."),
+        "Draw the shapes along the road or track instead of joining the stops with straight lines.",
+    );
+    let d = n.details.get_or_insert_with(Default::default);
+    d.insert("message_variant", "stop_to_stop");
+    d.insert("jump_count", count.to_string());
+    d.insert("shape_count", shape_count.to_string());
+    d.insert("longest_km", format!("{longest:.0}"));
+    // The longest stretch is the example: the shared context step adds its two points and routes.
+    d.insert("shape_id", example);
+    d.insert("segment_index", segment.to_string());
+    d.insert("dist_km", format!("{longest:.2}"));
+    let mut i = 0;
+    notices.retain(|_| {
+        i += 1;
+        !straight.contains(&(i - 1))
+    });
+    // The report lists a feed finding before the shapes of the same rule.
+    notices.push(n);
 }
 
 /// Shapes of ferries and aircraft → the longest straight run that is normal on them (km): the

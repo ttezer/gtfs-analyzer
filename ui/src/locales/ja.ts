@@ -1039,6 +1039,9 @@ const ja: LocaleShape = {
     'producer.card.GEO_006.title': "経路形状に大きな飛びがあります",
     'producer.card.GEO_006.what': "経路形状の連続する2点の間が異常に離れ、線が道路に沿っていません。",
     'producer.card.GEO_006.action': "この区間を道路に沿って描き直してください。",
+    'producer.card.GEO_006.title_stops': "経路形状が停留所間を直線で結んでいます",
+    'producer.card.GEO_006.what_stops': "{shapes}件の経路形状が停留所を直線で結んでいます。{n}か所の長い区間に道路上の点がありません。最長は{km}です：{shape}。",
+    'producer.card.GEO_006.action_stops': "経路形状を道路または線路に沿って描いてください。停留所の位置だけから作成している場合は、道路データを使う方法に切り替えてください。",
     'producer.card.GEO_006.what_detail': "{shape}：{from}番目と{to}番目の点の間で線が{km}直線になっています（上限{limit}）。この区間は道路に沿っていません。",
     'producer.card.GEO_007.title': "経路形状に非常に大きな飛びがあります",
     'producer.card.GEO_007.what': "経路形状の連続する2点の間が非常に離れ、点が誤った位置にある可能性があります。",
@@ -4521,6 +4524,7 @@ const ja: LocaleShape = {
     // GEO
     'GEO_002': "停留所'{entity_id}'はフィードの中央値から{observed_value}離れています — 座標エラーの可能性があります。",
     'GEO_006': "シェープ'{entity_id}'：{observed_value}のジャンプ（制限：{expected_value}）。",
+    'GEO_006.stop_to_stop': "{shape_count}件のシェープが停留所間を直線で結んでいます。{jump_count}か所の長い区間（最長{longest_km} km、シェープ'{shape_id}'）に中間点がなく、道路上の点が欠けています。",
     'GEO_007': "シェープ'{entity_id}'：{observed_value}の重大なジャンプ（閾値の3倍）。",
     'GEO_009': "停留所'{entity_id}'がシェープルートから離れすぎています。",
     'GEO_012': "停留所クラスター：{observed_value}か所の停留所が非常に近接しています。",
@@ -4921,6 +4925,7 @@ const ja: LocaleShape = {
     // GEO
     'GEO_002': 'stop_latとstop_lonの値を確認してください。',
     'GEO_006': '大きなギャップを埋めるために中間形状点を追加してください。',
+    'GEO_006.stop_to_stop': "停留所を直線で結ばず、道路または線路に沿ってシェープを描いてください。",
     'GEO_007': '不足している形状点を追加するか、座標を確認してください。',
     'GEO_009': '停留所座標または形状点を修正してください。',
     'GEO_012': '同じ物理的な場所を表す停留所を統合してください。',

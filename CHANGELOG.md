@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
 
 ### Fixed
+- **Shapes that only join the stops with straight lines are one `GEO_006` finding.** More than 50 long stretches from a stop straight to the next one share one cause, missing road points, and were thousands of `GEO_006`/`GEO_007` findings. The summary counts the stretches and shapes and shows the longest; other jumps are still reported one by one.
 - **`GEO_006` and `GEO_007` accept straight lines of ferries and aircraft.** A run no longer than the farthest two consecutive stops of the shape's trips is normal there. A longer one still means that a point is out of place.
 - **`FRL_007` accepts a flat fare.** When `fare_rules.txt` holds only one fare without conditions, that fare applies to every journey and nothing is unclear. The finding stays where several such fares, or a rule with a condition, stand beside it. 64 of 67 checked feeds lose it.
 - **`FRL_009` no longer asks for a fare from a stop back to itself** on loop trips. Pairs inside one zone still need a fare when the trip serves two stops there. 36 checked feeds have fewer missing pairs, 9 of them none.
