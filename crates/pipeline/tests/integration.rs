@@ -8800,6 +8800,47 @@ fn short_time_and_long_distance_segments_carry_their_stops_and_measures() {
 }
 
 #[test]
+fn geo_002_does_not_trust_a_day_added_by_mistake() {
+    // 00:10 → 00:05 is a wrong time; the day added for it gives 24 hours for 330 km.
+    let far = |second: &str| -> bool {
+        let times = format!("trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,00:10:00,00:10:00,S1,1\nT1,{second},{second},FAR,2\n");
+        let mut files = base_files();
+        files[1] = ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\nS1,A,41.0,29.0\nS2,B,41.1,29.1\nS3,C,41.2,29.2\nFAR,D,44.0,29.0\n");
+        files[4] = ("stop_times.txt", times.as_bytes());
+        match run(&files) {
+            ValidateResult::Ok(vr) => vr.notices.iter().any(|n| n.rule_id == "GEO_002"),
+            other => panic!("ValidateResult::Ok expected, got: {other:?}"),
+        }
+    };
+    assert!(far("00:05:00"), "a day added by mistake");
+    assert!(!far("05:10:00"), "five hours are enough");
+}
+
+#[test]
+fn geo_002_clears_the_station_of_a_stop_in_place() {
+    // A trip reaches platform P1. Its station and the platform beside it have no trips; P3 has the
+    // same station but lies 20 km away, and X is a stop of its own next to P1.
+    let mut files = base_files();
+    files[1] = ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\nS1,A,41.0,29.0,,\nS2,B,41.1,29.1,,\nS3,C,41.2,29.2,,\nS4,D,41.3,29.2,,\nS5,E,41.4,29.2,,\nS6,F,41.5,29.2,,\nS7,G,41.6,29.2,,\nP1,P,44.0,29.0,0,ST\nST,P,44.001,29.0,1,\nP2,P,44.002,29.0,0,ST\nP3,P,44.18,29.0,0,ST\nX,X,44.003,29.0,0,\n");
+    let reported = |second: &str| -> Vec<String> {
+        let times = format!("trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,{second},{second},P1,2\n");
+        let mut files = files.clone();
+        files[4] = ("stop_times.txt", times.as_bytes());
+        match run(&files) {
+            ValidateResult::Ok(vr) => {
+                let far = vr.notices.iter().filter(|n| n.rule_id == "GEO_002");
+                let mut ids: Vec<String> = far.filter_map(|n| n.entity_id.as_deref().map(String::from)).collect();
+                ids.sort();
+                ids
+            }
+            other => panic!("ValidateResult::Ok expected, got: {other:?}"),
+        }
+    };
+    assert_eq!(reported("13:00:00"), ["P3", "X"]);
+    assert_eq!(reported("08:30:00"), ["P1", "P2", "P3", "ST", "X"]);
+}
+
+#[test]
 fn stm_028_ignores_days_added_by_mistake() {
     // The midnight correction adds a day whenever an early time goes backwards. Where that is not
     // a real midnight, the days pile up and a half-hour trip read as hundreds of hours.

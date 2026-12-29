@@ -387,7 +387,7 @@ pub fn analyze_with_files(
         let _t = Timer::start("K6::geo_stops");
         let mut v = Vec::new();
         let mut c = 0u32;
-        check_geo_stop_analytics(records, derived, config, &mut v, &mut c);
+        check_geo_stop_analytics(records, derived, config, idx.k2, &mut v, &mut c);
         v
     });
     add_task!(
@@ -5496,11 +5496,134 @@ fn check_calendar_analytics(
 // This was a DEPENDENCY defect, not a predicate defect (#160), in the same family as
 // `recoverable_stop_coord`: the rule was correct, but the plumbing dropped its input.
 
-/// Geographic checks requiring only `stops.txt`.
+/// The stops of `far` that the timetable shows to be in the right place: on some trip the steps to
+/// the stop before and after are possible at the speed of the route type, and such steps lead back
+/// to the rest of the network. A group of stops that share one wrong position reach only each
+/// other, so they are not in the result.
+fn far_stops_in_place<'a>(
+    records: &'a EntityRecords,
+    config: &ValidatorConfig,
+    stop_times: &'a K2StopTimesIndex,
+    far: &FxHashSet<&str>,
+) -> FxHashSet<&'a str> {
+    let mut in_place = FxHashSet::default();
+    if far.is_empty() {
+        return in_place;
+    }
+    let mut at: Vec<Option<(f64, f64)>> = vec![None; stop_times.stop_intern.len()];
+    let mut is_far = vec![false; at.len()];
+    for stop in &records.stops {
+        let Some(&i) = stop_times.stop_id_to_idx.get(stop.stop_id.as_str()) else {
+            continue;
+        };
+        at[i as usize] = recoverable_stop_coord(stop)
+            .filter(|&(la, lo)| la.abs() <= 90.0 && lo.abs() <= 180.0)
+            .filter(|&(la, lo)| !(la.abs() < 0.1 && lo.abs() < 0.1));
+        is_far[i as usize] = far.contains(stop.stop_id.as_str());
+    }
+    let route_types: HashMap<&str, u32> = records
+        .routes
+        .iter()
+        .filter_map(|r| r.route_type.map(|t| (r.route_id.as_str(), t)))
+        .collect();
+    let trips = SdTrips::build(records, &route_types);
+    // Far stop → the stops next to it on trips where both of its steps are possible.
+    let mut next_to: FxHashMap<u32, FxHashSet<u32>> = FxHashMap::default();
+    for (trip_id, rows) in stop_times.iter_trips() {
+        let known = |st: &CompactStopTime| at.get(st.stop_idx as usize).copied().flatten();
+        if !rows.iter().any(|st| is_far.get(st.stop_idx as usize) == Some(&true))
+            || stop_times.doubtful_day_trips.contains(trip_id)
+        {
+            continue;
+        }
+        let limit = far_stop_speed_kmh(trips.route_type(trip_id), config);
+        let rows: Vec<&CompactStopTime> = rows.iter().filter(|st| known(st).is_some()).collect();
+        // possible[i]: the step from row i to row i + 1. Rows without a time share the time
+        // between the timed rows around them.
+        let mut possible = vec![false; rows.len().saturating_sub(1)];
+        let mut from: Option<(usize, u32)> = None;
+        for (i, st) in rows.iter().enumerate() {
+            let arrival = st.arrival_time().or(st.departure_time()).map(hms_to_secs);
+            let Some(arrival) = arrival else { continue };
+            if let Some((start, left)) = from {
+                let km: f64 = rows[start..=i]
+                    .windows(2)
+                    .filter_map(|w| known(w[0]).zip(known(w[1])))
+                    .map(|(a, b)| haversine_km(a.0, a.1, b.0, b.1))
+                    .sum();
+                // Times are often rounded to the minute.
+                let hours = (f64::from(arrival.saturating_sub(left)) + 60.0) / 3600.0;
+                possible[start..i].fill(km / hours <= limit);
+            }
+            let left = st.departure_time().or(st.arrival_time()).map(hms_to_secs);
+            from = Some((i, left.unwrap_or(arrival)));
+        }
+        for (i, st) in rows.iter().enumerate() {
+            if !is_far[st.stop_idx as usize] || possible.is_empty() {
+                continue;
+            }
+            let before = i.checked_sub(1);
+            let after = (i + 1 < rows.len()).then_some(i);
+            if before.into_iter().chain(after).all(|step| possible[step]) {
+                let near = next_to.entry(st.stop_idx).or_default();
+                near.extend(before.map(|b| rows[b].stop_idx));
+                near.extend(after.map(|a| rows[a + 1].stop_idx));
+            }
+        }
+    }
+    // Spread from the network outwards: a stop next to one in the right place is in the right place.
+    let mut reaches: FxHashMap<u32, Vec<u32>> = FxHashMap::default();
+    let mut todo: Vec<u32> = Vec::new();
+    for (&stop, near) in &next_to {
+        for &n in near {
+            if is_far[n as usize] {
+                reaches.entry(n).or_default().push(stop);
+            } else {
+                todo.push(stop);
+            }
+        }
+    }
+    while let Some(stop) = todo.pop() {
+        if in_place.insert(stop_times.stop_id_of_idx(stop)) {
+            todo.extend(reaches.get(&stop).into_iter().flatten());
+        }
+    }
+    // The station of such a stop, and the station's other stops, are in place when they are close
+    // to it: no trip calls at a station record itself.
+    const SAME_STATION_KM: f64 = 5.0;
+    let station = |s: &'a crate::k2::stops::StopRecord| {
+        let parent = s.row.get("parent_station").map(|p| p.trim());
+        parent.filter(|p| !p.is_empty()).unwrap_or(s.stop_id.as_str())
+    };
+    let mut confirmed: FxHashMap<&str, Vec<(f64, f64)>> = FxHashMap::default();
+    for stop in records.stops.iter().filter(|s| in_place.contains(s.stop_id.as_str())) {
+        confirmed.entry(station(stop)).or_default().extend(recoverable_stop_coord(stop));
+    }
+    for stop in records.stops.iter().filter(|s| far.contains(s.stop_id.as_str())) {
+        let near = recoverable_stop_coord(stop).zip(confirmed.get(station(stop)));
+        if near.is_some_and(|((la, lo), known)| {
+            known.iter().any(|&(kla, klo)| haversine_km(la, lo, kla, klo) <= SAME_STATION_KM)
+        }) {
+            in_place.insert(stop.stop_id.as_str());
+        }
+    }
+    in_place
+}
+
+/// Speed limit of the route type; aircraft have none in the config.
+fn far_stop_speed_kmh(route_type: Option<u32>, config: &ValidatorConfig) -> f64 {
+    match route_type {
+        Some(1100..=1114) => 1000.0,
+        other => max_speed_kmh(other.unwrap_or(u32::MAX), config),
+    }
+}
+
+/// Geographic checks requiring only `stops.txt`; `stop_times` can only clear a GEO_002 stop.
 fn check_geo_stop_analytics(
     records: &EntityRecords,
     derived: &DerivedData,
     config: &ValidatorConfig,
+    stop_times: &K2StopTimesIndex,
     notices: &mut Vec<Notice>,
     ctr: &mut u32,
 ) {
@@ -5857,6 +5980,18 @@ fn check_geo_stop_analytics(
             GEO002_MIN_KM
         };
 
+        let far: FxHashSet<&str> = records
+            .stops
+            .iter()
+            .filter(|s| {
+                s.stop_lat.zip(s.stop_lon).is_some_and(|(la, lo)| {
+                    haversine_km(med_lat, med_lon, la, lo) > threshold_km
+                })
+            })
+            .map(|s| s.stop_id.as_str())
+            .collect();
+        let served = far_stops_in_place(records, config, stop_times, &far);
+
         for stop in &records.stops {
             if stop.stop_id.is_empty() {
                 continue;
@@ -5872,7 +6007,7 @@ fn check_geo_stop_analytics(
             }
             // Stops above the threshold → potential coordinate error.
             let d = haversine_km(med_lat, med_lon, lat, lon);
-            if d > threshold_km {
+            if d > threshold_km && !served.contains(stop.stop_id.as_str()) {
                 let mut n = k6_notice(
                     ctr,
                     "GEO_002",
@@ -25486,6 +25621,85 @@ assert_eq!(
             .find(|n| n.rule_id == "GEO_002")
             .expect("kompakt feed'deki aykırı durak GEO_002 üretmeli");
         assert_eq!(n.entity_id.as_deref(), Some("BROKEN"));
+    }
+
+    #[test]
+    fn geo_002_is_silent_when_the_timetable_reaches_the_stop() {
+        // F and G lie ~310 km north of the network; the feed is small, so the limit is 200 km.
+        type Call = (&'static str, Option<(u32, u32, u32)>);
+        let reported = |route_type: u32, trips: &[&[Call]], far: (f64, f64)| -> Vec<String> {
+            let mut times = Vec::new();
+            for (t, calls) in trips.iter().enumerate() {
+                for (i, &(id, time)) in calls.iter().enumerate() {
+                    let mut st = stoptime(&format!("T{t}"), i as u32 + 1, id, (0, 0, 0), (0, 0, 0), 2);
+                    (st.arrival_time, st.departure_time) = (time, time);
+                    times.push(st);
+                }
+            }
+            let records = records_with(
+                vec![
+                    stop("A", 41.0, 29.0),
+                    stop("B", 41.1, 29.1),
+                    stop("C", 41.2, 29.2),
+                    stop("D", 41.3, 29.2),
+                    stop("E", 41.4, 29.2),
+                    stop("F", far.0, far.1),
+                    stop("G", 44.1, 29.0),
+                ],
+                vec![route("R1", route_type)],
+                (0..trips.len()).map(|t| trip(&format!("T{t}"), "R1")).collect(),
+                times,
+            );
+            let mut ids: Vec<String> = analyze(&records, &empty_derived(), &default_config(), 20260514)
+                .notices
+                .iter()
+                .filter(|n| n.rule_id == "GEO_002")
+                .filter_map(|n| n.entity_id.as_deref().map(String::from))
+                .collect();
+            ids.sort();
+            ids
+        };
+        let at = |h, m| Some((h, m, 0));
+        let north = (44.0, 29.0);
+        let both = ["F", "G"];
+        let none: [&str; 0] = [];
+        const BUS: u32 = 3;
+
+        assert_eq!(reported(BUS, &[], north), both, "no trip");
+        // 4 hours to F, then 11 km to G: G reaches the network only through F.
+        let chain: &[Call] = &[("C", at(8, 0)), ("F", at(12, 0)), ("G", at(12, 20))];
+        assert_eq!(reported(BUS, &[chain], north), none);
+        // The same link in two trips, the outer one first.
+        let outer: &[Call] = &[("G", at(7, 0)), ("F", at(7, 20))];
+        assert_eq!(reported(BUS, &[outer, &chain[..2]], north), none);
+        // F and G share a wrong position: they reach each other but not the network.
+        assert_eq!(reported(BUS, &[outer], north), both);
+        // 70 minutes: possible for a train, not for a bus; 30 minutes only for an aircraft.
+        let fast: &[Call] = &[("C", at(8, 0)), ("F", at(9, 10)), ("G", at(9, 30))];
+        assert_eq!(reported(BUS, &[fast], north), both);
+        assert_eq!(reported(2, &[fast], north), none);
+        let flight: &[Call] = &[("C", at(8, 0)), ("F", at(8, 30)), ("G", at(8, 50))];
+        assert_eq!(reported(2, &[flight], north), both);
+        assert_eq!(reported(1100, &[flight], north), none);
+        // Both steps must be possible, whichever comes first.
+        let back: &[Call] = &[("C", at(8, 0)), ("F", at(12, 0)), ("D", at(12, 30))];
+        assert_eq!(reported(BUS, &[back], north), both);
+        let out: &[Call] = &[("C", at(8, 0)), ("F", at(8, 30)), ("D", at(12, 30))];
+        assert_eq!(reported(BUS, &[out], north), both);
+        // One possible trip is enough.
+        assert_eq!(reported(BUS, &[back, chain], north), none);
+        // A stop without a time shares the time of the timed stops around it.
+        let untimed = |end| vec![("C", at(8, 0)), ("F", None), ("G", at(end, 0))];
+        assert_eq!(reported(BUS, &[&untimed(12)], north), none);
+        assert_eq!(reported(BUS, &[&untimed(9)], north), both);
+        let no_end: &[Call] = &[("C", at(8, 0)), ("F", None)];
+        assert_eq!(reported(BUS, &[no_end], north), both, "no time at the far stop");
+        // Times that run backwards leave no time for the way.
+        let backwards: &[Call] = &[("C", at(12, 0)), ("F", at(8, 0))];
+        assert_eq!(reported(BUS, &[backwards], north), both);
+        // A coordinate outside the globe is never in the right place.
+        let far_out = (north.0, north.1 + 360.0);
+        assert_eq!(reported(BUS, &[&chain[..2]], far_out), both);
     }
 
     #[test]
