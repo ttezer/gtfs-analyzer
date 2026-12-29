@@ -629,6 +629,54 @@ fn frl_009_does_not_ask_a_fare_back_to_the_same_stop() {
     assert_eq!(missing(["A", "A", "C"]).as_deref(), Some("route_id=R1, origin_id=A, destination_id=A"));
 }
 
+/// A pickup window under a misspelt header is not read, so the time is missing: the finding names the
+/// column. The right header needs no time, and no window at all keeps the usual text.
+#[test]
+fn a_misspelt_pickup_window_column_is_named() {
+    let found = |header: &str, first: &str, last: &str| -> Vec<(String, String, bool)> {
+        let times = format!("trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_booking_rule_id,start_{header},end_{header}\nT1,,,S1,1,B1,{first}\nT1,,,S2,2,B1,{last}\n");
+        let mut files = base_files();
+        files[4] = ("stop_times.txt", times.as_bytes());
+        let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+        let mut found: Vec<_> = result
+            .notices
+            .iter()
+            .filter(|n| n.rule_id == "STM_015" || n.rule_id == "STM_016")
+            .map(|n| {
+                let variant = n.details.as_ref().unwrap().get("message_variant").map(|v| v.to_string());
+                assert_eq!(variant.is_some(), n.remediation.starts_with("Rename the columns"));
+                (n.rule_id.to_string(), variant.unwrap_or_default(), n.message.contains("misspelt"))
+            })
+            .collect();
+        found.sort();
+        found
+    };
+    let named = |rule: &str| (rule.to_string(), "misspelt_window".to_string(), true);
+    let plain = |rule: &str| (rule.to_string(), String::new(), false);
+    let (misspelt, window) = ("pickup_dropoff_window", "08:00:00,09:00:00");
+    assert_eq!(found(misspelt, window, window), [named("STM_015"), named("STM_016")]);
+    assert_eq!(found(misspelt, "08:00:00,", ",09:00:00"), [named("STM_015"), named("STM_016")]);
+    assert_eq!(found(misspelt, window, ","), [named("STM_015"), plain("STM_016")]);
+    assert_eq!(found("pickup_drop_off_window", window, window), []);
+}
+
+/// Near a pole is 89 to 90 degrees; beyond 90 there is no place, which STP_003 reports alone.
+#[test]
+fn geo_022_leaves_impossible_latitudes_to_stp_003() {
+    let found = |lat: &str| -> (bool, bool) {
+        let stops = format!("stop_id,stop_name,stop_lat,stop_lon\nS1,A,{lat},29.0\nS2,B,41.1,29.1\n");
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops.as_bytes());
+        let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+        (has(&result, "GEO_022"), has(&result, "STP_003"))
+    };
+    assert_eq!(found("89.0"), (false, false));
+    assert_eq!(found("-89.5"), (true, false));
+    assert_eq!(found("90.0"), (true, false));
+    assert_eq!(found("90.5"), (false, true));
+    assert_eq!(found("-19403"), (false, true));
+}
+
 /// Every platform is a zone of its own: a loop connects the two platforms of one stop, which is no
 /// journey. Another name, a longer way or a zone with a second place keeps the pair.
 #[test]

@@ -2019,6 +2019,8 @@ fn fixtures() -> Vec<Fixture> {
         fx("STM_014", vec![("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:04:00,08:04:00,S2,2\n")]),
         // STM_015: departure_time missing at the first stop (k6).
         fx("STM_015", vec![("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,,,S1,1\nT1,08:10:00,08:10:00,S2,2\n")]),
+        // The same with a pickup window under a misspelt header (message variant, STM_015 and STM_016).
+        fx("STM_015", vec![("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_booking_rule_id,start_pickup_dropoff_window,end_pickup_dropoff_window\nT1,,,S1,1,B1,08:00:00,09:00:00\nT1,,,S2,2,B1,08:00:00,09:00:00\n")]),
         // STM_016: arrival_time missing at the last stop (k6).
         fx("STM_016", vec![("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,,,S2,2\n")]),
         // STM_017: shape_dist_traveled missing from a trip with a shape (k6).

@@ -1699,7 +1699,7 @@ fn aggregate_pth012(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     aggregate.observed_value = Some(affected_platforms.to_string());
     aggregate.expected_value = Some("every platform reachable from an entrance".to_string());
     aggregate.message = format!(
-        "In the pathways.txt graph, {affected_platforms} platforms cannot be reached through an entrance."
+        "In the pathways.txt graph, {affected_platforms} stops or platforms cannot be reached through an entrance."
     );
     aggregate.details = Some({
         let mut details = std::collections::BTreeMap::new();

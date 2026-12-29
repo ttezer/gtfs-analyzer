@@ -3020,6 +3020,22 @@ describe('Saatsiz sefer', () => {
     expect(el.innerHTML).toContain('Bu seferin Onkoloji durağının varış ya da kalkış saati yok');
     expect(el.innerHTML).toContain('<td>Onkoloji durağında saat yok</td>');
   });
+
+  it('adı yanlış yazılmış biniş penceresinde saat girmeyi değil sütunu düzeltmeyi söyler', () => {
+    const n = notice('a', 'STM_015', 'CRITICAL', {
+      entity_type: 'Trip', entity_id: 'T1',
+      details: { stop_id: 'S1', stop_sequence: '1', stop_count: '1', timed_stops: '0', message_variant: 'misspelt_window' },
+    });
+    const r = result([n], ['a'], [['STM_015', 4, 1]], true, {
+      ...emptyNameIndex, stops: { S1: 'Onkoloji' }, trip_stops: { T1: ['S1'] },
+    });
+    const el = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+    renderProducer(el, r);
+    expect(el.innerHTML).toContain('Biniş penceresi sütununun adı yanlış');
+    expect(el.innerHTML).toContain('Onkoloji için biniş ve iniş zaman aralığı girilmiş');
+    expect(el.innerHTML).toContain('start_pickup_drop_off_window');
+    expect(el.innerHTML).not.toContain('Bu seferin Onkoloji durağının varış ya da kalkış saati yok');
+  });
 });
 
 describe('STM_017 planlamacı kanıtı', () => {
@@ -4051,7 +4067,7 @@ describe('Grupların kalan kartları (TRF/FRQ/PTH satır kontrolleri ve özetler
 
   it('PTH_012 peronları, PTH_013 istasyonu, PTH_019 ara noktayı adıyla söyler', () => {
     expect(render(notice('a', 'PTH_012', 'HIGH', { entity_type: 'Feed', file: 'pathways.txt', details: { affected_platforms: '4', example_platforms: 'P1' } })))
-      .toContain('Bu durum 4 peronda var. Peronlar: Peron 1.');
+      .toContain('Bu durum 4 durak veya peronda var. Durak ve peronlar: Peron 1.');
     expect(render(notice('a', 'PTH_013', 'INFO', { entity_type: 'Stop', entity_id: 'ST', file: 'pathways.txt' }))).toContain('İstasyon: Gar.');
     expect(render(notice('a', 'PTH_019', 'MEDIUM', { entity_type: 'Stop', entity_id: 'N1', file: 'stops.txt' }))).toContain('Ara nokta: Ara kat.');
   });

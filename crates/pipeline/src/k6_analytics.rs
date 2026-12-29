@@ -6174,13 +6174,14 @@ fn check_geo_stop_analytics(
         }
     }
 
-    // GEO_022: stop latitude is too close to a pole (|lat| > 89) — possible coordinate error (point_near_pole).
+    // GEO_022: stop latitude is too close to a pole (89 < |lat| <= 90) — possible coordinate error
+    // (point_near_pole). Beyond 90 there is no such place: STP_003 reports it.
     for stop in &records.stops {
         if stop.stop_id.is_empty() {
             continue;
         }
         let Some(lat) = stop.stop_lat else { continue };
-        if lat.abs() > 89.0 {
+        if lat.abs() > 89.0 && lat.abs() <= 90.0 {
             let name = stop
                 .stop_name
                 .as_deref()
@@ -6284,7 +6285,7 @@ fn check_geo_stop_analytics(
                 "stops.txt", Some(stop.line), Some("stop_lat|stop_lon"),
                 Some(format!("{:.0},{:.0}", lat, lon)), None,
                 format!("The coordinates of stop '{name}' ({:.0},{:.0}) are integers — low-precision or placeholder data.", lat, lon),
-                "Update stop_lat and stop_lon with at least 5 decimal places of precision.",
+                "Update stop_lat and stop_lon with at least 5 decimal places of precision; write decimals with a point, not a comma.",
             ));
         }
     }
@@ -7756,6 +7757,23 @@ fn check_stoptimes_derived(idx: &StopTimesIndex<'_>, notices: &mut Vec<Notice>, 
             })
         };
 
+        // A window under the misspelt header (`dropoff` for `drop_off`) is no window for GTFS, so the
+        // time is missing. The planner must rename the column, not enter a time: say so.
+        let misspelt_window = |st: &CompactStopTime| {
+            idx.k2.flex_of(st).is_some_and(|f| {
+                f.context_window_start.is_some() || f.context_window_end.is_some()
+            })
+        };
+        let name_misspelt_window = |n: &mut Notice, edge: &str| {
+            n.message = format!(
+                "The {edge} stop of trip_id '{trip_id}' has a pickup and drop-off window, but the column name is misspelt (dropoff for drop_off): the window is not read and arrival_time counts as missing."
+            );
+            n.remediation = "Rename the columns to start_pickup_drop_off_window and end_pickup_drop_off_window.".into();
+            if let Some(details) = n.details.as_mut() {
+                details.insert("message_variant", "misspelt_window");
+            }
+        };
+
         // Authority split (2026-07-29): the spec says "Required for the first and last stop in a trip"
         // for `arrival_time` — NORMATIVE. It has NO such clause for `departure_time` (required only
         // at timepoint=1); MD `missing_trip_edge` nevertheless checks both and bases its rationale
@@ -7792,6 +7810,9 @@ fn check_stoptimes_derived(idx: &StopTimesIndex<'_>, notices: &mut Vec<Notice>, 
                 }
                 add_stm015_following_rows(&mut details, idx, stimes);
                 n.details = Some(details);
+                if misspelt_window(first) {
+                    name_misspelt_window(&mut n, "first");
+                }
                 notices.push(n);
             }
         }
@@ -7819,6 +7840,9 @@ fn check_stoptimes_derived(idx: &StopTimesIndex<'_>, notices: &mut Vec<Notice>, 
                 }
                 add_stm016_preceding_rows(&mut details, idx, stimes);
                 n.details = Some(details);
+                if misspelt_window(last) {
+                    name_misspelt_window(&mut n, "last");
+                }
                 notices.push(n);
             }
         }

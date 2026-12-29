@@ -3092,6 +3092,14 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     // If no stop in the trip has a time, the problem is not one endpoint but a trip imported without times.
       const untimed = n.details?.timed_stops === '0';
       const singleUntimedStop = untimed && n.details?.stop_count === '1' && stop;
+      if (n.details?.message_variant === 'misspelt_window' && stop) {
+        return {
+          title: t('producer.card.window_column_title'),
+          context: tripContextText(context),
+          what: t('producer.card.window_column', { stop }),
+          action: t('producer.card.window_column_action'),
+        };
+      }
       return {
         title: t(`producer.card.${g.ruleId}.title`),
         context: tripContextText(context),

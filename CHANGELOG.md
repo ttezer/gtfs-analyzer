@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
 
 ### Fixed
+- **A misspelt pickup window column is named.** When `stop_times.txt` has `start_pickup_dropoff_window` instead of `start_pickup_drop_off_window`, `STM_015` and `STM_016` now say so instead of only asking for an arrival time (`details.message_variant = misspelt_window`).
+- **`GEO_022` stops at 90 degrees.** A latitude beyond 90 is not close to a pole but invalid; `STP_003` already reports it.
+- **Clearer texts:** `PTH_012` counts "stops or platforms", since fare gates and halls are often written with `location_type=0`; `GEO_019` mentions decimal commas.
 - **`FRL_009` no longer asks for a fare between two platforms of one stop.** Where every platform is a fare zone of its own, a loop connects both sides of a stop; zones with the same stop name within 300 m are now one place.
 - **`STM_008` reports times that go back shortly after midnight.** A step such as `00:10:10` → `00:09:31` was taken for another midnight and 24 hours were added, which hid the error. Only a step back of 6 hours or more is a midnight now.
 - **Shapes that only join the stops with straight lines are one `GEO_006` finding.** More than 50 long stretches from a stop straight to the next one share one cause, missing road points, and were thousands of `GEO_006`/`GEO_007` findings. The summary counts the stretches and shapes and shows the longest; other jumps are still reported one by one.
