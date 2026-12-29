@@ -4784,6 +4784,51 @@ fn dq021_flags_duplicate_rows_in_stop_areas_and_fare_rules() {
     }
 }
 
+/// CAL_025 finds an empty weekday in any column; one that holds only blanks is empty, a missing
+/// column is not (ARC_025).
+#[test]
+fn cal025_finds_an_empty_weekday_in_any_column() {
+    let mut files: Vec<_> = base_files().into_iter().filter(|(name, _)| *name != "calendar.txt").collect();
+    files.push((
+        "calendar.txt",
+        b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,start_date,end_date\nA,1,,1,1,1,0,20260101,20271231\nB,1,1,1,1,1,1,20260101,20271231\nC,,1,1,1,1,1,20260101,20271231\nD,1,1,1,1,1,  ,20260101,20271231\n",
+    ));
+    let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+    let mut found: Vec<_> = result
+        .notices
+        .iter()
+        .filter(|n| n.rule_id == "CAL_025")
+        .map(|n| (n.entity_id.as_deref().unwrap_or(""), n.line, n.field.as_deref().unwrap_or("")))
+        .collect();
+    found.sort_unstable();
+    assert_eq!(found, [("A", Some(2), "tuesday"), ("C", Some(4), "monday"), ("D", Some(5), "saturday")]);
+}
+
+/// XFL_013 reports only the shapes that trips of both directions use, with all their routes and
+/// services, wherever the first trip of the other direction stands.
+#[test]
+fn xfl013_reports_only_shapes_used_in_both_directions() {
+    let replaced = ["trips.txt", "routes.txt", "calendar.txt"];
+    let mut files: Vec<_> = base_files().into_iter().filter(|(name, _)| !replaced.contains(name)).collect();
+    files.push(("routes.txt", b"route_id,route_short_name,route_type\nR1,1,3\nR2,2,3\n"));
+    files.push((
+        "calendar.txt",
+        b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nA,1,1,1,1,1,1,1,20260101,20271231\nB,1,1,1,1,1,1,1,20260101,20271231\n",
+    ));
+    files.push((
+        "trips.txt",
+        b"route_id,service_id,trip_id,direction_id,shape_id\nR1,A,T1,0,BOTH\nR1,A,T2,0,OUT\nR2,B,T3,0,BOTH\nR1,A,T4,1,BACK\nR1,A,T5,,OUT\nR1,A,T6,1,\nR1,A,T7,0,\nR2,A,T8,1,BOTH\nR1,B,T9,0,OUT\n",
+    ));
+    let ValidateResult::Ok(result) = run(&files) else { panic!("not validated") };
+    let found: Vec<_> = result.notices.iter().filter(|n| n.rule_id == "XFL_013").collect();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].entity_id.as_deref(), Some("BOTH"));
+    let details = found[0].details.as_ref().unwrap();
+    let get = |key: &str| details.get(key).map(String::as_str);
+    assert_eq!((get("fwd_routes"), get("fwd_services")), (Some("R1, R2"), Some("A, B")));
+    assert_eq!((get("bwd_routes"), get("bwd_services")), (Some("R2"), Some("A")));
+}
+
 /// DQ_021 counts each repeated fare rule once, however often it is written; an empty field is a
 /// value of its own and the column a value stands in matters.
 #[test]

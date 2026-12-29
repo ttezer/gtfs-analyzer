@@ -645,6 +645,9 @@ fn stm002_trip_contexts(
     const MAX_EXAMPLES: usize = 5;
     let idx = &records.stop_times_index;
     let mut contexts = BTreeMap::<String, BTreeMap<String, String>>::new();
+    if missing_stops.is_empty() {
+        return contexts;
+    }
     let calendar_names: HashMap<&str, &str> = records
         .calendars
         .iter()
@@ -7738,6 +7741,9 @@ fn check_xfl(
                 "saturday",
                 "sunday",
             ] {
+                if r.row.get(day).is_none_or(|v| !v.trim().is_empty()) {
+                    continue;
+                }
                 require_nonempty(&r.row, day, "CAL_025", EntityType::Row,
                     (!r.service_id.is_empty()).then(|| r.service_id.clone()), "calendar.txt", r.line,
                     format!("The '{day}' field is empty for service_id '{}'; weekday fields are required (0 or 1).", r.service_id),
@@ -8243,6 +8249,12 @@ fn check_xfl(
 
         // shape_id → (outbound, inbound) details.
         let mut shapes: HashMap<&str, (DirInfo, DirInfo)> = HashMap::new();
+        let mut directions: FxHashMap<&str, u8> = FxHashMap::default();
+        for t in &records.trips {
+            if let (Some(shape), Some(d @ 0..=1)) = (ti_xfl.shape_id(t), t.direction_id) {
+                *directions.entry(shape).or_default() |= 1 << d;
+            }
+        }
         for t in &records.trips {
             let shape_id = match ti_xfl.shape_id(t).filter(|s| !s.is_empty()) {
                 Some(s) => s,
@@ -8253,6 +8265,9 @@ fn check_xfl(
                 Some(1) => 1u32,
                 _ => continue,
             };
+            if directions.get(shape_id) != Some(&3) {
+                continue;
+            }
             let entry = shapes.entry(shape_id).or_default();
             let info = if dir == 0 { &mut entry.0 } else { &mut entry.1 };
             if !ti_xfl.route_id(t).is_empty() {
