@@ -11776,6 +11776,10 @@ fn check_shape_distances<'a>(
             let Some(&(slat, slon)) = stop_coords.get(stop_id) else {
                 continue;
             };
+            // A stop at 0,0 is GEO_016's finding; its distance to a shape says nothing more.
+            if slat.abs() < 0.1 && slon.abs() < 0.1 {
+                continue;
+            }
             let cos_lat = (slat.to_radians()).cos().max(0.001_f64);
             let scale_lon = 111.0 * cos_lat;
 
@@ -11933,7 +11937,13 @@ fn check_shape_distances<'a>(
             .k2
             .stop_intern
             .iter()
-            .map(|id| stop_coords.get(id.as_str()).copied())
+            // Without the stops at 0,0: GEO_016 reports them.
+            .map(|id| {
+                stop_coords
+                    .get(id.as_str())
+                    .copied()
+                    .filter(|(lat, lon)| lat.abs() >= 0.1 || lon.abs() >= 0.1)
+            })
             .collect();
         let coord_without_id = stop_coords.get("").copied();
         // Shape by shape: the points with a distance are copied for one shape at a time. A copy for

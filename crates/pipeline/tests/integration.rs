@@ -12355,6 +12355,50 @@ fn trp022_leaves_exact_copies_to_trp036() {
     assert_eq!(of("TRP_036"), ["4"], "A2, C, C2 and S repeat A");
 }
 
+/// A stop at 0,0 is reported by GEO_016. In one feed 1,154 such stops were also "9,690 km away
+/// from the shape" twice, by GEO_009 and SHP_024.
+#[test]
+fn shape_distance_checks_skip_a_stop_at_zero_zero() {
+    let found = |place: &str| -> Vec<(String, String)> {
+        let stops = format!(
+            "stop_id,stop_name,stop_lat,stop_lon\nA,Alpha,51.500,0.000\nBAD,Beta,{place}\n\
+             C,Gamma,51.520,0.000\nFAR,Delta,51.530,0.020\n"
+        );
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "stops.txt" | "trips.txt" | "stop_times.txt"));
+        files.push(("stops.txt", stops.as_bytes()));
+        files.push(("trips.txt", b"route_id,service_id,trip_id,shape_id\nR1,SVC1,T1,H1\n"));
+        files.push(("shapes.txt", b"shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n\
+            H1,51.500,0.000,1,0\nH1,51.510,0.000,2,1.11\nH1,51.520,0.000,3,2.22\nH1,51.530,0.000,4,3.33\n"));
+        files.push(("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n\
+            T1,08:00:00,08:00:00,A,1,0\nT1,08:05:00,08:05:00,BAD,2,1.11\n\
+            T1,08:10:00,08:10:00,C,3,2.22\nT1,08:15:00,08:15:00,FAR,4,3.33\n"));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        let mut rules: Vec<(String, String)> = r
+            .notices
+            .iter()
+            .filter(|n| ["GEO_009", "SHP_024", "GEO_016"].contains(&n.rule_id.as_ref()))
+            .map(|n| (n.rule_id.to_string(), n.entity_id.clone().unwrap_or_default().to_string()))
+            .collect();
+        rules.sort();
+        rules
+    };
+    let pairs = |list: &[(&str, &str)]| -> Vec<(String, String)> {
+        list.iter().map(|(r, s)| (r.to_string(), s.to_string())).collect()
+    };
+    // The stop that really is off the line stays, whatever the other one is.
+    let far_only = pairs(&[("GEO_009", "FAR"), ("GEO_016", "BAD"), ("SHP_024", "FAR")]);
+    for placeholder in ["0,0", "0.05,-0.05"] {
+        assert_eq!(found(placeholder), far_only, "stop at {placeholder}");
+    }
+    // Any other wrong place is measured, also on the equator or the zero meridian.
+    let both =
+        pairs(&[("GEO_009", "BAD"), ("GEO_009", "FAR"), ("SHP_024", "BAD"), ("SHP_024", "FAR")]);
+    for wrong in ["3.5,0.05", "0.05,3.5", "0.2,0.01", "0.01,0.2"] {
+        assert_eq!(found(wrong), both, "stop at {wrong}");
+    }
+}
+
 /// A stop at 0,0 is reported by GEO_016. In one feed 2,409 such stops also gave 7,852 of 7,999
 /// "physically impossible" legs of some 5,800 km, with the advice to check the times.
 #[test]
