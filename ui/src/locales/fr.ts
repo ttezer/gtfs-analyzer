@@ -1889,6 +1889,9 @@ const fr: LocaleShape = {
     'producer.card.SHP_028.title': "Position qui change sans distance",
     'producer.card.SHP_028.what': "Deux points consécutifs sont à des endroits différents mais avec la même distance.",
     'producer.card.SHP_028.action': "Faites recalculer les distances du tracé.",
+    'producer.card.SHP_028.title_feed': "Les distances des tracés n’ont jamais été renseignées",
+    'producer.card.SHP_028.what_feed': "{n} tracés sur {total} portent la même distance à chaque point. Par exemple, {shape} : {dist} à chaque point.",
+    'producer.card.SHP_028.action_feed': "Exportez la distance réelle le long du tracé à chaque point, ou laissez la colonne de distance vide dans les tracés et les horaires d’arrêt.",
     'producer.card.SHP_029.title': "Deux points presque identiques",
     'producer.card.SHP_029.what': "Deux points consécutifs sont très proches avec la même distance ; arrondi possible. Information seulement.",
     'producer.card.SHP_029.action': "Faites recalculer les distances ou supprimez le point en double.",
@@ -4286,6 +4289,7 @@ const fr: LocaleShape = {
     'SHP_025': 'Tracé « {entity_id} » : la distance des stop_times dépasse la longueur totale du tracé.',
     'SHP_026': 'Le tracé « {entity_id} » comporte {observed_value} points — un nombre élevé peut affecter les performances de rendu chez les consommateurs.',
     'SHP_028': 'Tracé « {entity_id} » : des points consécutifs partagent le même shape_dist_traveled mais ont des coordonnées différentes — la distance n’a pas augmenté alors que la position a changé.',
+    'SHP_028.feed_summary': "Dans {affected_shapes} tracés sur {total_shapes}, shape_dist_traveled a la même valeur à chaque point (p. ex. tracé « {example_shape_id} » : {dist}) ; la colonne ne semble pas renseignée.",
     'SHP_029': 'Tracé « {entity_id} » : des points consécutifs partagent le même shape_dist_traveled avec un écart de coordonnées très faible (sous le seuil).',
     'SHP_030': 'Tracé « {entity_id} » : stop_times utilise shape_dist_traveled mais les distances du tracé sont absentes de shapes.txt.',
     // FRQ
@@ -4851,6 +4855,7 @@ const fr: LocaleShape = {
     'SHP_025': 'Alignez les valeurs shape_dist_traveled de stop_times.txt sur l’échelle utilisée dans shapes.txt.',
     'SHP_026': 'Simplifiez shapes.txt à l’aide d’un algorithme de simplification de tracé (par exemple Douglas-Peucker) pour réduire le nombre de points.',
     'SHP_028': 'Attribuez des valeurs shape_dist_traveled croissantes aux points de tracé consécutifs.',
+    'SHP_028.feed_summary': "Indiquez la distance le long du tracé à chaque point, ou laissez shape_dist_traveled vide dans shapes.txt et stop_times.txt.",
     'SHP_029': 'Attribuez des valeurs shape_dist_traveled croissantes, ou supprimez le point de tracé quasi identique.',
     'SHP_030': 'Ajoutez shape_dist_traveled à chaque point du tracé référencé, dans les mêmes unités que stop_times.txt, ou retirez ce champ de manière cohérente des courses concernées.',
     // STM

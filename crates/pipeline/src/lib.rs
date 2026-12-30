@@ -2462,6 +2462,82 @@ fn aggregate_short_trips(
     notices.insert(at, summary);
 }
 
+/// Shapes with one distance at every point that keep their own finding, however few shapes the
+/// feed has.
+const UNFILLED_SHAPE_FINDINGS: usize = 5;
+
+/// SHP_028 judges one shape each. Where at least nine of ten shapes carry one value at every point,
+/// `shape_dist_traveled` was never filled in: one summary with an example says so. Shapes whose
+/// distance stands still only in places keep their own findings, which name them.
+fn aggregate_unfilled_shape_distances(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let found = notices.iter().filter(|n| n.rule_id == "SHP_028").count();
+    let shapes = records.shape_interns.len().saturating_sub(1);
+    // Before the points are read: there can be 70 million.
+    if found <= UNFILLED_SHAPE_FINDINGS || found * 10 < shapes * 9 {
+        return;
+    }
+    // Per shape: its first distance, or none once another value was seen.
+    let mut single: Vec<Option<Option<f64>>> = vec![None; shapes + 1];
+    for (point, dist) in records.shapes.iter_with_dist() {
+        let Some(dist) = dist else { continue };
+        let seen = &mut single[point.shape_idx() as usize];
+        match *seen {
+            None => *seen = Some(Some(dist)),
+            Some(Some(first)) if first != dist => *seen = Some(None),
+            _ => {}
+        }
+    }
+    // In the order of the file, so every run names the same example.
+    let order: rustc_hash::FxHashMap<&str, usize> = (1..=shapes)
+        .filter(|&i| matches!(single[i], Some(Some(_))))
+        .map(|i| (records.shape_interns.id_at(i as u32), i))
+        .collect();
+    let place = |n: &gtfs_core::Notice| n.entity_id.as_deref().and_then(|id| order.get(id)).copied();
+    let unfilled =
+        notices.iter().filter(|n| n.rule_id == "SHP_028" && place(n).is_some()).count();
+    if unfilled * 10 < shapes * 9 {
+        return;
+    }
+    let (first_position, mut matched) =
+        extract_first(notices, |n| n.rule_id == "SHP_028" && place(n).is_some());
+    matched.sort_by_key(|n| place(n));
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+
+    let mut summary = take_representative(&mut matched, resolver);
+    let example = summary.entity_id.take().unwrap_or_default();
+    let dist = summary
+        .details
+        .as_ref()
+        .and_then(|d| d.get("dist"))
+        .map(|v| v.to_string())
+        .unwrap_or_default();
+    summary.message = format!(
+        "In {unfilled} of {shapes} shapes, shape_dist_traveled has the same value at every point (e.g. shape '{example}': {dist}); the column does not look filled in."
+    );
+    summary.remediation = gtfs_core::intern_notice_text(
+        "Write the distance along the shape at each point, or leave shape_dist_traveled empty in shapes.txt and stop_times.txt.",
+    );
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.scope_key = None;
+    summary.observed_value = Some(unfilled.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "feed_summary");
+    details.insert("affected_shapes", unfilled.to_string());
+    details.insert("total_shapes", shapes.to_string());
+    details.insert("instance_count", unfilled.to_string());
+    details.insert("example_shape_id", example.clone());
+    details.insert("example_shapes", example);
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
+}
+
 /// TRP_022 between trips of different agencies: merged feeds often repeat the block numbers of
 /// their sources, so the numbers are wrong, not the times. One summary with an example says so.
 /// Overlaps inside one agency keep their own findings.
@@ -3038,6 +3114,10 @@ pub fn aggregate_feed_level_notices(
     {
         let _t = crate::timing::Timer::start("aggregate::short_trips");
         aggregate_short_trips(all, records, &resolver);
+    }
+    {
+        let _t = crate::timing::Timer::start("aggregate::unfilled_shape_distances");
+        aggregate_unfilled_shape_distances(all, records, &resolver);
     }
     {
         let _t = crate::timing::Timer::start("aggregate::calendar_usage");

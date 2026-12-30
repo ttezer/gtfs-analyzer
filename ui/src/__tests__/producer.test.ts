@@ -1858,6 +1858,18 @@ describe('Üretici kartı görünümü', () => {
     out = render(notice('a', 'SHP_028', 'LOW', { entity_type: 'Shape', entity_id: 'SA', details: { ...ctx, lat: '41', lon: '29', next_lat: '41.001', next_lon: '29', dist: '0', apart_m: '111.19' } }));
     expect(out.html).toContain('art arda iki nokta aynı mesafeyi (0) taşıyor ama aralarında 111 m var');
     expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(2);
+    // The column never filled in: one finding for the feed, with an example shape.
+    out = render(notice('a', 'SHP_028', 'LOW', { entity_type: 'Feed', entity_id: null, observed_value: '3070', details: {
+      message_variant: 'feed_summary', affected_shapes: '3070', total_shapes: '3075', example_shape_id: 'SA', example_shapes: 'SA',
+      example_0_shape_id: 'SA', example_0_routes: 'R1', example_0_example_trip_id: 'T1',
+      lat: '41', lon: '29', next_lat: '41.001', next_lon: '29', dist: '0', apart_m: '111.19',
+    } }));
+    expect(out.html).toContain('Güzergâh mesafeleri hiç doldurulmamış');
+    expect(out.html).toContain('3.075 güzergâh çiziminin 3.070 tanesinde bütün noktalar aynı mesafeyi taşıyor. Örneğin 10 hattının');
+    expect(out.html).toContain('her noktada 0. Haritada:');
+    expect(out.html).toContain('boş bıraktırın');
+    expect(out.html).not.toContain('art arda iki nokta');
+    expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(2);
     out = render(notice('a', 'SHP_029', 'INFO', { entity_type: 'Shape', entity_id: 'SA', details: { ...ctx, lat: '41', lon: '29', next_lat: '41.000005', next_lon: '29', dist: '500', apart_m: '0.55' } }));
     expect(out.html).toContain('aralarında yalnız 0,6 m var');
 

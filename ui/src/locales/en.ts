@@ -1889,6 +1889,9 @@ const en: LocaleShape = {
     'producer.card.SHP_028.title': "Position changes without distance increasing",
     'producer.card.SHP_028.what': "Two consecutive shape points are at different places but have the same distance.",
     'producer.card.SHP_028.action': "Have the shape distances recalculated.",
+    'producer.card.SHP_028.title_feed': "Shape distances were never filled in",
+    'producer.card.SHP_028.what_feed': "{n} of {total} shapes carry the same distance at every point. For example, {shape}: {dist} at each point.",
+    'producer.card.SHP_028.action_feed': "Export the real distance along the shape at each point, or leave the distance column empty in the shapes and the stop times.",
     'producer.card.SHP_029.title': "Two almost identical shape points",
     'producer.card.SHP_029.what': "Two consecutive shape points are very close and have the same distance; this may be rounding. This is for information.",
     'producer.card.SHP_029.action': "Have the shape distances recalculated, or remove the duplicate point.",
@@ -4284,6 +4287,7 @@ const en: LocaleShape = {
     'SHP_025': "Shape '{entity_id}': stop_times distance exceeds total shape length.",
     'SHP_026': "Shape '{entity_id}' has {observed_value} points — high point count may impact consumer rendering performance.",
     'SHP_028': "Shape '{entity_id}': consecutive points share the same shape_dist_traveled but have different coordinates — distance did not increase while position changed.",
+    'SHP_028.feed_summary': "In {affected_shapes} of {total_shapes} shapes, shape_dist_traveled has the same value at every point (e.g. shape '{example_shape_id}': {dist}); the column does not look filled in.",
     'SHP_029': "Shape '{entity_id}': consecutive points share the same shape_dist_traveled with a very small coordinate difference (below threshold).",
     'SHP_030': "Shape '{entity_id}': stop_times uses shape_dist_traveled but shape distances are missing in shapes.txt.",
     // FRQ
@@ -4849,6 +4853,7 @@ const en: LocaleShape = {
     'SHP_025': 'Match the shape_dist_traveled values in stop_times.txt to the scale used in shapes.txt.',
     'SHP_026': 'Simplify shapes.txt using a path simplification algorithm (e.g., Douglas-Peucker) to reduce the point count.',
     'SHP_028': 'Assign increasing shape_dist_traveled values to consecutive shape points.',
+    'SHP_028.feed_summary': "Write the distance along the shape at each point, or leave shape_dist_traveled empty in shapes.txt and stop_times.txt.",
     'SHP_029': 'Assign increasing shape_dist_traveled values, or remove the near-duplicate shape point.',
     'SHP_030': 'Add shape_dist_traveled to every point of the referenced shape using the same units as stop_times.txt, or remove the field consistently from the affected trips.',
     // STM

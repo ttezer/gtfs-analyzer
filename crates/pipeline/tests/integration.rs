@@ -12503,6 +12503,80 @@ fn stm029_accepts_a_short_hop_at_a_possible_speed() {
     assert_eq!(found("08:00:00", "08:00:00", &["0", "", "300"]), 1);
 }
 
+/// All 3,075 shapes of one feed carry the distance 0 at every point: one empty column, not 3,075
+/// faults.
+#[test]
+fn shp028_is_one_finding_when_the_distance_column_is_not_filled_in() {
+    // One shape per entry, with the distances of its three points; routes of agency 1, 2, 1, 2 …
+    let run_with = |shapes: &[[&str; 3]]| {
+        let mut trips = String::from("route_id,service_id,trip_id,shape_id\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        let mut points = String::from("shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n");
+        for (i, dists) in shapes.iter().enumerate() {
+            trips += &format!("R{},SVC1,T{i},H{i}\n", i % 2 + 1);
+            times += &format!("T{i},08:00:00,08:00:00,S1,1\nT{i},08:30:00,08:30:00,S2,2\n");
+            for (k, dist) in dists.iter().enumerate() {
+                points += &format!("H{i},41.0{k},29.0{k},{k},{dist}\n");
+            }
+        }
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "agency.txt" | "routes.txt" | "trips.txt" | "stop_times.txt"));
+        files.push(("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n\
+            1,One,http://one.example,UTC\n2,Two,http://two.example,UTC\n3,Three,http://three.example,UTC\n"));
+        files.push(("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,1,3\nR2,2,2,3\nR3,3,3,3\n"));
+        files.push(("trips.txt", trips.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        files.push(("shapes.txt", points.as_bytes()));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r
+    };
+    let of = |r: &gtfs_core::ValidationResult| -> Vec<gtfs_core::Notice> {
+        r.notices.iter().filter(|n| n.rule_id == "SHP_028").cloned().collect()
+    };
+
+    // 18 of 20 shapes have one value: 90% is the limit. H0 stands still in one place only.
+    let mut shapes = [["0", "0", "0"]; 20];
+    (shapes[0], shapes[1], shapes[2]) = (["0", "0", "900"], ["0", "800", "1600"], ["7.5", "7.5", "7.5"]);
+    let r = run_with(&shapes);
+    let found = of(&r);
+    assert_eq!(found.len(), 2);
+    let own: Vec<_> = found.iter().filter_map(|n| n.entity_id.as_deref()).collect();
+    assert_eq!(own, ["H0"], "a shape with other distances keeps its finding");
+    let n = found.iter().find(|n| n.entity_id.is_none()).unwrap();
+    assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!((n.scope_key.as_deref(), n.line, n.observed_value.as_deref()), (None, None, Some("18")));
+    assert_eq!(
+        n.message.to_string(),
+        "In 18 of 20 shapes, shape_dist_traveled has the same value at every point (e.g. shape \
+         'H2': 7.5); the column does not look filled in."
+    );
+    assert!(n.remediation.starts_with("Write the distance along the shape"), "{}", n.remediation);
+    for (key, value) in [
+        ("message_variant", "feed_summary"), ("affected_shapes", "18"), ("total_shapes", "20"),
+        ("instance_count", "18"), ("example_shape_id", "H2"), ("dist", "7.5"),
+        ("example_0_shape_id", "H2"), ("example_0_routes", "R1"), ("example_0_example_trip_id", "T2"),
+    ] {
+        assert_eq!(detail(n, key).as_deref(), Some(value), "{key}");
+    }
+    // Listed under the two agencies with such shapes, not under the third.
+    let at = r.notices.iter().position(|n| n.rule_id == "SHP_028" && n.entity_id.is_none()).unwrap() as u32;
+    let breakdown = &r.agency_breakdown;
+    let listed: Vec<bool> =
+        breakdown.agency_notice_indices.iter().map(|indices| indices.contains(&at)).collect();
+    assert_eq!((breakdown.agencies.len(), listed), (3, vec![true, true, false]));
+
+    // One such shape less, though every finding is still there, and five shapes in all are listed
+    // one by one; six are not.
+    shapes[3] = ["0", "0", "900"];
+    let found = of(&run_with(&shapes));
+    assert_eq!(found.len(), 19);
+    assert!(found.iter().all(|n| n.entity_id.is_some()));
+    assert_eq!(of(&run_with(&[["0", "0", "0"]; 5])).len(), 5);
+    assert_eq!(of(&run_with(&[["0", "0", "0"]; 6])).len(), 1);
+    // Points without a distance do not count as another value.
+    assert_eq!(of(&run_with(&[["0", "0", ""]; 6])).len(), 1);
+}
+
 /// All 69,843 trips of one feed end at the time they start: one fault, not 69,843.
 #[test]
 fn stm029_is_one_finding_when_nearly_every_trip_is_too_short() {

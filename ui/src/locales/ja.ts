@@ -1888,6 +1888,9 @@ const ja: LocaleShape = {
     'producer.card.SHP_028.title': "距離が増えずに位置が変わっています",
     'producer.card.SHP_028.what': "経路形状の連続する2点が別の場所にあるのに距離が同じです。",
     'producer.card.SHP_028.action': "経路形状の距離を再計算してください。",
+    'producer.card.SHP_028.title_feed': "経路形状の距離が入力されていません",
+    'producer.card.SHP_028.what_feed': "{total}件の経路形状のうち{n}件で、すべての点が同じ距離になっています。例：{shape}、どの点も{dist}。",
+    'producer.card.SHP_028.action_feed': "各点に経路形状に沿った実際の距離を出力するか、経路形状と停留所時刻の距離の列を空にしてください。",
     'producer.card.SHP_029.title': "ほぼ同じ2点",
     'producer.card.SHP_029.what': "経路形状の連続する2点が非常に近く距離も同じです。丸め誤差の可能性があります。情報提供です。",
     'producer.card.SHP_029.action': "距離を再計算するか、重複した点を削除してください。",
@@ -4276,6 +4279,7 @@ const ja: LocaleShape = {
     'SHP_025': "シェープ'{entity_id}'：stop_timesの距離がシェープの総延長を超えています。",
     'SHP_026': "シェープ'{entity_id}'は{observed_value}個の点があります — 多すぎるためトランジットアプリの地図描画パフォーマンスに影響します。",
     'SHP_028': "シェープ'{entity_id}'：連続する点が同じshape_dist_traveledを持ちますが座標が異なります — 距離が増加せずに位置が変化しています。",
+    'SHP_028.feed_summary': "{total_shapes}件のシェープのうち{affected_shapes}件で、shape_dist_traveledがすべての点で同じ値です（例：シェープ'{example_shape_id}'：{dist}）。列が入力されていないようです。",
     'SHP_029': "シェープ'{entity_id}'：連続する点が同じshape_dist_traveledを持ち、座標の差が非常に小さい（しきい値未満）です。",
     'SHP_030': "シェープ'{entity_id}'：stop_timesでshape_dist_traveledを使用していますが、shapes.txtの形状距離が不足しています。",
     // FRQ
@@ -5118,6 +5122,7 @@ const ja: LocaleShape = {
     'SHP_025': 'stop_times.txtのshape_dist_traveled値をshapes.txtで使用されているスケールに合わせてください。',
     'SHP_026': 'Douglas-Peucker等の経路簡略化アルゴリズムを使用してshapes.txtを簡略化してください。',
     'SHP_028': '連続するシェープ点に増加するshape_dist_traveled値を割り当ててください。',
+    'SHP_028.feed_summary': "各点にシェープに沿った距離を入力するか、shapes.txtとstop_times.txtのshape_dist_traveledを空にしてください。",
     'SHP_029': '増加するshape_dist_traveled値を割り当てるか、ほぼ重複するシェープ点を削除してください。',
     'SHP_030': 'stop_times.txtと同じ単位で、参照される形状のすべての点にshape_dist_traveledを追加するか、影響を受ける便からこの項目を一貫して削除してください。',
     // STM

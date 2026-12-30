@@ -1887,6 +1887,9 @@ const tr = {
     'producer.card.SHP_028.title': "Güzergâhta mesafe artmadan konum değişiyor",
     'producer.card.SHP_028.what': "Güzergâh çiziminde art arda iki nokta farklı yerlerde ama mesafeleri aynı.",
     'producer.card.SHP_028.action': "Güzergâh mesafelerini yeniden hesaplatın.",
+    'producer.card.SHP_028.title_feed': "Güzergâh mesafeleri hiç doldurulmamış",
+    'producer.card.SHP_028.what_feed': "{total} güzergâh çiziminin {n} tanesinde bütün noktalar aynı mesafeyi taşıyor. Örneğin {shape}: her noktada {dist}.",
+    'producer.card.SHP_028.action_feed': "Her noktaya çizim boyunca gerçek mesafeyi yazdırın ya da mesafe sütununu çizimlerde ve durak saatlerinde boş bıraktırın.",
     'producer.card.SHP_029.title': "Güzergâhta neredeyse aynı iki nokta",
     'producer.card.SHP_029.what': "Güzergâh çiziminde art arda iki nokta çok yakın ve mesafeleri aynı; yuvarlama farkı olabilir. Bilgi amaçlıdır.",
     'producer.card.SHP_029.action': "Güzergâh mesafelerini yeniden hesaplatın ya da yinelenen noktayı kaldırın.",
@@ -4300,6 +4303,7 @@ const tr = {
     'SHP_025': 'stop_times.txt\'deki shape_dist_traveled değerlerini shapes.txt ölçeğiyle eşleştirin.',
     'SHP_026': 'shapes.txt\'i basitleştirmek için Douglas-Peucker vb. bir algoritma kullanın.',
     'SHP_028': 'Ardışık shape noktalarına artan shape_dist_traveled değerleri atayın.',
+    'SHP_028.feed_summary': "Her noktaya çizim boyunca mesafeyi yazın ya da shape_dist_traveled sütununu shapes.txt ve stop_times.txt dosyalarında boş bırakın.",
     'SHP_029': 'Ardışık shape noktalarına artan shape_dist_traveled değerleri atayın ya da yinelenen noktayı kaldırın.',
     'SHP_030': 'İlgili shape noktalarına stop_times.txt ile aynı birimde shape_dist_traveled ekleyin veya bu alanı ilgili trip\'lerin stop_times kayıtlarından tutarlı biçimde kaldırın.',
     'STM_001': 'Geçerli bir trip_id kullanın.',
@@ -7384,6 +7388,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Shape \'{shape_id}\' has {count} points — it hurts map rendering performance.': '\'{shape_id}\' şeklinde {count} nokta var — harita render performansını olumsuz etkiler.',
   },
   'SHP_028': {
+    'In {unfilled} of {shapes} shapes, shape_dist_traveled has the same value at every point (e.g. shape \'{example}\': {dist}); the column does not look filled in.': '{shapes} çizimin {unfilled} tanesinde shape_dist_traveled her noktada aynı (örneğin \'{example}\' çizimi: {dist}); sütun doldurulmamış görünüyor.',
     'Two consecutive points of shape \'{shape_id}\' have the same shape_dist_traveled ({da_v}) but different coordinates — the position changes without the distance increasing.': '\'{shape_id}\' şeklinde art arda iki noktanın shape_dist_traveled ({da_v}) aynı ama koordinatları farklı — mesafe artmadan konum değişmiş.',
   },
   'SHP_029': {

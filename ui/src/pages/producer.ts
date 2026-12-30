@@ -4034,14 +4034,21 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'SHP_009': case 'SHP_010': case 'SHP_012': case 'SHP_014': case 'SHP_015': case 'SHP_016': case 'SHP_017':
     case 'SHP_018': case 'SHP_019': case 'SHP_020': case 'SHP_021': case 'SHP_022': case 'SHP_023': case 'SHP_024':
     case 'SHP_025': case 'SHP_026': case 'SHP_028': case 'SHP_029': case 'SHP_030': {
-      const raw = shpRuleText(n, result);
+      const unfilled = g.ruleId === 'SHP_028' && n.details?.message_variant === 'feed_summary';
+      const raw = unfilled
+        ? t('producer.card.SHP_028.what_feed', {
+          n: localizedNumber(n.details!.affected_shapes || '—'), total: localizedNumber(n.details!.total_shapes || '—'),
+          shape: shapeText(shpContext(n).shape, shpContext(n).routes, result), dist: localizedNumber(n.details!.dist || '—'),
+        })
+        : shpRuleText(n, result);
       if (!raw) return null;
       // Sentences may open with the shape phrase ("the shape … of route 10"): capitalise.
       const what = raw.charAt(0).toLocaleUpperCase(intlLocale()) + raw.slice(1);
       // The shape's routes and the example trip the map draws its stops from.
       const trip = shpCardTrip(n);
       const mapText = trip ? dqTripMapText(dqIndexKey(result.name_index.trip_stops, trip), result) : '';
-      return { title: t(`producer.card.${g.ruleId}.title`), what: [what, mapText].filter(Boolean).join(' '), action: t(`producer.card.${g.ruleId}.action`) };
+      const variant = unfilled ? '_feed' : '';
+      return { title: t(`producer.card.${g.ruleId}.title${variant}`), what: [what, mapText].filter(Boolean).join(' '), action: t(`producer.card.${g.ruleId}.action${variant}`) };
     }
     case 'GEO_002': case 'GEO_006': case 'GEO_007': case 'GEO_009': case 'GEO_012': case 'GEO_013': case 'GEO_014':
     case 'GEO_015': case 'GEO_016': case 'GEO_017': case 'GEO_018': case 'GEO_019': case 'GEO_020': case 'GEO_021':
