@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`DQ_003` and `DQ_004` are one finding when nearly every route lacks the field.** Where at least 90% of the routes (and more than 5) have no `route_desc` or `route_url`, one finding for the feed replaces one per route. It gives the counts and the first five routes (`details.affected_routes`, `total_routes`, `example_routes`), not the full list. Scores do not change.
 
 ### Fixed
+- **Planner cards of feed summaries no longer point to a list that does not exist.** They showed the count as a record and said that the rest was in the technical report. An example record is shown as an example, `GEO_006` counts its long stretches, `SHP_028` shows the whole shape, and routes whose colour is white are drawn grey on the map.
 - **`SHP_024` leaves shapes in another unit to `STM_024`.** With kilometres in `stop_times.txt` and metres in `shapes.txt` every stop was listed as off its place, next to the one finding that names the cause. Shapes whose distances differ without a unit to explain it are still listed.
 - **`STM_024` also judges trips where two neighbouring stops share a distance.** Rounded distances made it skip the trip, so it counted too few shapes and trips.
 - **`SHP_024` measures to the nearest of the points that share a distance.** Where several shape points carry the stop's `shape_dist_traveled`, it used the last of them, so stops on the line of a shape with 0 throughout were "119 km away". `SHP_028` reports such shapes. Stops off that stretch are still reported.

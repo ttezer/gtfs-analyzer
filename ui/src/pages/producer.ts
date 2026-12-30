@@ -4314,6 +4314,15 @@ const AREAS: PlannerArea[] = ['tarife', 'durak', 'hat', 'takvim', 'guzergah', 'u
 const CLASS_ORDER = ['SPEC', 'INTEROP', 'QUALITY', 'ANALYTICS'];
 const MAP_RED = '#dc2626';
 const MAP_GREY = '#64748b';
+
+/** A route's line colour on the map: its own, grey where it has none or one too pale to see on the
+ *  light map (white is a common default in feeds). */
+function mapLineColor(routeId: string | null | undefined, ni: ValidationResult['name_index']): string {
+  const bg = routeId ? routeBadge(routeId, ni).bg : null;
+  if (!bg) return MAP_GREY;
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(bg.slice(i, i + 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.9 ? MAP_GREY : bg;
+}
 const ROWS_FIRST = 10;
 const ROWS_STEP = 50;
 const ROWS_CAP = 500;
@@ -5557,6 +5566,8 @@ function stepsHtml(action: string): string {
 function unitOf(g: RuleGroup): string {
   const n = g.notices[0];
   if (n.rule_id === 'STM_006') return t('producer.unit.stop_time');
+  // The GEO_006 summary counts long stretches, as its text and the findings beside it do.
+  if (g.notices.some(item => item.details?.message_variant === 'stop_to_stop')) return t('producer.unit.long_stretch');
   // If the summary carries a row count (affected_rows), or the same trip occurs multiple times, the count is
   // rows rather than trips (STM_003: every malformed stop time in a trip; STM_007 summary: 60,010 stop times).
   if (n.details?.affected_rows && n.file === 'stop_times.txt') return t('producer.unit.stop_time');
@@ -5697,7 +5708,7 @@ function addCalendarRoutes(map: PlannerMap, n: Notice, result: ValidationResult,
       ? shape
       : (ni.trip_stops?.[tripId] ?? []).map(id => ni.stop_coords?.[id]).filter((p): p is [number, number] => Boolean(p) && !isNullIsland(p!));
     if (coords.length < 2) continue;
-    lines.push({ coords, color: routeBadge(d[`route_${i}_route_id`]!, ni).bg ?? MAP_GREY, weight: 3 });
+    lines.push({ coords, color: mapLineColor(d[`route_${i}_route_id`], ni), weight: 3 });
   }
 }
 
@@ -5753,7 +5764,7 @@ function plannerMapRaw(n: Notice, result: ValidationResult): PlannerMap {
     if (RTS_CONTEXT_RULES.has(n.rule_id)) {
       const ni = result.name_index;
       const routeId = routeIdOfNotice(n);
-      const color = routeId ? routeBadge(routeId, ni).bg ?? MAP_GREY : MAP_GREY;
+      const color = mapLineColor(routeId, ni);
       const drawn = map.opts.extraPolylines ?? [];
       for (const shapeId of (routeId ? ni.route_shapes?.[routeId] ?? [] : []).slice(0, 4)) {
         const coords = drawableLine(ni.shape_coords?.[shapeId]);
@@ -5772,7 +5783,7 @@ function plannerMapRaw(n: Notice, result: ValidationResult): PlannerMap {
     if (p && Math.abs(p[0]) > 85) return null;
     return p ? [p[0], p[1]] : null;
   };
-  const routeColor = (routeId?: string) => (routeId ? routeBadge(routeId, ni).bg : null) ?? MAP_GREY;
+  const routeColor = (routeId?: string) => mapLineColor(routeId, ni);
   const lines: NonNullable<MapOptions['extraPolylines']> = [];
   const segments: NonNullable<MapOptions['extraPolylines']> = [];
   const pins: MapPin[] = [];
@@ -6243,6 +6254,8 @@ function plannerMapRaw(n: Notice, result: ValidationResult): PlannerMap {
       const s = coord(n.entity_id);
       if (implied && s) segments.push({ coords: [s, implied], color: MAP_RED, weight: 4 });
       focus = undefined;
+    } else if (n.rule_id === 'SHP_028' && isFeedSummary(n)) {
+      // Every point has the same distance: the whole shape is the evidence.
     } else if (n.rule_id === 'SHP_028' || n.rule_id === 'SHP_029') {
       const a = pt(d.lat, d.lon);
       const b = pt(d.next_lat, d.next_lon);
@@ -7116,21 +7129,43 @@ function entityColumns(g: RuleGroup, result: ValidationResult): { head: string[]
   }
 }
 
+/** One finding that stands for a whole list; the technical report has no such list either. */
+function isFeedSummary(n: Notice): boolean {
+  return ['feed_summary', 'stop_to_stop', 'shared_by_agencies'].includes(n.details?.message_variant ?? '');
+}
+
+/** Records a feed summary stands for. */
+function summaryRecords(n: Notice): number {
+  return Number(n.details?.instance_count || n.details?.jump_count) || 1;
+}
+
 function affectedRows(g: RuleGroup, result: ValidationResult): string {
+  const summaries = g.notices.filter(isFeedSummary);
+  const onlySummary = summaries.length === g.notices.length;
+  // A summary without an example record has nothing to list.
+  if (onlySummary && !g.notices.some(n => n.entity_id)) return '';
   const cols = affectedColumns(g, result);
   const rowCap = ROWS_CAP;
   const visibleRows = g.notices.slice(0, rowCap);
+  // Beside single findings a summary is named as such; its count is no record's name.
+  const rowCells = (n: Notice) => {
+    const cells = cols.row(n);
+    return isFeedSummary(n) && !n.entity_id ? [t('producer.all_feed'), ...cells.slice(1)] : cells;
+  };
+  // Records with no row here: a summary covers its own.
+  const missing = onlySummary ? 0
+    : g.count - visibleRows.length - (summaries.length ? summaryRecords(summaries[0]) - 1 : 0);
   const rows = visibleRows.map((n, index) => `<tr class="planner-affected-row${index === 0 ? ' selected' : ''}" data-row="${index}" tabindex="0"${index >= ROWS_FIRST ? ' hidden' : ''}>
-    ${cols.row(n).map(v => typeof v === 'string' ? `<td>${escHtml(v)}</td>` : `<td${v.cls ? ` class="${v.cls}"` : ''}>${v.html}</td>`).join('')}
+    ${rowCells(n).map(v => typeof v === 'string' ? `<td>${escHtml(v)}</td>` : `<td${v.cls ? ` class="${v.cls}"` : ''}>${v.html}</td>`).join('')}
   </tr>`).join('');
   const more = visibleRows.length > ROWS_FIRST
     ? `<button type="button" class="planner-more" data-more-step="${ROWS_STEP}">${t('producer.card.more', { n: Math.min(ROWS_STEP, visibleRows.length - ROWS_FIRST) })}</button>`
     : '';
-  const cap = g.count > visibleRows.length && !(g.ruleId === 'ARC_033' && g.notices[0]?.details?.rows && !g.notices[0]?.details?.ungrouped_rows)
-    ? `<p class="planner-capnote">${escHtml(t('producer.card.cap', { n: (g.count - visibleRows.length).toLocaleString(getLocale()) }))}</p>`
+  const cap = missing > 0 && !(g.ruleId === 'ARC_033' && g.notices[0]?.details?.rows && !g.notices[0]?.details?.ungrouped_rows)
+    ? `<p class="planner-capnote">${escHtml(t('producer.card.cap', { n: missing.toLocaleString(getLocale()) }))}</p>`
     : '';
   return `<div class="planner-affected">
-    <div class="planner-subhead"><span>${t('producer.card.affected')}</span><span>${g.count.toLocaleString(getLocale())}</span><span class="planner-match-count"></span><span class="planner-subhead-hint">${t('producer.card.row_hint')}</span></div>
+    <div class="planner-subhead"><span>${t(onlySummary ? 'producer.card.example' : 'producer.card.affected')}</span><span>${onlySummary ? '' : g.count.toLocaleString(getLocale())}</span><span class="planner-match-count"></span><span class="planner-subhead-hint">${t('producer.card.row_hint')}</span></div>
     <div class="planner-table-wrap"><table><thead><tr>${cols.head.map(h => `<th>${escHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${cols.head.length}">${t('producer.card.no_rows')}</td></tr>`}</tbody></table></div>
     <div class="planner-affected-foot">${more}${cap}</div>
   </div>`;
@@ -7544,6 +7579,11 @@ export function renderProducer(root: HTMLElement, fullResult: ValidationResult):
     }
   }
   foldDepartureIntoArrival(m);
+  // The engine counts the GEO_006 summary once; its long stretches are the affected records.
+  for (const g of [...m.blockers, ...m.improvements, ...m.infos]) {
+    const straight = g.notices.find(n => n.details?.message_variant === 'stop_to_stop');
+    if (straight) g.count += summaryRecords(straight) - 1;
+  }
   const ordered = [...m.blockers, ...m.improvements, ...m.infos];
   for (const g of ordered) expandExamples(g);
   const blockerRules = new Set(m.blockers.map(g => g.ruleId));

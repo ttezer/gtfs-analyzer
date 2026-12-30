@@ -1869,7 +1869,7 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('her noktada 0. Haritada:');
     expect(out.html).toContain('boş bıraktırın');
     expect(out.html).not.toContain('art arda iki nokta');
-    expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(2);
+    expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(0);
     out = render(notice('a', 'SHP_029', 'INFO', { entity_type: 'Shape', entity_id: 'SA', details: { ...ctx, lat: '41', lon: '29', next_lat: '41.000005', next_lon: '29', dist: '500', apart_m: '0.55' } }));
     expect(out.html).toContain('aralarında yalnız 0,6 m var');
 
@@ -4581,5 +4581,76 @@ describe('Sıra çelişkisini paylaşan seferler (SHP_017)', () => {
     const root = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
     renderProducer(root, result([n], [], [['SHP_017', 1, 1]], true, ni));
     expect(root.innerHTML).toContain('Aynı çelişki bu güzergâhı kullanan 12 seferde var.');
+  });
+});
+
+describe('özet kartları', () => {
+  const ni: NameIndex = { ...emptyNameIndex,
+    stops: { S1: 'Hastane', S2: 'Çarşı' }, stop_coords: { S1: [41, 29], S2: [41.02, 29] },
+    routes: { R1: '10', R2: '20', R3: '30' }, route_colors: { R1: ['FFFFFF', '000000'], R2: ['FFFF00', '000000'], R3: ['', ''] },
+    trips: { T1: 'Çarşı' }, trip_routes: { T1: 'R1' }, trip_first_dep: { T1: '06:00' }, trip_stops: { T1: ['S1', 'S2'] }, trip_stop_sequences: { T1: [1, 2] },
+    shape_coords: { SA: [[41, 29], [41.01, 29], [41.02, 29]], SB: [[41, 29], [41.02, 29.01]], SC: [[41, 29], [41.02, 29.02]] },
+    shape_routes: { SA: [['R1', '0']], SB: [['R2', '0']], SC: [['R3', '0']] },
+  };
+  const render = (ns: Notice[], count: number, index = ni) => {
+    const root = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null } as unknown as HTMLElement;
+    renderProducer(root, result(ns, [], [[ns[0].rule_id, 1, count]], true, index));
+    return root.innerHTML;
+  };
+  const impact = (html: string) => /planner-card-impact"><strong>([^<]*)<\/strong><span>([^<]*)</.exec(html)?.slice(1);
+  const single = (id: string, entity_id: string) => notice(id, 'GEO_006', 'HIGH', { entity_type: 'Shape', entity_id, observed_value: '20 km', details: { routes: 'R1' } });
+
+  it('örnek kaydı olmayan özette tablo yok; sayı kayıt adı gibi yazılmaz', () => {
+    const html = render([notice('a', 'RTS_022', 'LOW', { entity_type: 'Feed', entity_id: null, observed_value: '3075',
+      details: { message_variant: 'feed_summary', affected_routes: '3075', total_routes: '3080', same_names: '3000', instance_count: '3075' } })], 3075);
+    expect(impact(html)).toEqual(['3.075', 'kayıt']);
+    expect(html).not.toContain('planner-affected');
+    expect(html).not.toContain('listede yok');
+  });
+
+  it('örnek kaydı olan özette tablo "Örnek" başlığıyla kalır, olmayan liste için not düşmez', () => {
+    const n = notice('a', 'SHP_028', 'HIGH', { entity_type: 'Feed', entity_id: null, observed_value: '3070', details: {
+      message_variant: 'feed_summary', affected_shapes: '3070', total_shapes: '3075', instance_count: '3070', dist: '0', lat: '41', lon: '29', next_lat: '41.01', next_lon: '29',
+      example_shape_id: 'SA', example_shapes: 'SA', example_0_shape_id: 'SA', example_0_routes: 'R1', example_0_example_trip_id: 'T1' } });
+    const html = render([n], 3070);
+    expect(html).toContain('<div class="planner-subhead"><span>Örnek</span><span></span>');
+    expect(html.match(/class="planner-affected-row/g)).toHaveLength(1);
+    expect(html).toContain('<td>SA</td>');
+    expect(html).not.toContain('listede yok');
+    // Some summaries (STM_024) do not say how many records they stand for.
+    const { instance_count: _, ...rest } = n.details!;
+    expect(render([{ ...n, details: rest }], 3070)).not.toContain('listede yok');
+    // The whole shape is shown: no point marked, nothing to zoom to. One shape's own finding marks its points.
+    const map = plannerMap(n, result([], [], [], true, ni)).opts;
+    expect(map.pins.filter(p => p.primary)).toHaveLength(0);
+    expect(map.highlights ?? []).toHaveLength(0);
+    expect(map.extraPolylines?.some(l => l.coords.length === 3)).toBe(true);
+    expect(map.extraPolylines?.some(l => l.zoomTo)).toBe(false);
+    const own = plannerMap({ ...n, entity_type: 'Shape', entity_id: 'SA', details: { lat: '41', lon: '29', next_lat: '41.01', next_lon: '29' } }, result([], [], [], true, ni)).opts;
+    expect(own.pins.filter(p => p.primary)).toHaveLength(2);
+  });
+
+  it('GEO_006 özeti uzun aralıkları sayar; yanındaki tek bulgular listede kalır', () => {
+    const summary = notice('a', 'GEO_006', 'HIGH', { entity_type: 'Feed', entity_id: null, observed_value: '1297',
+      details: { message_variant: 'stop_to_stop', jump_count: '1297', shape_count: '180', longest_km: '20', shape_id: 'SA', segment_index: '0', routes: 'R1' } });
+    let html = render([summary], 1);
+    expect(impact(html)).toEqual(['1.297', 'uzun aralık']);
+    expect(html).not.toContain('planner-affected');
+
+    html = render([summary, single('b', 'SB'), single('c', 'SC')], 3);
+    expect(impact(html)).toEqual(['1.299', 'uzun aralık']);
+    expect(html).toContain('<span>Etkilenen kayıtlar</span><span>1.299</span>');
+    expect(html.match(/class="planner-affected-row/g)).toHaveLength(3);
+    expect(html).toMatch(/data-row="0" tabindex="0">\s*<td>tüm feed<\/td>/);
+    expect(html).not.toContain('listede yok');
+    // Two findings the engine did not send are still announced.
+    expect(render([summary, single('b', 'SB'), single('c', 'SC')], 5)).toContain('Kalan 2 kayıt listede yok');
+    expect(render([single('b', 'SB'), single('c', 'SC')], 5)).toContain('Kalan 3 kayıt listede yok');
+  });
+
+  it('beyaz hat rengi haritada gri çizilir, sarı kendi rengiyle kalır', () => {
+    const color = (shape: string) => plannerMap(notice('a', 'GEO_006', 'HIGH', { entity_type: 'Shape', entity_id: shape, details: {} }),
+      result([], [], [], true, ni)).opts.extraPolylines?.[0].color;
+    expect([color('SA'), color('SB'), color('SC')]).toEqual(['#64748b', '#FFFF00', '#64748b']);
   });
 });
