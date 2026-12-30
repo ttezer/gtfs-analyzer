@@ -2065,6 +2065,37 @@ fn max_trip_duration_secs(route_type: u32, cfg: &ValidatorConfig) -> u32 {
     (hours * 3600.0) as u32
 }
 
+/// STM_028: whether a trip over the duration limit reads as a real long-distance trip: it covers
+/// the distance at a speed its route type can have and, except for ferries, never needs over 12
+/// hours from one timed stop to the next. A day added by mistake fails both: 24 more hours make
+/// the trip slow and leave a day-long gap. Two ports can be more than a day apart, so ferries are
+/// judged by speed alone. A trip with a stop of unknown place cannot be judged and stays reported.
+fn is_real_long_trip(
+    stimes: &[CompactStopTime],
+    duration_sec: u32,
+    route_type: u32,
+    max_kmh: f64,
+    coord_of: impl Fn(&CompactStopTime) -> Option<(f64, f64)>,
+) -> bool {
+    const MAX_GAP_SEC: u32 = 12 * 3600;
+    let ferry = matches!(route_type, 4 | 1000..=1021 | 1200);
+    let min_kmh = if ferry { 20.0 } else { 25.0 };
+    let mut km = 0.0;
+    let mut previous: Option<(f64, f64)> = None;
+    for row in stimes {
+        let Some(at) = coord_of(row) else {
+            return false;
+        };
+        if let Some(from) = previous {
+            km += crate::k5_derived::haversine_km(from.0, from.1, at.0, at.1);
+        }
+        previous = Some(at);
+    }
+    let kmh = km / (f64::from(duration_sec) / 3600.0);
+    (min_kmh..=max_kmh).contains(&kmh)
+        && (ferry || longest_timed_gap(stimes).is_some_and(|(_, _, gap)| gap <= MAX_GAP_SEC))
+}
+
 /// route_type → speed threshold from config (km/h).
 /// #15/MD calibration: maps STANDARD (0-7,11,12) and EXTENDED European route_types (100-1700)
 /// to the correct category. The old version recognized only standard types → feeds using only
@@ -3281,7 +3312,10 @@ fn check_speed_and_duration<'a>(
                     let max_sec = max_trip_duration_secs(rt, config);
 
                     // Days added by mistake would make a short trip look hundreds of hours long.
-                    if duration_sec > max_sec && !idx.k2.doubtful_day_trips.contains(trip_id) {
+                    if duration_sec > max_sec
+                        && !idx.k2.doubtful_day_trips.contains(trip_id)
+                        && !is_real_long_trip(stimes, duration_sec, rt, max_speed_kmh(rt, config), coord_of)
+                    {
                         let mut n = k6_notice(
                         ctr,
                         "STM_028",
@@ -18871,6 +18905,77 @@ assert_eq!(
         );
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(result.notices.iter().any(|n| n.rule_id == "STM_028"));
+    }
+
+    #[test]
+    fn stm_028_leaves_out_real_long_distance_trips() {
+        // One degree of latitude is 111.2 km. Stops as (degrees north of 40, hours after 06:00).
+        let fires = |route_type: u32, calls: &[(f64, u32)]| -> bool {
+            let names = ["A", "B", "C", "D", "E", "F"];
+            let stops = calls.iter().zip(names).map(|(c, n)| stop(n, 40.0 + c.0, 20.0)).collect();
+            let times = calls
+                .iter()
+                .zip(names)
+                .enumerate()
+                .map(|(i, (c, n))| {
+                    let at = (6 + c.1, 0, 0);
+                    stoptime("T1", i as u32 + 1, n, at, at, i as u64 + 2)
+                })
+                .collect();
+            let records = records_with(stops, vec![route("R1", route_type)], vec![trip("T1", "R1")], times);
+            analyze(&records, &empty_derived(), &default_config(), 20260514)
+                .notices
+                .iter()
+                .any(|n| n.rule_id == "STM_028")
+        };
+        // Coach: 1,334 km in 29 hours (46 km/h), at most 12 hours between stops.
+        let coach = [(0.0, 0), (4.0, 9), (8.0, 21), (12.0, 29)];
+        assert!(!fires(3, &coach), "real coach trip");
+        // The same trip with a gap of 13 hours.
+        assert!(fires(3, &[(0.0, 0), (4.0, 8), (8.0, 21), (12.0, 29)]), "13 hours without a stop");
+        // Slower or faster than such a trip can be.
+        assert!(!fires(3, &[(0.0, 0), (3.0, 10), (6.0, 20), (7.0, 30)]), "25.9 km/h");
+        assert!(fires(3, &[(0.0, 0), (3.0, 10), (6.0, 20), (6.6, 30)]), "24.5 km/h");
+        assert!(fires(3, &[(0.0, 0), (15.0, 10), (0.0, 20), (15.0, 30)]), "167 km/h");
+        // Ferries may be under way for over a day, but not slower than 20 km/h.
+        assert!(!fires(4, &[(0.0, 0), (7.5, 30)]), "ferry, 27.8 km/h");
+        assert!(!fires(4, &[(0.0, 0), (5.6, 30)]), "ferry, 20.8 km/h");
+        assert!(fires(4, &[(0.0, 0), (5.2, 30)]), "ferry, 19.3 km/h");
+        assert!(fires(3, &[(0.0, 0), (7.5, 30)]), "a bus without a stop for 30 hours");
+        // Rail has its own limit of 48 hours and the same test after it.
+        let rail = |last: u32| [(0.0, 0), (5.0, 10), (10.0, 20), (15.0, 30), (20.0, 40), (24.0, last)];
+        assert!(!fires(2, &rail(52)), "real train");
+        assert!(fires(2, &rail(53)), "train with a gap of 13 hours");
+    }
+
+    #[test]
+    fn stm_028_reports_a_long_trip_with_a_stop_of_unknown_place() {
+        // 1,334 km in 26 hours, at most 9 hours between stops: real if every stop has a place.
+        let fires = |placed: bool| -> bool {
+            let mut b = stop("B", 44.0, 20.0);
+            if !placed {
+                b.stop_lat = None;
+                b.stop_lon = None;
+            }
+            let calls = [("A", 6), ("B", 15), ("C", 24), ("D", 32)];
+            let times = calls
+                .iter()
+                .enumerate()
+                .map(|(i, (n, h))| stoptime("T1", i as u32 + 1, n, (*h, 0, 0), (*h, 0, 0), i as u64 + 2))
+                .collect();
+            let records = records_with(
+                vec![stop("A", 40.0, 20.0), b, stop("C", 48.0, 20.0), stop("D", 52.0, 20.0)],
+                vec![route("R1", 3)],
+                vec![trip("T1", "R1")],
+                times,
+            );
+            analyze(&records, &empty_derived(), &default_config(), 20260514)
+                .notices
+                .iter()
+                .any(|n| n.rule_id == "STM_028")
+        };
+        assert!(!fires(true));
+        assert!(fires(false));
     }
 
     #[test]

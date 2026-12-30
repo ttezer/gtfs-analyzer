@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **The browser no longer runs out of memory on a large, damaged ZIP.** The first pass over `stop_times.txt` and `shapes.txt` already saw the damage but said nothing, and the damaged rows were then read. Validation now ends there with "the ZIP file is damaged".
+- **`STM_028` no longer reports real long-distance trips.** A trip that averages at least 25 km/h with at most 12 hours between stops, or a ferry at 20 km/h or more, is accepted however long it takes. Trips made long by a wrong time are still reported.
 - **Missing wheelchair information is one finding per feed.** Above 80% of trips, `TRP_028` repeated what `TRP_025` says; now only `TRP_025` is reported there.
 - **`FRL_008` respects fare rules without a route.** Such a rule applies to every route, so no route is reported as having no fare rule beside one.
 - **`STP_033` asks for `zone_id` only where a fare rule uses zones.** Feeds with route fares alone got "fare calculations may be affected".
