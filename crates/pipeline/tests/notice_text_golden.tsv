@@ -1750,7 +1750,6 @@ en	TRP_026	Trip with empty active-date set	service_id 'SVC' has no valid service
 en	TRP_026	Trip with empty active-date set	service_id 'SVC1' has no valid service date; trip 'T1' will never run.	Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.
 en	TRP_026	Trip with empty active-date set	service_id 'SVCX' has no valid service date; trip 'T1' will never run.	Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.
 en	TRP_028	Some trips have not set wheelchair accessibility	wheelchair_accessible is missing on 1 of 2 trips (50%).	Fill the wheelchair_accessible field for all trips (1=accessible, 2=not accessible).
-en	TRP_028	Some trips have not set wheelchair accessibility	wheelchair_accessible is missing on 5 of 6 trips (83%).	Fill the wheelchair_accessible field for all trips (1=accessible, 2=not accessible).
 en	TRP_029	No trips report wheelchair accessibility	None of the 1 trips has wheelchair_accessible information.	Report wheelchair accessibility using the wheelchair_accessible field (1=accessible, 2=not accessible).
 en	TRP_029	No trips report wheelchair accessibility	None of the 12 trips has wheelchair_accessible information.	Report wheelchair accessibility using the wheelchair_accessible field (1=accessible, 2=not accessible).
 en	TRP_029	No trips report wheelchair accessibility	None of the 2 trips has wheelchair_accessible information.	Report wheelchair accessibility using the wheelchair_accessible field (1=accessible, 2=not accessible).
@@ -3413,7 +3412,6 @@ fr	TRP_026	Course dont l’ensemble des dates actives est vide	Course « T1 
 fr	TRP_026	Course dont l’ensemble des dates actives est vide	Course « T1 » : service_id « SVC » n’a aucune date de service valide — la course ne circulera jamais.	Assurez-vous que le service_id a des dates actives dans calendar.txt ou calendar_dates.txt.
 fr	TRP_026	Course dont l’ensemble des dates actives est vide	Course « T1 » : service_id «  » n’a aucune date de service valide — la course ne circulera jamais.	Assurez-vous que le service_id a des dates actives dans calendar.txt ou calendar_dates.txt.
 fr	TRP_028	Certaines courses n’indiquent pas l’accessibilité en fauteuil roulant	Certaines courses n’ont pas d’information d’accessibilité en fauteuil roulant (1/2 courses).	Renseignez le champ wheelchair_accessible pour toutes les courses (1=accessible, 2=non accessible).
-fr	TRP_028	Certaines courses n’indiquent pas l’accessibilité en fauteuil roulant	Certaines courses n’ont pas d’information d’accessibilité en fauteuil roulant (5/6 courses).	Renseignez le champ wheelchair_accessible pour toutes les courses (1=accessible, 2=non accessible).
 fr	TRP_029	Aucune course n’indique l’accessibilité en fauteuil roulant	Aucune course n’a d’information d’accessibilité en fauteuil roulant (1 courses).	Indiquez l’accessibilité en fauteuil roulant à l’aide du champ wheelchair_accessible (1=accessible, 2=non accessible).
 fr	TRP_029	Aucune course n’indique l’accessibilité en fauteuil roulant	Aucune course n’a d’information d’accessibilité en fauteuil roulant (12 courses).	Indiquez l’accessibilité en fauteuil roulant à l’aide du champ wheelchair_accessible (1=accessible, 2=non accessible).
 fr	TRP_029	Aucune course n’indique l’accessibilité en fauteuil roulant	Aucune course n’a d’information d’accessibilité en fauteuil roulant (2 courses).	Indiquez l’accessibilité en fauteuil roulant à l’aide du champ wheelchair_accessible (1=accessible, 2=non accessible).
@@ -5069,7 +5067,6 @@ ja	TRP_026	アクティブ日付セットが空の便	便'T1'：service_id'SVC'�
 ja	TRP_026	アクティブ日付セットが空の便	便'T1'：service_id'SVC1'に有効な運行日がありません — 永遠に運行されません。	service_idがcalendar.txtまたはcalendar_dates.txtにアクティブな日付があることを確認してください。
 ja	TRP_026	アクティブ日付セットが空の便	便'T1'：service_id'SVCX'に有効な運行日がありません — 永遠に運行されません。	service_idがcalendar.txtまたはcalendar_dates.txtにアクティブな日付があることを確認してください。
 ja	TRP_028	一部の便で車椅子対応情報が未設定	一部の便に車椅子対応情報がありません（1/2便）。	すべての便のwheelchair_accessibleフィールドを入力してください（1=対応、2=非対応）。
-ja	TRP_028	一部の便で車椅子対応情報が未設定	一部の便に車椅子対応情報がありません（5/6便）。	すべての便のwheelchair_accessibleフィールドを入力してください（1=対応、2=非対応）。
 ja	TRP_029	すべての便で車椅子対応情報が未報告	車椅子対応（wheelchair_accessible）が入力された便がありません（12便）。	任意項目です。使用車両の対応が分かる場合はwheelchair_accessibleに入力してください（1=対応、2=非対応）。
 ja	TRP_029	すべての便で車椅子対応情報が未報告	車椅子対応（wheelchair_accessible）が入力された便がありません（1便）。	任意項目です。使用車両の対応が分かる場合はwheelchair_accessibleに入力してください（1=対応、2=非対応）。
 ja	TRP_029	すべての便で車椅子対応情報が未報告	車椅子対応（wheelchair_accessible）が入力された便がありません（2便）。	任意項目です。使用車両の対応が分かる場合はwheelchair_accessibleに入力してください（1=対応、2=非対応）。
@@ -6841,7 +6838,6 @@ tr	TRP_026	Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti b
 tr	TRP_026	Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti boş)	service_id 'SVC1' için geçerli hizmet tarihi yok; 'T1' seferi hiçbir zaman çalışmayacak.	service_id'nin calendar.txt veya calendar_dates.txt'te aktif tarihlere sahip olduğundan emin olun.
 tr	TRP_026	Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti boş)	service_id 'SVCX' için geçerli hizmet tarihi yok; 'T1' seferi hiçbir zaman çalışmayacak.	service_id'nin calendar.txt veya calendar_dates.txt'te aktif tarihlere sahip olduğundan emin olun.
 tr	TRP_028	Bazı seferler tekerlekli sandalye erişilebilirliği işaretlememiş	2 seferin 1 tanesinde wheelchair_accessible bilgisi eksik (50%).	Tüm seferlerin wheelchair_accessible alanını doldurun (1=erişilebilir, 2=erişilemez).
-tr	TRP_028	Bazı seferler tekerlekli sandalye erişilebilirliği işaretlememiş	6 seferin 5 tanesinde wheelchair_accessible bilgisi eksik (83%).	Tüm seferlerin wheelchair_accessible alanını doldurun (1=erişilebilir, 2=erişilemez).
 tr	TRP_029	Hiçbir sefer tekerlekli sandalye erişilebilirliği bildirmemiş	1 seferin hiçbirinde wheelchair_accessible bilgisi girilmemiş.	Tekerlekli sandalye erişilebilirliğini wheelchair_accessible alanıyla bildirin (1=erişilebilir, 2=erişilemez).
 tr	TRP_029	Hiçbir sefer tekerlekli sandalye erişilebilirliği bildirmemiş	12 seferin hiçbirinde wheelchair_accessible bilgisi girilmemiş.	Tekerlekli sandalye erişilebilirliğini wheelchair_accessible alanıyla bildirin (1=erişilebilir, 2=erişilemez).
 tr	TRP_029	Hiçbir sefer tekerlekli sandalye erişilebilirliği bildirmemiş	2 seferin hiçbirinde wheelchair_accessible bilgisi girilmemiş.	Tekerlekli sandalye erişilebilirliğini wheelchair_accessible alanıyla bildirin (1=erişilebilir, 2=erişilemez).

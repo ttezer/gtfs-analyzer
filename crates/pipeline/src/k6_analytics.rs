@@ -7249,7 +7249,7 @@ fn check_operational_analytics(
                 );
                 wheelchair_details(&mut n029);
                 notices.push(n029);
-            } else if unset > 0 {
+            } else if unset > 0 && !mostly_without_wheelchair(unset, total) {
                 let mut n028 = k6_notice(
                     ctr, "TRP_028", EntityType::Feed,
                     None, None,
@@ -7547,10 +7547,9 @@ fn check_operational_analytics(
             .count();
         if total > 0 {
             let ratio = unknown as f64 / total as f64;
-            // unknown < total: 100% missing belongs to TRP_029. Without the guard, every TRP_029
-            // trigger also triggered TRP_025 (100% > 80%), producing two INFO notices for the same
-            // feed-level fact. Now TRP_025 = 80–99%, TRP_029 = 100%.
-            if ratio > 0.80 && unknown < total {
+            // One finding per feed for one fact: up to 80% missing is TRP_028, more is TRP_025,
+            // all of them TRP_029.
+            if mostly_without_wheelchair(unknown, total) && unknown < total {
                 let mut n025 = k6_notice(
                     ctr, "TRP_025", EntityType::Feed,
                     None, None, "trips.txt", None, Some("wheelchair_accessible"),
@@ -7590,6 +7589,11 @@ fn check_operational_analytics(
 /// timed stop (`next` = beyond the first stop, `prev` = before the last stop), and how many stops
 /// in the trip have times. This lets the planner see between which times to search for the missing
 /// time, or that the trip has no times at all.
+/// More than 80% of the trips lack wheelchair information: TRP_025 instead of TRP_028.
+fn mostly_without_wheelchair(missing: usize, total: usize) -> bool {
+    missing as f64 / total as f64 > 0.80
+}
+
 /// STM_028/029: total duration is measured from the trip edges; show the first departure and last
 /// arrival stops with their times to the planner.
 /// STM_028: the longest step between consecutive timed stops of a trip (departure of the earlier
@@ -18867,6 +18871,31 @@ assert_eq!(
         );
         let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
         assert!(result.notices.iter().any(|n| n.rule_id == "STM_028"));
+    }
+
+    #[test]
+    fn missing_wheelchair_information_is_one_finding() {
+        let found = |with: usize, without: usize| -> Vec<String> {
+            let trips = (0..with + without)
+                .map(|i| {
+                    let mut t = trip(&format!("T{i}"), "R1");
+                    t.wheelchair_accessible = (i < with).then_some(1);
+                    t
+                })
+                .collect();
+            let records = records_with(vec![stop("A", 41.0, 29.0)], vec![route("R1", 3)], trips, vec![]);
+            analyze(&records, &empty_derived(), &default_config(), 20260514)
+                .notices
+                .iter()
+                .map(|n| n.rule_id.to_string())
+                .filter(|r| ["TRP_025", "TRP_028", "TRP_029"].contains(&r.as_str()))
+                .collect()
+        };
+        assert!(found(5, 0).is_empty());
+        assert_eq!(found(9, 1), ["TRP_028"]);
+        assert_eq!(found(2, 8), ["TRP_028"], "80% is not over 80%");
+        assert_eq!(found(1, 5), ["TRP_025"]);
+        assert_eq!(found(0, 5), ["TRP_029"]);
     }
 
     #[test]

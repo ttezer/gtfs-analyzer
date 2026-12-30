@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **The browser no longer runs out of memory on a large, damaged ZIP.** The first pass over `stop_times.txt` and `shapes.txt` already saw the damage but said nothing, and the damaged rows were then read. Validation now ends there with "the ZIP file is damaged".
+- **Missing wheelchair information is one finding per feed.** Above 80% of trips, `TRP_028` repeated what `TRP_025` says; now only `TRP_025` is reported there.
 - **`FRL_008` respects fare rules without a route.** Such a rule applies to every route, so no route is reported as having no fare rule beside one.
 - **`STP_033` asks for `zone_id` only where a fare rule uses zones.** Feeds with route fares alone got "fare calculations may be affected".
 - **A misspelt pickup window column is named.** When `stop_times.txt` has `start_pickup_dropoff_window` instead of `start_pickup_drop_off_window`, `STM_015` and `STM_016` now say so instead of only asking for an arrival time (`details.message_variant = misspelt_window`).
