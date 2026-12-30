@@ -1271,6 +1271,27 @@ fn is_all_lower(s: &str) -> bool {
 // These copies were identical to the K5 versions; the K5 version is covered by tests.
 use crate::k5_derived::{haversine_km, jdn_to_yyyymmdd, ymd_to_jdn};
 
+/// Longest stretch of equal distances SHP_024 searches for the place nearest to a stop.
+const SAME_DISTANCE_POINTS: usize = 10_000;
+
+/// The place on the line through `points` (distance, lat, lon) nearest to the stop.
+fn nearest_on_line(slat: f64, slon: f64, points: &[(f64, f64, f64)]) -> (f64, f64) {
+    let cos_lat = slat.to_radians().cos();
+    let mut best = (f64::INFINITY, (slat, slon));
+    for w in points.windows(2) {
+        let ((_, alat, alon), (_, blat, blon)) = (w[0], w[1]);
+        let (ax, ay) = ((alon - slon) * cos_lat, alat - slat);
+        let (dx, dy) = ((blon - alon) * cos_lat, blat - alat);
+        let len_sq = dx * dx + dy * dy;
+        let t = if len_sq == 0.0 { 0.0 } else { (-(ax * dx + ay * dy) / len_sq).clamp(0.0, 1.0) };
+        let dsq = (ax + t * dx).powi(2) + (ay + t * dy).powi(2);
+        if dsq < best.0 {
+            best = (dsq, (alat + t * (blat - alat), alon + t * (blon - alon)));
+        }
+    }
+    best.1
+}
+
 /// Returns the minimum distance in meters from a stop (slat, slon) to a shape polyline.
 /// For each segment, computes the perpendicular distance; if the projection falls outside
 /// the segment, uses the distance to the nearest endpoint.
@@ -11962,22 +11983,28 @@ fn check_shape_distances<'a>(
         }
         let mut found: Vec<Off<'_>> = Vec::new();
         let mut sdt_pts: Vec<(f64, f64, f64)> = Vec::new();
+        let mut rows: Vec<(f64, u32, f64, f64)> = Vec::new();
         // Per stop on the current shape: (serving trips, affected trips, reported finding).
         let mut per_stop: FxHashMap<u32, (u32, u32, Option<usize>)> = FxHashMap::default();
         for &(shape_id, ref patterns) in &distance_patterns {
-            sdt_pts.clear();
+            rows.clear();
             shape_coords.with_rows(shape_id, |i| {
                 let point = &records.shapes[i];
                 if let (Some(dist), Some(lat), Some(lon)) =
                     (records.shapes.dist(i), point.shape_pt_lat(), point.shape_pt_lon())
                 {
-                    sdt_pts.push((dist, lat, lon));
+                    rows.push((dist, point.shape_pt_sequence().unwrap_or(0), lat, lon));
                 }
             });
+            // Points with one distance stay in the order they are drawn.
+            rows.sort_by(|a, b| {
+                a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1))
+            });
+            sdt_pts.clear();
+            sdt_pts.extend(rows.iter().map(|&(dist, _, lat, lon)| (dist, lat, lon)));
             if sdt_pts.len() < 2 {
                 continue;
             }
-            sdt_pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
             // Threshold per shape (platform-center deviation is legitimate at rail stations).
             let threshold_km = stop_shape_threshold_m(shape_id, rail_shapes, config) / 1000.0;
             per_stop.clear();
@@ -11998,7 +12025,14 @@ fn check_shape_distances<'a>(
 
                     // Find the position corresponding to the sdt value by interpolating on the shape.
                     let pos = sdt_pts.partition_point(|&(d, _, _)| d <= sdt);
-                    let implied = if pos == 0 {
+                    // Points that share the written distance (SHP_028 reports them): it does not
+                    // tell which of them is meant, so the place nearest to the stop counts.
+                    let same = sdt_pts[..pos].iter().rev().take_while(|p| p.0 == sdt).count();
+                    let implied = if same > SAME_DISTANCE_POINTS {
+                        continue;
+                    } else if same > 1 {
+                        nearest_on_line(slat, slon, &sdt_pts[pos - same..pos])
+                    } else if pos == 0 {
                         (sdt_pts[0].1, sdt_pts[0].2)
                     } else if pos >= sdt_pts.len() {
                         let (_, la, lo) = sdt_pts[sdt_pts.len() - 1];
@@ -26071,6 +26105,77 @@ assert_eq!(
             })
             .collect();
         assert_eq!(found, ["A S2 T1 29.050000", "A S1 T2 29.050000"]);
+    }
+
+    /// Points that share a distance do not tell which of them the stop means: the nearest place
+    /// between them counts. In one feed every point had 0, and 1,886 stops on the line were
+    /// measured to its far end.
+    #[test]
+    fn shp_024_takes_the_nearest_of_the_points_with_one_distance() {
+        use crate::k2::shapes::ShapePointRecord;
+        use crate::k2::stop_times::StopTimeRecord;
+        // (sequence, lat, lon, distance) of the points; (stop, lat, lon, distance) of the stops.
+        type Row = (u32, f64, f64, f64);
+        let found = |points: &[Row], calls: &[(&str, f64, f64, f64)]| -> Vec<String> {
+            let rows = calls.iter().enumerate().map(|(i, &(id, _, _, dist))| StopTimeRecord {
+                trip_id: "T1".into(),
+                stop_id: id.into(),
+                stop_sequence: Some(i as u32 + 1),
+                shape_dist_traveled: Some(dist),
+                ..Default::default()
+            });
+            let stops = calls.iter().map(|&(id, lat, lon, _)| stop(id, lat, lon)).collect();
+            let mut records =
+                records_with(stops, vec![route("R1", 3)], vec![trip_sh("T1", "R1", "S1")], rows.collect());
+            records.shape_interns = ShapeInternTable::new();
+            let shape = records.shape_interns.intern("S1");
+            records.shapes = points
+                .iter()
+                .enumerate()
+                .map(|(i, &(seq, lat, lon, dist))| {
+                    ShapePointRecord::new(shape, Some(lat), Some(lon), Some(seq), Some(dist), i as u32 + 2)
+                })
+                .collect::<Vec<_>>()
+                .into();
+            let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+            let shp_024 = result.notices.iter().filter(|n| n.rule_id == "SHP_024");
+            shp_024
+                .map(|n| {
+                    let get = |k: &str| n.details.as_ref().and_then(|d| d.get(k)).unwrap().to_string();
+                    let id = n.entity_id.as_deref().unwrap();
+                    format!("{id} {:.7} {:.7}", get("implied_lat"), get("implied_lon"))
+                })
+                .collect()
+        };
+
+        // The distance stays 5 over a bend: up from 29.1 to 29.2 and down to 29.3. The file does
+        // not follow the sequence.
+        let points: [Row; 5] = [
+            (1, 41.0, 29.0, 0.0), (2, 41.0, 29.1, 5.0), (4, 41.0, 29.3, 5.0),
+            (3, 41.05, 29.2, 5.0), (5, 41.0, 29.4, 10.0),
+        ];
+        let calls = [
+            ("BEFORE", 41.0, 29.05, 2.5), ("FIRST", 41.0, 29.1, 5.0), ("MIDWAY", 41.025, 29.15, 5.0),
+            ("TOP", 41.05, 29.2, 5.0), ("LAST", 41.0, 29.3, 5.0),
+            // Off the bend, and on the line but outside the stretch: still wrong.
+            ("OFF", 41.0, 29.17, 5.0), ("EARLY", 41.0, 29.05, 5.0), ("LATE", 41.0, 29.35, 5.0),
+        ];
+        assert_eq!(
+            found(&points, &calls),
+            ["OFF 41.0243 29.1486", "EARLY 41.0000 29.1000", "LATE 41.0000 29.3000"]
+        );
+
+        // One point written twice is still a place to measure to.
+        let twice: [Row; 3] = [(1, 41.0, 29.0, 0.0), (2, 41.0, 29.1, 5.0), (3, 41.0, 29.1, 5.0)];
+        assert_eq!(found(&twice, &[("OFF", 41.1, 29.1, 5.0)]), ["OFF 41.0000 29.1000"]);
+
+        // Too long a stretch is not searched; one point less is.
+        let stretch = |n: u32| -> Vec<Row> {
+            (1..=n).map(|i| (i, 41.0, 29.0 + f64::from(i) * 1e-6, 0.0)).collect()
+        };
+        let far = [("FAR", 42.0, 29.0, 0.0)];
+        assert_eq!(found(&stretch(SAME_DISTANCE_POINTS as u32), &far).len(), 1);
+        assert!(found(&stretch(SAME_DISTANCE_POINTS as u32 + 1), &far).is_empty());
     }
 
     /// One finding per stop and shape, but it counts the trips: of the three trips serving D on

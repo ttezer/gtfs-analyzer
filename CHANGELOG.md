@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`DQ_003` and `DQ_004` are one finding when nearly every route lacks the field.** Where at least 90% of the routes (and more than 5) have no `route_desc` or `route_url`, one finding for the feed replaces one per route. It gives the counts and the first five routes (`details.affected_routes`, `total_routes`, `example_routes`), not the full list. Scores do not change.
 
 ### Fixed
+- **`SHP_024` measures to the nearest of the points that share a distance.** Where several shape points carry the stop's `shape_dist_traveled`, it used the last of them, so stops on the line of a shape with 0 throughout were "119 km away". `SHP_028` reports such shapes. Stops off that stretch are still reported.
 - **`GEO_009` and `SHP_024` skip a stop at 0,0.** `GEO_016` already reports it; its distance to the shape repeated the same fault twice. Stops at any other wrong place are still reported.
 - **Speed checks no longer measure to a stop at 0,0.** `GEO_016` reports such a stop; `STM_012`, `STM_014`, `STM_026`, `STM_061` and `OPR_008` repeated the fault as impossible legs of thousands of kilometres and advised checking the times. Stops at any other wrong place are still measured.
 - **`STM_029` accepts real short hops.** Stops a few hundred metres apart are often given the same minute, which read as a trip of 0 seconds. Such a trip is no longer reported when its way along the stops fits the time at 50 km/h, allowing for times rounded to the minute.
