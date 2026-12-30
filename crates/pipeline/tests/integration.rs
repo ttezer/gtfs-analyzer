@@ -11503,6 +11503,75 @@ fn cld_006_and_cld_007_are_one_summary_above_a_hundred_calendars() {
     assert_eq!(at_limit.reports.r5.score, above.reports.r5.score);
 }
 
+/// DQ_003/DQ_004: where nearly every route lacks the text, one finding says so, listed under each
+/// agency concerned; a few routes left out are named one by one.
+#[test]
+fn missing_route_texts_are_one_finding_when_nearly_every_route_lacks_them() {
+    // Each route: (agency, description, web page). The last row has no route_id.
+    let run_with = |rows: &[(u32, &str, &str)]| {
+        let mut routes = String::from("route_id,agency_id,route_short_name,route_type,route_desc,route_url\n");
+        for (i, (agency, desc, url)) in rows.iter().enumerate() {
+            routes.push_str(&format!("R{},{agency},{i},3,{desc},{url}\n", i + 1));
+        }
+        routes.push_str(",1,none,3,,\n");
+        let files: Vec<(&str, &[u8])> = vec![
+            ("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n\
+              1,One,http://one.example,UTC\n2,Two,http://two.example,UTC\n3,Three,http://three.example,UTC\n"),
+            ("stops.txt", STOPS),
+            ("routes.txt", routes.as_bytes()),
+            ("trips.txt", b"route_id,service_id,trip_id\nR1,SVC1,T1\n"),
+            ("stop_times.txt", STOP_TIMES),
+            ("calendar.txt", CALENDAR),
+        ];
+        match run(&files) {
+            ValidateResult::Ok(vr) => vr,
+            other => panic!("ValidateResult::Ok expected, got: {other:?}"),
+        }
+    };
+    let of = |vr: &gtfs_core::ValidationResult, rule: &str| -> Vec<gtfs_core::Notice> {
+        vr.notices.iter().filter(|n| n.rule_id == rule).cloned().collect()
+    };
+    const URL: &str = "http://one.example/r";
+
+    // 18 of 20 routes have no description, 17 of 20 no web page: 90% is the limit.
+    let mut rows = vec![(1, "", ""); 20];
+    rows[0] = (3, "To the port", URL);
+    rows[1] = (3, "To the lake", URL);
+    rows[2] = (2, "", URL);
+    let vr = run_with(&rows);
+    let desc = of(&vr, "DQ_003");
+    assert_eq!(desc.len(), 1);
+    assert_eq!(desc[0].entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!((desc[0].entity_id.as_deref(), desc[0].line), (None, None));
+    assert_eq!(desc[0].observed_value.as_deref(), Some("18"));
+    assert!(desc[0].message.starts_with("route_desc is empty on 18 of 20 routes"), "{}", desc[0].message);
+    let d = desc[0].details.as_ref().expect("details");
+    let get = |key: &str| d.get(key).map(String::as_str);
+    assert_eq!(get("message_variant"), Some("feed_summary"));
+    assert_eq!((get("affected_routes"), get("total_routes")), (Some("18"), Some("20")));
+    assert_eq!(get("instance_count"), Some("18"));
+    assert_eq!(get("example_routes"), Some("R3,R4,R5,R6,R7"));
+    let url = of(&vr, "DQ_004");
+    assert_eq!(url.len(), 17);
+    assert!(url.iter().all(|n| n.entity_id.is_some()));
+
+    // Agencies 1 and 2 have routes without a description, agency 3 has none.
+    let at = vr.notices.iter().position(|n| n.rule_id == "DQ_003").unwrap() as u32;
+    let breakdown = &vr.agency_breakdown;
+    let listed: Vec<bool> =
+        breakdown.agency_notice_indices.iter().map(|indices| indices.contains(&at)).collect();
+    assert_eq!(breakdown.agencies, ["1", "2", "3"]);
+    assert_eq!(listed, [true, true, false]);
+
+    // Five routes are few enough to be named, six are not.
+    let five = run_with(&[(1, "", URL); 5]);
+    assert_eq!((of(&five, "DQ_003").len(), of(&five, "DQ_004").len()), (5, 0));
+    let six = run_with(&[(1, "To the port", ""); 6]);
+    let url = of(&six, "DQ_004");
+    assert_eq!((of(&six, "DQ_003").len(), url.len()), (0, 1));
+    assert!(url[0].message.starts_with("route_url is empty on 6 of 6 routes"), "{}", url[0].message);
+}
+
 /// Each rule has its own limit: 101 calendars for CLD_006 give a summary while 100 for CLD_007
 /// stay one by one. The summary is listed under the agencies whose trips use those calendars.
 #[test]

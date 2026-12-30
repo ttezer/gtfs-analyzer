@@ -888,6 +888,15 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('20 hattında yolcuya ek bilgi veren açıklama boş. Haritada: 20 · Liman yönü (Çarşı → Hastane, 2 durak).');
     expect(out.html).toContain('<tr><td>1</td><td>Çarşı (S3)</td></tr><tr><td>2</td><td>Hastane (S1)</td></tr>');
     expect(out.html).not.toContain('<td>R2</td></tr>');
+
+    // Nearly every route lacks the field: one finding for the feed, without a route of its own.
+    const many = { entity_type: 'Feed', entity_id: null, observed_value: '1190', details: {
+      message_variant: 'feed_summary', affected_routes: '1190', total_routes: '1200', example_routes: 'R1,R2',
+    } } as const;
+    out = render(notice('a', 'DQ_003', 'INFO', { ...many, field: 'route_desc' }));
+    expect(out.html).toContain('1.200 hattın 1.190 tanesinde yolcuya ek bilgi veren açıklama boş.');
+    out = render(notice('a', 'DQ_004', 'INFO', { ...many, field: 'route_url' }));
+    expect(out.html).toContain('1.200 hattın 1.190 tanesi için yolcunun ayrıntı görebileceği web sayfası girilmemiş.');
   });
 
   it('DQ_012–022 kartları işletmecileri, seferleri, boşlukları, kodları, adları ve haritayı gösterir', () => {

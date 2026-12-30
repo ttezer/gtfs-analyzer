@@ -2023,9 +2023,11 @@
       "Calendar '{service_id}' defines {count} special days — many deviations from the base schedule.": "'{service_id}' takviminde {count} özel gün tanımı — temel programdan çok sapma."
     },
     "DQ_003": {
+      "route_desc is empty on {missing} of {routes} routes; riders get no extra information about them.": "{routes} hattın {missing} tanesinde route_desc alanı boş; kullanıcılar bu hatlar hakkında ek bilgi alamıyor.",
       "route_desc is empty on route '{a0}' ({a1}); riders get no extra information about the route.": "'{a0}' ({a1}) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor."
     },
     "DQ_004": {
+      "route_url is empty on {missing} of {routes} routes; riders cannot be sent to their web pages.": "{routes} hattın {missing} tanesinde route_url alanı boş; yolcular bu hatların web sayfalarına yönlendirilemiyor.",
       "route_url is empty on route '{a0}' ({a1}); riders cannot be sent to the route web page.": "'{a0}' ({a1}) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor."
     },
     "DQ_005c": {

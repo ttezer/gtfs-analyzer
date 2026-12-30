@@ -729,6 +729,7 @@ en	CLD_004	Calendar-dates-only service has no active dates	calendar.txt is missi
 en	CLD_005	Date out of range	Date 3000-06-01 of service_id 'SVC1' is outside the plausible year range.	GTFS dates must be between 2000 and 2099.
 en	CLD_006	Too many exception days	Service 'SVC1' has 61 exception days; this may be too many.	Define a regular service period in calendar.txt instead of using many exceptions.
 en	CLD_007	Excessive calendar exceptions	Calendar 'SVC1' defines 4 special days — many deviations from the base schedule.	Prefer updating the calendar.txt base schedule; use calendar_dates for exceptions only.
+en	DQ_003	Route description missing	route_desc is empty on 6 of 6 routes; riders get no extra information about them.	Add route_desc descriptions to routes.txt.
 en	DQ_003	Route description missing	route_desc is empty on route 'R1' (1); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
 en	DQ_003	Route description missing	route_desc is empty on route 'R1' (10); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
 en	DQ_003	Route description missing	route_desc is empty on route 'R1' (100); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
@@ -747,7 +748,7 @@ en	DQ_003	Route description missing	route_desc is empty on route 'R3' (103); rid
 en	DQ_003	Route description missing	route_desc is empty on route 'R3' (3); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
 en	DQ_003	Route description missing	route_desc is empty on route 'R4' (4); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
 en	DQ_003	Route description missing	route_desc is empty on route 'R5' (5); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
-en	DQ_003	Route description missing	route_desc is empty on route 'R6' (6); riders get no extra information about the route.	Add route_desc descriptions to routes.txt.
+en	DQ_004	Route URL missing	route_url is empty on 6 of 6 routes; riders cannot be sent to their web pages.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R1' (1); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R1' (10); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R1' (100); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
@@ -766,7 +767,6 @@ en	DQ_004	Route URL missing	route_url is empty on route 'R3' (103); riders canno
 en	DQ_004	Route URL missing	route_url is empty on route 'R3' (3); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R4' (4); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_004	Route URL missing	route_url is empty on route 'R5' (5); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
-en	DQ_004	Route URL missing	route_url is empty on route 'R6' (6); riders cannot be sent to the route web page.	Add route_url links to routes.txt.
 en	DQ_005	No valid service period	No service in the feed has active trips as of today.	Update calendar.txt or calendar_dates.txt data.
 en	DQ_005b	No trip has stop times	No stop_times records were found for any trip in the feed.	Create stop_times.txt with arrival/departure_time and stop_sequence entries.
 en	DQ_005c	High proportion of stops without coordinates	Coordinates are missing on 100% of stops — geographic analysis is limited.	Add stop_lat and stop_lon coordinates to all stops in stops.txt.
@@ -2547,13 +2547,13 @@ fr	DQ_003	Description de ligne manquante	Ligne « R2 » : la description d
 fr	DQ_003	Description de ligne manquante	Ligne « R3 » : la description de la ligne est absente.	Ajoutez des descriptions route_desc dans routes.txt.
 fr	DQ_003	Description de ligne manquante	Ligne « R4 » : la description de la ligne est absente.	Ajoutez des descriptions route_desc dans routes.txt.
 fr	DQ_003	Description de ligne manquante	Ligne « R5 » : la description de la ligne est absente.	Ajoutez des descriptions route_desc dans routes.txt.
-fr	DQ_003	Description de ligne manquante	Ligne « R6 » : la description de la ligne est absente.	Ajoutez des descriptions route_desc dans routes.txt.
+fr	DQ_003	Description de ligne manquante	route_desc est vide pour 6 lignes sur 6.	Ajoutez des descriptions route_desc dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R1 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R2 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R3 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R4 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_004	URL de ligne manquante	Ligne « R5 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
-fr	DQ_004	URL de ligne manquante	Ligne « R6 » : route_url est absent.	Ajoutez des liens route_url dans routes.txt.
+fr	DQ_004	URL de ligne manquante	route_url est vide pour 6 lignes sur 6.	Ajoutez des liens route_url dans routes.txt.
 fr	DQ_005	Aucune période de service valide	Aucune période de service valide.	Mettez à jour les données de calendar.txt ou calendar_dates.txt.
 fr	DQ_005b	Aucune course n’a d’horaires d’arrêt	Aucune course n’a d’horaires d’arrêt.	Créez stop_times.txt avec des entrées arrival_time/departure_time et stop_sequence.
 fr	DQ_005c	Forte proportion d’arrêts sans coordonnées	Une forte proportion d’arrêts n’a pas de coordonnées.	Ajoutez les coordonnées stop_lat et stop_lon à tous les arrêts de stops.txt.
@@ -4197,18 +4197,18 @@ ja	CLD_004	calendar_datesのみのサービスにアクティブな日付なし	
 ja	CLD_005	日付が合理的な年の範囲外	calendar_dates.txt：日付'3000-06-01'が範囲外です。	GTFSの日付は2000年から2099年の間でなければなりません。
 ja	CLD_006	例外日が多すぎる	calendar_dates.txtの例外日が多くあります（61）。	calendar_dates.txtだけで運行日を定義することも仕様上有効です。曜日ごとの運行をcalendar.txtでまとめると管理しやすくなります。
 ja	CLD_007	カレンダー例外が多すぎる	サービス'SVC1'：カレンダー例外が多すぎます（4 exception）。	calendar.txtの基本スケジュールを更新することを推奨します。calendar_datesは例外のみに使用してください。
+ja	DQ_003	路線の説明が不足	全6路線のうち6路線でroute_desc（路線の説明）が空です。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
 ja	DQ_003	路線の説明が不足	路線'R1'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
 ja	DQ_003	路線の説明が不足	路線'R2'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
 ja	DQ_003	路線の説明が不足	路線'R3'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
 ja	DQ_003	路線の説明が不足	路線'R4'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
 ja	DQ_003	路線の説明が不足	路線'R5'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
-ja	DQ_003	路線の説明が不足	路線'R6'にroute_desc（路線の説明）がありません。	任意項目です。利用者に伝えたい路線の説明があればroute_descに入力してください。なければ対応不要です。
+ja	DQ_004	路線URLが不足	全6路線のうち6路線でroute_url（路線のWebページ）が空です。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R1'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R2'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R3'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R4'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_004	路線URLが不足	路線'R5'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
-ja	DQ_004	路線URLが不足	路線'R6'にroute_url（路線のWebページ）がありません。	任意項目です。路線を案内するWebページがあればroute_urlに入力してください。なければ対応不要です。
 ja	DQ_005	有効なサービス期間なし	有効なサービス期間がありません。	calendar.txtまたはcalendar_dates.txtのデータを更新してください。
 ja	DQ_005b	stop_timesのある便なし	stop_timesのある便がありません。	arrival/departure_timeとstop_sequenceのエントリーを含むstop_times.txtを作成してください。
 ja	DQ_005c	座標なしの停留所の割合が高い	座標のない停留所の割合が高いです。	stops.txtのすべての停留所にstop_latとstop_lonの座標を追加してください。
@@ -5874,7 +5874,7 @@ tr	DQ_003	Hat açıklaması eksik	'R3' (103) hattında route_desc alanı boş; k
 tr	DQ_003	Hat açıklaması eksik	'R3' (3) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
 tr	DQ_003	Hat açıklaması eksik	'R4' (4) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
 tr	DQ_003	Hat açıklaması eksik	'R5' (5) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
-tr	DQ_003	Hat açıklaması eksik	'R6' (6) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
+tr	DQ_003	Hat açıklaması eksik	6 hattın 6 tanesinde route_desc alanı boş; kullanıcılar bu hatlar hakkında ek bilgi alamıyor.	routes.txt'e route_desc açıklaması ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R1' (1) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R1' (10) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R1' (100) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
@@ -5893,7 +5893,7 @@ tr	DQ_004	Hat URL'si eksik	'R3' (103) hattında route_url alanı boş; yolcular 
 tr	DQ_004	Hat URL'si eksik	'R3' (3) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R4' (4) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_004	Hat URL'si eksik	'R5' (5) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
-tr	DQ_004	Hat URL'si eksik	'R6' (6) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
+tr	DQ_004	Hat URL'si eksik	6 hattın 6 tanesinde route_url alanı boş; yolcular bu hatların web sayfalarına yönlendirilemiyor.	routes.txt'e route_url bağlantısı ekleyin.
 tr	DQ_005	Geçerli servis dönemi yok	Feed'de bugün itibarıyla aktif seferi olan servis bulunamadı.	calendar.txt veya calendar_dates.txt verilerini güncelleyin.
 tr	DQ_005b	Hiçbir seferin durak zamanı yok	Feed'deki hiçbir sefer için stop_times kaydı bulunamadı.	stop_times.txt dosyasını oluşturun.
 tr	DQ_005c	Koordinatsız durak oranı çok yüksek	Duraksaların %100'ında koordinat eksik — coğrafi analiz kısıtlı.	stop_lat ve stop_lon alanlarını tüm duraklara ekleyin.

@@ -4072,6 +4072,15 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'DQ_004': {
       // The route by name, and the example trip the map draws (first and last stop).
       const routeId = routeIdOfNotice(n);
+      const many = n.details?.affected_routes;
+      if (!routeId && many) {
+        // Nearly every route lacks it: one finding for the feed.
+        return {
+          title: t(`producer.card.${g.ruleId}.title`),
+          what: t(`producer.card.${g.ruleId}.what_many`, { n: localizedNumber(many), total: localizedNumber(n.details?.total_routes ?? many) }),
+          action: t(`producer.card.${g.ruleId}.action`),
+        };
+      }
       if (!routeId) return null;
       return {
         title: t(`producer.card.${g.ruleId}.title`),

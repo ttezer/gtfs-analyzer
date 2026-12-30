@@ -2360,6 +2360,53 @@ fn drop_calendar_exception_lists(notices: &mut [gtfs_core::Notice]) {
     }
 }
 
+/// Routes without a description or web page that keep their own finding, however few routes the
+/// feed has.
+const ROUTE_TEXT_FINDINGS: usize = 5;
+
+/// DQ_003 and DQ_004 judge one route each. Where at least nine of ten routes lack the field, the
+/// feed does not use it: one summary says so. A few routes left out keep their own findings.
+fn aggregate_missing_route_texts(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let routes = records.routes.iter().filter(|route| !route.route_id.is_empty()).count();
+    for rule in ["DQ_003", "DQ_004"] {
+        let missing = notices.iter().filter(|n| n.rule_id == rule).count();
+        if missing <= ROUTE_TEXT_FINDINGS || missing * 10 < routes * 9 {
+            continue;
+        }
+        let (first_position, mut matched) = extract_first(notices, |n| n.rule_id == rule);
+        let examples: Vec<String> =
+            matched.iter().take(5).filter_map(|n| n.entity_id.clone()).collect();
+        let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+        let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+
+        let mut summary = take_representative(&mut matched, resolver);
+        summary.entity_type = gtfs_core::EntityType::Feed;
+        summary.entity_id = None;
+        summary.scope_key = None;
+        summary.line = None;
+        summary.observed_value = Some(missing.to_string());
+        summary.message = if rule == "DQ_003" {
+            format!("route_desc is empty on {missing} of {routes} routes; riders get no extra information about them.")
+        } else {
+            format!("route_url is empty on {missing} of {routes} routes; riders cannot be sent to their web pages.")
+        };
+        let details = summary.details.get_or_insert_with(Default::default);
+        details.insert("message_variant", "feed_summary");
+        details.insert("affected_routes", missing.to_string());
+        details.insert("total_routes", routes.to_string());
+        details.insert("instance_count", missing.to_string());
+        details.insert("example_routes", examples.join(","));
+        summary.whitespace_derived = whitespace_derived;
+        summary.whitespace_candidate = whitespace_candidate;
+        let at = first_position.unwrap_or(notices.len()).min(notices.len());
+        notices.insert(at, summary);
+    }
+}
+
 fn aggregate_ggl001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     let mut retained = std::mem::take(notices);
     let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "GGL_001");
@@ -2878,6 +2925,10 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("TRF_019", aggregate_trf019);
     timed_aggregate!("CAL_008", aggregate_cal008);
     timed_aggregate!("GGL_001", aggregate_ggl001);
+    {
+        let _t = crate::timing::Timer::start("aggregate::route_texts");
+        aggregate_missing_route_texts(all, records, &resolver);
+    }
     {
         let _t = crate::timing::Timer::start("aggregate::calendar_usage");
         aggregate_calendar_exceptions(all, &resolver);

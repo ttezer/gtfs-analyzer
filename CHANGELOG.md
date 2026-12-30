@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
 
+### Changed
+- **`DQ_003` and `DQ_004` are one finding when nearly every route lacks the field.** Where at least 90% of the routes (and more than 5) have no `route_desc` or `route_url`, one finding for the feed replaces one per route. It gives the counts and the first five routes (`details.affected_routes`, `total_routes`, `example_routes`), not the full list. Scores do not change.
+
 ### Fixed
 - **`CAL_010` and `OPR_012` look at the whole route, not at one calendar.** Many feeds have a calendar of its own for each day, holiday or season. A short calendar is accepted when every route it serves runs on enough days with all its calendars; a gap is accepted when every route runs on the same weekdays with another calendar.
 - **The browser no longer runs out of memory on a large, damaged ZIP.** The first pass over `stop_times.txt` and `shapes.txt` already saw the damage but said nothing, and the damaged rows were then read. Validation now ends there with "the ZIP file is damaged".

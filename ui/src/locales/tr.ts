@@ -732,7 +732,9 @@ const tr = {
     'producer.card.DQ_020.action_detail': "Seferlerin gideceği yeri yön adı olarak girin. Örneğin {trip} {stop} durağında bitiyor; yön adı olarak \"{stop}\" yazılabilir.",
     'producer.card.DQ_022.what_detail': "Adı girilmiş {total} duraktan {n} tanesi \"{name}\" adını taşıyor; gerçek adlar yerine yer tutucu kullanılmış olabilir.",
     'producer.card.DQ_003.what_detail': "{route} hattında yolcuya ek bilgi veren açıklama boş.",
+    'producer.card.DQ_003.what_many': "{total} hattın {n} tanesinde yolcuya ek bilgi veren açıklama boş.",
     'producer.card.DQ_004.what_detail': "{route} hattı için yolcunun ayrıntı görebileceği web sayfası girilmemiş. Bilgi amaçlıdır.",
+    'producer.card.DQ_004.what_many': "{total} hattın {n} tanesi için yolcunun ayrıntı görebileceği web sayfası girilmemiş. Bilgi amaçlıdır.",
     'producer.card.DQ_018.what_stop_name': "{stop_id} kodlu durağın adı tamamen BÜYÜK HARFLE yazılmış: \"{value}\".",
     'producer.card.DQ_018.what_route_long_name': "{route} hattının uzun adı tamamen BÜYÜK HARFLE yazılmış: \"{value}\".",
     'producer.card.DQ_018.what_route_desc': "{route} hattının açıklaması tamamen BÜYÜK HARFLE yazılmış: \"{value}\".",
@@ -6629,9 +6631,11 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Calendar \'{service_id}\' defines {count} special days — many deviations from the base schedule.': '\'{service_id}\' takviminde {count} özel gün tanımı — temel programdan çok sapma.',
   },
   'DQ_003': {
+    'route_desc is empty on {missing} of {routes} routes; riders get no extra information about them.': '{routes} hattın {missing} tanesinde route_desc alanı boş; kullanıcılar bu hatlar hakkında ek bilgi alamıyor.',
     'route_desc is empty on route \'{a0}\' ({a1}); riders get no extra information about the route.': '\'{a0}\' ({a1}) hattında route_desc alanı boş; kullanıcılar hat hakkında ek bilgi alamıyor.',
   },
   'DQ_004': {
+    'route_url is empty on {missing} of {routes} routes; riders cannot be sent to their web pages.': '{routes} hattın {missing} tanesinde route_url alanı boş; yolcular bu hatların web sayfalarına yönlendirilemiyor.',
     'route_url is empty on route \'{a0}\' ({a1}); riders cannot be sent to the route web page.': '\'{a0}\' ({a1}) hattında route_url alanı boş; yolcular hat web sayfasına yönlendirilemiyor.',
   },
   'DQ_005c': {
