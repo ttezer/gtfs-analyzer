@@ -10056,9 +10056,9 @@ fn calendar_findings_001_to_013_name_the_trips_and_routes_on_their_calendars() {
     static CAL_STOPS: &[u8] =
         b"stop_id,stop_name,stop_lat,stop_lon\nS1,Stop1,41.0,29.0\nS2,Stop2,41.1,29.1\n";
     static CAL_ROUTES: &[u8] =
-        b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\nR2,1,202,3\n";
+        b"route_id,agency_id,route_short_name,route_type\nR1,1,101,3\nR2,1,202,3\nR3,1,303,3\n";
     static CAL_TRIPS: &[u8] = b"route_id,service_id,trip_id\n\
-          R1,EXP,T1\nR1,EXP,T2\nR2,EXP,T3\nR2,LIVE,T4\nR2,SOON,T5\nR1,SHORT,T6\n";
+          R1,EXP,T1\nR1,EXP,T2\nR2,EXP,T3\nR2,LIVE,T4\nR2,SOON,T5\nR3,SHORT,T6\n";
     static CAL_STOP_TIMES: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
           T1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\n\
           T2,09:00:00,09:00:00,S1,1\nT2,09:10:00,09:10:00,S2,2\n\

@@ -4947,6 +4947,31 @@ fn headway_details(
 
 // ── WP-09b: Takvim analizi ────────────────────────────────────────────────────
 
+/// Services whose routes all run on at least `enough_days` days, counting every calendar of the
+/// route.
+fn services_of_regular_routes<'a>(
+    records: &'a EntityRecords,
+    derived: &DerivedData,
+    enough_days: usize,
+) -> FxHashSet<&'a str> {
+    let active = &derived.calendar_bitmap.active_dates;
+    let mut route_services: FxHashMap<&str, FxHashSet<&str>> = FxHashMap::default();
+    for trip in &records.trips {
+        let route = records.trip_interns.route_id(trip);
+        let service = records.trip_interns.service_id(trip);
+        if !route.is_empty() && !service.is_empty() {
+            route_services.entry(route).or_default().insert(service);
+        }
+    }
+    let (regular, sparse): (Vec<_>, Vec<_>) = route_services.into_values().partition(|services| {
+        let sets = services.iter().filter_map(|&service| active.get(service));
+        sets.clone().any(|days| days.len() >= enough_days)
+            || crate::service_days::distinct_days(sets) >= enough_days
+    });
+    let sparse: FxHashSet<&str> = sparse.into_iter().flatten().collect();
+    regular.into_iter().flatten().filter(|service| !sparse.contains(service)).collect()
+}
+
 fn check_calendar_analytics(
     records: &EntityRecords,
     derived: &DerivedData,
@@ -5015,21 +5040,23 @@ fn check_calendar_analytics(
         }
     };
 
+    // CAL_010: fewer active days are too few — absolute days on a long feed, RATIO on a short feed.
+    let enough_days = if feed_window_days >= SHORT_FEED_WINDOW_DAYS {
+        gap_threshold as usize + 1
+    } else {
+        (feed_window_days as f64 * SHORT_FEED_ACTIVE_RATIO).ceil() as usize
+    };
+    // Many producers write one calendar per day, holiday or trip. Such a calendar is short by
+    // design; it matters only when a route it serves has too few days with all its calendars.
+    let regular_services = services_of_regular_routes(records, derived, enough_days);
+
     for (service_id, dates) in &derived.calendar_bitmap.active_dates {
         let (Some(first_day), Some(last_day)) = (dates.first(), dates.last()) else {
             continue;
         };
         let total_days = dates.len() as u32;
 
-        // CAL_010: very short service — absolute days on a long feed, RATIO threshold on a short feed.
-        let cal010_hit = if feed_window_days >= SHORT_FEED_WINDOW_DAYS {
-            total_days <= gap_threshold
-        } else if feed_window_days > 0 {
-            (total_days as f64) < feed_window_days as f64 * SHORT_FEED_ACTIVE_RATIO
-        } else {
-            false
-        };
-        if cal010_hit {
+        if dates.len() < enough_days && !regular_services.contains(service_id.as_str()) {
             let (observed, expected, msg) = if feed_window_days >= SHORT_FEED_WINDOW_DAYS {
                 (
                     format!("{total_days}"),
@@ -15768,23 +15795,43 @@ fn check_calendar_override_analytics(
     {
         let _t12 = Timer::start("K6::rem::opr_012");
         let gap_threshold = config.service_gap_days;
-        let used_services_12: FxHashSet<&str> = records
-            .trips
-            .iter()
-            .filter(|t| !ti_cal_ov.service_id(t).is_empty())
-            .map(|t| ti_cal_ov.service_id(t))
-            .collect();
-        for (svc_id, dates) in &derived.calendar_bitmap.active_dates {
-            if dates.len() < 2 {
+        let active = &derived.calendar_bitmap.active_dates;
+        let mut gaps: FxHashMap<&str, Vec<(u32, u32)>> = FxHashMap::default();
+        for service in records.trips.iter().map(|t| ti_cal_ov.service_id(t)) {
+            if let (false, Some(dates)) = (gaps.contains_key(service), active.get(service)) {
+                gaps.insert(service, dates.gaps(gap_threshold));
+            }
+        }
+        // Gaps in which a route of the service does not run on the weekdays of the service. In the
+        // others every route goes on with another calendar (holidays, one calendar per season).
+        let mut idle: FxHashMap<&str, FxHashSet<(u32, u32)>> = FxHashMap::default();
+        let mut with_route: FxHashSet<&str> = FxHashSet::default();
+        for services in route_services.values() {
+            with_route.extend(services);
+            if services.iter().all(|service| gaps.get(service).is_none_or(Vec::is_empty)) {
                 continue;
             }
-            if !used_services_12.contains(svc_id.as_str()) {
-                continue;
+            let route_days = crate::service_days::AllDays::of(
+                services.iter().filter_map(|&service| active.get(service)),
+            );
+            for &service in services {
+                let (Some(dates), Some(gaps)) = (active.get(service), gaps.get(service)) else {
+                    continue;
+                };
+                let open = gaps.iter().filter(|&&gap| !route_days.fill(dates, gap));
+                idle.entry(service).or_default().extend(open);
             }
+        }
+        for (svc_id, service_gaps) in &gaps {
             let mut max_gap = 0u32;
             let mut gap_start = 0u32;
             let mut gap_end = 0u32;
-            for (from, to) in dates.gaps(gap_threshold) {
+            for &(from, to) in service_gaps {
+                if with_route.contains(svc_id)
+                    && !idle.get(svc_id).is_some_and(|idle| idle.contains(&(from, to)))
+                {
+                    continue;
+                }
                 // Same counting as CAL_007: missing days between two dates (exclusive).
                 let d = yyyymmdd_to_jdn(to)
                     .saturating_sub(yyyymmdd_to_jdn(from))
@@ -15798,14 +15845,14 @@ fn check_calendar_override_analytics(
             if max_gap >= gap_threshold {
                 let mut n012 = k6_notice(
                     ctr, "OPR_012", EntityType::Service,
-                    Some(svc_id.clone()), Some(svc_id.clone()),
+                    Some(svc_id.to_string()), Some(svc_id.to_string()),
                     "calendar.txt", None, None,
                     Some(format!("{max_gap}")),
                     Some(format!("≤ {gap_threshold}")),
                     format!("Service '{svc_id}' has a service gap of {max_gap} days between {gap_start}-{gap_end}."),
                     "If the gap is planned, ignore; otherwise add missing days via calendar_dates.txt.",
                 );
-                n012.service_id = Some(svc_id.clone());
+                n012.service_id = Some(svc_id.to_string());
                 let details = n012.details.get_or_insert_with(Default::default);
                 details.insert("gap_start", gap_start.to_string());
                 details.insert("gap_end", gap_end.to_string());
@@ -21017,6 +21064,143 @@ assert_eq!(
                 .any(|n| n.rule_id == "CAL_010" && n.entity_id.as_deref() == Some("SVC")),
             "62 günlük pencerede 3 aktif gün → CAL_010 çıkmalı"
         );
+    }
+
+    /// Findings of `rule` as (service, observed) for trips given as (route, service) and calendars
+    /// given as (service, active days).
+    fn calendar_findings(
+        rule: &str,
+        trips: &[(&str, &str)],
+        calendars: &[(&str, Vec<u32>)],
+    ) -> Vec<(String, String)> {
+        let trips = trips
+            .iter()
+            .enumerate()
+            .map(|(i, (route, service))| trip_with_service(&format!("T{i}"), route, service))
+            .collect();
+        let records = records_with(vec![], vec![], trips, vec![]);
+        let active_dates = calendars
+            .iter()
+            .map(|(service, days)| (service.to_string(), days.iter().copied().collect()))
+            .collect();
+        let derived = DerivedData {
+            calendar_bitmap: crate::k5_derived::CalendarBitmap { active_dates },
+            ..Default::default()
+        };
+        let mut found: Vec<_> = analyze(&records, &derived, &default_config(), 20260514)
+            .notices
+            .into_iter()
+            .filter(|n| n.rule_id == rule)
+            .map(|n| (n.entity_id.unwrap_or_default(), n.observed_value.unwrap_or_default()))
+            .collect();
+        found.sort();
+        found
+    }
+
+    fn found(list: &[(&str, &str)]) -> Vec<(String, String)> {
+        list.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    }
+
+    /// One calendar per day or holiday is not a short service while its routes run on enough days.
+    #[test]
+    fn cal_010_looks_at_all_calendars_of_the_routes() {
+        let calendars = [
+            ("DAILY", (20260501..=20260531).collect()),
+            ("HOLIDAY", vec![20260601, 20260602]),
+            ("WEEK1", (20260601..=20260604).collect()),
+            ("WEEK2", (20260604..=20260607).collect()),
+            ("WEEK3", (20260608..=20260611).collect()),
+            ("UNUSED", vec![20260603]),
+        ];
+        let run = |trips: &[(&str, &str)]| calendar_findings("CAL_010", trips, &calendars);
+        // Another calendar of the route has enough days.
+        assert_eq!(
+            run(&[("A", "DAILY"), ("A", "HOLIDAY"), ("B", "WEEK1"), ("B", "WEEK2"), ("B", "WEEK3")]),
+            found(&[("UNUSED", "1")])
+        );
+        // 4 + 4 days with one in common are 7: too few. The holiday calendar also serves route C.
+        assert_eq!(
+            run(&[
+                ("A", "DAILY"),
+                ("A", "HOLIDAY"),
+                ("C", "HOLIDAY"),
+                ("B", "WEEK1"),
+                ("B", "WEEK2"),
+                ("D", "WEEK3"),
+            ]),
+            found(&[("HOLIDAY", "2"), ("UNUSED", "1"), ("WEEK1", "4"), ("WEEK2", "4"), ("WEEK3", "4")])
+        );
+        // Exactly eight days with both calendars.
+        assert_eq!(
+            run(&[("B", "WEEK1"), ("B", "WEEK3")]),
+            found(&[("HOLIDAY", "2"), ("UNUSED", "1"), ("WEEK2", "4")])
+        );
+    }
+
+    /// The ratio of a short feed counts all calendars of the route, too.
+    #[test]
+    fn cal_010_counts_all_calendars_on_short_feeds() {
+        // 16 days: fewer than 20% are 3 days or less, 4 days are enough.
+        let calendars = [
+            ("DAILY", (20260501..=20260516).collect()),
+            ("A1", vec![20260501, 20260502]),
+            ("A2", vec![20260503, 20260504]),
+            ("B1", vec![20260501, 20260502]),
+            ("B2", vec![20260502, 20260503]),
+        ];
+        let trips = [("R", "DAILY"), ("A", "A1"), ("A", "A2"), ("B", "B1"), ("B", "B2")];
+        assert_eq!(
+            calendar_findings("CAL_010", &trips, &calendars)
+                .into_iter()
+                .map(|(service, _)| service)
+                .collect::<Vec<_>>(),
+            ["B1", "B2"]
+        );
+    }
+
+    /// A gap counts only where a route of the service stops on the weekdays of the service.
+    #[test]
+    fn opr_012_accepts_gaps_filled_by_other_calendars() {
+        // Mondays: 4 and 11 May, then 8 June. 18 and 25 May and 1 June are missing.
+        let gapped = || vec![20260504, 20260511, 20260608];
+        let run = |trips: &[(&str, &str)], other: Vec<u32>| {
+            calendar_findings("OPR_012", trips, &[("MON", gapped()), ("OTHER", other)])
+        };
+        let shared = [("A", "MON"), ("A", "OTHER")];
+        let mondays = vec![20260518, 20260525, 20260601];
+        assert_eq!(run(&shared, mondays.clone()), []);
+        // The other calendar runs in the gap, but not on every Monday.
+        assert_eq!(run(&shared, vec![20260518, 20260601]), found(&[("MON", "27"), ("OTHER", "13")]));
+        assert_eq!(run(&shared, (20260519..=20260524).collect()), found(&[("MON", "27")]));
+        // The other calendar serves another route, or one of two routes.
+        assert_eq!(run(&[("A", "MON"), ("B", "OTHER")], mondays.clone()), found(&[("MON", "27")]));
+        assert_eq!(
+            run(&[("A", "MON"), ("A", "OTHER"), ("B", "MON")], mondays),
+            found(&[("MON", "27")])
+        );
+        // A service on two weekdays needs both.
+        let two_days = [
+            ("MONTUE", vec![20260504, 20260505, 20260518, 20260519]),
+            ("OTHER", vec![20260511]),
+        ];
+        assert_eq!(
+            calendar_findings("OPR_012", &[("A", "MONTUE"), ("A", "OTHER")], &two_days),
+            found(&[("MONTUE", "12")])
+        );
+        // A trip without a route has nothing to compare with.
+        assert_eq!(run(&[("", "MON")], vec![]), found(&[("MON", "27")]));
+    }
+
+    /// When the longest gap is filled, a shorter one that is not is reported.
+    #[test]
+    fn opr_012_reports_the_longest_open_gap() {
+        // Fridays: 1 May, 29 May (27 days between), 12 June (13 days), 24 July (41 days).
+        let calendars = [
+            ("FRI", vec![20260501, 20260529, 20260612, 20260724]),
+            ("SUMMER", vec![20260619, 20260626, 20260703, 20260710, 20260717]),
+        ];
+        let trips = [("A", "FRI"), ("A", "SUMMER")];
+        assert_eq!(calendar_findings("OPR_012", &trips, &calendars), found(&[("FRI", "27")]));
     }
 
     // ── WP-P: OPR_019/OPR_020 operational trip identity ──────────────────────

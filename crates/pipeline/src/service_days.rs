@@ -289,15 +289,48 @@ pub(crate) fn days_by_sets(sets: &[&DateSet]) -> Vec<(Vec<usize>, Vec<u32>)> {
         .collect()
 }
 
-/// Number of distinct days in `sets`, counted with one bit per day.
+/// Number of distinct days in `sets`.
 pub(crate) fn distinct_days<'a>(sets: impl Iterator<Item = &'a DateSet> + Clone) -> usize {
+    AllDays::of(sets).days.iter().map(|word| word.count_ones() as usize).sum()
+}
+
+/// The days of several sets together, one bit per day.
+pub(crate) struct AllDays {
+    first: u32,
+    days: Vec<u64>,
+}
+
+impl AllDays {
+    fn contains(&self, jdn: u32) -> bool {
+        jdn.checked_sub(self.first).is_some_and(|day| {
+            self.days.get(day as usize / 64).is_some_and(|word| word >> (day % 64) & 1 == 1)
+        })
+    }
+
+    /// Whether every day between the neighbouring days `gap` of `set` that falls on a weekday of
+    /// `set` is among these days.
+    pub(crate) fn fill(&self, set: &DateSet, gap: (u32, u32)) -> bool {
+        let days = number(gap.0) + 1..number(gap.1);
+        (0..7u32)
+            .filter(|dow| set.runs_on(1 << dow))
+            .all(|dow| days.clone().filter(|jdn| jdn % 7 == dow).all(|jdn| self.contains(jdn)))
+    }
+
+    pub(crate) fn of<'a>(sets: impl Iterator<Item = &'a DateSet> + Clone) -> Self {
+        let (first, days) = day_bits(sets);
+        Self { first, days }
+    }
+}
+
+/// (first day, one bit per day from there on).
+fn day_bits<'a>(sets: impl Iterator<Item = &'a DateSet> + Clone) -> (u32, Vec<u64>) {
     // A span may start and end on days on which the service does not run.
     let ends = sets.clone().flat_map(|set| {
         let spans = set.spans.iter().flat_map(|span| [span.start, span.end]);
         spans.chain(set.added.iter().map(|&date| number(date)))
     });
     let (Some(first), Some(last)) = (ends.clone().min(), ends.max()) else {
-        return 0;
+        return (0, Vec::new());
     };
     let mut days = vec![0u64; ((last - first) / 64 + 1) as usize];
     // The bits of one weekday in a word whose first day has weekday 0.
@@ -338,7 +371,7 @@ pub(crate) fn distinct_days<'a>(sets: impl Iterator<Item = &'a DateSet> + Clone)
             mark(day, day, 127);
         }
     }
-    days.iter().map(|word| word.count_ones() as usize).sum()
+    (first, days)
 }
 
 /// Ascending spans in which each day has the weekdays of every row that covers it.

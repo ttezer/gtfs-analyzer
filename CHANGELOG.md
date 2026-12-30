@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
 
 ### Fixed
+- **`CAL_010` and `OPR_012` look at the whole route, not at one calendar.** Many feeds have a calendar of its own for each day, holiday or season. A short calendar is accepted when every route it serves runs on enough days with all its calendars; a gap is accepted when every route runs on the same weekdays with another calendar.
 - **The browser no longer runs out of memory on a large, damaged ZIP.** The first pass over `stop_times.txt` and `shapes.txt` already saw the damage but said nothing, and the damaged rows were then read. Validation now ends there with "the ZIP file is damaged".
 - **`STM_028` no longer reports real long-distance trips.** A trip that averages at least 25 km/h with at most 12 hours between stops, or a ferry at 20 km/h or more, is accepted however long it takes. Trips made long by a wrong time are still reported.
 - **Missing wheelchair information is one finding per feed.** Above 80% of trips, `TRP_028` repeated what `TRP_025` says; now only `TRP_025` is reported there.
