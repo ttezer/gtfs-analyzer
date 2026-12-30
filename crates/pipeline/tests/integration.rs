@@ -12355,6 +12355,101 @@ fn trp022_leaves_exact_copies_to_trp036() {
     assert_eq!(of("TRP_036"), ["4"], "A2, C, C2 and S repeat A");
 }
 
+/// One ship calls at V on its way from F to S, and each pair of docks is a trip of its own: all
+/// 7,126 findings of one feed were such ferries. F, V and S are about 7.4 km from each other.
+#[test]
+fn trp022_accepts_one_sailing_listed_as_several_ferry_trips() {
+    // Findings of a block of trips, each a list of (dock, arrival, departure).
+    type Call = (&'static str, &'static str, &'static str);
+    let found = |route_type: u32, frequencies: &str, trips: &[&[Call]]| -> Vec<String> {
+        let routes = format!("route_id,agency_id,route_short_name,route_type\nR1,1,1,{route_type}\n");
+        let mut rows = String::from("route_id,service_id,trip_id,block_id\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        for (i, calls) in trips.iter().enumerate() {
+            rows += &format!("R1,SVC1,T{i},B\n");
+            for (n, (stop, arrives, leaves)) in calls.iter().enumerate() {
+                times += &format!("T{i},{arrives},{leaves},{stop},{n}\n");
+            }
+        }
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "routes.txt" | "trips.txt" | "stop_times.txt" | "stops.txt"));
+        files.push(("routes.txt", routes.as_bytes()));
+        files.push(("trips.txt", rows.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        files.push(("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\n\
+            F,Foot,41.0,29.0\nV,Vale,41.0667,29.0\nS,South,41.0333,29.0766\nX,Nowhere,,\nW,Vale East,41.0667,29.0\n"));
+        if !frequencies.is_empty() {
+            files.push(("frequencies.txt", frequencies.as_bytes()));
+        }
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r.notices.iter().filter(|n| n.rule_id == "TRP_022").filter_map(|n| n.observed_value.clone()).collect()
+    };
+    let pair = |x: &[Call], y: &[Call]| found(4, "", &[x, y]).len();
+    const FV: &[Call] = &[("F", "08:00:00", "08:00:00"), ("V", "08:20:00", "08:20:00")];
+    const FS: &[Call] = &[("F", "08:00:00", "08:00:00"), ("S", "08:40:00", "08:40:00")];
+    const VS: &[Call] = &[("V", "08:30:00", "08:30:00"), ("S", "08:40:00", "08:40:00")];
+
+    // The same departure, the same arrival, and a call between the ends of the other trip.
+    assert_eq!(pair(FV, FS), 0);
+    assert_eq!(pair(FS, FV), 0);
+    assert_eq!(pair(VS, FS), 0);
+    // The arrival time of a first call and the departure time of a last one do not count.
+    assert_eq!(pair(&[("F", "07:55:00", "08:00:00"), ("V", "08:20:00", "08:25:00")], FS), 0);
+    // V in the middle of one trip: the other comes in before the ship leaves.
+    let fvs: &[Call] = &[("F", "08:00:00", "08:00:00"), ("V", "08:20:00", "08:30:00"), ("S", "08:40:00", "08:40:00")];
+    assert_eq!(pair(fvs, VS), 0);
+    assert_eq!(pair(&[("F", "08:00:00", "08:00:00"), ("V", "08:20:00", "08:25:00")], fvs), 0);
+
+    // Only ferries: two buses leave one stop at the same time.
+    assert_eq!(found(3, "", &[FV, FS]), ["T0 / T1"]);
+    assert_eq!(found(1000, "", &[FV, FS]).len(), 0);
+    // Two departures from F, two arrivals at S, and leaving V before coming in.
+    assert_eq!(pair(FV, &[("F", "08:05:00", "08:05:00"), ("S", "08:40:00", "08:40:00")]), 1);
+    assert_eq!(pair(FS, &[("V", "08:30:00", "08:30:00"), ("S", "08:45:00", "08:45:00")]), 1);
+    assert_eq!(pair(FV, &[("V", "08:10:00", "08:10:00"), ("S", "08:40:00", "08:40:00")]), 1);
+    // At V and S at the same time; 7.4 km in 5 minutes is 89 km/h, in 6 minutes 74 km/h.
+    assert_eq!(pair(FS, &[("F", "08:00:00", "08:00:00"), ("V", "08:40:00", "08:40:00")]), 1);
+    assert_eq!(pair(FS, &[("V", "08:35:00", "08:35:00"), ("F", "09:00:00", "09:00:00")]), 1);
+    assert_eq!(pair(FS, &[("V", "08:34:00", "08:34:00"), ("F", "09:00:00", "09:00:00")]), 0);
+    // The ship leaves V only at 08:36, and is at two docks at 08:20, however close.
+    let late: &[Call] = &[("F", "08:00:00", "08:00:00"), ("V", "08:20:00", "08:36:00"), ("S", "08:40:00", "08:40:00")];
+    assert_eq!(pair(FV, late), 1);
+    assert_eq!(pair(FV, &[("F", "08:00:00", "08:00:00"), ("W", "08:20:00", "08:20:00")]), 1);
+    // A dock of unknown place, a call without a time, and a trip that repeats all day.
+    assert_eq!(pair(FS, &[("F", "08:00:00", "08:00:00"), ("X", "08:20:00", "08:20:00")]), 1);
+    assert_eq!(pair(FV, &[("F", "08:00:00", "08:00:00"), ("V", "", ""), ("S", "08:40:00", "08:40:00")]), 1);
+    let every = "trip_id,start_time,end_time,headway_secs\nT1,08:00:00,12:00:00,3600\n";
+    assert_eq!(found(4, every, &[FV, FS]).len(), 1);
+
+    // The search goes on after a trip of the same sailing: T2 is another ship's.
+    let other: &[Call] = &[("F", "08:10:00", "08:10:00"), ("S", "08:50:00", "08:50:00")];
+    assert_eq!(found(4, "", &[FV, FS, other]), ["T0 / T2", "T1 / T2"]);
+}
+
+/// An exact copy whose shared days are past is not TRP_036's finding and stays a conflict, also
+/// for a ferry: three findings of one feed were lost without this.
+#[test]
+fn trp022_keeps_past_copies_of_ferry_trips() {
+    let times = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+        T1,08:00:00,08:00:00,S1,1\nT1,08:40:00,08:40:00,S2,2\n\
+        T2,08:00:00,08:00:00,S1,1\nT2,08:40:00,08:40:00,S2,2\n";
+    let count = |calendar: &'static [u8]| {
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "routes.txt" | "trips.txt" | "stop_times.txt" | "calendar.txt"));
+        files.push(("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,1,4\n"));
+        files.push(("trips.txt", b"route_id,service_id,trip_id,block_id\nR1,SVC1,T1,B\nR1,SVC1,T2,B\n"));
+        files.push(("stop_times.txt", times));
+        files.push(("calendar.txt", calendar));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        let of = |rule: &str| r.notices.iter().filter(|n| n.rule_id == rule).count();
+        (of("TRP_022"), of("TRP_036"))
+    };
+    assert_eq!(count(b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+        SVC1,1,1,1,1,1,1,1,20200101,20200301\n"), (1, 0));
+    assert_eq!(count(b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+        SVC1,1,1,1,1,1,1,1,20200101,20991231\n"), (0, 1));
+}
+
 /// Merged feeds repeat the block numbers of their sources: 11,793 of the 11,812 overlaps of one
 /// feed were between agencies whose trips mostly run over 30 km apart.
 #[test]

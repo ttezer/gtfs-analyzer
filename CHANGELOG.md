@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`DQ_003` and `DQ_004` are one finding when nearly every route lacks the field.** Where at least 90% of the routes (and more than 5) have no `route_desc` or `route_url`, one finding for the feed replaces one per route. It gives the counts and the first five routes (`details.affected_routes`, `total_routes`, `example_routes`), not the full list. Scores do not change.
 
 ### Fixed
+- **`TRP_022` accepts one ferry sailing listed as several trips.** A ship that calls at several docks is often written as one trip per pair of docks. Such trips are no longer reported when one ship can make them all: one arrival and one departure at each dock, at a possible speed.
 - **`TRP_022` no longer reports a trip as overlapping its own copy.** A trip written twice in one vehicle block is already reported by `TRP_036`, once for the feed. Overlaps between different trips stay.
 - **`CAL_010` and `OPR_012` look at the whole route, not at one calendar.** Many feeds have a calendar of its own for each day, holiday or season. A short calendar is accepted when every route it serves runs on enough days with all its calendars; a gap is accepted when every route runs on the same weekdays with another calendar.
 - **The browser no longer runs out of memory on a large, damaged ZIP.** The first pass over `stop_times.txt` and `shapes.txt` already saw the damage but said nothing, and the damaged rows were then read. Validation now ends there with "the ZIP file is damaged".

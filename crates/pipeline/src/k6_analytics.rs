@@ -6932,7 +6932,7 @@ fn check_geo_shape_trip_analytics(
 fn check_operational_analytics(
     records: &EntityRecords,
     derived: &DerivedData,
-    _config: &ValidatorConfig,
+    config: &ValidatorConfig,
     idx: &StopTimesIndex<'_>,
     today_yyyymmdd: u32,
     notices: &mut Vec<Notice>,
@@ -7552,6 +7552,22 @@ fn check_operational_analytics(
             .iter()
             .filter_map(|r| Some((r.route_id.as_str(), r.agency_id.as_deref()?.trim())))
             .collect();
+        let ferries: std::collections::HashSet<&str> = records
+            .routes
+            .iter()
+            .filter(|r| matches!(r.route_type, Some(4 | 1000..=1021 | 1200)))
+            .map(|r| r.route_id.as_str())
+            .collect();
+        let place: HashMap<&str, (f64, f64)> = records
+            .stops
+            .iter()
+            .filter_map(|s| Some((s.stop_id.as_str(), (s.stop_lat?, s.stop_lon?))))
+            .collect();
+        let one_sailing = |a: &BlockTrip<'_>, b: &BlockTrip<'_>| {
+            is_one_sailing(a, b, |row| {
+                place.get(idx.k2.stop_intern.get(row.stop_idx as usize)?.as_str()).copied()
+            })
+        };
         let mut block_trips: HashMap<&str, Vec<BlockTrip<'_>>> = HashMap::new();
         for t in &records.trips {
             let Some(bid) = ti_opr.block_id(t) else {
@@ -7563,6 +7579,7 @@ fn check_operational_analytics(
             block_trips.entry(bid).or_default().push(BlockTrip {
                 trip_id: t.trip_id.as_str(),
                 agency: agency_of.get(ti_opr.route_id(t)).copied(),
+                ferry_kmh: ferries.contains(ti_opr.route_id(t)).then_some(config.max_speed_ferry_kmh),
                 dep,
                 arr,
                 service: ti_opr.service_id(t),
@@ -7576,7 +7593,7 @@ fn check_operational_analytics(
         let mut blocks: Vec<_> = block_trips.iter().collect();
         blocks.sort_unstable_by_key(|(block_id, _)| **block_id);
         for (block_id, trips) in blocks {
-            for (a, b) in block_conflicts_by_agency(trips, &derived.calendar_bitmap.active_dates, today_yyyymmdd) {
+            for (a, b) in block_conflicts_by_agency(trips, &derived.calendar_bitmap.active_dates, today_yyyymmdd, &one_sailing) {
                 let BlockTrip { trip_id: tid_a, dep: dep_a, arr: arr_a, .. } = trips[a];
                 let BlockTrip { trip_id: tid_b, dep: dep_b, arr: arr_b, .. } = trips[b];
                 let mut n022 = k6_notice(
@@ -16492,11 +16509,76 @@ fn same_departures(a: Option<&[(u32, u32)]>, b: Option<&[(u32, u32)]>) -> bool {
 struct BlockTrip<'a> {
     trip_id: &'a str,
     agency: Option<&'a str>,
+    /// Top speed of a ferry; `None` for other trips.
+    ferry_kmh: Option<f64>,
     dep: u32,
     arr: u32,
     service: &'a str,
     rows: &'a [CompactStopTime],
     windows: Option<&'a [(u32, u32)]>,
+}
+
+/// Whether one ship can make both ferry trips. A sailing that calls at several docks is often
+/// listed as one trip per pair of docks: 12:20 Fauntleroy to Vashon and 12:20 Fauntleroy to
+/// Southworth are the same ship. The calls of both trips are put in order of time: at each dock
+/// the ship comes and leaves once, and it reaches the next dock at a speed a ferry can have.
+fn is_one_sailing(
+    a: &BlockTrip<'_>,
+    b: &BlockTrip<'_>,
+    coord_of: impl Fn(&CompactStopTime) -> Option<(f64, f64)>,
+) -> bool {
+    struct Call {
+        stop: u32,
+        at: (f64, f64),
+        arrives: Option<u32>,
+        leaves: Option<u32>,
+    }
+    let (Some(x), Some(y)) = (a.ferry_kmh, b.ferry_kmh) else {
+        return false;
+    };
+    // An exact copy is TRP_036's finding, or stays a conflict when TRP_036 leaves it out.
+    if a.windows.is_some() || b.windows.is_some() || Timetable(a.rows) == Timetable(b.rows) {
+        return false;
+    }
+    let mut calls = Vec::with_capacity(a.rows.len() + b.rows.len());
+    for rows in [a.rows, b.rows] {
+        for (i, row) in rows.iter().enumerate() {
+            // The first arrival and the last departure of a trip say nothing about the ship.
+            let arrives = row.arrival_time().map(hms_to_secs).filter(|_| i > 0);
+            let leaves = row.departure_time().map(hms_to_secs).filter(|_| i + 1 < rows.len());
+            let Some(at) = coord_of(row).filter(|_| arrives.or(leaves).is_some()) else {
+                return false;
+            };
+            calls.push(Call { stop: row.stop_idx, at, arrives, leaves });
+        }
+    }
+    calls.sort_by_key(|c| (c.arrives.or(c.leaves), c.leaves));
+    let differ = |p: Option<u32>, q: Option<u32>| p.zip(q).is_some_and(|(p, q)| p != q);
+    let mut calls = calls.into_iter();
+    let Some(mut now) = calls.next() else {
+        return false;
+    };
+    for next in calls {
+        if next.stop == now.stop {
+            if differ(now.arrives, next.arrives) || differ(now.leaves, next.leaves) {
+                return false;
+            }
+            now.arrives = now.arrives.or(next.arrives);
+            now.leaves = now.leaves.or(next.leaves);
+            if now.arrives.zip(now.leaves).is_some_and(|(arrives, leaves)| arrives > leaves) {
+                return false;
+            }
+            continue;
+        }
+        let from = now.leaves.or(now.arrives).unwrap_or(0);
+        let to = next.arrives.or(next.leaves).unwrap_or(0);
+        let km = crate::k5_derived::haversine_km(now.at.0, now.at.1, next.at.0, next.at.1);
+        if to <= from || km / (f64::from(to - from) / 3600.0) > x.min(y) {
+            return false;
+        }
+        now = next;
+    }
+    true
 }
 
 /// The timetable number of each trip of a block; `None` with a row that has no stop.
@@ -16525,6 +16607,7 @@ fn block_conflicts(
     trips: &[BlockTrip<'_>],
     active_dates: &HashMap<String, crate::service_days::DateSet>,
     today: u32,
+    one_vehicle: &impl Fn(&BlockTrip<'_>, &BlockTrip<'_>) -> bool,
 ) -> Vec<(usize, usize)> {
     const CHUNK: usize = 64;
     /// Up to this many services every answer is kept; above it, those of the current service.
@@ -16586,8 +16669,11 @@ fn block_conflicts(
                         _ => (sa == sb, false),
                     }
                 });
-                if !meet || !still_meet {
-                    return meet;
+                if !meet || one_vehicle(a, b) {
+                    return false;
+                }
+                if !still_meet {
+                    return true;
                 }
                 let numbers = timetables.get_or_insert_with(|| timetable_numbers(trips));
                 let copy = numbers[i].is_some()
@@ -16611,8 +16697,9 @@ fn block_conflicts_by_agency(
     trips: &[BlockTrip<'_>],
     active_dates: &HashMap<String, crate::service_days::DateSet>,
     today: u32,
+    one_vehicle: &impl Fn(&BlockTrip<'_>, &BlockTrip<'_>) -> bool,
 ) -> Vec<(usize, usize)> {
-    let mut found = block_conflicts(trips, active_dates, today);
+    let mut found = block_conflicts(trips, active_dates, today, one_vehicle);
     let mut agencies: BTreeMap<Option<&str>, Vec<usize>> = BTreeMap::new();
     for (i, trip) in trips.iter().enumerate() {
         agencies.entry(trip.agency).or_default().push(i);
@@ -16623,7 +16710,7 @@ fn block_conflicts_by_agency(
     let mut own: FxHashMap<usize, usize> = FxHashMap::default();
     for members in agencies.values() {
         let group: Vec<BlockTrip<'_>> = members.iter().map(|&i| trips[i]).collect();
-        let pairs = block_conflicts(&group, active_dates, today);
+        let pairs = block_conflicts(&group, active_dates, today, one_vehicle);
         own.extend(pairs.into_iter().map(|(a, b)| (members[a], members[b])));
     }
     for (a, b) in &mut found {
@@ -18971,6 +19058,7 @@ assert_eq!(
                     let dep = next(40_000);
                     BlockTrip {
                         agency: None,
+                        ferry_kmh: None,
                         trip_id: &names[if next(20) == 0 { 0 } else { i as usize % 1400 }],
                         dep,
                         // Some trips last no time or run backwards.
@@ -19014,7 +19102,7 @@ assert_eq!(
                 .collect();
             with += expected.len();
             without += trips.len() - expected.len();
-            assert_eq!(block_conflicts(&trips, &active, today), expected, "round {round}");
+            assert_eq!(block_conflicts(&trips, &active, today, &|_, _| false), expected, "round {round}");
         }
         assert!(with > 1000 && without > 1000 && copies > 500, "{with} / {without} / {copies}");
     }
