@@ -505,6 +505,21 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('Ankara 08:00 → Kars 08:00: 4 duraklı sefer 0 sn sürüyor; ilk ve son durak kuş uçuşu 8,4 km uzakta');
     expect(out.map.opts?.pins.filter(pin => pin.primary)).toHaveLength(2);
 
+    // Nearly every trip: one finding for the feed with its example trip on the map.
+    out = render(notice('b', 'STM_029', 'MEDIUM', {
+      entity_type: 'Feed', entity_id: null, observed_value: '69843', expected_value: '≥ 60s',
+      details: {
+        message_variant: 'feed_summary', affected_trips: '69843', total_trips: '70224', same_time_trips: '69840', min_seconds: '60',
+        example_trip_id: 'T1', first_stop_id: 'S1', first_stop_sequence: '1', first_departure: '08:00:00',
+        last_stop_id: 'S4', last_stop_sequence: '4', last_arrival: '08:00:00', stop_count: '4', duration_seconds: '0',
+      },
+    }));
+    expect(out.html).toContain('Seferlerin neredeyse hepsi başladığı anda bitiyor');
+    expect(out.html).toContain('70.224 seferin 69.843 tanesi ilk duraktan son durağa 60 saniyeden kısa sürüyor; 69.840 tanesi başladığı saatte bitiyor.');
+    expect(out.html).toContain('Ankara 08:00 → Kars 08:00.');
+    expect(out.html).toContain('gerçek varış saatini yazdırın');
+    expect(out.map.opts?.pins.filter(pin => pin.primary)).toHaveLength(2);
+
     const negative = notice('c', 'STM_030', 'LOW', {
       entity_type: 'Trip', entity_id: 'T1', observed_value: '-12.5', expected_value: '>= 0',
       details: {

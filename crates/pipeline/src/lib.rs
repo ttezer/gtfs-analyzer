@@ -2407,6 +2407,61 @@ fn aggregate_missing_route_texts(
     }
 }
 
+/// Short trips that keep their own finding, however few trips the feed has.
+const SHORT_TRIP_FINDINGS: usize = 5;
+
+/// STM_029 judges one trip each. Where at least nine of ten trips are too short, the feed has one
+/// fault, usually an arrival at the last stop copied from the first departure: one summary with
+/// an example says so. Fewer short trips keep their own findings, which name them.
+fn aggregate_short_trips(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let short = notices.iter().filter(|n| n.rule_id == "STM_029").count();
+    let trips = records.trips.iter().filter(|trip| !trip.trip_id.is_empty()).count();
+    if short <= SHORT_TRIP_FINDINGS || short * 10 < trips * 9 {
+        return;
+    }
+    let (first_position, mut matched) = extract_first(notices, |n| n.rule_id == "STM_029");
+    // The first short trip of the file is the example, so every run names the same one.
+    matched.sort_by_key(|n| n.line);
+    let detail = |n: &gtfs_core::Notice, key: &str| {
+        n.details.as_ref().and_then(|d| d.get(key)).map(|v| v.to_string()).unwrap_or_default()
+    };
+    let same = matched.iter().filter(|n| detail(n, "duration_seconds") == "0").count();
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+
+    let mut summary = take_representative(&mut matched, resolver);
+    let (dep, arr) = (detail(&summary, "first_departure"), detail(&summary, "last_arrival"));
+    let example = summary.entity_id.take().unwrap_or_default();
+    let limit: String =
+        summary.expected_value.iter().flat_map(|v| v.chars()).filter(char::is_ascii_digit).collect();
+    summary.message = format!(
+        "{short} of {trips} trips take less than {limit} seconds from the first to the last stop; {same} of them end at the time they start (e.g. trip '{example}': {dep} → {arr})."
+    );
+    summary.remediation = gtfs_core::intern_notice_text(
+        "Give the last stop of each trip its real arrival time; it is often a copy of the first departure time.",
+    );
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.scope_key = None;
+    summary.line = None;
+    summary.observed_value = Some(short.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "feed_summary");
+    details.insert("affected_trips", short.to_string());
+    details.insert("total_trips", trips.to_string());
+    details.insert("same_time_trips", same.to_string());
+    details.insert("min_seconds", limit);
+    details.insert("instance_count", short.to_string());
+    details.insert("example_trip_id", example);
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
+}
+
 /// TRP_022 between trips of different agencies: merged feeds often repeat the block numbers of
 /// their sources, so the numbers are wrong, not the times. One summary with an example says so.
 /// Overlaps inside one agency keep their own findings.
@@ -2979,6 +3034,10 @@ pub fn aggregate_feed_level_notices(
     {
         let _t = crate::timing::Timer::start("aggregate::route_texts");
         aggregate_missing_route_texts(all, records, &resolver);
+    }
+    {
+        let _t = crate::timing::Timer::start("aggregate::short_trips");
+        aggregate_short_trips(all, records, &resolver);
     }
     {
         let _t = crate::timing::Timer::start("aggregate::calendar_usage");

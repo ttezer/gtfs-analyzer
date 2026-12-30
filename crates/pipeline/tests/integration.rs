@@ -12355,6 +12355,70 @@ fn trp022_leaves_exact_copies_to_trp036() {
     assert_eq!(of("TRP_036"), ["4"], "A2, C, C2 and S repeat A");
 }
 
+/// All 69,843 trips of one feed end at the time they start: one fault, not 69,843.
+#[test]
+fn stm029_is_one_finding_when_nearly_every_trip_is_too_short() {
+    // Seconds each trip takes, for routes of agency 1, 2, 1, 2 …
+    let run_with = |seconds: &[u32]| {
+        let mut trips = String::from("route_id,service_id,trip_id\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        for (i, secs) in seconds.iter().enumerate() {
+            trips += &format!("R{},SVC1,T{i}\n", i % 2 + 1);
+            times += &format!("T{i},08:{i:02}:00,08:{i:02}:00,S1,1\nT{i},08:{:02}:{:02},08:59:59,S2,2\n", i as u32 + secs / 60, secs % 60);
+        }
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "agency.txt" | "routes.txt" | "trips.txt" | "stop_times.txt"));
+        files.push(("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n\
+            1,One,http://one.example,UTC\n2,Two,http://two.example,UTC\n3,Three,http://three.example,UTC\n"));
+        files.push(("routes.txt", b"route_id,agency_id,route_short_name,route_type\nR1,1,1,3\nR2,2,2,3\nR3,3,3,3\n"));
+        files.push(("trips.txt", trips.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r
+    };
+    let of = |r: &gtfs_core::ValidationResult| -> Vec<gtfs_core::Notice> {
+        r.notices.iter().filter(|n| n.rule_id == "STM_029").cloned().collect()
+    };
+
+    // 18 of 20 trips are short: 90% is the limit. One of them lasts 59 seconds.
+    let mut seconds = [0; 20];
+    (seconds[0], seconds[1], seconds[2]) = (600, 60, 59);
+    let r = run_with(&seconds);
+    let found = of(&r);
+    assert_eq!(found.len(), 1);
+    let n = &found[0];
+    assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!((n.entity_id.as_deref(), n.scope_key.as_deref(), n.line), (None, None, None));
+    assert_eq!(n.observed_value.as_deref(), Some("18"));
+    assert_eq!(
+        n.message.to_string(),
+        "18 of 20 trips take less than 60 seconds from the first to the last stop; 17 of them end \
+         at the time they start (e.g. trip 'T2': 08:02:00 → 08:02:59)."
+    );
+    assert!(n.remediation.starts_with("Give the last stop of each trip"), "{}", n.remediation);
+    for (key, value) in [
+        ("message_variant", "feed_summary"), ("affected_trips", "18"), ("total_trips", "20"),
+        ("same_time_trips", "17"), ("min_seconds", "60"), ("instance_count", "18"),
+        ("example_trip_id", "T2"), ("first_stop_id", "S1"), ("last_stop_id", "S2"),
+    ] {
+        assert_eq!(detail(n, key).as_deref(), Some(value), "{key}");
+    }
+    // Listed under the two agencies with short trips, not under the third.
+    let at = r.notices.iter().position(|n| n.rule_id == "STM_029").unwrap() as u32;
+    let breakdown = &r.agency_breakdown;
+    let listed: Vec<bool> =
+        breakdown.agency_notice_indices.iter().map(|indices| indices.contains(&at)).collect();
+    assert_eq!((breakdown.agencies.len(), listed), (3, vec![true, true, false]));
+
+    // One short trip less, and five trips in all, are listed one by one; six are not.
+    seconds[3] = 120;
+    let found = of(&run_with(&seconds));
+    assert_eq!(found.len(), 17);
+    assert!(found.iter().all(|n| n.entity_id.is_some() && n.line.is_some()));
+    assert_eq!(of(&run_with(&[0; 5])).len(), 5);
+    assert_eq!(of(&run_with(&[0; 6])).len(), 1);
+}
+
 /// One ship calls at V on its way from F to S, and each pair of docks is a trip of its own: all
 /// 7,126 findings of one feed were such ferries. F, V and S are about 7.4 km from each other.
 #[test]

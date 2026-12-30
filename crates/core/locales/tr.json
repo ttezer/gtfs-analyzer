@@ -394,6 +394,7 @@
     "STM_026": "stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.",
     "STM_028": "İlk kalkış ve son varış saatlerini doğrulayın; uzun mesafe tarifelerinde bu süre olağandır, şehir içi hatlarda veri hatası işaretidir.",
     "STM_029": "stop_times zaman değerlerini kontrol edin; sefer gerçekten bu kadar kısa olmamalı.",
+    "STM_029.feed_summary": "Her seferin son durağına gerçek varış saatini yazın; çoğu zaman ilk kalkış saati oraya kopyalanmış oluyor.",
     "STM_030": "shape_dist_traveled değerini sıfır veya pozitif bir sayıya ayarlayın.",
     "STM_032": "Her (trip_id, stop_sequence) çifti stop_times.txt'te benzersiz olmalıdır.",
     "STM_033": "Sefere en az iki durak durağı ekleyin.",
@@ -2853,6 +2854,7 @@
       "Route '{a0}' trip{a1} has a total duration of {a2} — threshold {a3}.": "'{a0}' hattının{a1} seferinin toplam süresi {a2} — eşik {a3}."
     },
     "STM_029": {
+      "{short} of {trips} trips take less than {limit} seconds from the first to the last stop; {same} of them end at the time they start (e.g. trip '{example}': {dep} → {arr}).": "{trips} seferin {short} tanesi ilk duraktan son durağa {limit} saniyeden kısa sürüyor; {same} tanesi başladığı saatte bitiyor (örneğin '{example}' seferi: {dep} → {arr}).",
       "Route '{a0}' trip{a1} has a total duration of {a2}s — threshold {a3}s.": "'{a0}' hattının{a1} seferinin toplam süresi {a2}sn — eşik {a3}sn."
     },
     "STM_032": {

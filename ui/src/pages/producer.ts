@@ -3326,6 +3326,16 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
         last: name(d.last_stop_id), arr: plannerTime(d.last_arrival) || '—',
         stops: d.stop_count ?? '—',
       };
+      if (d.message_variant === 'feed_summary') {
+        return {
+          title: t('producer.card.STM_029.title_feed'),
+          what: t('producer.card.STM_029.what_feed', {
+            ...common, trip: tripPhrase(d.example_trip_id, result), n: localizedNumber(d.affected_trips || '—'),
+            total: localizedNumber(d.total_trips || '—'), same: localizedNumber(d.same_time_trips || '—'), min: d.min_seconds || '—',
+          }),
+          action: t('producer.card.STM_029.action_feed'),
+        };
+      }
       if (g.ruleId === 'STM_029') {
         return {
           title: t('producer.card.STM_029.title'),
@@ -6127,6 +6137,12 @@ function plannerMapRaw(n: Notice, result: ValidationResult): PlannerMap {
   // DQ_022: the stops sharing one name; DQ_021 on stops.txt: the repeated stop codes.
   if (n.rule_id === 'DQ_022') {
     for (let i = 0; n.details?.[`example_${i}_stop_id`]; i++) addStop(n.details[`example_${i}_stop_id`], true);
+  }
+  // STM_029 as a feed summary: its example trip with both ends.
+  if (n.rule_id === 'STM_029' && !n.entity_id && n.details?.example_trip_id) {
+    addTripLine(n.details.example_trip_id, MAP_RED, 3);
+    addStop(n.details.first_stop_id, true, n.details.first_stop_sequence);
+    addStop(n.details.last_stop_id, true, n.details.last_stop_sequence);
   }
   // TRP_022: the other trip of the block too, so both overlapping trips are on the map.
   if (n.rule_id === 'TRP_022' && n.details?.other_trip_id) {

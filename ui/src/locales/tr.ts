@@ -2000,6 +2000,9 @@ const tr = {
     'producer.card.STM_029.title': "Sefer süresi çok kısa",
     'producer.card.STM_029.what': "Sefer başlangıç saati ile son durağa varış saati arasındaki süre beklenenden çok kısa.",
     'producer.card.STM_029.action': "Seferin ilk ve son durak saatlerini ve durak listesinin tam olup olmadığını kontrol edin.",
+    'producer.card.STM_029.title_feed': "Seferlerin neredeyse hepsi başladığı anda bitiyor",
+    'producer.card.STM_029.what_feed': "{total} seferin {n} tanesi ilk duraktan son durağa {min} saniyeden kısa sürüyor; {same} tanesi başladığı saatte bitiyor. Örneğin {trip}: {first} {dep} → {last} {arr}.",
+    'producer.card.STM_029.action_feed': "Her seferin son durağına gerçek varış saatini yazdırın. Çoğu zaman ilk kalkış saati oraya kopyalanmış oluyor.",
     'producer.card.STM_029.action_detail': "Durak saatleri tek bir saatten kopyalanmış olabilir; seferin saatlerini kontrol edin. Duraklar gerçekten çok yakınsa (birkaç yüz metre) bir şey yapmanız gerekmez.",
     'producer.card.STM_029.what_detail': "{first} {dep} → {last} {arr}: {stops} duraklı sefer {duration} sürüyor; ilk ve son durak kuş uçuşu {distance} uzakta.",
     'producer.card.STM_030.title': "Kümülatif mesafe geçersiz",
@@ -4319,6 +4322,7 @@ const tr = {
     'STM_026': 'stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.',
     'STM_028': 'İlk kalkış ve son varış saatlerini doğrulayın; uzun mesafe tarifelerinde bu süre olağandır, şehir içi hatlarda veri hatası işaretidir.',
     'STM_029': 'stop_times zaman değerlerini kontrol edin; sefer gerçekten bu kadar kısa olmamalı.',
+    'STM_029.feed_summary': "Her seferin son durağına gerçek varış saatini yazın; çoğu zaman ilk kalkış saati oraya kopyalanmış oluyor.",
     'STM_030': 'shape_dist_traveled değerini sıfır veya pozitif bir sayıya ayarlayın.',
     'STM_032': 'Her (trip_id, stop_sequence) çifti stop_times.txt\'te benzersiz olmalıdır.',
     'STM_033': 'Sefere en az iki durak durağı ekleyin.',
@@ -7464,6 +7468,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Route \'{a0}\' trip{a1} has a total duration of {a2} — threshold {a3}.': '\'{a0}\' hattının{a1} seferinin toplam süresi {a2} — eşik {a3}.',
   },
   'STM_029': {
+    '{short} of {trips} trips take less than {limit} seconds from the first to the last stop; {same} of them end at the time they start (e.g. trip \'{example}\': {dep} → {arr}).': '{trips} seferin {short} tanesi ilk duraktan son durağa {limit} saniyeden kısa sürüyor; {same} tanesi başladığı saatte bitiyor (örneğin \'{example}\' seferi: {dep} → {arr}).',
     'Route \'{a0}\' trip{a1} has a total duration of {a2}s — threshold {a3}s.': '\'{a0}\' hattının{a1} seferinin toplam süresi {a2}sn — eşik {a3}sn.',
   },
   'STM_032': {
