@@ -364,6 +364,7 @@
     "SHP_006": "shapes.txt'e bu shape_id için en az bir nokta daha ekleyin.",
     "SHP_008": "Her shape noktasına benzersiz bir shape_pt_sequence atayın.",
     "SHP_012": "shapes.txt noktalarını durak konumlarına yaklaştırın.",
+    "SHP_012.feed_summary": "shape_pt_lat ve shape_pt_lon değerlerini stops.txt ile aynı koordinat sisteminde, WGS84 derece olarak yeniden dışa aktarın.",
     "SHP_015": "Güzergah şekline ara noktalar ekleyin; düşük nokta yoğunluğu harita gösterimini bozar.",
     "SHP_017": "Projeksiyon döngü veya aynı yolun tekrar kullanımında belirsiz olabilir. Haritada doğrulayın; desen bilinçliyse işlem gerekmez.",
     "SHP_021": "shape_dist_traveled alanını sıfır veya pozitif bir değere ayarlayın.",
@@ -374,6 +375,7 @@
     "SHP_026": "shapes.txt'i basitleştirmek için Douglas-Peucker vb. bir algoritma kullanın.",
     "SHP_028": "Ardışık shape noktalarına artan shape_dist_traveled değerleri atayın.",
     "SHP_028.feed_summary": "Her noktaya çizim boyunca mesafeyi yazın ya da shape_dist_traveled sütununu shapes.txt ve stop_times.txt dosyalarında boş bırakın.",
+    "SHP_028.rounded_distances": "shape_dist_traveled değerlerini her noktada artacak biçimde, daha fazla ondalıkla yazın.",
     "SHP_029": "Ardışık shape noktalarına artan shape_dist_traveled değerleri atayın ya da yinelenen noktayı kaldırın.",
     "SHP_030": "İlgili shape noktalarına stop_times.txt ile aynı birimde shape_dist_traveled ekleyin veya bu alanı ilgili trip'lerin stop_times kayıtlarından tutarlı biçimde kaldırın.",
     "SHP_030.feed_summary": "shape_dist_traveled değerini shapes.txt dosyasına da stop_times.txt ile aynı birimde yazın ya da stop_times.txt dosyasından kaldırın.",
@@ -2730,6 +2732,7 @@
       "{n10} shapes have consecutive identical coordinates — repeated shape points.": "{n10} güzergah şeklinde ardışık özdeş koordinat var — tekrarlanan güzergah noktaları."
     },
     "SHP_012": {
+      "{count} of the {total} shapes that trips use lie at least {nearest} km from every stop (e.g. shape '{example}'); the coordinates in shapes.txt look wrongly converted.": "Seferlerin kullandığı {total} çizimin {count} tanesi bütün duraklardan en az {nearest} km uzakta (örneğin '{example}' çizimi); shapes.txt koordinatları yanlış dönüştürülmüş görünüyor.",
       "Shape '{shape_id}' is >{shp_stop_threshold_m}m away from {viol_count} stops — the shape may be drawn wrong.": "'{shape_id}' güzergah şekli {viol_count} duraktan >{shp_stop_threshold_m}m uzakta — güzergah doğru çizilmemiş olabilir."
     },
     "SHP_014": {
@@ -2774,6 +2777,7 @@
       "Shape '{shape_id}' has {count} points — it hurts map rendering performance.": "'{shape_id}' şeklinde {count} nokta var — harita render performansını olumsuz etkiler."
     },
     "SHP_028": {
+      "shape_dist_traveled is written in steps of {step} (about {step_m} m), so neighbouring points share a value in {count} of {shapes} shapes (e.g. shape '{example}').": "shape_dist_traveled {step} adımlarla (yaklaşık {step_m} m) yazılmış; bu yüzden {shapes} çizimin {count} tanesinde komşu noktalar aynı değeri taşıyor (örneğin '{example}' çizimi).",
       "In {unfilled} of {shapes} shapes, shape_dist_traveled has the same value at every point (e.g. shape '{example}': {dist}); the column does not look filled in.": "{shapes} çizimin {unfilled} tanesinde shape_dist_traveled her noktada aynı (örneğin '{example}' çizimi: {dist}); sütun doldurulmamış görünüyor.",
       "Two consecutive points of shape '{shape_id}' have the same shape_dist_traveled ({da_v}) but different coordinates — the position changes without the distance increasing.": "'{shape_id}' şeklinde art arda iki noktanın shape_dist_traveled ({da_v}) aynı ama koordinatları farklı — mesafe artmadan konum değişmiş."
     },

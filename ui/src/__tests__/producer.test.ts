@@ -1870,6 +1870,30 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('boş bıraktırın');
     expect(out.html).not.toContain('art arda iki nokta');
     expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(0);
+    // Distances rounded to 10 m: one finding for the feed, the whole example shape on the map.
+    out = render(notice('a', 'SHP_028', 'LOW', { entity_type: 'Feed', entity_id: null, observed_value: '13143', details: {
+      message_variant: 'rounded_distances', affected_shapes: '13143', total_shapes: '23320', instance_count: '13143', step: '0.01', step_m: '10',
+      example_shape_id: 'SA', example_shapes: 'SA', example_0_shape_id: 'SA', example_0_routes: 'R1', example_0_example_trip_id: 'T1',
+      lat: '41', lon: '29', next_lat: '41.00005', next_lon: '29', dist: '0', apart_m: '5.5',
+    } }));
+    expect(out.html).toContain('Güzergâh mesafeleri fazla yuvarlanmış');
+    expect(out.html).toContain('Mesafeler 0,01 adımlarla (yaklaşık 10 m) yazılmış; bu yüzden 23.320 güzergâh çiziminin 13.143 tanesinde');
+    expect(out.html).toContain('daha fazla ondalıkla yazdırın');
+    expect(out.html).not.toContain('listede yok');
+    expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(0);
+    // SHP_012 as one finding: the shapes lie in another part of the world.
+    out = render(notice('a', 'SHP_012', 'HIGH', { entity_type: 'Feed', entity_id: null, observed_value: '753', details: {
+      message_variant: 'feed_summary', affected_shapes: '753', total_shapes: '788', nearest_km: '5147', instance_count: '753',
+      example_shape_id: 'SA', example_shapes: 'SA', example_0_shape_id: 'SA', example_0_routes: 'R1', example_0_example_trip_id: 'T1',
+      far_stops: 'S3', far_stop_m: '5147000', trip_id: 'T1',
+    } }));
+    expect(out.html).toContain('Güzergâh çizimleri bütün duraklardan çok uzakta');
+    expect(out.html).toContain('Seferlerin kullandığı 788 güzergâh çiziminin 753 tanesi bütün duraklardan en az 5.147 km uzakta');
+    expect(out.html).toContain('derece cinsinden enlem ve boylam');
+    // The far stop, and the place of the line, which is too small to see from there.
+    expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(2);
+    expect(out.html).not.toContain('listede yok');
+    expect(out.map.opts?.extraPolylines?.some(l => l.coords.length === 3)).toBe(true);
     out = render(notice('a', 'SHP_029', 'INFO', { entity_type: 'Shape', entity_id: 'SA', details: { ...ctx, lat: '41', lon: '29', next_lat: '41.000005', next_lon: '29', dist: '500', apart_m: '0.55' } }));
     expect(out.html).toContain('aralarında yalnız 0,6 m var');
 

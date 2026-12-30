@@ -12697,6 +12697,149 @@ fn shp028_is_one_finding_when_the_distance_column_is_not_filled_in() {
     assert_eq!(of(&run_with(&[["0", "0", ""]; 6])).len(), 1);
 }
 
+/// Kilometres with two decimals (10 m steps) give neighbouring points one value: one coarse
+/// column, not 13,143 faults.
+#[test]
+fn shp028_is_one_finding_when_the_distances_are_rounded() {
+    // One shape per entry: its points every `gap` metres north, distances in km with two decimals,
+    // and optionally a pair 60 m apart that shares a value.
+    let run_with = |shapes: &[(f64, bool)], decimals: usize| {
+        let mut trips = String::from("route_id,service_id,trip_id,shape_id\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        let mut points = String::from("shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n");
+        for (i, &(gap, stall)) in shapes.iter().enumerate() {
+            trips += &format!("R1,SVC1,T{i:02},H{i:02}\n");
+            times += &format!("T{i:02},08:00:00,08:00:00,S1,1\nT{i:02},08:30:00,08:30:00,S2,2\n");
+            let (mut m, mut written) = (0.0, 0.0);
+            let mut rows = Vec::new();
+            for k in 0..60 {
+                if k > 0 {
+                    let jump = stall && k == 30;
+                    m += if jump { 60.0 } else { gap };
+                    written = if jump { written } else { m / 1000.0 };
+                }
+                rows.push(format!("H{i:02},{:.7},29.0,{k},{written:.decimals$}\n", 41.0 + m / 111_194.9));
+            }
+            // The sequence gives the order, not the file.
+            rows.reverse();
+            points += &rows.concat();
+        }
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "trips.txt" | "stop_times.txt"));
+        files.push(("trips.txt", trips.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        files.push(("shapes.txt", points.as_bytes()));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r.notices.iter().filter(|n| n.rule_id == "SHP_028").cloned().collect::<Vec<_>>()
+    };
+
+    // Ten findings, nine of them explained by the step: 90% is the limit. H00 also stands still
+    // over 60 m; H10 has points 40 m apart and no finding.
+    let mut shapes = vec![(6.0, false); 11];
+    (shapes[0], shapes[10]) = ((6.0, true), (40.0, false));
+    let found = run_with(&shapes, 2);
+    let own: Vec<_> = found.iter().filter_map(|n| n.entity_id.as_deref()).collect();
+    assert_eq!((found.len(), own), (2, vec!["H00"]), "a real standstill keeps its finding");
+    let n = found.iter().find(|n| n.entity_id.is_none()).unwrap();
+    assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!((n.scope_key.as_deref(), n.line, n.observed_value.as_deref()), (None, None, Some("9")));
+    assert_eq!(
+        n.message.to_string(),
+        "shape_dist_traveled is written in steps of 0.01 (about 10 m), so neighbouring points share \
+         a value in 9 of 11 shapes (e.g. shape 'H01')."
+    );
+    assert!(n.remediation.contains("more decimals"), "{}", n.remediation);
+    for (key, value) in [
+        ("message_variant", "rounded_distances"), ("affected_shapes", "9"), ("total_shapes", "11"),
+        ("step", "0.01"), ("step_m", "10"), ("instance_count", "9"), ("example_shape_id", "H01"),
+        ("example_0_shape_id", "H01"), ("example_0_example_trip_id", "T01"),
+    ] {
+        assert_eq!(detail(n, key).as_deref(), Some(value), "{key}");
+    }
+
+    // One more standstill: 8 of 10 is too few, all are listed. So are five; six are not.
+    shapes[1] = (6.0, true);
+    assert_eq!(run_with(&shapes, 2).len(), 10);
+    assert_eq!(run_with(&[(6.0, false); 5], 2).len(), 5);
+    assert_eq!(run_with(&[(6.0, false); 6], 2).len(), 1);
+    // With metre steps the points grow, and a standstill is a fault of its own.
+    let found = run_with(&[(6.0, true); 6], 3);
+    assert!(found.len() == 6 && found.iter().all(|n| n.entity_id.is_some()));
+}
+
+/// All shapes of one feed lay in the Atlantic and its stops in Milan: one wrong conversion, not
+/// 6,289 findings about stops and lines.
+#[test]
+fn shp012_is_one_finding_when_the_shapes_are_far_from_every_stop() {
+    // One shape per entry, moved south by so many degrees; an unused shape is always far away.
+    let run_with = |shapes: &[f64]| {
+        let mut trips = String::from("route_id,service_id,trip_id,shape_id\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        let mut points = String::from("shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nUNUSED,1,1,1\nUNUSED,1.1,1,2\n");
+        for (i, south) in shapes.iter().enumerate() {
+            trips += &format!("R1,SVC1,T{i:02},H{i:02}\n");
+            // Trip 0 has stops of its own, at the places of the others.
+            let (a, b) = if i == 0 { ("C", "D") } else { ("A", "B") };
+            times += &format!("T{i:02},08:00:00,08:00:00,{a},1\nT{i:02},08:30:00,08:30:00,{b},2\n");
+            points += &format!("H{i:02},{},29.0,1\nH{i:02},{},29.0,2\n", 41.0 - south, 41.1 - south);
+        }
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "stops.txt" | "trips.txt" | "stop_times.txt"));
+        // A stop at 0,0 does not stretch the area of the stops to the shapes.
+        files.push(("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon\nA,Alpha,41.0,29.0\nB,Beta,41.1,29.0\nC,Gamma,41.0,29.0\nD,Delta,41.1,29.0\nZ,Zero,0,0\n"));
+        files.push(("trips.txt", trips.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        files.push(("shapes.txt", points.as_bytes()));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r
+    };
+    let count = |r: &gtfs_core::ValidationResult, rule: &str| r.notices.iter().filter(|n| n.rule_id == rule).count();
+
+    // 18 of 20 used shapes: 90% is the limit. H00 is 33 km off: badly drawn, not misplaced.
+    let mut shapes = [20.0; 20];
+    (shapes[0], shapes[1]) = (0.3, 0.0);
+    let r = run_with(&shapes);
+    let found: Vec<_> = r.notices.iter().filter(|n| n.rule_id == "SHP_012").collect();
+    let own: Vec<_> = found.iter().filter_map(|n| n.entity_id.as_deref()).collect();
+    assert_eq!((found.len(), own), (2, vec!["H00"]));
+    let n = found.iter().find(|n| n.entity_id.is_none()).unwrap();
+    assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!((n.scope_key.as_deref(), n.line, n.observed_value.as_deref()), (None, None, Some("18")));
+    assert_eq!(
+        n.message.to_string(),
+        "18 of the 20 shapes that trips use lie at least 2213 km from every stop (e.g. shape 'H02'); \
+         the coordinates in shapes.txt look wrongly converted."
+    );
+    assert!(n.remediation.contains("WGS84"), "{}", n.remediation);
+    for (key, value) in [
+        ("message_variant", "feed_summary"), ("affected_shapes", "18"), ("total_shapes", "20"),
+        ("nearest_km", "2213"), ("instance_count", "18"), ("example_shape_id", "H02"),
+        ("example_0_shape_id", "H02"), ("trip_id", "T02"),
+    ] {
+        assert_eq!(detail(n, key).as_deref(), Some(value), "{key}");
+    }
+    // The same shapes seen from the stops and from the line's ends go; those of H00 stay.
+    for rule in ["GEO_009", "SHP_014"] {
+        for n in r.notices.iter().filter(|n| n.rule_id == rule) {
+            let shape = if rule == "GEO_009" { detail(n, "shape_id") } else { n.entity_id.as_deref().map(str::to_string) };
+            assert_eq!(shape.as_deref(), Some("H00"), "{rule}");
+        }
+    }
+    assert_eq!((count(&r, "GEO_009"), count(&r, "SHP_014")), (2, 1));
+    let all = run_with(&[20.0; 6]);
+    assert_eq!((count(&all, "SHP_012"), count(&all, "GEO_009"), count(&all, "SHP_014")), (1, 0, 0));
+
+    // 17 of 20, five in all, or a shift of less than 100 km: listed one by one, with the others.
+    shapes[2] = 0.0;
+    let r = run_with(&shapes);
+    assert_eq!(count(&r, "SHP_012"), 18);
+    assert_eq!((count(&r, "GEO_009"), count(&r, "SHP_014")), (2, 18));
+    let five = run_with(&[20.0; 5]);
+    assert_eq!((count(&five, "SHP_012"), count(&five, "GEO_009")), (5, 4));
+    assert_eq!(count(&run_with(&[0.9; 6]), "SHP_012"), 6);
+    assert_eq!(count(&run_with(&[1.1; 6]), "SHP_012"), 1);
+}
+
 /// shapes.txt of one feed has no distance column: one gap, not 6,241 findings.
 #[test]
 fn shp030_is_one_finding_when_the_shapes_have_no_distances() {

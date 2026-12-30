@@ -4046,12 +4046,15 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'SHP_009': case 'SHP_010': case 'SHP_012': case 'SHP_014': case 'SHP_015': case 'SHP_016': case 'SHP_017':
     case 'SHP_018': case 'SHP_019': case 'SHP_020': case 'SHP_021': case 'SHP_022': case 'SHP_023': case 'SHP_024':
     case 'SHP_025': case 'SHP_026': case 'SHP_028': case 'SHP_029': case 'SHP_030': {
-      const unfilled = ['SHP_028', 'SHP_030'].includes(g.ruleId) && n.details?.message_variant === 'feed_summary';
-      const raw = unfilled
-        ? t(`producer.card.${g.ruleId}.what_feed`, {
+      const variant = n.details?.message_variant === 'rounded_distances' ? '_rounded'
+        : ['SHP_012', 'SHP_028', 'SHP_030'].includes(g.ruleId) && n.details?.message_variant === 'feed_summary' ? '_feed' : '';
+      const raw = variant
+        ? t(`producer.card.${g.ruleId}.what${variant}`, {
           n: localizedNumber(n.details!.empty_shapes || n.details!.affected_shapes || '—'), total: localizedNumber(n.details!.total_shapes || '—'),
           shape: shapeText(shpContext(n).shape, shpContext(n).routes, result), dist: localizedNumber(n.details!.dist || '—'),
-          k: localizedNumber(n.details!.affected_trips || '—'),
+          k: localizedNumber(n.details!.affected_trips || '—'), km: localizedNumber(n.details!.nearest_km || '—'),
+          // Not localizedNumber: it keeps one decimal, and 0.01 would read 0.
+          step: new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 6 }).format(Number(n.details!.step || 0)), m: metersText(n.details!.step_m || ''),
         })
         : shpRuleText(n, result);
       if (!raw) return null;
@@ -4060,7 +4063,6 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       // The shape's routes and the example trip the map draws its stops from.
       const trip = shpCardTrip(n);
       const mapText = trip ? dqTripMapText(dqIndexKey(result.name_index.trip_stops, trip), result) : '';
-      const variant = unfilled ? '_feed' : '';
       return { title: t(`producer.card.${g.ruleId}.title${variant}`), what: [what, mapText].filter(Boolean).join(' '), action: t(`producer.card.${g.ruleId}.action${variant}`) };
     }
     case 'GEO_002': case 'GEO_006': case 'GEO_007': case 'GEO_009': case 'GEO_012': case 'GEO_013': case 'GEO_014':
@@ -6228,6 +6230,9 @@ function plannerMapRaw(n: Notice, result: ValidationResult): PlannerMap {
       pin(p, t('producer.times.shp_cross'));
     } else if (n.rule_id === 'SHP_012') {
       for (const id of listOf(d.far_stops)) addStop(id, true);
+      // Shapes in another part of the world: at that zoom the line itself is too small to see.
+      const start = isFeedSummary(n) && c.shape ? drawableLine(ni.shape_coords?.[c.shape])?.[0] : undefined;
+      if (start) pin([start[0], start[1]], t('producer.times.shp_line_start'));
       focus = undefined;
     } else if (n.rule_id === 'SHP_014' || n.rule_id === 'SHP_016') {
       // The stop and the line's end it should meet (SHP_016: the line's start), linked in red.
@@ -6255,7 +6260,7 @@ function plannerMapRaw(n: Notice, result: ValidationResult): PlannerMap {
       if (implied && s) segments.push({ coords: [s, implied], color: MAP_RED, weight: 4 });
       focus = undefined;
     } else if (n.rule_id === 'SHP_028' && isFeedSummary(n)) {
-      // Every point has the same distance: the whole shape is the evidence.
+      // The column is empty or too coarse: the whole shape is the evidence, not one pair of points.
     } else if (n.rule_id === 'SHP_028' || n.rule_id === 'SHP_029') {
       const a = pt(d.lat, d.lon);
       const b = pt(d.next_lat, d.next_lon);
@@ -7131,7 +7136,7 @@ function entityColumns(g: RuleGroup, result: ValidationResult): { head: string[]
 
 /** One finding that stands for a whole list; the technical report has no such list either. */
 function isFeedSummary(n: Notice): boolean {
-  return ['feed_summary', 'stop_to_stop', 'shared_by_agencies'].includes(n.details?.message_variant ?? '');
+  return ['feed_summary', 'rounded_distances', 'stop_to_stop', 'shared_by_agencies'].includes(n.details?.message_variant ?? '');
 }
 
 /** Records a feed summary stands for. */

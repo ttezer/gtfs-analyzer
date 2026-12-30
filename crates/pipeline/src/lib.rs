@@ -2604,6 +2604,244 @@ fn aggregate_unfilled_shape_distances(
     notices.insert(at, summary);
 }
 
+/// SHP_028 or SHP_012 findings a feed may have before one common cause replaces them.
+const SHAPE_CAUSE_FINDINGS: usize = 5;
+/// A shape this far (km) from every stop of the feed is not drawn badly; it is in the wrong place.
+const MISPLACED_SHAPE_KM: f64 = 100.0;
+
+/// The box (min lat, max lat, min lon, max lon) around points.
+#[derive(Clone, Copy)]
+struct GeoBox(f64, f64, f64, f64);
+
+impl GeoBox {
+    const EMPTY: GeoBox = GeoBox(f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+
+    fn add(&mut self, lat: f64, lon: f64) {
+        self.0 = self.0.min(lat);
+        self.1 = self.1.max(lat);
+        self.2 = self.2.min(lon);
+        self.3 = self.3.max(lon);
+    }
+
+    /// Lower bound of the distance (km) between any point of one box and any point of the other.
+    fn gap_km(&self, other: &GeoBox) -> f64 {
+        if self.0 > self.1 || other.0 > other.1 {
+            return 0.0;
+        }
+        let lat = (self.0 - other.1).max(other.0 - self.1).max(0.0);
+        let lon = (self.2 - other.3).max(other.2 - self.3).max(0.0);
+        let lon = lon.min((360.0 - (self.3.max(other.3) - self.2.min(other.2))).max(0.0));
+        let widest = self.0.abs().max(self.1.abs()).max(other.0.abs()).max(other.1.abs()).min(90.0);
+        lat.hypot(lon * widest.to_radians().cos()) * 111.19
+    }
+}
+
+/// SHP_012 judges one shape each. Where at least nine of ten used shapes lie far from every stop,
+/// the coordinates of shapes.txt are wrong as a whole (mdb-2666: 753 shapes in the Atlantic, the
+/// stops in Milan): one summary with an example says so. GEO_009 and SHP_014 measured the same
+/// shapes from the stop and from the end of the line, so their findings on these shapes go too.
+fn aggregate_misplaced_shapes(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let far = notices.iter().filter(|n| n.rule_id == "SHP_012").count();
+    if far <= SHAPE_CAUSE_FINDINGS {
+        return;
+    }
+    let trips = &records.trip_interns;
+    let used: rustc_hash::FxHashSet<&str> =
+        records.trips.iter().filter_map(|t| trips.shape_id(t)).filter(|id| !id.is_empty()).collect();
+    if far * 10 < used.len() * 9 {
+        return;
+    }
+    let mut stops = GeoBox::EMPTY;
+    for (lat, lon) in records.stops.iter().filter_map(|s| s.stop_lat.zip(s.stop_lon)) {
+        if lat.abs() >= 0.1 || lon.abs() >= 0.1 {
+            stops.add(lat, lon);
+        }
+    }
+    let mut boxes = vec![GeoBox::EMPTY; records.shape_interns.len()];
+    for point in records.shapes.iter() {
+        if let Some((lat, lon)) = point.shape_pt_lat().zip(point.shape_pt_lon()) {
+            boxes[point.shape_idx() as usize].add(lat, lon);
+        }
+    }
+    let misplaced: rustc_hash::FxHashMap<&str, f64> = (1..boxes.len())
+        .map(|i| (records.shape_interns.id_at(i as u32), boxes[i].gap_km(&stops)))
+        .filter(|&(_, km)| km >= MISPLACED_SHAPE_KM)
+        .collect();
+    let gap = |n: &gtfs_core::Notice| n.entity_id.as_deref().and_then(|id| misplaced.get(id)).copied();
+    let count = notices.iter().filter(|n| n.rule_id == "SHP_012" && gap(n).is_some()).count();
+    if count <= SHAPE_CAUSE_FINDINGS || count * 10 < used.len() * 9 {
+        return;
+    }
+    let (first_position, mut matched) =
+        extract_first(notices, |n| n.rule_id == "SHP_012" && gap(n).is_some());
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+    let nearest = matched.iter().filter_map(gap).fold(f64::MAX, f64::min);
+    let mut stops_concerned = 0usize;
+    let mut summary = take_representative(&mut matched, resolver);
+    let example = summary.entity_id.take().unwrap_or_default();
+    notices.retain(|n| match n.rule_id.as_str() {
+        "SHP_014" => gap(n).is_none(),
+        "GEO_009" => {
+            let on_misplaced = n
+                .details
+                .as_ref()
+                .and_then(|d| d.get("shape_id"))
+                .is_some_and(|id| misplaced.contains_key(id.as_str()));
+            stops_concerned += usize::from(on_misplaced);
+            !on_misplaced
+        }
+        _ => true,
+    });
+    let total = used.len();
+    summary.message = format!(
+        "{count} of the {total} shapes that trips use lie at least {nearest:.0} km from every stop (e.g. shape '{example}'); the coordinates in shapes.txt look wrongly converted."
+    );
+    summary.remediation = gtfs_core::intern_notice_text(
+        "Export shape_pt_lat and shape_pt_lon again as WGS84 degrees, in the same coordinate system as stops.txt.",
+    );
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.scope_key = None;
+    summary.observed_value = Some(count.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "feed_summary");
+    details.insert("affected_shapes", count.to_string());
+    details.insert("total_shapes", total.to_string());
+    details.insert("affected_stops", stops_concerned.to_string());
+    details.insert("nearest_km", format!("{nearest:.0}"));
+    details.insert("instance_count", count.to_string());
+    details.insert("example_shape_id", example.clone());
+    details.insert("example_shapes", example);
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
+}
+
+/// The largest power of ten that every value is a multiple of (1000 to 0.000001).
+fn decimal_step(values: &[f64]) -> Option<f64> {
+    (-3..=6).map(|digits| 10f64.powi(digits)).find_map(|scale| {
+        values
+            .iter()
+            .all(|v| {
+                let scaled = v * scale;
+                (scaled - scaled.round()).abs() < 1e-4
+            })
+            .then(|| 1.0 / scale)
+    })
+}
+
+/// SHP_028 judges one shape each. Where the distances are written in steps longer than the space
+/// between the points (kilometres with two decimals: 10 m), neighbouring points must share a value.
+/// If that explains at least nine of ten findings, one summary with an example says so; the shapes
+/// it does not explain keep their own findings.
+fn aggregate_rounded_shape_distances(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let own = |n: &gtfs_core::Notice| n.rule_id == "SHP_028" && n.entity_id.is_some();
+    let found = notices.iter().filter(|n| own(n)).count();
+    // Before the points are read: the first pair of a shape is named, and a step is short.
+    let close = notices
+        .iter()
+        .filter(|n| own(n))
+        .filter_map(|n| {
+            let details = n.details.as_ref()?;
+            details.get("apart_m")?.parse::<f64>().ok()
+        })
+        .filter(|&m| m <= 100.0)
+        .count();
+    if found <= SHAPE_CAUSE_FINDINGS || close * 10 < found * 9 {
+        return;
+    }
+    let flagged: rustc_hash::FxHashSet<&str> =
+        notices.iter().filter(|n| own(n)).filter_map(|n| n.entity_id.as_deref()).collect();
+    let wanted: Vec<bool> = (0..records.shape_interns.len())
+        .map(|i| i > 0 && flagged.contains(records.shape_interns.id_at(i as u32)))
+        .collect();
+    let mut points: std::collections::BTreeMap<u32, Vec<(u32, f64, f64, f64)>> = Default::default();
+    for (point, dist) in records.shapes.iter_with_dist() {
+        if !wanted[point.shape_idx() as usize] {
+            continue;
+        }
+        if let (Some(dist), Some(lat), Some(lon), Some(seq)) =
+            (dist, point.shape_pt_lat(), point.shape_pt_lon(), point.shape_pt_sequence())
+        {
+            points.entry(point.shape_idx()).or_default().push((seq, lat, lon, dist));
+        }
+    }
+    let apart = |a: &(u32, f64, f64, f64), b: &(u32, f64, f64, f64)| {
+        k5_derived::haversine_km(a.1, a.2, b.1, b.2) * 1000.0
+    };
+    // Metres per written unit, and the longest pair with one value, for each shape.
+    let mut units = Vec::new();
+    let mut longest: Vec<(u32, f64)> = Vec::with_capacity(points.len());
+    for (&shape, line) in &mut points {
+        line.sort_by_key(|p| p.0);
+        let written = line[line.len() - 1].3 - line[0].3;
+        let length: f64 = line.windows(2).map(|w| apart(&w[0], &w[1])).sum();
+        if written > 0.0 && length > 200.0 {
+            units.push(length / written);
+        }
+        let worst = line.windows(2).filter(|w| (w[0].3 - w[1].3).abs() < 1e-9).map(|w| apart(&w[0], &w[1]));
+        longest.push((shape, worst.fold(0.0, f64::max)));
+    }
+    if units.is_empty() {
+        return;
+    }
+    units.sort_by(f64::total_cmp);
+    let unit_m = units[units.len() / 2];
+    let values: Vec<f64> = points.values().flatten().map(|p| p.3).collect();
+    let Some(step) = decimal_step(&values) else { return };
+    let step_m = step * unit_m;
+    let rounded: rustc_hash::FxHashMap<&str, u32> = longest
+        .iter()
+        .filter(|&&(_, m)| m <= step_m * 1.02)
+        .map(|&(shape, _)| (records.shape_interns.id_at(shape), shape))
+        .collect();
+    let explained =
+        |n: &gtfs_core::Notice| own(n) && n.entity_id.as_deref().is_some_and(|id| rounded.contains_key(id));
+    let count = notices.iter().filter(|n| explained(n)).count();
+    if count <= SHAPE_CAUSE_FINDINGS || count * 10 < found * 9 {
+        return;
+    }
+    let (first_position, mut matched) = extract_first(notices, explained);
+    // In the order of the file, so every run names the same example.
+    matched.sort_by_key(|n| n.entity_id.as_deref().and_then(|id| rounded.get(id)).copied());
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+    let shapes = records.shape_interns.len().saturating_sub(1);
+    let mut summary = take_representative(&mut matched, resolver);
+    let example = summary.entity_id.take().unwrap_or_default();
+    summary.message = format!(
+        "shape_dist_traveled is written in steps of {step} (about {step_m:.0} m), so neighbouring points share a value in {count} of {shapes} shapes (e.g. shape '{example}')."
+    );
+    summary.remediation = gtfs_core::intern_notice_text(
+        "Write shape_dist_traveled with more decimals, so that it grows at every point.",
+    );
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.scope_key = None;
+    summary.observed_value = Some(count.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "rounded_distances");
+    details.insert("affected_shapes", count.to_string());
+    details.insert("total_shapes", shapes.to_string());
+    details.insert("step", step.to_string());
+    details.insert("step_m", format!("{step_m:.0}"));
+    details.insert("instance_count", count.to_string());
+    details.insert("example_shape_id", example.clone());
+    details.insert("example_shapes", example);
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
+}
+
 /// SHP_030 findings a feed may have before they become one.
 const SHAPES_WITHOUT_DISTANCE_FINDINGS: usize = 5;
 
@@ -3254,6 +3492,14 @@ pub fn aggregate_feed_level_notices(
     {
         let _t = crate::timing::Timer::start("aggregate::unfilled_shape_distances");
         aggregate_unfilled_shape_distances(all, records, &resolver);
+    }
+    {
+        let _t = crate::timing::Timer::start("aggregate::rounded_shape_distances");
+        aggregate_rounded_shape_distances(all, records, &resolver);
+    }
+    {
+        let _t = crate::timing::Timer::start("aggregate::misplaced_shapes");
+        aggregate_misplaced_shapes(all, records, &resolver);
     }
     {
         let _t = crate::timing::Timer::start("aggregate::shapes_without_distances");

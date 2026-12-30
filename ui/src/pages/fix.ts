@@ -538,8 +538,10 @@ const SHAPE_ENTITY_RULES = new Set([
   'SHP_018','SHP_019','SHP_020','GEO_006','GEO_007',
 ]);
 function shapeIdForNotice(notice: Notice, nameIndex: NameIndex): string {
-  // The GEO_006 feed summary has no shape of its own and draws its example (details.shape_id).
-  if (SHAPE_ENTITY_RULES.has(notice.rule_id)) return notice.entity_id ?? notice.details?.['shape_id'] ?? '';
+  // The GEO_006 and SHP_012 feed summaries have no shape of their own and draw their example.
+  if (SHAPE_ENTITY_RULES.has(notice.rule_id)) {
+    return notice.entity_id ?? notice.details?.['shape_id'] ?? notice.details?.['example_shape_id'] ?? '';
+  }
   if (['SHP_017','SHP_022','GEO_009'].includes(notice.rule_id)) return notice.details?.['shape_id'] ?? '';
   // buildMapOptions draws the shape for these rules from trip_shapes[trip_id] (STM_014/008/020/025/
   // 012/026/033/035, OPR_007/008, STM_017, generic trip). Use the same path for on-demand deferred mode.
@@ -885,9 +887,10 @@ export function buildMapOptions(notice: Notice, nameIndex: NameIndex): MapOption
 
   // SHP_012: shape + stops; stops ABOVE THE THRESHOLD are red and large (details.far_stops).
   if (notice.rule_id === 'SHP_012') {
-    const polyline = entityId ? (nameIndex.shape_coords[entityId] ?? []) : [];
+    const shapeId = shapeIdForNotice(notice, nameIndex);
+    const polyline = shapeId ? (nameIndex.shape_coords[shapeId] ?? []) : [];
     const far = new Set((notice.details?.['far_stops'] ?? '').split(',').map(s => s.trim()).filter(Boolean));
-    const tripId = nameIndex.shape_trips[entityId] ?? '';
+    const tripId = nameIndex.shape_trips[shapeId] ?? '';
     const stopIds = tripId ? (nameIndex.trip_stops[tripId] ?? []) : [];
     const pins: MapPin[] = [];
     for (const id of stopIds.slice(0, MAX_MAP_PINS)) {

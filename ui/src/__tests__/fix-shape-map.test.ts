@@ -38,4 +38,15 @@ describe('GEO_006 on the fix page map', () => {
     expect(fix.hasMapCoords(summary, index({ shape_coords: {} }))).toBe(false);
     expect(fix.hasMapCoords(summary, index({ shape_coords: {}, map_data_deferred: true }))).toBe(true);
   });
+
+  it('draws the example shape and its stops for the SHP_012 feed summary', () => {
+    const ni = index({ shape_trips: { SH1: 'T1' }, trip_stops: { T1: ['A', 'B'] }, stop_coords: { A: [10, 29], B: [10.1, 29] } } as unknown as Partial<NameIndex>);
+    const details = { far_stops: 'A' };
+    const one = fix.buildMapOptions(geo006({ rule_id: 'SHP_012', details }), ni);
+    const feed = geo006({ rule_id: 'SHP_012', entity_type: 'Feed', entity_id: null, details: { ...details, message_variant: 'feed_summary', example_shape_id: 'SH1' } });
+    expect(one.polyline).toHaveLength(3);
+    expect(one.pins).toHaveLength(2);
+    expect(fix.buildMapOptions(feed, ni)).toEqual(one);
+    expect(fix.hasMapCoords(feed, ni)).toBe(true);
+  });
 });
