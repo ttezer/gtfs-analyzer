@@ -7546,6 +7546,7 @@ fn check_operational_analytics(
             }
         }
 
+        let windows = frequency_windows(records);
         let mut block_trips: HashMap<&str, Vec<BlockTrip<'_>>> = HashMap::new();
         for t in &records.trips {
             let Some(bid) = ti_opr.block_id(t) else {
@@ -7559,6 +7560,8 @@ fn check_operational_analytics(
                 dep,
                 arr,
                 service: ti_opr.service_id(t),
+                rows: idx.by_trip[t.trip_id.as_str()],
+                windows: windows.get(t.trip_id.as_str()).map(Vec::as_slice),
             });
         }
 
@@ -7567,7 +7570,7 @@ fn check_operational_analytics(
         let mut blocks: Vec<_> = block_trips.iter().collect();
         blocks.sort_unstable_by_key(|(block_id, _)| **block_id);
         for (block_id, trips) in blocks {
-            for (a, b) in block_conflicts(trips, &derived.calendar_bitmap.active_dates) {
+            for (a, b) in block_conflicts(trips, &derived.calendar_bitmap.active_dates, today_yyyymmdd) {
                 let BlockTrip { trip_id: tid_a, dep: dep_a, arr: arr_a, .. } = trips[a];
                 let BlockTrip { trip_id: tid_b, dep: dep_b, arr: arr_b, .. } = trips[b];
                 let mut n022 = k6_notice(
@@ -10721,20 +10724,9 @@ fn trp_036_duplicate_trips(
     // time of day (mdb-3357: 72 MD duplicates, none real). A frequency-based trip and a plain
     // trip are not duplicates of each other. Each candidate group is split into clusters: a trip
     // joins the first earlier cluster holding a trip it duplicates.
-    let mut windows: FxHashMap<&str, Vec<(u32, u32)>> = FxHashMap::default();
-    for f in &records.frequencies {
-        if let (Some(s), Some(e)) = (f.start_time, f.end_time) {
-            let secs = |(h, m, x): (u32, u32, u32)| h * 3600 + m * 60 + x;
-            windows.entry(f.trip_id.as_str()).or_default().push((secs(s), secs(e)));
-        }
-    }
-    let windows_meet = |a: usize, b: usize| match (windows.get(trips[a].0), windows.get(trips[b].0)) {
-        (None, None) => true,
-        (Some(wa), Some(wb)) => wa
-            .iter()
-            .any(|&(s1, e1)| wb.iter().any(|&(s2, e2)| s1 < e2 && s2 < e1)),
-        _ => false,
-    };
+    let windows = frequency_windows(records);
+    let windows_of = |k: usize| windows.get(trips[k].0).map(Vec::as_slice);
+    let windows_meet = |a: usize, b: usize| same_departures(windows_of(a), windows_of(b));
     // Active days of each service met in a candidate group, sorted (YYYYMMDD keeps date order).
     let shared_days = |a: &[u32], b: &[u32]| {
         let (mut i, mut j, mut n) = (0, 0, 0u32);
@@ -16457,12 +16449,52 @@ struct SameTimetable<'r> {
     days: DaySet,
 }
 
-/// A trip of a block: its first departure and last arrival in seconds, and its service.
+/// The `[start, end)` seconds of each trip in `frequencies.txt`.
+fn frequency_windows(records: &EntityRecords) -> FxHashMap<&str, Vec<(u32, u32)>> {
+    let secs = |(h, m, s): (u32, u32, u32)| h * 3600 + m * 60 + s;
+    let mut windows: FxHashMap<&str, Vec<(u32, u32)>> = FxHashMap::default();
+    for f in &records.frequencies {
+        if let (Some(from), Some(to)) = (f.start_time, f.end_time) {
+            windows.entry(f.trip_id.as_str()).or_default().push((secs(from), secs(to)));
+        }
+    }
+    windows
+}
+
+/// Whether two trips with one timetable show the same departures: both without frequencies, or
+/// both with windows that meet.
+fn same_departures(a: Option<&[(u32, u32)]>, b: Option<&[(u32, u32)]>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => {
+            a.iter().any(|&(s1, e1)| b.iter().any(|&(s2, e2)| s1 < e2 && s2 < e1))
+        }
+        _ => false,
+    }
+}
+
+/// A trip of a block: its first departure and last arrival in seconds, its service, its rows and
+/// its `frequencies.txt` windows.
 struct BlockTrip<'a> {
     trip_id: &'a str,
     dep: u32,
     arr: u32,
     service: &'a str,
+    rows: &'a [CompactStopTime],
+    windows: Option<&'a [(u32, u32)]>,
+}
+
+/// The timetable number of each trip of a block; `None` with a row that has no stop.
+fn timetable_numbers(trips: &[BlockTrip<'_>]) -> Vec<Option<u32>> {
+    let mut numbers: FxHashMap<Timetable<'_>, u32> = FxHashMap::default();
+    trips
+        .iter()
+        .map(|t| {
+            let next = numbers.len() as u32;
+            let stops = t.rows.iter().all(|r| r.stop_idx != u32::MAX);
+            stops.then(|| *numbers.entry(Timetable(t.rows)).or_insert(next))
+        })
+        .collect()
 }
 
 /// TRP_022: for each trip of a block, the first later trip that one vehicle cannot also run.
@@ -16470,11 +16502,14 @@ struct BlockTrip<'a> {
 /// Trips of DIFFERENT services conflict only when both run on the SAME day (#29): without that,
 /// blocks shared by variant services gave 201k+ false findings on TriMet (MD: 908).
 ///
+/// An exact copy that riders still see from `today` on is `TRP_036`'s finding, not a conflict.
+///
 /// The report keeps one finding per trip, so the search stops at the first conflict. A finding for
 /// every pair, dropped later, took 2 GB for a block of 2,000 trips (a 137 KB feed).
 fn block_conflicts(
     trips: &[BlockTrip<'_>],
     active_dates: &HashMap<String, crate::service_days::DateSet>,
+    today: u32,
 ) -> Vec<(usize, usize)> {
     const CHUNK: usize = 64;
     /// Up to this many services every answer is kept; above it, those of the current service.
@@ -16497,9 +16532,11 @@ fn block_conflicts(
         })
         .collect();
     let all_pairs = days.len() <= ALL_PAIRS;
-    // None = not compared yet.
-    let mut known: Vec<Option<bool>> = vec![None; days.len() * if all_pairs { days.len() } else { 1 }];
+    // Whether two services share a day, and one from today on. None = not compared yet.
+    let mut known: Vec<Option<(bool, bool)>> = vec![None; days.len() * if all_pairs { days.len() } else { 1 }];
     let mut row_of = usize::MAX;
+    // Most blocks have no overlap and need no timetables.
+    let mut timetables: Option<Vec<Option<u32>>> = None;
 
     let mut found = Vec::new();
     for (i, a) in trips.iter().enumerate() {
@@ -16520,16 +16557,28 @@ fn block_conflicts(
             let hit = (j..end).find(|&j| {
                 let b = &trips[j];
                 // Two rows of one trip_id are a duplicate key, not two trips.
-                a.dep < b.arr
-                    && b.dep < a.arr
-                    && a.trip_id != b.trip_id
-                    && (service[j] == sa
-                        || *known[row + service[j]].get_or_insert_with(|| {
-                            match (days[sa], days[service[j]]) {
-                                (Some(a), Some(b)) => a.first_shared(b).is_some(),
-                                _ => false,
-                            }
-                        }))
+                if a.dep >= b.arr || b.dep >= a.arr || a.trip_id == b.trip_id {
+                    return false;
+                }
+                let sb = service[j];
+                let (meet, still_meet) = *known[row + sb].get_or_insert_with(|| {
+                    match (days[sa], days[sb]) {
+                        (Some(a), _) if sa == sb => (true, a.first_from(today).is_some()),
+                        (Some(a), Some(b)) => (
+                            a.first_shared(b).is_some(),
+                            a.first_shared_from(b, today).is_some(),
+                        ),
+                        _ => (sa == sb, false),
+                    }
+                });
+                if !meet || !still_meet {
+                    return meet;
+                }
+                let numbers = timetables.get_or_insert_with(|| timetable_numbers(trips));
+                let copy = numbers[i].is_some()
+                    && numbers[i] == numbers[j]
+                    && same_departures(a.windows, b.windows);
+                !copy
             });
             if let Some(j) = hit {
                 found.push((i, j));
@@ -16591,13 +16640,7 @@ fn identical_trips_between(
     if pairs.is_empty() {
         return Vec::new();
     }
-    let secs = |(h, m, s): (u32, u32, u32)| h * 3600 + m * 60 + s;
-    let mut windows: FxHashMap<&str, Vec<(u32, u32)>> = FxHashMap::default();
-    for f in &records.frequencies {
-        if let (Some(from), Some(to)) = (f.start_time, f.end_time) {
-            windows.entry(f.trip_id.as_str()).or_default().push((secs(from), secs(to)));
-        }
-    }
+    let windows = frequency_windows(records);
 
     // Trips of the routes in question by timetable number.
     let ti = &records.trip_interns;
@@ -18857,6 +18900,18 @@ assert_eq!(
             (seed >> 20) as u32 % n
         };
         let names: Vec<String> = (0..1400).map(|i| format!("X{i}")).collect();
+        // Timetables: 0 and 3 are the same one, 4 has a row without a stop.
+        let row = |stop_idx, secs| CompactStopTime {
+            stop_idx,
+            arrival_secs: secs,
+            departure_secs: secs,
+            ..Default::default()
+        };
+        let tables = [(1, 10), (1, 20), (2, 10), (1, 10), (u32::MAX, 10)]
+            .map(|(stop, secs)| vec![row(stop, secs), row(7, 90)]);
+        let windows = [vec![(0, 10)], vec![(5, 20)], vec![(10, 20)]];
+        let today = 20260115;
+        let mut copies = 0;
         let (mut with, mut without) = (0, 0);
         for round in 0..400 {
             // Every 100th block has more services than answers are kept for.
@@ -18878,6 +18933,8 @@ assert_eq!(
                         // Some trips last no time or run backwards.
                         arr: (dep + next(600)).saturating_sub(60),
                         service: &names[next(services as u32) as usize],
+                        rows: &tables[next(5) as usize],
+                        windows: windows.get(next(12) as usize).map(Vec::as_slice),
                     }
                 })
                 .collect();
@@ -18890,16 +18947,33 @@ assert_eq!(
                             || active.get(a.service).zip(active.get(b.service)).is_some_and(
                                 |(x, y)| x.iter().any(|d| y.contains(&d)),
                             );
-                        a.trip_id != b.trip_id && a.dep < b.arr && b.dep < a.arr && same_day
+                        // An exact copy on a day from today on is left to TRP_036.
+                        let later = active.get(a.service).zip(active.get(b.service)).is_some_and(
+                            |(x, y)| x.iter().any(|d| d >= today && y.contains(&d)),
+                        );
+                        let table = |t: &BlockTrip<'_>| (t.rows[0].stop_idx, t.rows[0].arrival_secs);
+                        let departures = match (a.windows, b.windows) {
+                            (None, None) => true,
+                            (Some(x), Some(y)) => x[0].0 < y[0].1 && y[0].0 < x[0].1,
+                            _ => false,
+                        };
+                        let copy = later
+                            && departures
+                            && table(a) == table(b)
+                            && table(a).0 != u32::MAX;
+                        let conflict =
+                            a.trip_id != b.trip_id && a.dep < b.arr && b.dep < a.arr && same_day;
+                        copies += usize::from(conflict && copy);
+                        conflict && !copy
                     })?;
                     Some((i, j))
                 })
                 .collect();
             with += expected.len();
             without += trips.len() - expected.len();
-            assert_eq!(block_conflicts(&trips, &active), expected, "round {round}");
+            assert_eq!(block_conflicts(&trips, &active, today), expected, "round {round}");
         }
-        assert!(with > 1000 && without > 1000, "{with} / {without}");
+        assert!(with > 1000 && without > 1000 && copies > 500, "{with} / {without} / {copies}");
     }
 
     // ── OPR_008 ───────────────────────────────────────────────────────────────

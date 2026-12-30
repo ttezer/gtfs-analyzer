@@ -129,13 +129,19 @@ impl DateSet {
     /// First day both sets have. Days are walked only where the spans share a weekday, so two long
     /// calendars are compared in a few steps.
     pub fn first_shared(&self, other: &Self) -> Option<u32> {
+        self.first_shared_from(other, 0)
+    }
+
+    /// First day both sets have on or after `date`.
+    pub fn first_shared_from(&self, other: &Self, date: u32) -> Option<u32> {
+        let from = if date == 0 { 0 } else { number(date) };
         let mut first: Option<u32> = None;
         let mut keep = |d: u32| first = Some(first.map_or(d, |f| f.min(d)));
         let (mut i, mut j) = (0, 0);
         while let (Some(a), Some(b)) = (self.spans.get(i), other.spans.get(j)) {
             let weekdays = a.weekdays & b.weekdays;
             if weekdays != 0 {
-                let day = (a.start.max(b.start)..=a.end.min(b.end))
+                let day = (a.start.max(b.start).max(from)..=a.end.min(b.end))
                     .filter(|jdn| weekdays >> (jdn % 7) & 1 == 1)
                     .map(jdn_to_yyyymmdd)
                     .find(|d| {
@@ -154,7 +160,7 @@ impl DateSet {
             }
         }
         for (days, set) in [(&self.added, other), (&other.added, self)] {
-            if let Some(&day) = days.iter().find(|d| set.contains(d)) {
+            if let Some(&day) = days.iter().find(|&d| *d >= date && set.contains(d)) {
                 keep(day);
             }
         }
@@ -580,6 +586,11 @@ mod tests {
         }
         for [(a, days_a), (b, days_b)] in sets.as_chunks::<2>().0 {
             assert_eq!(a.first_shared(b), days_a.intersection(days_b).next().copied());
+            // From the days themselves and from the day after each.
+            for from in days_a.iter().step_by(1 + days_a.len() / 5).flat_map(|&d| [d, d + 1]) {
+                let expected = days_a.intersection(days_b).find(|&&d| d >= from).copied();
+                assert_eq!(a.first_shared_from(b, from), expected, "from {from}");
+            }
         }
         for (i, some) in sets.chunks(7).enumerate() {
             let some = &some[..1 + i % some.len()];

@@ -12299,8 +12299,9 @@ fn blank_line_after_the_byte_order_mark_is_not_the_header() {
 fn trp022_with_a_repeated_trip_id_is_stable_and_never_compares_a_trip_with_itself() {
     let mut trips = String::from("route_id,service_id,trip_id,block_id\n");
     let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
-    for trip in ["T1", "T2"] {
-        times += &format!("{trip},08:00:00,08:00:00,S1,1\n{trip},08:10:00,08:10:00,S2,2\n");
+    // Not the same times: an exact copy is TRP_036's finding.
+    for (trip, end) in [("T1", 10), ("T2", 11)] {
+        times += &format!("{trip},08:00:00,08:00:00,S1,1\n{trip},08:{end}:00,08:{end}:00,S2,2\n");
     }
     for block in 10..30 {
         trips += &format!("R1,SVC1,T1,B{block}\nR1,SVC1,T2,B{block}\n");
@@ -12320,6 +12321,38 @@ fn trp022_with_a_repeated_trip_id_is_stable_and_never_compares_a_trip_with_itsel
         assert!(found[0].message.contains("'B10'"), "{}", found[0].message);
         assert_eq!(found[0].observed_value.as_deref(), Some("T1 / T2"));
     }
+}
+
+/// A trip written twice keeps its block, so the copy also "overlapped" it: TRP_036 already reports
+/// copies, once for the feed. Real overlaps stay, and so do copies TRP_036 does not report.
+#[test]
+fn trp022_leaves_exact_copies_to_trp036() {
+    // A and A2 are copies, B overlaps both. P and P2 are copies whose only shared day is past.
+    // S and S2 differ by a minute.
+    let trips = b"route_id,service_id,trip_id,block_id\nR1,SVC1,A,1\nR1,SVC1,A2,1\nR1,SVC1,B,1\n\
+        R1,SVC1,C,2\nR1,SVC1,C2,2\nR1,PAST,P,3\nR1,PAST,P2,3\nR1,SVC1,S,4\nR1,SVC1,S2,4\n";
+    let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+    for (trip, from, to) in [
+        ("A", 10, 40), ("A2", 10, 40), ("B", 30, 50), ("C", 10, 40), ("C2", 10, 40),
+        ("P", 10, 40), ("P2", 10, 40), ("S", 10, 40), ("S2", 10, 41),
+    ] {
+        times += &format!("{trip},08:{from}:00,08:{from}:00,S1,1\n{trip},08:{to}:00,08:{to}:00,S2,2\n");
+    }
+    let dates = b"service_id,date,exception_type\nPAST,20250106,1\n";
+    let mut files = base_files();
+    files.retain(|(n, _)| !matches!(*n, "trips.txt" | "stop_times.txt" | "calendar_dates.txt"));
+    files.push(("trips.txt", trips));
+    files.push(("stop_times.txt", times.as_bytes()));
+    files.push(("calendar_dates.txt", dates));
+    let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+    let of = |rule: &str| -> Vec<&str> {
+        let of_rule = r.notices.iter().filter(|n| n.rule_id == rule);
+        of_rule.filter_map(|n| n.observed_value.as_deref()).collect()
+    };
+    let mut overlaps = of("TRP_022");
+    overlaps.sort_unstable();
+    assert_eq!(overlaps, ["A / B", "A2 / B", "P / P2", "S / S2"]);
+    assert_eq!(of("TRP_036"), ["4"], "A2, C, C2 and S repeat A");
 }
 
 /// The findings of one rule for the base feed with some files replaced or added.
