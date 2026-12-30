@@ -2407,6 +2407,56 @@ fn aggregate_missing_route_texts(
     }
 }
 
+/// TRP_022 between trips of different agencies: merged feeds often repeat the block numbers of
+/// their sources, so the numbers are wrong, not the times. One summary with an example says so.
+/// Overlaps inside one agency keep their own findings.
+fn aggregate_blocks_shared_by_agencies(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
+    let detail = |n: &gtfs_core::Notice, key: &str| {
+        n.details.as_ref().and_then(|d| d.get(key)).map(|v| v.to_string())
+    };
+    let (first_position, mut matched) =
+        extract_first(notices, |n| n.rule_id == "TRP_022" && detail(n, "other_agency_id").is_some());
+    // A repeated trip_id gives one trip several findings.
+    let mut seen = std::collections::HashSet::new();
+    matched.retain(|n| seen.insert(n.entity_id.clone()));
+    if matched.is_empty() {
+        return;
+    }
+    let trips = matched.len();
+    let blocks = matched
+        .iter()
+        .filter_map(|n| detail(n, "block_id"))
+        .collect::<std::collections::HashSet<_>>()
+        .len();
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+
+    let mut summary = take_representative(&mut matched, resolver);
+    let get = |key: &str| detail(&summary, key).unwrap_or_default();
+    let (block, tid_b) = (get("block_id"), get("other_trip_id"));
+    let (agency_a, agency_b) = (get("agency_id"), get("other_agency_id"));
+    let tid_a = summary.entity_id.take().unwrap_or_default();
+    summary.message = format!(
+        "{blocks} block_id values are used by several agencies at the same time, so {trips} trips overlap a trip of another agency (e.g. block '{block}': trip '{tid_a}' of '{agency_a}' and trip '{tid_b}' of '{agency_b}')."
+    );
+    summary.remediation = gtfs_core::intern_notice_text(
+        "Give each agency its own block_id values, for example with the agency_id in front. If the agencies do share the vehicle, correct the trip times.",
+    );
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.scope_key = None;
+    summary.observed_value = Some(trips.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "shared_by_agencies");
+    details.insert("affected_trips", trips.to_string());
+    details.insert("affected_blocks", blocks.to_string());
+    details.insert("instance_count", trips.to_string());
+    details.insert("example_trip_id", tid_a);
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
+}
+
 fn aggregate_ggl001(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
     let mut retained = std::mem::take(notices);
     let (first_position, mut matched) = extract_first(&mut retained, |n| n.rule_id == "GGL_001");
@@ -2925,6 +2975,7 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("TRF_019", aggregate_trf019);
     timed_aggregate!("CAL_008", aggregate_cal008);
     timed_aggregate!("GGL_001", aggregate_ggl001);
+    timed_aggregate!("TRP_022", aggregate_blocks_shared_by_agencies);
     {
         let _t = crate::timing::Timer::start("aggregate::route_texts");
         aggregate_missing_route_texts(all, records, &resolver);

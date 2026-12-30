@@ -1290,6 +1290,14 @@ function trpRuleText(n: Notice, result: ValidationResult): string | null {
       });
     }
     case 'TRP_022':
+      if (d.message_variant === 'shared_by_agencies') {
+        const agency = (id: string | undefined) => result.feed_summary?.agencies?.find(a => a.agency_id === id)?.agency_name || id || '—';
+        return t('producer.card.TRP_022.what_agencies', {
+          n: localizedNumber(d.affected_trips || '—'), blocks: localizedNumber(d.affected_blocks || '—'), block: d.block_id || '—',
+          trip: tripPhrase(d.example_trip_id, result), other: tripPhrase(d.other_trip_id, result),
+          agency: agency(d.agency_id), other_agency: agency(d.other_agency_id),
+        });
+      }
       return trip && d.other_trip_id && d.block_id
         ? t('producer.card.TRP_022.what_detail', {
           trip: tripPhrase(trip, result), other: tripPhrase(d.other_trip_id, result), block: d.block_id,
@@ -1376,9 +1384,10 @@ function trpTable(n: Notice, result: ValidationResult): string {
       ? table(t('producer.times.trp012_trips'), [t('producer.col.trip'), t('producer.times.trp_path')], trips.map(id => [tripShort(id, result, false), route(id)]))
       : '';
   }
-  if (n.rule_id === 'TRP_022' && d.other_trip_id && n.entity_id) {
+  const blockTrip = n.entity_id ?? d.example_trip_id;
+  if (n.rule_id === 'TRP_022' && d.other_trip_id && blockTrip) {
     return table(t('producer.times.trp022_trips'), [t('producer.col.trip'), t('producer.times.trp_start'), t('producer.times.trp_end')], [
-      [tripShort(n.entity_id, result), d.start || '—', d.end || '—'],
+      [tripShort(blockTrip, result), d.start || '—', d.end || '—'],
       [tripShort(d.other_trip_id, result), d.other_start || '—', d.other_end || '—'],
     ]);
   }
@@ -4062,10 +4071,11 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       // TRP_011: the trip's last stop as a headsign the planner can start from.
       const stops = g.ruleId === 'TRP_011' && n.entity_id ? result.name_index.trip_stops?.[n.entity_id] ?? [] : [];
       const last = stops.length ? result.name_index.stops?.[stops[stops.length - 1]] : undefined;
+      const variant = n.details?.message_variant === 'shared_by_agencies' ? '_agencies' : '';
       return {
-        title: t(`producer.card.${g.ruleId}.title`),
+        title: t(`producer.card.${g.ruleId}.title${variant}`),
         what: [what, extra].filter(Boolean).join(' '),
-        action: last ? t('producer.card.TRP_011.action_detail', { stop: last }) : t(`producer.card.${g.ruleId}.action`),
+        action: last ? t('producer.card.TRP_011.action_detail', { stop: last }) : t(`producer.card.${g.ruleId}.action${variant}`),
       };
     }
     case 'DQ_003':
@@ -4489,9 +4499,12 @@ function dqExampleTrip(n: Notice, ni: ValidationResult['name_index']): string | 
       return dqIndexKey(ni.trip_stops, d.trip_before) ?? routeExampleTrip(ni, routeIdOfNotice(n));
     case 'OPR_006': case 'OPR_007': case 'OPR_008': case 'OPR_017':
     case 'TRP_001': case 'TRP_002': case 'TRP_006': case 'TRP_007': case 'TRP_011': case 'TRP_014':
-    case 'TRP_019': case 'TRP_020': case 'TRP_022': case 'TRP_026': case 'TRP_032': case 'TRP_034': case 'VAT_003':
+    case 'TRP_019': case 'TRP_020': case 'TRP_026': case 'TRP_032': case 'TRP_034': case 'VAT_003':
       // Trip findings: the trip itself (listed stop by stop; the map already draws it).
       return n.entity_type === 'Trip' ? dqIndexKey(ni.trip_stops, n.entity_id ?? undefined) : undefined;
+    // The feed summary has no trip of its own and shows its example.
+    case 'TRP_022':
+      return dqIndexKey(ni.trip_stops, (n.entity_type === 'Trip' ? n.entity_id : d.example_trip_id) ?? undefined);
     // TRP summaries: the row's own trip once opened into rows, else the first example.
     case 'TRP_003': case 'TRP_005': case 'TRP_012': case 'TRP_021': case 'TRP_025': case 'TRP_028': case 'TRP_029':
       return n.entity_type === 'Trip'

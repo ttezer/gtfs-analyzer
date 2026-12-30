@@ -1312,6 +1312,18 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('<tr class="bad"><td>10 · Çarşı yönü · 08:15</td><td>08:15</td><td>08:30</td></tr>');
     expect(out.map.opts?.extraPolylines?.some(l => l.color === '#dc2626' || l.coords.length === 2)).toBe(true);
 
+    // TRP_022 as one finding for block numbers several agencies use: its example trips on the card.
+    out = render(notice('a', 'TRP_022', 'HIGH', { entity_type: 'Feed', entity_id: null, file: 'trips.txt', observed_value: '1190',
+      details: { message_variant: 'shared_by_agencies', affected_trips: '1190', affected_blocks: '2278', block_id: 'B1',
+        example_trip_id: 'T1', other_trip_id: 'T2', agency_id: 'X1', other_agency_id: 'X2',
+        start: '08:00', end: '08:20', other_start: '08:15', other_end: '08:30' } }));
+    expect(out.html).toContain('Birden çok işletme aynı araç numarasını kullanıyor');
+    expect(out.html).toContain('2.278 araç bloğu numarasını birden çok işletme kullanıyor; bu yüzden 1.190 sefer');
+    expect(out.html).toContain('(X1) hem');
+    expect(out.html).toContain('Her işletmeye kendi blok numaralarını verin');
+    expect(out.html).toContain('<tr class="bad"><td>10 · Çarşı yönü · 08:15</td><td>08:15</td><td>08:30</td></tr>');
+    expect(out.map.opts?.extraPolylines?.some(l => l.color === '#dc2626' || l.coords.length === 2)).toBe(true);
+
     // TRP_028: some trips without wheelchair information.
     out = render(notice('a', 'TRP_028', 'LOW', { entity_type: 'Feed', file: 'trips.txt', observed_value: '1/2',
       details: { missing_trips: '1', trip_count: '2', example_trips: 'T2' } }));

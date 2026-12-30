@@ -65,6 +65,7 @@ const CASES: &[(&str, Group, Count)] = &[
     ("TRF_019", Group::Feed, Count::Observed),
     ("CAL_008", Group::Observed, Count::Detail("affected_services")),
     ("GGL_001", Group::Feed, Count::Observed),
+    ("TRP_022", Group::Feed, Count::Observed),
 ];
 
 /// Raw notice with a `group` key. `row` produces a row and distinct entity identity.
@@ -98,6 +99,10 @@ fn raw(rule_id: &str, group: Group, key: &str, row: u64) -> Notice {
                 ])
                 .into(),
             )
+        }
+        // Only overlaps between trips of two agencies are summarised.
+        _ if rule_id == "TRP_022" => {
+            Some(BTreeMap::from([("other_agency_id".to_string(), "2".to_string())]).into())
         }
         _ => None,
     };

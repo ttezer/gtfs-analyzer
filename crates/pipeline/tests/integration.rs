@@ -12355,6 +12355,59 @@ fn trp022_leaves_exact_copies_to_trp036() {
     assert_eq!(of("TRP_036"), ["4"], "A2, C, C2 and S repeat A");
 }
 
+/// Merged feeds repeat the block numbers of their sources: 11,793 of the 11,812 overlaps of one
+/// feed were between agencies whose trips mostly run over 30 km apart.
+#[test]
+fn trp022_is_one_finding_for_block_numbers_shared_by_agencies() {
+    // Block 1: A1 overlaps B1 and B2 of another agency. Block 2: A2 first overlaps B3 and then A3
+    // of its own agency, which counts; A3 overlaps only B4. Block 3: the agency of N1 is blank.
+    // B2 also overlaps A5. A1 is listed again in block 4, but counts once.
+    let routes = b"route_id,agency_id,route_short_name,route_type\nRA,1,1,3\nRB,2,2,3\nRN, ,3,3\n";
+    let trips = b"route_id,service_id,trip_id,block_id\nRA,SVC1,A1,1\nRB,SVC1,B1,1\nRB,SVC1,B2,1\nRA,SVC1,A5,1\n\
+        RA,SVC1,A2,2\nRB,SVC1,B3,2\nRA,SVC1,A3,2\nRB,SVC1,B4,2\nRN,SVC1,N1,3\nRA,SVC1,A4,3\n\
+        RA,SVC1,A1,4\nRB,SVC1,B5,4\n";
+    let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+    for (trip, from, to) in [
+        ("A1", 10, 40), ("B1", 20, 30), ("B2", 35, 50), ("A2", 10, 30), ("B3", 12, 14),
+        ("A3", 25, 50), ("B4", 40, 55), ("N1", 10, 30), ("A4", 20, 40),
+        ("A5", 45, 48), ("B5", 20, 30),
+    ] {
+        times += &format!("{trip},08:{from}:00,08:{from}:00,S1,1\n{trip},08:{to}:00,08:{to}:00,S2,2\n");
+    }
+    let mut files = base_files();
+    files.retain(|(n, _)| !matches!(*n, "agency.txt" | "routes.txt" | "trips.txt" | "stop_times.txt"));
+    files.push(("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n\
+        1,One,http://one.example,UTC\n2,Two,http://two.example,UTC\n3,Three,http://three.example,UTC\n"));
+    files.push(("routes.txt", routes));
+    files.push(("trips.txt", trips));
+    files.push(("stop_times.txt", times.as_bytes()));
+    let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+    let found: Vec<_> = r.notices.iter().filter(|n| n.rule_id == "TRP_022").collect();
+    let (feed, own): (Vec<_>, Vec<_>) = found.into_iter().partition(|n| n.entity_id.is_none());
+    let mut own: Vec<_> = own.iter().filter_map(|n| n.observed_value.as_deref()).collect();
+    own.sort_unstable();
+    assert_eq!(own, ["A2 / A3", "N1 / A4"]);
+
+    assert_eq!(feed.len(), 1);
+    let n = feed[0];
+    assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!(n.scope_key, None);
+    assert_eq!(n.observed_value.as_deref(), Some("3"), "A1, B2 and A3");
+    assert_eq!(
+        n.message.to_string(),
+        "2 block_id values are used by several agencies at the same time, so 3 trips overlap a trip \
+         of another agency (e.g. block '1': trip 'A1' of '1' and trip 'B1' of '2')."
+    );
+    assert!(n.remediation.starts_with("Give each agency its own block_id"), "{}", n.remediation);
+    for (key, value) in [
+        ("message_variant", "shared_by_agencies"), ("affected_trips", "3"), ("affected_blocks", "2"),
+        ("instance_count", "3"), ("block_id", "1"), ("example_trip_id", "A1"), ("other_trip_id", "B1"),
+        ("agency_id", "1"), ("other_agency_id", "2"), ("start", "08:10"), ("other_end", "08:30"),
+    ] {
+        assert_eq!(detail(n, key).as_deref(), Some(value), "{key}");
+    }
+}
+
 /// The findings of one rule for the base feed with some files replaced or added.
 fn findings_with(changes: &[(&'static str, &'static [u8])], rule: &str) -> Vec<gtfs_core::Notice> {
     let mut files = base_files();

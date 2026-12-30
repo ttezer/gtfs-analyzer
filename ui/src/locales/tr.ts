@@ -2612,6 +2612,9 @@ const tr = {
     'producer.card.TRP_022.title': "Aynı aracın seferleri çakışıyor",
     'producer.card.TRP_022.what': "Aynı araç görevine verilmiş iki seferin saatleri örtüşüyor; tek araç aynı anda iki sefer yapamaz.",
     'producer.card.TRP_022.action': "Araç görevini ya da sefer saatlerini düzeltin.",
+    'producer.card.TRP_022.title_agencies': "Birden çok işletme aynı araç numarasını kullanıyor",
+    'producer.card.TRP_022.what_agencies': "{blocks} araç bloğu numarasını birden çok işletme kullanıyor; bu yüzden {n} sefer, başka bir işletmenin seferiyle aynı anda aynı araçta görünüyor. Örneğin {block} numaralı blokta hem {trip} ({agency}) hem {other} ({other_agency}) var.",
+    'producer.card.TRP_022.action_agencies': "Her işletmeye kendi blok numaralarını verin; örneğin numaranın başına işletme kodunu ekleyin. Araç gerçekten ortaksa sefer saatlerini düzeltin.",
     'producer.card.TRP_023.title': "Önümüzdeki 7 gün içinde aktif sefer yok",
     'producer.card.TRP_023.what': "Bu veri setinde önümüzdeki 7 gün içinde çalışacak sefer bulunmuyor.",
     'producer.card.TRP_023.action': "Çalışma takvimini ve sefer tarihlerini kontrol edin.",
@@ -4441,6 +4444,7 @@ const tr = {
     'TRP_019': 'Bu sefer için shapes.txt\'e güzergah verisi ekleyip trips.txt\'te shape_id\'yi doldurun.',
     'TRP_020': 'Headsign bilinçli bir ana hedefi gösteriyorsa işlem gerekmez; değilse yön adını doğrulayın.',
     'TRP_022': 'Aynı araç bloğundaki seferlerin saatlerini örtüşmeyecek şekilde düzenleyin.',
+    'TRP_022.shared_by_agencies': "Her işletmeye kendi block_id değerlerini verin; örneğin başına agency_id ekleyin. İşletmeler aracı gerçekten ortak kullanıyorsa sefer saatlerini düzeltin.",
     'TRP_023': 'calendar.txt veya calendar_dates.txt\'i güncelleyin ya da yeni bir feed yayınlayın.',
     'TRP_024': 'Aynı block içindeki tüm seferlerin aynı rota tipine sahip olmasını sağlayın.',
     'TRP_025': 'trips.txt\'deki wheelchair_accessible alanını 1 (erişilebilir) veya 2 (erişilemez) olarak doldurun.',
@@ -7850,6 +7854,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     '{missing} of {total} trips have no bike information: bikes_allowed is empty or 0 ({pct}%). Example trips: {ex}.': '{total} seferin {missing} tanesinde bisiklet bilgisi yok: bikes_allowed boş veya 0 ({pct}%). Örnek seferler: {ex}.',
   },
   'TRP_022': {
+    '{blocks} block_id values are used by several agencies at the same time, so {trips} trips overlap a trip of another agency (e.g. block \'{block}\': trip \'{tid_a}\' of \'{agency_a}\' and trip \'{tid_b}\' of \'{agency_b}\').': '{blocks} block_id değerini aynı anda birden çok işletme kullanıyor; bu yüzden {trips} sefer başka bir işletmenin seferiyle çakışıyor (örneğin \'{block}\' bloğu: \'{agency_a}\' işletmesinin \'{tid_a}\' ve \'{agency_b}\' işletmesinin \'{tid_b}\' seferi).',
     'Within block_id \'{block_id}\', the times of trips \'{tid_a}\' and \'{tid_b}\' overlap.': 'block_id \'{block_id}\' içinde \'{tid_a}\' ve \'{tid_b}\' seferlerinin saatleri çakışıyor.',
   },
   'TRP_024': {

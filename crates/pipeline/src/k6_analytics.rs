@@ -7547,6 +7547,11 @@ fn check_operational_analytics(
         }
 
         let windows = frequency_windows(records);
+        let agency_of: HashMap<&str, &str> = records
+            .routes
+            .iter()
+            .filter_map(|r| Some((r.route_id.as_str(), r.agency_id.as_deref()?.trim())))
+            .collect();
         let mut block_trips: HashMap<&str, Vec<BlockTrip<'_>>> = HashMap::new();
         for t in &records.trips {
             let Some(bid) = ti_opr.block_id(t) else {
@@ -7557,6 +7562,7 @@ fn check_operational_analytics(
             };
             block_trips.entry(bid).or_default().push(BlockTrip {
                 trip_id: t.trip_id.as_str(),
+                agency: agency_of.get(ti_opr.route_id(t)).copied(),
                 dep,
                 arr,
                 service: ti_opr.service_id(t),
@@ -7570,7 +7576,7 @@ fn check_operational_analytics(
         let mut blocks: Vec<_> = block_trips.iter().collect();
         blocks.sort_unstable_by_key(|(block_id, _)| **block_id);
         for (block_id, trips) in blocks {
-            for (a, b) in block_conflicts(trips, &derived.calendar_bitmap.active_dates, today_yyyymmdd) {
+            for (a, b) in block_conflicts_by_agency(trips, &derived.calendar_bitmap.active_dates, today_yyyymmdd) {
                 let BlockTrip { trip_id: tid_a, dep: dep_a, arr: arr_a, .. } = trips[a];
                 let BlockTrip { trip_id: tid_b, dep: dep_b, arr: arr_b, .. } = trips[b];
                 let mut n022 = k6_notice(
@@ -7591,6 +7597,13 @@ fn check_operational_analytics(
                 details.insert("end", hm(arr_a));
                 details.insert("other_start", hm(dep_b));
                 details.insert("other_end", hm(arr_b));
+                // Block numbers used by several agencies: one finding for the feed (lib.rs).
+                if let (Some(x), Some(y)) = (trips[a].agency, trips[b].agency) {
+                    if x != y {
+                        details.insert("agency_id", x.to_string());
+                        details.insert("other_agency_id", y.to_string());
+                    }
+                }
                 notices.push(n022);
             }
         }
@@ -16473,10 +16486,12 @@ fn same_departures(a: Option<&[(u32, u32)]>, b: Option<&[(u32, u32)]>) -> bool {
     }
 }
 
-/// A trip of a block: its first departure and last arrival in seconds, its service, its rows and
-/// its `frequencies.txt` windows.
+/// A trip of a block: its agency, its first departure and last arrival in seconds, its service,
+/// its rows and its `frequencies.txt` windows.
+#[derive(Clone, Copy)]
 struct BlockTrip<'a> {
     trip_id: &'a str,
+    agency: Option<&'a str>,
     dep: u32,
     arr: u32,
     service: &'a str,
@@ -16586,6 +16601,33 @@ fn block_conflicts(
             }
             j = end;
         }
+    }
+    found
+}
+
+/// `block_conflicts`, with a trip of the same agency before one of another agency: only a trip that
+/// overlaps none of its own agency is paired with a trip of another one.
+fn block_conflicts_by_agency(
+    trips: &[BlockTrip<'_>],
+    active_dates: &HashMap<String, crate::service_days::DateSet>,
+    today: u32,
+) -> Vec<(usize, usize)> {
+    let mut found = block_conflicts(trips, active_dates, today);
+    let mut agencies: BTreeMap<Option<&str>, Vec<usize>> = BTreeMap::new();
+    for (i, trip) in trips.iter().enumerate() {
+        agencies.entry(trip.agency).or_default().push(i);
+    }
+    if agencies.len() < 2 || found.is_empty() {
+        return found;
+    }
+    let mut own: FxHashMap<usize, usize> = FxHashMap::default();
+    for members in agencies.values() {
+        let group: Vec<BlockTrip<'_>> = members.iter().map(|&i| trips[i]).collect();
+        let pairs = block_conflicts(&group, active_dates, today);
+        own.extend(pairs.into_iter().map(|(a, b)| (members[a], members[b])));
+    }
+    for (a, b) in &mut found {
+        *b = own.get(a).copied().unwrap_or(*b);
     }
     found
 }
@@ -18928,6 +18970,7 @@ assert_eq!(
                 .map(|i| {
                     let dep = next(40_000);
                     BlockTrip {
+                        agency: None,
                         trip_id: &names[if next(20) == 0 { 0 } else { i as usize % 1400 }],
                         dep,
                         // Some trips last no time or run backwards.

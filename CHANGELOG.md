@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
 
 ### Changed
+- **`TRP_022` is one finding when agencies use the same `block_id` values.** Merged feeds often repeat the vehicle numbers of their sources; the advice is now to make the numbers unique, not to move the trips. JSON output has one record with the counts and an example instead of one per trip. Overlaps inside one agency are still listed one by one, and scores do not change.
 - **`DQ_003` and `DQ_004` are one finding when nearly every route lacks the field.** Where at least 90% of the routes (and more than 5) have no `route_desc` or `route_url`, one finding for the feed replaces one per route. It gives the counts and the first five routes (`details.affected_routes`, `total_routes`, `example_routes`), not the full list. Scores do not change.
 
 ### Fixed
