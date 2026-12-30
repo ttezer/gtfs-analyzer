@@ -2096,6 +2096,37 @@ fn is_real_long_trip(
         && (ferry || longest_timed_gap(stimes).is_some_and(|(_, _, gap)| gap <= MAX_GAP_SEC))
 }
 
+/// STM_029: whether a trip under the duration limit reads as a real short hop: stops a few hundred
+/// metres apart, which many feeds round to the same minute. The time it may have taken is the
+/// duration, up to a minute more when both ends are whole minutes, less 20 seconds for each stop
+/// on the way; the way along its stops must fit in at 50 km/h. Times copied over a real route do
+/// not fit. Under 50 m there is no trip to speak of, and an unknown place cannot be judged.
+fn is_real_short_hop(
+    stimes: &[CompactStopTime],
+    dep: u32,
+    arr: u32,
+    coord_of: impl Fn(&CompactStopTime) -> Option<(f64, f64)>,
+) -> bool {
+    let rounded = if dep.is_multiple_of(60) && arr.is_multiple_of(60) { 60.0 } else { 0.0 };
+    let on_the_way = stimes.len().saturating_sub(2) as f64;
+    let seconds = f64::from(arr.saturating_sub(dep)) + rounded - 20.0 * on_the_way;
+    if seconds <= 0.0 {
+        return false;
+    }
+    let mut km = 0.0;
+    let mut previous: Option<(f64, f64)> = None;
+    for row in stimes {
+        let Some(at) = coord_of(row) else {
+            return false;
+        };
+        if let Some(from) = previous {
+            km += crate::k5_derived::haversine_km(from.0, from.1, at.0, at.1);
+        }
+        previous = Some(at);
+    }
+    km >= 0.05 && km / (seconds / 3600.0) <= 50.0
+}
+
 /// route_type → speed threshold from config (km/h).
 /// #15/MD calibration: maps STANDARD (0-7,11,12) and EXTENDED European route_types (100-1700)
 /// to the correct category. The old version recognized only standard types → feeds using only
@@ -3368,7 +3399,9 @@ fn check_speed_and_duration<'a>(
                         notices.push(n);
                     }
 
-                    if duration_sec < config.min_trip_duration_sec {
+                    if duration_sec < config.min_trip_duration_sec
+                        && !is_real_short_hop(stimes, dep, arr, coord_of)
+                    {
                         let mut n = k6_notice(
                         ctr,
                         "STM_029",

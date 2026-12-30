@@ -2056,9 +2056,9 @@ fn fixtures() -> Vec<Fixture> {
         ]),
         // STM_028: trip duration > 24 hours (k6).
         fx("STM_028", vec![("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,33:00:00,33:00:00,S2,2\n")]),
-        // STM_029: trip duration < 60 s (k6).
+        // STM_029: trip duration < 60 s (k6), too short for the 700 m between its stops.
         fx("STM_029", vec![
-            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,Stop1,40.0,40.0\nS2,Stop2,40.0005,40.0\n"),
+            ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nS1,Stop1,40.0,40.0\nS2,Stop2,40.0063,40.0\n"),
             ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:00:30,08:00:30,S2,2\n"),
         ]),
         // STM_032: duplicate (trip_id, stop_sequence) (k2).

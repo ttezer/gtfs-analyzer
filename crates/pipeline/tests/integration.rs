@@ -12355,6 +12355,48 @@ fn trp022_leaves_exact_copies_to_trp036() {
     assert_eq!(of("TRP_036"), ["4"], "A2, C, C2 and S repeat A");
 }
 
+/// Stops a few hundred metres apart are often given the same minute: 101 of the 107 findings of
+/// one feed were such trips, like 167 m in "0 seconds".
+#[test]
+fn stm029_accepts_a_short_hop_at_a_possible_speed() {
+    // One trip from 08:00 to `end` along stops at these metres north of the first ("" = no place).
+    let found = |start: &str, end: &str, metres: &[&str]| -> usize {
+        let mut stops = String::from("stop_id,stop_name,stop_lat,stop_lon\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        for (i, m) in metres.iter().enumerate() {
+            let place = m.parse::<f64>().map(|m| format!("{:.6},29.0", 41.0 + m / 111_195.0));
+            stops += &format!("P{i},Place {i},{}\n", place.unwrap_or_else(|_| ",".into()));
+            let time = if i == 0 { start } else if i + 1 == metres.len() { end } else { "" };
+            times += &format!("T1,{time},{time},P{i},{i}\n");
+        }
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "stops.txt" | "stop_times.txt"));
+        files.push(("stops.txt", stops.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r.notices.iter().filter(|n| n.rule_id == "STM_029").count()
+    };
+    // The same minute may hide up to a minute: 833 m at 50 km/h.
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "820"]), 0);
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "850"]), 1);
+    // Times with seconds are exact: 417 m in 30 seconds.
+    assert_eq!(found("08:00:00", "08:00:30", &["0", "410"]), 0);
+    assert_eq!(found("08:00:00", "08:00:30", &["0", "430"]), 1);
+    assert_eq!(found("08:00:30", "08:01:00", &["0", "430"]), 1);
+    assert_eq!(found("08:00:10", "08:00:10", &["0", "100"]), 1);
+    // Each stop on the way takes 20 seconds: 556 m are left with one, nothing with three.
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "200", "540"]), 0);
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "200", "570"]), 1);
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "20", "40", "60", "80"]), 1);
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "20", "40", "60", "80", "100"]), 1);
+    // The way along the stops counts, not the distance between the ends.
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "400", "60"]), 1);
+    // Under 50 m there is no trip, and a stop without a place cannot be judged.
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "45"]), 1);
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "55"]), 0);
+    assert_eq!(found("08:00:00", "08:00:00", &["0", "", "300"]), 1);
+}
+
 /// All 69,843 trips of one feed end at the time they start: one fault, not 69,843.
 #[test]
 fn stm029_is_one_finding_when_nearly_every_trip_is_too_short() {
