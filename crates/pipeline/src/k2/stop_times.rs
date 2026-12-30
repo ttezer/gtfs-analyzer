@@ -86,10 +86,15 @@ pub(crate) const PRECOUNT_ZIP_ROWS: bool = cfg!(target_family = "wasm");
 /// Line count of a ZIP entry, read once through the same decompression guard the stream
 /// uses, stopping at `byte_limit` like the stream does. It is an upper bound on the data
 /// rows (header, blank lines and quoted line breaks count too), used only as capacity.
-/// `None` when the entry cannot be read; the caller then grows as before.
-pub(crate) fn count_zip_entry_lines(zb: crate::gtfszip::ZipInput<'_>, name: &str, byte_limit: usize) -> Option<usize> {
-    let mut archive = crate::gtfszip::open(zb).ok()?;
-    let entry = archive.by_name(name).ok()?;
+/// `Err` when the entry cannot be read: with what is wrong if it is damaged (see [`zip_damage`];
+/// its rows must not be judged), otherwise with `None`, and the caller grows as before.
+pub(crate) fn count_zip_entry_lines(
+    zb: crate::gtfszip::ZipInput<'_>,
+    name: &str,
+    byte_limit: usize,
+) -> Result<usize, Option<String>> {
+    let mut archive = crate::gtfszip::open(zb).map_err(|_| None)?;
+    let entry = archive.by_name(name).map_err(|_| None)?;
     let compressed_size = entry.compressed_size();
     let mut total = 0u64;
     let mut reader = guard_entry(entry, compressed_size, &mut total);
@@ -99,7 +104,7 @@ pub(crate) fn count_zip_entry_lines(zb: crate::gtfszip::ZipInput<'_>, name: &str
         let n = match reader.read(&mut buf) {
             Ok(0) => break,
             Ok(n) => n,
-            Err(_) => return None,
+            Err(e) => return Err(zip_damage(&e)),
         };
         lines += buf[..n].iter().filter(|&&b| b == b'\n').count();
         last = buf[n - 1];
@@ -111,7 +116,7 @@ pub(crate) fn count_zip_entry_lines(zb: crate::gtfszip::ZipInput<'_>, name: &str
     if read > 0 && last != b'\n' {
         lines += 1;
     }
-    Some(lines)
+    Ok(lines)
 }
 
 /// Shared SDK budget for the files that K2 reopens from the ZIP. A separate
@@ -3604,7 +3609,7 @@ pub fn validate_stop_times_with_limits(
 
 pub fn validate_stop_times_with_limits_and_trip_stop_set(
     file: &RawFile,
-    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
+    mut zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     has_booking_rules: bool,
     max_data_rows: Option<usize>,
     mut stream_budget: Option<&mut StreamBudget>,
@@ -3660,10 +3665,19 @@ pub fn validate_stop_times_with_limits_and_trip_stop_set(
                 .map(|budget| budget.limit())
                 .unwrap_or(stream_byte_limit(max_data_rows));
             let name = file.zip_entry_name.as_deref().unwrap_or(&file.name);
-            if let Some(lines) = count_zip_entry_lines(zb, name, limit) {
-                let est = max_data_rows.map_or(lines, |m| lines.min(m.saturating_add(1)));
-                st.all_rows.reserve_exact(est);
-                st.row_trip.reserve_exact(est);
+            match (count_zip_entry_lines(zb, name, limit), stream_budget.as_mut()) {
+                (Ok(lines), _) => {
+                    let est = max_data_rows.map_or(lines, |m| lines.min(m.saturating_add(1)));
+                    st.all_rows.reserve_exact(est);
+                    st.row_trip.reserve_exact(est);
+                }
+                // Known before a single row is read: damaged data can give millions of findings,
+                // more than the browser has memory for. Validation ends with a fatal error.
+                (Err(Some(damage)), Some(budget)) => {
+                    budget.mark_unread(&file.name, Some(&damage));
+                    zip_bytes = None;
+                }
+                _ => {}
             }
         }
     }

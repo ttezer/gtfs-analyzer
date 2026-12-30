@@ -470,7 +470,7 @@ pub fn validate_shapes(
 
 pub fn validate_shapes_with_limits(
     file: &RawFile,
-    zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
+    mut zip_bytes: Option<crate::gtfszip::ZipInput<'_>>,
     max_data_rows: Option<usize>,
     mut stream_budget: Option<&mut super::stop_times::StreamBudget>,
 ) -> (
@@ -514,10 +514,18 @@ pub fn validate_shapes_with_limits(
             .map(|budget| budget.limit())
             .unwrap_or(super::stop_times::stream_byte_limit(max_data_rows));
         let name = file.zip_entry_name.as_deref().unwrap_or(&file.name);
-        if let Some(lines) = super::stop_times::count_zip_entry_lines(zb, name, limit) {
-            let est = max_data_rows.map_or(lines, |m| lines.min(m.saturating_add(1)));
-            records.reserve_exact(est);
-            capacity_set = true;
+        match (super::stop_times::count_zip_entry_lines(zb, name, limit), stream_budget.as_mut()) {
+            (Ok(lines), _) => {
+                let est = max_data_rows.map_or(lines, |m| lines.min(m.saturating_add(1)));
+                records.reserve_exact(est);
+                capacity_set = true;
+            }
+            // Damaged: do not read its points (see `validate_stop_times_with_limits_and_trip_stop_set`).
+            (Err(Some(damage)), Some(budget)) => {
+                budget.mark_unread(&file.name, Some(&damage));
+                zip_bytes = None;
+            }
+            _ => {}
         }
     }
     let mut counter = 0u32;
@@ -1506,13 +1514,18 @@ mod tests {
         let count = super::super::stop_times::count_zip_entry_lines;
         let zb = zip_of(&text);
         // Header + 2.5M rows, read across many 1 MiB buffers.
-        assert_eq!(count((&zb).into(), "shapes.txt", usize::MAX), Some(2_500_001));
+        assert_eq!(count((&zb).into(), "shapes.txt", usize::MAX), Ok(2_500_001));
         // A last line without a trailing newline still counts.
-        assert_eq!(count((&zip_of("a\nb\nc")).into(), "shapes.txt", usize::MAX), Some(3));
+        assert_eq!(count((&zip_of("a\nb\nc")).into(), "shapes.txt", usize::MAX), Ok(3));
         // The count stops where the stream would (the limit is checked per buffer).
         let limited = count((&zb).into(), "shapes.txt", 1).unwrap();
         assert!(limited < 2_500_001 && limited > 0, "limited count {limited}");
-        assert_eq!(count((&zb).into(), "missing.txt", usize::MAX), None);
+        assert_eq!(count((&zb).into(), "missing.txt", usize::MAX), Err(None));
+        // A wrong checksum is found at the end; the browser then reads no rows at all.
+        let mut damaged = zip_of("a\nb\nc");
+        let central = damaged.windows(4).rposition(|w| w == b"PK\x01\x02").unwrap();
+        damaged[central + 16] ^= 1;
+        assert!(matches!(count((&damaged).into(), "shapes.txt", usize::MAX), Err(Some(_))));
     }
 
     #[test]
