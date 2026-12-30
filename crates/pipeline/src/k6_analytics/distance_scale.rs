@@ -209,15 +209,16 @@ struct Flag<'a> {
     length_km: f64,
 }
 
-pub(super) fn check(
+/// Reports STM_024 and returns the shapes whose stop_times.txt distances use another unit.
+pub(super) fn check<'a>(
     records: &EntityRecords,
     idx: &StopTimesIndex<'_>,
-    by_shape: &DistancePatterns<'_>,
+    by_shape: &DistancePatterns<'a>,
     shapes: &ShapeIndex<'_>,
     stop_coords: &FxHashMap<&str, (f64, f64)>,
     notices: &mut Vec<Notice>,
     ctr: &mut u32,
-) {
+) -> FxHashSet<&'a str> {
     let stops_of = |trip: u32, out: &mut Vec<Stop>| -> bool {
         out.clear();
         let id = records.trips[trip as usize].trip_id.as_str();
@@ -229,7 +230,8 @@ pub(super) fn check(
                 out.push((dist, lat, lon));
             }
         }
-        out.len() > 1 && out.windows(2).all(|w| w[1].0 > w[0].0)
+        // Two neighbours may share a distance (rounded, or at one place).
+        out.len() > 1 && out.windows(2).all(|w| w[1].0 >= w[0].0)
     };
 
     let mut ruler = Ruler::default();
@@ -318,6 +320,7 @@ pub(super) fn check(
         }
     }
     emit(&flags, records, idx, notices, ctr);
+    flags.iter().filter(|f| is_unit_ratio(f.ratio)).map(|f| f.shape_id).collect()
 }
 
 /// The ratio at least 80% of the measured shapes share, when it is not 1.

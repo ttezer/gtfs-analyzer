@@ -8721,6 +8721,62 @@ fn unit_mismatch_compares_distances_at_the_stops_places() {
     assert_eq!(found(6, 1.0, false), 0);
 }
 
+/// With kilometres in stop_times.txt and metres in shapes.txt every stop is off its place: 2,424
+/// SHP_024 findings of one feed repeated its one STM_024.
+#[test]
+fn shp024_leaves_shapes_in_another_unit_to_stm024() {
+    // One 20 km line in metres per entry, with a trip past km 2, 5, 5.03 and 8 and its distances.
+    let found = |trips_dists: &[[f64; 4]]| -> (Vec<String>, Vec<String>) {
+        let at = |km: f64| 41.0 + km * 0.0089932;
+        let mut shp = String::from("shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\n");
+        let mut trips = String::from("route_id,service_id,trip_id,shape_id\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\n");
+        for (s, dists) in trips_dists.iter().enumerate() {
+            for km in 0..=20 {
+                shp += &format!("H{s},{:.6},29.0,{km},{}\n", at(f64::from(km)), km * 1000);
+            }
+            trips += &format!("R1,SVC1,T{s},H{s}\n");
+            for (n, dist) in dists.iter().enumerate() {
+                times += &format!("T{s},08:{0:02}:00,08:{0:02}:00,K{n},{n},{dist}\n", n * 10);
+            }
+        }
+        let mut stops = String::from("stop_id,stop_name,stop_lat,stop_lon\n");
+        for (n, km) in [2.0, 5.0, 5.03, 8.0].into_iter().enumerate() {
+            stops += &format!("K{n},Stop {n},{:.6},29.0\n", at(km));
+        }
+        let mut files = base_files();
+        files[1] = ("stops.txt", stops.as_bytes());
+        files[3] = ("trips.txt", trips.as_bytes());
+        files[4] = ("stop_times.txt", times.as_bytes());
+        files.push(("shapes.txt", shp.as_bytes()));
+        let ValidateResult::Ok(vr) = run(&files) else { panic!("ValidateResult::Ok expected") };
+        let of = |rule: &str| vr.notices.iter().filter(|n| n.rule_id == rule).cloned().collect::<Vec<_>>();
+        let unit = of("STM_024").iter().map(|n| detail(n, "message_variant").unwrap_or("units".into())).collect();
+        let place = of("SHP_024")
+            .iter()
+            .map(|n| format!("{} {}", detail(n, "shape_id").unwrap(), n.entity_id.as_deref().unwrap()))
+            .collect();
+        (unit, place)
+    };
+    let words = |list: &[&str]| -> Vec<String> { list.iter().map(|w| w.to_string()).collect() };
+    let all = words(&["H0 K0", "H0 K1", "H0 K2", "H0 K3"]);
+
+    assert_eq!(found(&[[2000.0, 5000.0, 5030.0, 8000.0]]), (vec![], vec![]), "one unit");
+    assert_eq!(found(&[[2.0, 5.0, 5.03, 8.0]]), (words(&["units"]), vec![]), "kilometres");
+    // Rounded distances give two stops one value: the unit is still told.
+    assert_eq!(found(&[[2.0, 5.0, 5.0, 8.0]]), (words(&["units"]), vec![]), "equal neighbours");
+    // A distance that falls, or never grows, tells no unit: the stops are listed.
+    assert_eq!(found(&[[2.0, 5.0, 4.9, 8.0]]), (vec![], all.clone()), "falls");
+    assert_eq!(found(&[[5.0; 4]]), (vec![], all.clone()), "never grows");
+    // 1.4 is no unit: the stops still show where the two files part.
+    assert_eq!(found(&[[2800.0, 7000.0, 7042.0, 11200.0]]), (words(&["mismatch"]), all), "no unit");
+    // Only the shape in the other unit is left out.
+    assert_eq!(
+        found(&[[2.0, 5.0, 5.03, 8.0], [2000.0, 5000.0, 7000.0, 8000.0]]),
+        (words(&["units"]), words(&["H1 K2"]))
+    );
+}
+
 #[test]
 fn unit_mismatch_on_a_short_line_and_its_trip_count() {
     // A 300 m line in km, the trip's distances in miles: each stop is under 100 m from the place its

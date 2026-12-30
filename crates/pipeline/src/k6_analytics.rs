@@ -11942,10 +11942,10 @@ fn check_shape_distances<'a>(
         let _t = Timer::start("K6::rem::distance_patterns");
         distance_patterns(records, idx)
     };
-    {
+    let other_unit = {
         let _t = Timer::start("K6::rem::stm_024");
-        distance_scale::check(records, idx, &distance_patterns, shape_coords, &stop_coords, notices, ctr);
-    }
+        distance_scale::check(records, idx, &distance_patterns, shape_coords, &stop_coords, notices, ctr)
+    };
 
     // ── SHP_024: stop-to-shape distance is inconsistent with shape_dist_traveled ─
     // (stop_too_far_from_shape_using_user_distance)
@@ -11987,6 +11987,10 @@ fn check_shape_distances<'a>(
         // Per stop on the current shape: (serving trips, affected trips, reported finding).
         let mut per_stop: FxHashMap<u32, (u32, u32, Option<usize>)> = FxHashMap::default();
         for &(shape_id, ref patterns) in &distance_patterns {
+            // In another unit every stop is off: STM_024 names the cause once.
+            if other_unit.contains(shape_id) {
+                continue;
+            }
             rows.clear();
             shape_coords.with_rows(shape_id, |i| {
                 let point = &records.shapes[i];
