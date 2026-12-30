@@ -13169,3 +13169,31 @@ fn partly_read_files_are_listed_by_name_in_the_partial_report() {
     assert_eq!(json["unavailable_files"], serde_json::json!([]));
     assert_eq!(json["root_structural_errors"].as_array().map(Vec::len), Some(1));
 }
+
+#[test]
+fn cal010_leaves_unused_calendars_to_cal011() {
+    // SVC runs all year. Route R1 has no other trips, so only SHORT, on a route of its own, is short.
+    const CALENDARS: &[u8] = b"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n\
+SVC,1,1,1,1,1,1,1,20260101,20261231\nSHORT,1,1,1,1,1,1,1,20260601,20260603\nUNUSED,1,1,1,1,1,1,1,20260601,20260603\n";
+    // No trip uses DATES either, but CAL_011 reads calendar.txt only.
+    const DATES: &[u8] = b"service_id,date,exception_type\nDATES,20260610,1\nDATES,20260611,1\n";
+    const ROUTES2: &[u8] = b"route_id,agency_id,route_short_name,route_long_name,route_type\nR1,A1,1,First Line,3\nR2,A1,2,Second Line,3\n";
+    const TRIPS2: &[u8] = b"route_id,service_id,trip_id\nR1,SVC,T1\nR2,SHORT,T2\n";
+    const TIMES2: &[u8] = b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
+T1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\nT2,09:00:00,09:00:00,S1,1\nT2,09:10:00,09:10:00,S2,2\n";
+    let files: &[(&str, &[u8])] = &[
+        ("calendar.txt", CALENDARS),
+        ("calendar_dates.txt", DATES),
+        ("routes.txt", ROUTES2),
+        ("trips.txt", TRIPS2),
+        ("stop_times.txt", TIMES2),
+    ];
+    let services = |rule: &str| {
+        let mut ids: Vec<String> =
+            findings_with(files, rule).into_iter().filter_map(|n| n.entity_id).collect();
+        ids.sort();
+        ids
+    };
+    assert_eq!(services("CAL_011"), ["UNUSED"]);
+    assert_eq!(services("CAL_010"), ["DATES", "SHORT"]);
+}

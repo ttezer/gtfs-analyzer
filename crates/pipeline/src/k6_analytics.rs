@@ -5118,7 +5118,14 @@ fn check_calendar_analytics(
         };
         let total_days = dates.len() as u32;
 
-        if dates.len() < enough_days && !regular_services.contains(service_id.as_str()) {
+        // CAL_011 reports a calendar no trip uses; how many days it runs does not matter then. It
+        // reads calendar.txt only, so a service of calendar_dates.txt alone is still judged here.
+        let unused_calendar = base_calendar_ids.contains(service_id.as_str())
+            && !service_trip_counts.contains_key(service_id.as_str());
+        if dates.len() < enough_days
+            && !unused_calendar
+            && !regular_services.contains(service_id.as_str())
+        {
             let (observed, expected, msg) = if feed_window_days >= SHORT_FEED_WINDOW_DAYS {
                 (
                     format!("{total_days}"),
