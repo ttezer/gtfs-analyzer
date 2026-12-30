@@ -237,6 +237,8 @@ const fr: LocaleShape = {
     'producer.card.ARC_024.title': "Fichiers GTFS hors de la racine de l’archive",
     'producer.card.ARC_024.what': "Les fichiers GTFS sont dans un sous-dossier du ZIP ; certaines applis peuvent ne pas les lire.",
     'producer.card.ARC_024.action': "Placez les fichiers GTFS à la racine du ZIP.",
+    'producer.card.ARC_024.what_wrapped': "Les {n} fichiers GTFS se trouvent dans le dossier « {folder} » du ZIP. Les applis les cherchent à la racine et la plupart ne peuvent pas ouvrir ce jeu de données.",
+    'producer.card.ARC_024.action_wrapped': "Compressez les fichiers eux-mêmes, et non le dossier qui les contient.",
     'producer.card.ARC_026.title': "Fins de ligne abîmées",
     'producer.card.ARC_026.what': "Les fins de ligne d’un fichier ne sont pas standard ; certaines applis peuvent fusionner des lignes.",
     'producer.card.ARC_026.action': "Il s’agit d’un problème de format de fichier ; signalez-le à l’éditeur du logiciel d’export ou à votre service informatique.",
@@ -4025,6 +4027,7 @@ const fr: LocaleShape = {
     'ARC_022': 'Le fichier « {entity_id} » contient {observed_value} enregistrements, au-delà du seuil indicatif de 1 000 000. Le fichier a été validé en entier.',
     'ARC_023': '« {entity_id} » est un fichier ZIP imbriqué dans l’archive GTFS — non pris en charge par le format GTFS.',
     'ARC_024': '« {entity_id} » est un fichier .txt situé dans un sous-répertoire — les analyseurs GTFS standard ne le liront pas.',
+    'ARC_024.wrapped_feed': "Les {affected_files} fichiers GTFS se trouvent dans le dossier « {folder} » et non à la racine du ZIP, où les consommateurs les cherchent.",
     // BKR
     'BKR_001': 'Règle de réservation « {entity_id} » : prior_notice_start_day est défini dans un contexte interdit.',
     'BKR_003': 'Règle de réservation « {entity_id} » : prior_notice_start_time exige prior_notice_start_day.',
@@ -5387,6 +5390,7 @@ const fr: LocaleShape = {
     'ARC_022': 'Information uniquement ; aucune correction requise. Les fichiers très volumineux peuvent allonger le temps de traitement et augmenter la consommation de mémoire chez les réutilisateurs.',
     'ARC_023': 'Retirez le fichier ZIP imbriqué ; les fichiers GTFS doivent se trouver directement dans une archive ZIP unique et plate.',
     'ARC_024': 'Déplacez le fichier à la racine de l’archive ZIP.',
+    'ARC_024.wrapped_feed': "Compressez les fichiers eux-mêmes, et non le dossier qui les contient.",
     // AGN
     'AGN_013': 'Alignez la valeur feed_lang de feed_info.txt sur la valeur agency_lang de agency.txt.',
     'AGN_014': 'Attribuez un agency_id unique à chaque enregistrement d’agence lorsque plusieurs agences sont présentes.',
@@ -5575,7 +5579,7 @@ const fr: LocaleShape = {
     'ARC_021': 'Caractère non imprimable ou problématique dans un champ',
     'ARC_022': 'Le nombre d’enregistrements dépasse le seuil indicatif de 1 000 000',
     'ARC_023': 'Fichier ZIP imbriqué dans l’archive GTFS',
-    'ARC_024': 'Fichier GTFS .txt dans un sous-répertoire (il ne sera pas analysé)',
+    'ARC_024': "Fichiers GTFS dans un dossier au lieu de la racine du ZIP",
     'ARC_026': 'Caractères de fin de ligne mal formés',
     'ARC_027': 'L’entrée ZIP n’a pas de droit de lecture utilisateur',
     'ARC_028': 'L’URL de publication GTFS ne se termine pas par un fichier .zip',

@@ -63,6 +63,10 @@ pub struct PartialReport {
     /// Additive field: absent when empty and from older results.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incomplete_files: Vec<String>,
+    /// The feed was read from a folder inside the ZIP. That is a root error (ARC_024), but no
+    /// file was lost, so it does not make the validation incomplete. Not part of the output.
+    #[serde(skip)]
+    pub wrapped_root: bool,
 }
 
 impl PartialReport {

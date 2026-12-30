@@ -3300,11 +3300,7 @@ fn validate_bytes_inspected_with_name_index(
     // cannot be read, rules depending on it did not run; absence of a finding is not evidence of absence.
     // ⚠️ Loss of an optional file does NOT LOWER this flag (measured: a malformed `attributions.txt`
     // also makes the run PARTIAL)—blocking a valid feed from publication would be too harsh.
-    let coverage_complete = !partial
-        .unavailable_files
-        .iter()
-        .any(|f| k1_parse::is_certification_critical(f))
-        && partial.root_structural_errors.is_empty();
+    let coverage_complete = k1_parse::coverage_complete(&partial);
 
     let (k7, agency_breakdown) = {
         let _t = Timer::start("K7-reporting");

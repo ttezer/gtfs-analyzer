@@ -35,7 +35,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | ARC_021 | Caractère non imprimable ou problématique dans un champ | FAIBLE | Quality |
 | ARC_022 | Le nombre d’enregistrements dépasse le seuil indicatif de 1 000 000 | INFO | Analytics |
 | ARC_023 | Fichier ZIP imbriqué dans l’archive GTFS | MOYENNE | Quality |
-| ARC_024 | Fichier GTFS .txt dans un sous-répertoire (il ne sera pas analysé) | MOYENNE | Spec |
+| ARC_024 | Fichiers GTFS dans un dossier au lieu de la racine du ZIP | CRITIQUE | Spec |
 | ARC_026 | Caractères de fin de ligne mal formés | MOYENNE | Spec |
 | ARC_027 | L’entrée ZIP n’a pas de droit de lecture utilisateur | INFO | Quality |
 | ARC_028 | L’URL de publication GTFS ne se termine pas par un fichier .zip | FAIBLE | Quality |

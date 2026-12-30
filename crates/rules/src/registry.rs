@@ -170,8 +170,8 @@ pub static RULES: &[RuleMeta] = &[
         "File row count exceeds the 1,000,000 informational threshold"),
     r!("ARC_023", Orta,   Quality, 2, &[], None, VS, File,
         "Nested ZIP file inside GTFS archive"),
-    r!("ARC_024", Orta,   Spec,    2, &[], None, VS, File,
-        "GTFS .txt file in subdirectory (will not be parsed)"),
+    r!("ARC_024", Kritik, Spec,    2, &[], None, VS_K, File,
+        "GTFS files in a folder instead of the ZIP root"),
     // CLASS CHANGED (#96, 2026-08-09): evidence class ↔ authority of the requirement. Only
     // this rule measured a strict Spec requirement, but the rule was not in the Spec class;
     // users filtering for Spec could not see the violation. Severity UNCHANGED → the R1 gate

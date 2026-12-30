@@ -3584,6 +3584,14 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
         what: t('producer.card.ARC_004.what'),
         action: t('producer.card.ARC_004.action'),
       };
+    case 'ARC_024': {
+      if (n.details?.message_variant !== 'wrapped_feed') return null;
+      return {
+        title: t('producer.card.ARC_024.title'),
+        what: t('producer.card.ARC_024.what_wrapped', { n: localizedNumber(n.details.affected_files || '—'), folder: n.details.folder || '—' }),
+        action: t('producer.card.ARC_024.action_wrapped'),
+      };
+    }
     case 'ARC_008':
       return {
         title: t('producer.card.ARC_008.title'),
@@ -7136,7 +7144,7 @@ function entityColumns(g: RuleGroup, result: ValidationResult): { head: string[]
 
 /** One finding that stands for a whole list; the technical report has no such list either. */
 function isFeedSummary(n: Notice): boolean {
-  return ['feed_summary', 'rounded_distances', 'stop_to_stop', 'shared_by_agencies'].includes(n.details?.message_variant ?? '');
+  return ['feed_summary', 'rounded_distances', 'stop_to_stop', 'shared_by_agencies', 'wrapped_feed'].includes(n.details?.message_variant ?? '');
 }
 
 /** Records a feed summary stands for. */

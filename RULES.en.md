@@ -35,7 +35,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | ARC_021 | Non-printable or problematic character in field | LOW | Quality |
 | ARC_022 | File row count exceeds the 1,000,000 informational threshold | INFO | Analytics |
 | ARC_023 | Nested ZIP file inside GTFS archive | MEDIUM | Quality |
-| ARC_024 | GTFS .txt file in subdirectory (will not be parsed) | MEDIUM | Spec |
+| ARC_024 | GTFS files in a folder instead of the ZIP root | CRITICAL | Spec |
 | ARC_026 | Malformed end-of-line characters | MEDIUM | Spec |
 | ARC_027 | ZIP entry lacks user read permission | INFO | Quality |
 | ARC_028 | GTFS publishing URL does not end with a .zip filename | LOW | Quality |

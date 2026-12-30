@@ -236,6 +236,8 @@ const ja: LocaleShape = {
     'producer.card.ARC_024.title': "GTFSファイルがアーカイブの最上位にありません",
     'producer.card.ARC_024.what': "GTFSファイルがZIP内のサブフォルダにあるため、一部のアプリが読み取れないおそれがあります。",
     'producer.card.ARC_024.action': "GTFSファイルをZIPの最上位に移してください。",
+    'producer.card.ARC_024.what_wrapped': "{n}件のGTFSファイルがすべてZIP内のフォルダ「{folder}」にあります。アプリは最上位を探すため、多くはこのデータセットを開けません。",
+    'producer.card.ARC_024.action_wrapped': "フォルダではなく、中のファイルを直接ZIPに圧縮してください。",
     'producer.card.ARC_026.title': "改行が崩れています",
     'producer.card.ARC_026.what': "ファイルの改行が標準形式ではなく、一部のアプリが行を結合するおそれがあります。",
     'producer.card.ARC_026.action': "これはファイル形式の問題です。出力ソフトの提供元または情報システム担当に連絡してください。",
@@ -4004,6 +4006,7 @@ const ja: LocaleShape = {
     'ARC_022': "ファイル'{entity_id}'は{observed_value}行あり、参考閾値（100万行）を超えています。ファイル全体が検証されています。",
     'ARC_023': "'{entity_id}'はGTFSアーカイブ内にネストされたZIPファイルです — GTFSフォーマットではサポートされていません。",
     'ARC_024': "'{entity_id}'はサブディレクトリ内の.txtファイルです — 標準GTFSパーサーは読み込みません。",
+    'ARC_024.wrapped_feed': "{affected_files}件のGTFSファイルがすべて、利用側が参照するZIPのルートではなくフォルダ「{folder}」にあります。",
     // BKR
     'BKR_001': "予約ルール'{entity_id}'：禁止されたコンテキストでprior_notice_start_dayが設定されています。",
     'BKR_003': "予約ルール'{entity_id}'：prior_notice_start_timeにはprior_notice_start_dayが必要です。",
@@ -4752,6 +4755,7 @@ const ja: LocaleShape = {
     'ARC_022': '参考情報のため修正は不要です。非常に大きなファイルは、利用側の処理時間とメモリ使用量を増やす場合があります。',
     'ARC_023': 'ネストされたZIPファイルを削除してください。GTFSファイルは単一のフラットなZIPアーカイブに直接含まれている必要があります。',
     'ARC_024': 'ファイルをZIPアーカイブのルートディレクトリに移動してください。',
+    'ARC_024.wrapped_feed': "フォルダではなく、中のファイルを直接ZIPに圧縮してください。",
     // AGN
     'AGN_002': 'agency_nameフィールドを入力してください。',
     'AGN_003': 'agency_urlに有効なhttp/https URLを入力してください。',
@@ -5460,7 +5464,7 @@ const ja: LocaleShape = {
     'ARC_021': '非印刷可能または問題のある文字',
     'ARC_022': 'ファイルの行数が参考閾値（100万行）を超過',
     'ARC_023': 'GTFSアーカイブ内のネストされたZIPファイル',
-    'ARC_024': 'サブディレクトリ内のGTFS .txtファイル（読み込み不可）',
+    'ARC_024': "GTFSファイルがZIPのルートではなくフォルダ内にある",
     'ARC_026': '不正な改行文字',
     'ARC_027': 'ZIPエントリにユーザー読み取り権限がない',
     'ARC_028': 'GTFS公開URLが.zipファイル名で終わっていない',

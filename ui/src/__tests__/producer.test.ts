@@ -4624,6 +4624,16 @@ describe('özet kartları', () => {
   const impact = (html: string) => /planner-card-impact"><strong>([^<]*)<\/strong><span>([^<]*)</.exec(html)?.slice(1);
   const single = (id: string, entity_id: string) => notice(id, 'GEO_006', 'HIGH', { entity_type: 'Shape', entity_id, observed_value: '20 km', details: { routes: 'R1' } });
 
+  it('ARC_024 klasöre konmuş feed için klasörü söyler; fazladan dosyanın metni değişmez', () => {
+    const html = render([notice('a', 'ARC_024', 'CRITICAL', { entity_type: 'Feed', entity_id: null, observed_value: '7',
+      details: { message_variant: 'wrapped_feed', folder: 'bacs_alm_gtfs', affected_files: '7' } })], 1);
+    expect(html).toContain('7 GTFS dosyasının hepsi ZIP&#39;in içindeki „bacs_alm_gtfs“ klasöründe');
+    expect(html).toContain('içindeki dosyaları seçip sıkıştırın');
+    expect(html).not.toContain('planner-affected');
+    const stray = render([notice('a', 'ARC_024', 'MEDIUM', { entity_type: 'File', entity_id: 'old/stops.txt', file: 'old/stops.txt', observed_value: 'old/stops.txt' })], 1);
+    expect(stray).not.toContain('içindeki dosyaları seçip sıkıştırın');
+  });
+
   it('örnek kaydı olmayan özette tablo yok; sayı kayıt adı gibi yazılmaz', () => {
     const html = render([notice('a', 'RTS_022', 'LOW', { entity_type: 'Feed', entity_id: null, observed_value: '3075',
       details: { message_variant: 'feed_summary', affected_routes: '3075', total_routes: '3080', same_names: '3000', instance_count: '3075' } })], 3075);

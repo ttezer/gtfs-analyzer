@@ -904,8 +904,8 @@ MAPPED_DIVERGENCE_DECISIONS = {
     ),
     "invalid_input_files_in_subfolder": (
         "aggregation",
-        "MobilityData reports the archive layout once per feed; ARC_024 reports it per file, "
-        "so the median ratio is 9 and rises with the file count. Same fact, different unit.",
+        "MobilityData reports the archive layout once per feed. So does ARC_024 since 2026-12-31 for a "
+        "feed in one folder; stray files and feeds split over folders are still reported per file.",
     ),
     "transfer_distance_above_2_km": (
         "aggregation",

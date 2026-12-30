@@ -55,6 +55,7 @@
     "ARC_022": "Bilgi amaçlıdır; düzeltme gerekmez. Çok büyük dosyalar tüketicilerde işlem süresini ve bellek kullanımını artırabilir.",
     "ARC_023": "İç içe ZIP dosyasını kaldırın; GTFS dosyaları tek bir ZIP içinde düz yapıda bulunmalıdır.",
     "ARC_024": "Dosyayı ZIP'in kök dizinine taşıyın.",
+    "ARC_024.wrapped_feed": "Klasörü değil, içindeki dosyaları seçip sıkıştırın.",
     "ARC_025": "Zorunlu sütunu başlığa ekleyin.",
     "ARC_026": "Satır sonlarını LF ya da CRLF olarak yeniden yazın.",
     "ARC_027": "ZIP girdisinin Unix izinlerine user-read (0400) bitini ekleyin.",
@@ -1845,7 +1846,7 @@
       "'{raw_name}' is another ZIP file inside the GTFS ZIP — GTFS does not support this format.": "'{raw_name}' GTFS ZIP içinde başka bir ZIP dosyası — GTFS bu formatı desteklemiyor."
     },
     "ARC_024": {
-      "'{entry_name}' is in a subdirectory — GTFS files must be flat at the ZIP root.": "'{entry_name}' alt dizinde bulunuyor — GTFS dosyaları ZIP kök dizininde düz olmalıdır.",
+      "All {wrapped_txt} GTFS files are in the folder '{folder}' instead of the ZIP root, where consumers look for them.": "{wrapped_txt} GTFS dosyasının hepsi ZIP kökü yerine '{folder}' klasöründe; programlar dosyaları kökte arar.",
       "'{raw_name}' is in a subdirectory — GTFS files must be flat at the ZIP root.": "'{raw_name}' alt dizinde bulunuyor — GTFS dosyaları ZIP kök dizininde düz olmalıdır."
     },
     "ARC_025": {
@@ -3473,7 +3474,7 @@
     "ARC_021": "Alanda yazdırılamaz veya sorunlu karakter",
     "ARC_022": "Dosya satır sayısı 1.000.000 bilgi eşiğini aşıyor",
     "ARC_023": "ZIP içinde iç içe ZIP dosyası",
-    "ARC_024": "GTFS .txt dosyası alt dizinde (parse edilemez)",
+    "ARC_024": "GTFS dosyaları ZIP kökünde değil, klasör içinde",
     "ARC_026": "Dosyada hatalı satır sonu karakteri",
     "ARC_027": "ZIP girdisinde kullanıcı okuma izni yok",
     "ARC_028": "GTFS yayın URL'si .zip dosya adıyla bitmiyor",

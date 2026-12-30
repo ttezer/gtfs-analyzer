@@ -3513,6 +3513,64 @@ fn gtfs_named_file_with_wrong_extension_is_reported_in_subdirectories() {
     }
 }
 
+/// Zipping the folder instead of its files hides the feed from every consumer that looks at the
+/// root: one critical finding blocks it. We read all of it, so nothing is "incomplete".
+#[test]
+fn arc024_blocks_a_feed_in_a_folder_but_not_one_with_a_stray_copy() {
+    let result = |files: Vec<(String, Vec<u8>)>| {
+        let files: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect();
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r
+    };
+    let feed = |folder: &str| -> Vec<(String, Vec<u8>)> {
+        base_files().into_iter().map(|(n, b)| (format!("{folder}{n}"), b.to_vec())).collect()
+    };
+    let found = |r: &gtfs_core::ValidationResult| -> Vec<gtfs_core::Notice> {
+        r.notices.iter().filter(|n| n.rule_id == "ARC_024").cloned().collect()
+    };
+    let plain = result(feed(""));
+    assert!(found(&plain).is_empty() && plain.reports.r1.publishable);
+    assert_eq!(plain.reports.r5.pub_score, 100.0);
+
+    let wrapped = result(feed("GTFS/"));
+    let n = &found(&wrapped)[..];
+    let files = base_files().len().to_string();
+    assert_eq!(n.len(), 1);
+    assert_eq!((n[0].severity, n[0].entity_type), (gtfs_core::Severity::Kritik, gtfs_core::EntityType::Feed));
+    for (key, value) in [("message_variant", "wrapped_feed"), ("folder", "GTFS"), ("affected_files", files.as_str())] {
+        assert_eq!(detail(&n[0], key).as_deref(), Some(value), "{key}");
+    }
+    assert!(n[0].remediation.starts_with("Zip the files themselves"), "{}", n[0].remediation);
+    assert_eq!(wrapped.status, gtfs_core::ValidationStatus::Partial);
+    let r1 = &wrapped.reports.r1;
+    assert_eq!((r1.publishable, r1.coverage_complete, &r1.blocker_notice_ids), (false, true, &vec![n[0].id.clone()]));
+    assert!(wrapped.reports.r5.pub_score < 100.0);
+
+    // The same feed at the root with an old copy of one file: a hint, nothing is lost.
+    let mut files = feed("");
+    files.push(("old/stops.txt".into(), b"stop_id,stop_name,stop_lat,stop_lon\nS9,Old,41,29\n".to_vec()));
+    let stray = result(files);
+    let n = found(&stray);
+    assert_eq!((n.len(), n[0].severity, n[0].file.as_deref()), (1, gtfs_core::Severity::Orta, Some("old/stops.txt")));
+    assert_eq!(stray.status, plain.status);
+    assert!(stray.reports.r1.publishable && stray.reports.r1.coverage_complete);
+    assert_eq!(stray.reports.r5.pub_score, 100.0);
+
+    // Two folders: the root is unknown, ARC_004 blocks and the files stay hints.
+    let mut files = feed("a/");
+    files.push(("b/stops.txt".into(), b"stop_id\nS9\n".to_vec()));
+    let split = result(files);
+    assert!(found(&split).len() > 1 && found(&split).iter().all(|n| n.severity == gtfs_core::Severity::Orta));
+    assert!(split.notices.iter().any(|n| n.rule_id == "ARC_004"));
+    assert!(!split.reports.r1.publishable && !split.reports.r1.coverage_complete);
+    // One required file missing at the root and present in a folder: still not a stray copy.
+    let mut files = feed("");
+    files.iter_mut().find(|(n, _)| n == "stops.txt").unwrap().0 = "x/stops.txt".into();
+    let split = result(files);
+    assert_eq!(split.status, gtfs_core::ValidationStatus::Partial);
+    assert!(!split.partial.unwrap().root_structural_errors.is_empty());
+}
+
 #[test]
 fn wrapped_feed_streams_stop_times_instead_of_reading_it_as_empty() {
     // 13th corpus run: K1 strips the root prefix from the wrapped feed and processes the file as

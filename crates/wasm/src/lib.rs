@@ -112,16 +112,6 @@ pub struct CachedState {
 
 // ── Helper: invoke the stage callback ────────────────────────────────────────
 
-/// issue #133 — the publication decision and score must see coverage loss. The SAME criterion
-/// as native `validate_bytes`; WASM runs its own orchestration, so it must be calculated here too.
-fn coverage_complete_of(partial: &PartialReport) -> bool {
-    !partial
-        .unavailable_files
-        .iter()
-        .any(|f| gtfs_pipeline::k1_parse::is_certification_critical(f))
-        && partial.root_structural_errors.is_empty()
-}
-
 fn call_stage(f: &js_sys::Function, name: &str, elapsed_ms: u32) {
     let _ = f.call2(
         &JsValue::NULL,
@@ -733,7 +723,7 @@ fn rerun_k6_k7_inner(
     log_mem("after-cap");
 
     let t = js_sys::Date::now();
-    let coverage_complete = coverage_complete_of(&partial);
+    let coverage_complete = gtfs_pipeline::k1_parse::coverage_complete(&partial);
     let mut k7 = report_k7_prepared(
         all_notices,
         &cache.records,
@@ -946,7 +936,7 @@ fn run_full_pipeline(zip_bytes: &[u8], config: &ValidatorConfig, clock: Validati
     i18n::translate_notices(&mut all_notices);
     all_notices.shrink_to_fit();
 
-    let coverage_complete = coverage_complete_of(&partial);
+    let coverage_complete = gtfs_pipeline::k1_parse::coverage_complete(&partial);
     let mut k7 = report_k7_prepared(
         all_notices,
         &k2.records,

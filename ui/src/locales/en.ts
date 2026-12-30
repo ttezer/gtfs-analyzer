@@ -237,6 +237,8 @@ const en: LocaleShape = {
     'producer.card.ARC_024.title': "GTFS files are not at the top of the archive",
     'producer.card.ARC_024.what': "The GTFS files sit in a subfolder of the ZIP, so some apps may not be able to read them.",
     'producer.card.ARC_024.action': "Move the GTFS files to the top level of the ZIP.",
+    'producer.card.ARC_024.what_wrapped': "All {n} GTFS files sit in the folder “{folder}” inside the ZIP. Apps look for them at the top level and most cannot open this dataset.",
+    'producer.card.ARC_024.action_wrapped': "Zip the files themselves, not the folder that holds them.",
     'producer.card.ARC_026.title': "Broken line endings in a file",
     'producer.card.ARC_026.what': "Line endings in a file are not standard; some apps may merge rows.",
     'producer.card.ARC_026.action': "This is a file format issue; tell the export software vendor or your IT team.",
@@ -4023,6 +4025,7 @@ const en: LocaleShape = {
     'ARC_022': "File '{entity_id}' has {observed_value} rows, above the 1,000,000-row informational threshold. The whole file was validated.",
     'ARC_023': "'{entity_id}' is a nested ZIP file inside the GTFS archive — not supported by the GTFS format.",
     'ARC_024': "'{entity_id}' is a .txt file inside a subdirectory — standard GTFS parsers will not read it.",
+    'ARC_024.wrapped_feed': "All {affected_files} GTFS files are in the folder '{folder}' instead of the ZIP root, where consumers look for them.",
     // BKR
     'BKR_001': "Booking rule '{entity_id}': prior_notice_start_day is set in a prohibited context.",
     'BKR_003': "Booking rule '{entity_id}': prior_notice_start_time requires prior_notice_start_day.",
@@ -5385,6 +5388,7 @@ const en: LocaleShape = {
     'ARC_022': 'Informational; no fix required. Very large files can increase processing time and memory use for consumers.',
     'ARC_023': 'Remove the nested ZIP file; GTFS files must be directly inside a single flat ZIP archive.',
     'ARC_024': 'Move the file to the root of the ZIP archive.',
+    'ARC_024.wrapped_feed': "Zip the files themselves, not the folder that holds them.",
     // AGN
     'AGN_013': 'Align the feed_lang value in feed_info.txt with the agency_lang value in agency.txt.',
     'AGN_014': 'Assign a unique agency_id to every agency row when multiple agencies are present.',
@@ -5573,7 +5577,7 @@ const en: LocaleShape = {
     'ARC_021': 'Non-printable or problematic character in field',
     'ARC_022': 'File row count exceeds the 1,000,000 informational threshold',
     'ARC_023': 'Nested ZIP file inside GTFS archive',
-    'ARC_024': 'GTFS .txt file in subdirectory (will not be parsed)',
+    'ARC_024': "GTFS files in a folder instead of the ZIP root",
     'ARC_026': 'Malformed end-of-line characters',
     'ARC_027': 'ZIP entry lacks user read permission',
     'ARC_028': 'GTFS publishing URL does not end with a .zip filename',

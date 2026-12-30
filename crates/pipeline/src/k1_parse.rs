@@ -1412,6 +1412,13 @@ pub fn is_certification_critical(filename: &str) -> bool {
     arc009_critical(filename)
 }
 
+/// Did every file that the publication decision rests on get read (issue #133)? A feed read from a
+/// folder inside the ZIP is complete: ARC_024 blocks it, not missing evidence.
+pub fn coverage_complete(partial: &PartialReport) -> bool {
+    !partial.unavailable_files.iter().any(|f| is_certification_critical(f))
+        && partial.root_structural_errors.len() == usize::from(partial.wrapped_root)
+}
+
 /// DQ_016: leading/trailing whitespace is a **raw lexical violation**. This applies not only to
 /// string/id fields but also to numeric, enum, date, and time fields: the parser tolerating
 /// whitespace does not change the producer's input. Typed checks continue to see the raw value;
@@ -2832,8 +2839,14 @@ fn parse_archive(
         partial.mark_root_error(format!(
             "GTFS files are not at the ZIP root; root prefix is '{prefix}'"
         ));
+        partial.wrapped_root = true;
     }
+    // A stray copy (`old/stops.txt`) beside a feed at the root takes nothing from it.
+    let feed_at_root = REQUIRED_FILES
+        .iter()
+        .all(|file| entry_names.iter().any(|name| name == file));
     if root_prefix.is_none()
+        && !feed_at_root
         && entry_names.iter().any(|name| {
             let normalized = name.replace('\\', "/");
             normalized.ends_with(".txt")
@@ -2925,6 +2938,7 @@ fn parse_archive(
     // #46: zip-bomb protection — total bytes decompressed across all entries (the whole traversal).
     let mut total_decompressed: u64 = 0;
     let mut cell_budget: usize = K1_MAX_BUFFERED_CELLS;
+    let mut wrapped_txt = 0usize;
     for i in 0..archive.len() {
         k1dbg!("[K1] by_index({i})...");
         let mut zf = archive.by_index(i).map_err(|e| {
@@ -2966,17 +2980,8 @@ fn parse_archive(
         {
             continue;
         }
-        // Tolerance applied: process the file, but still report that it is in a subdirectory.
-        if raw_name != entry_name && raw_name.ends_with(".txt") {
-            notices.push(make_notice(
-                &mut counter, "ARC_024",
-                EntityType::File, Some(entry_name.clone()),
-                Some(&entry_name), None, None,
-                Some(entry_name.clone()),
-                format!("'{entry_name}' is in a subdirectory — GTFS files must be flat at the ZIP root."),
-                "Move the file to the root of the ZIP archive.",
-            ));
-        }
+        // Tolerance applied: the file is processed; one ARC_024 after the loop reports the folder.
+        wrapped_txt += usize::from(raw_name != entry_name && raw_name.ends_with(".txt"));
         if raw_name.ends_with(".txt") && zf.unix_mode().is_some_and(|mode| mode & 0o400 == 0) {
             notices.push(make_notice(
                 &mut counter,
@@ -3070,14 +3075,17 @@ fn parse_archive(
 
         // ARC_024: .txt file in a subdirectory — standard parsers skip these files.
         if raw_name.ends_with(".txt") && (raw_name.contains('/') || raw_name.contains('\\')) {
-            notices.push(make_notice(
+            let mut n = make_notice(
                 &mut counter, "ARC_024",
                 EntityType::File, Some(raw_name.clone()),
                 Some(&raw_name), None, None,
                 Some(raw_name.clone()),
                 format!("'{raw_name}' is in a subdirectory — GTFS files must be flat at the ZIP root."),
                 "Move the file to the root of the ZIP archive.",
-            ));
+            );
+            // Not the whole feed: it is a stray copy, or ARC_004 already reports what is missing.
+            n.severity = Severity::Orta;
+            notices.push(n);
             continue;
         }
 
@@ -3893,6 +3901,25 @@ fn parse_archive(
     }
 
     // ── File presence checks ──────────────────────────────────────────────────
+
+    // ARC_024: the whole feed sits in one folder. We read it; a consumer that follows the spec
+    // finds no file at all, so this is one fault of the archive, not one per file.
+    if let Some(prefix) = &root_prefix {
+        let folder = prefix.trim_end_matches('/');
+        let mut n = make_notice(
+            &mut counter, "ARC_024",
+            EntityType::Feed, None,
+            None, None, None,
+            Some(wrapped_txt.to_string()),
+            format!("All {wrapped_txt} GTFS files are in the folder '{folder}' instead of the ZIP root, where consumers look for them."),
+            "Zip the files themselves, not the folder that holds them.",
+        );
+        let details = n.details.get_or_insert_with(Default::default);
+        details.insert("message_variant", "wrapped_feed");
+        details.insert("folder", folder.to_string());
+        details.insert("affected_files", wrapped_txt.to_string());
+        notices.push(n);
+    }
 
     // ARC_004: required file missing → Fatal.
     //
@@ -5699,20 +5726,19 @@ mod tests {
                 "'{required}' kök adıyla görünmeli"
             );
         }
-        // Their subdirectory location is still a finding and shows the REAL path.
+        // The folder is one finding for the archive and is named.
         let arc024: Vec<_> = k1
             .notices
             .iter()
             .filter(|n| n.rule_id == "ARC_024")
             .collect();
-        assert_eq!(arc024.len(), 6, "her .txt için bir ARC_024 beklenir");
-        assert!(
-            arc024.iter().all(|n| n
-                .file
-                .as_deref()
-                .is_some_and(|f| f.starts_with("TEST GTFS/"))),
-            "ARC_024 ZIP'teki gerçek yolu göstermeli"
+        assert_eq!(arc024.len(), 1, "arşiv başına tek ARC_024 beklenir");
+        assert_eq!(arc024[0].severity, Severity::Kritik);
+        assert_eq!(
+            arc024[0].message.to_string(),
+            "All 6 GTFS files are in the folder 'TEST GTFS' instead of the ZIP root, where consumers look for them."
         );
+        assert!(coverage_complete(&k1.partial), "bütün dosyalar okundu");
     }
 
     #[test]
@@ -5779,6 +5805,18 @@ mod tests {
         );
     }
 
+    #[test]
+    fn coverage_is_complete_only_when_the_folder_is_the_sole_root_error() {
+        let mut partial = PartialReport::default();
+        assert!(coverage_complete(&partial));
+        partial.mark_root_error("root prefix is 'GTFS/'");
+        assert!(!coverage_complete(&partial), "an unexplained root error loses evidence");
+        partial.wrapped_root = true;
+        assert!(coverage_complete(&partial));
+        partial.mark_root_error("'stop_times.txt' could not be read to the end");
+        assert!(!coverage_complete(&partial));
+    }
+
     /// `__MACOSX` must not disable wrapped-feed tolerance.
     ///
     /// `detect_wrapped_root` walks every `.txt` entry. Finder's `__MACOSX/…` entries looked like
@@ -5816,24 +5854,14 @@ mod tests {
             k1.notices.iter().all(|n| n.rule_id != "ARC_004"),
             "__MACOSX yüzünden ARC_004 ÜRETİLMEMELİ"
         );
-        // Genuine wrapped files still receive ARC_024; only __MACOSX entries are excluded.
+        // Only the genuine files are counted, not the __MACOSX entries.
         let arc024: Vec<_> = k1
             .notices
             .iter()
             .filter(|n| n.rule_id == "ARC_024")
             .collect();
-        assert_eq!(
-            arc024.len(),
-            6,
-            "yalnız 6 gerçek .txt için ARC_024 beklenir"
-        );
-        assert!(
-            arc024.iter().all(|n| n
-                .file
-                .as_deref()
-                .is_some_and(|f| !f.starts_with("__MACOSX/"))),
-            "hiçbir ARC_024 __MACOSX girdisini göstermemeli"
-        );
+        assert_eq!(arc024.len(), 1);
+        assert_eq!(arc024[0].observed_value.as_deref(), Some("6"), "yalnız 6 gerçek .txt sayılmalı");
     }
 
     #[test]

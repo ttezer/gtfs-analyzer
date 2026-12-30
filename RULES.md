@@ -35,7 +35,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | ARC_021 | Alanda yazdırılamaz veya sorunlu karakter | DÜŞÜK | Quality |
 | ARC_022 | Dosya satır sayısı 1.000.000 bilgi eşiğini aşıyor | BİLGİ | Analytics |
 | ARC_023 | ZIP içinde iç içe ZIP dosyası | ORTA | Quality |
-| ARC_024 | GTFS .txt dosyası alt dizinde (parse edilemez) | ORTA | Spec |
+| ARC_024 | GTFS dosyaları ZIP kökünde değil, klasör içinde | KRİTİK | Spec |
 | ARC_026 | Dosyada hatalı satır sonu karakteri | ORTA | Spec |
 | ARC_027 | ZIP girdisinde kullanıcı okuma izni yok | BİLGİ | Quality |
 | ARC_028 | GTFS yayın URL'si .zip dosya adıyla bitmiyor | DÜŞÜK | Quality |

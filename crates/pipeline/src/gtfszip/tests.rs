@@ -318,8 +318,10 @@
     fn wrapped_root_is_parsed_when_stops_has_a_duplicate() {
         let parsed = parse_test_feed(&duplicate_wrapped_stops_feed());
         assert!(parsed.files.contains_key("stops.txt"));
+        // The duplicate is not counted twice.
+        let count = parsed.files.len().to_string();
         assert!(parsed.notices.iter().any(|notice| {
-            notice.rule_id == "ARC_024" && notice.file.as_deref() == Some("feed/stops.txt")
+            notice.rule_id == "ARC_024" && notice.observed_value.as_deref() == Some(count.as_str())
         }));
         assert!(parsed.notices.iter().any(|notice| notice.rule_id == "ARC_038"));
     }
