@@ -11628,6 +11628,70 @@ fn missing_route_texts_are_one_finding_when_nearly_every_route_lacks_them() {
     assert!(url[0].message.starts_with("route_url is empty on 6 of 6 routes"), "{}", url[0].message);
 }
 
+/// RTS_022: where nearly every long name repeats the short name, one finding says so.
+#[test]
+fn rts022_is_one_finding_when_nearly_every_route_repeats_its_name() {
+    // Each route: (agency, short name, long name). The last row has no route_id.
+    let run_with = |rows: &[(u32, &str, &str)]| {
+        let mut routes = String::from("route_id,agency_id,route_short_name,route_long_name,route_type\n");
+        for (i, (agency, short, long)) in rows.iter().enumerate() {
+            routes.push_str(&format!("R{},{agency},{short},{long},3\n", i + 1));
+        }
+        routes.push_str(",1,none,Other,3\n");
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "agency.txt" | "routes.txt"));
+        files.push(("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n\
+            1,One,http://one.example,UTC\n2,Two,http://two.example,UTC\n3,Three,http://three.example,UTC\n"));
+        files.push(("routes.txt", routes.as_bytes()));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r
+    };
+    let of = |r: &gtfs_core::ValidationResult| -> Vec<gtfs_core::Notice> {
+        r.notices.iter().filter(|n| n.rule_id == "RTS_022").cloned().collect()
+    };
+
+    // 18 of 20 long names repeat the short name: 90% is the limit. 16 pairs are the same but for
+    // the case of the letters.
+    let mut rows = vec![(1, "Port", "PORT"); 20];
+    (rows[0], rows[1]) = ((3, "10", "Lake"), (3, "11", "Hill"));
+    (rows[2], rows[3]) = ((2, "12", "12 Harbour"), (1, "13", "Line 13"));
+    let r = run_with(&rows);
+    let found = of(&r);
+    assert_eq!(found.len(), 1);
+    let n = &found[0];
+    assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!((n.entity_id.as_deref(), n.scope_key.as_deref(), n.line), (None, None, None));
+    assert_eq!(n.observed_value.as_deref(), Some("18"));
+    assert_eq!(
+        n.message.to_string(),
+        "The long name of 18 of 20 routes contains the short name; on 16 of them the two names \
+         are the same (e.g. route 'R3': '12' / '12 Harbour')."
+    );
+    assert!(n.remediation.starts_with("Describe the route in route_long_name"), "{}", n.remediation);
+    for (key, value) in [
+        ("message_variant", "feed_summary"), ("affected_routes", "18"), ("total_routes", "20"),
+        ("same_names", "16"), ("instance_count", "18"), ("example_route_id", "R3"),
+        ("example_short_name", "12"), ("example_long_name", "12 Harbour"),
+        ("example_routes", "R3,R4,R5,R6,R7"),
+    ] {
+        assert_eq!(detail(n, key).as_deref(), Some(value), "{key}");
+    }
+    // Listed under the two agencies with such routes, not under the third.
+    let at = r.notices.iter().position(|n| n.rule_id == "RTS_022").unwrap() as u32;
+    let breakdown = &r.agency_breakdown;
+    let listed: Vec<bool> =
+        breakdown.agency_notice_indices.iter().map(|indices| indices.contains(&at)).collect();
+    assert_eq!((breakdown.agencies.len(), listed), (3, vec![true, true, false]));
+
+    // 17 of 20, and five routes, are listed one by one; six are not.
+    rows[2] = (2, "12", "Harbour");
+    let found = of(&run_with(&rows));
+    assert_eq!(found.len(), 17);
+    assert!(found.iter().all(|n| n.entity_id.is_some()));
+    assert_eq!(of(&run_with(&[(1, "Port", "Port"); 5])).len(), 5);
+    assert_eq!(of(&run_with(&[(1, "Port", "Port"); 6])).len(), 1);
+}
+
 /// Each rule has its own limit: 101 calendars for CLD_006 give a summary while 100 for CLD_007
 /// stay one by one. The summary is listed under the agencies whose trips use those calendars.
 #[test]

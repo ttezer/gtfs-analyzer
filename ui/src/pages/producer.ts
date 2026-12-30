@@ -4025,6 +4025,18 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'RTS_008': case 'RTS_010': case 'RTS_011': case 'RTS_012': case 'RTS_013': case 'RTS_016': case 'RTS_017':
     case 'RTS_018': case 'RTS_019': case 'RTS_020': case 'RTS_021': case 'RTS_022': case 'RTS_023': case 'RTS_024':
     case 'RTS_025': case 'RTS_026': case 'RTS_027': case 'RTS_028': case 'RTS_029': case 'RTS_030': case 'RTS_031': {
+      if (g.ruleId === 'RTS_022' && n.details?.message_variant === 'feed_summary') {
+        // Nearly every long name repeats the short name: one finding for the feed.
+        const d = n.details;
+        return {
+          title: t('producer.card.RTS_022.title_feed'),
+          what: t('producer.card.RTS_022.what_feed', {
+            n: localizedNumber(d.affected_routes || '—'), total: localizedNumber(d.total_routes || '—'), same: localizedNumber(d.same_names || '0'),
+            short: d.example_short_name || '—', long: d.example_long_name || '—',
+          }),
+          action: t('producer.card.RTS_022.action_feed'),
+        };
+      }
       const what = rtsRuleText(n, result);
       if (!what) return null;
       const mapText = dqTripMapText(dqExampleTrip(n, result.name_index), result);

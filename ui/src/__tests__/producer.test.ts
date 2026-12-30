@@ -1985,6 +1985,16 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('44 hattının uzun adı „44 Merkez“ numarasını da içeriyor');
     expect(out.html).toContain('Önerilen: „Merkez“.');
 
+    // RTS_022 as one finding for the feed.
+    out = render(notice('a', 'RTS_022', 'LOW', { entity_type: 'Feed', entity_id: null, observed_value: '3075', details: {
+      message_variant: 'feed_summary', affected_routes: '3075', total_routes: '3080', same_names: '3000', instance_count: '3075',
+      example_route_id: 'R4', example_short_name: '44', example_long_name: '44 Merkez', example_routes: 'R4,R1',
+    } }));
+    expect(out.html).toContain('Hat adları numarayı tekrar ediyor');
+    expect(out.html).toContain('3.080 hattın 3.075 tanesinde uzun ad kısa adı da içeriyor, 3.000 tanesinde iki ad aynı');
+    expect(out.html).toContain('Örneğin kısa ad „44“, uzun ad „44 Merkez“.');
+    expect(out.html).toContain('uzun adı boş bıraktırın');
+
     // RTS_023: which name the description repeats.
     out = render(notice('a', 'RTS_023', 'LOW', { entity_type: 'Route', entity_id: 'R1', observed_value: 'Merkez', details: { ...ctx, matched_field: 'route_long_name' } }));
     expect(out.html).toContain('10 hattının açıklaması „Merkez“ uzun adıyla aynı');

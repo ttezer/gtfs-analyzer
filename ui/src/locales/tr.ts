@@ -1729,6 +1729,9 @@ const tr = {
     'producer.card.RTS_022.title': "Hat adı numarayı tekrar ediyor",
     'producer.card.RTS_022.what': "Hattın uzun adı, numarasını da içeriyor; uygulamada \"34 34 Merkez\" gibi tekrar görünür.",
     'producer.card.RTS_022.action': "Uzun ada numarayı yazmadan yalnızca güzergâhı yazın (ör. \"Merkez – Üniversite\").",
+    'producer.card.RTS_022.title_feed': "Hat adları numarayı tekrar ediyor",
+    'producer.card.RTS_022.what_feed': "{total} hattın {n} tanesinde uzun ad kısa adı da içeriyor, {same} tanesinde iki ad aynı; uygulamalarda ad iki kez görünür. Örneğin kısa ad „{short}“, uzun ad „{long}“.",
+    'producer.card.RTS_022.action_feed': "Uzun ada kısa adı yazdırmadan yalnızca güzergâhı yazdırın (ör. \"Merkez – Üniversite\"); yazacak güzergâh yoksa uzun adı boş bıraktırın.",
     'producer.card.RTS_023.title': "Hat açıklaması adıyla aynı",
     'producer.card.RTS_023.what': "Hattın açıklaması uzun adını tekrar ediyor; yolcuya ek bilgi vermiyor.",
     'producer.card.RTS_023.action': "Açıklamaya çalışma saati, güzergâh notu gibi ek bilgi yazın ya da boş bırakın.",
@@ -4278,6 +4281,7 @@ const tr = {
     'RTS_020': 'route_url\'yi bu hata özgü bir sayfaya yönlendirin ya da boş bırakın.',
     'RTS_021': 'Google Transit uyumluluğu için route_short_name\'i 6 karakterin altında tutun ya da route_long_name\'i doldurun.',
     'RTS_022': 'route_long_name\'i kısa adı tekrar etmeyecek şekilde düzenleyin.',
+    'RTS_022.feed_summary': "route_long_name alanına kısa adı yazmadan güzergâhı yazın; iki ad aynıysa route_long_name alanını boş bırakın.",
     'RTS_023': 'route_desc, hat adlarından farklı ve daha açıklayıcı bir açıklama içermelidir.',
     'RTS_024': 'cemv_support alanını 0 (bilgi yok), 1 (destekleniyor) veya 2 (desteklenmiyor) olarak ayarlayın.',
     'RTS_025': 'routes.txt\'teki agency_id sütununu işleten ajansın agency_id\'siyle doldurun.',
@@ -7284,6 +7288,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Route \'{a0}\' has a route_short_name of {a1} characters; Google Transit recommends 6 characters.': '\'{a0}\' hattının route_short_name değeri {a1} karakter; Google Transit 6 karakteri tavsiye ediyor.',
   },
   'RTS_022': {
+    'The long name of {repeated} of {routes} routes contains the short name; on {same} of them the two names are the same (e.g. route \'{example}\': \'{short}\' / \'{long}\').': '{routes} hattın {repeated} tanesinde uzun ad kısa adı içeriyor; bunların {same} tanesinde iki ad aynı (örneğin \'{example}\' hattı: \'{short}\' / \'{long}\').',
     'The long name of route \'{a0}\', \'{a1}\', already contains the short name \'{a2}\'.': '\'{a0}\' hattının uzun adı \'{a1}\', kısa adı \'{a2}\' zaten içeriyor.',
   },
   'RTS_023': {

@@ -344,6 +344,7 @@
     "RTS_020": "route_url'yi bu hata özgü bir sayfaya yönlendirin ya da boş bırakın.",
     "RTS_021": "Google Transit uyumluluğu için route_short_name'i 6 karakterin altında tutun ya da route_long_name'i doldurun.",
     "RTS_022": "route_long_name'i kısa adı tekrar etmeyecek şekilde düzenleyin.",
+    "RTS_022.feed_summary": "route_long_name alanına kısa adı yazmadan güzergâhı yazın; iki ad aynıysa route_long_name alanını boş bırakın.",
     "RTS_023": "route_desc, hat adlarından farklı ve daha açıklayıcı bir açıklama içermelidir.",
     "RTS_024": "cemv_support alanını 0 (bilgi yok), 1 (destekleniyor) veya 2 (desteklenmiyor) olarak ayarlayın.",
     "RTS_025": "routes.txt'teki agency_id sütununu işleten ajansın agency_id'siyle doldurun.",
@@ -2664,6 +2665,7 @@
       "Route '{a0}' has a route_short_name of {a1} characters; Google Transit recommends 6 characters.": "'{a0}' hattının route_short_name değeri {a1} karakter; Google Transit 6 karakteri tavsiye ediyor."
     },
     "RTS_022": {
+      "The long name of {repeated} of {routes} routes contains the short name; on {same} of them the two names are the same (e.g. route '{example}': '{short}' / '{long}').": "{routes} hattın {repeated} tanesinde uzun ad kısa adı içeriyor; bunların {same} tanesinde iki ad aynı (örneğin '{example}' hattı: '{short}' / '{long}').",
       "The long name of route '{a0}', '{a1}', already contains the short name '{a2}'.": "'{a0}' hattının uzun adı '{a1}', kısa adı '{a2}' zaten içeriyor."
     },
     "RTS_023": {

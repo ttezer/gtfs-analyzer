@@ -2360,8 +2360,8 @@ fn drop_calendar_exception_lists(notices: &mut [gtfs_core::Notice]) {
     }
 }
 
-/// Routes without a description or web page that keep their own finding, however few routes the
-/// feed has.
+/// Routes without a description or web page, or with a repeated name, that keep their own finding,
+/// however few routes the feed has.
 const ROUTE_TEXT_FINDINGS: usize = 5;
 
 /// DQ_003 and DQ_004 judge one route each. Where at least nine of ten routes lack the field, the
@@ -2405,6 +2405,72 @@ fn aggregate_missing_route_texts(
         let at = first_position.unwrap_or(notices.len()).min(notices.len());
         notices.insert(at, summary);
     }
+}
+
+/// RTS_022 judges one route each. Where the long name of at least nine of ten routes repeats the
+/// short name, the feed writes its names that way: one summary with an example says so. Fewer
+/// routes keep their own findings, which name them.
+fn aggregate_repeated_route_names(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let repeated = notices.iter().filter(|n| n.rule_id == "RTS_022").count();
+    let routes = records.routes.iter().filter(|route| !route.route_id.is_empty()).count();
+    if repeated <= ROUTE_TEXT_FINDINGS || repeated * 10 < routes * 9 {
+        return;
+    }
+    let (first_position, mut matched) = extract_first(notices, |n| n.rule_id == "RTS_022");
+    // The first such route of the file is the example.
+    matched.sort_by_key(|n| n.line);
+    let names: rustc_hash::FxHashMap<_, (&str, &str)> = records
+        .routes
+        .iter()
+        .map(|r| {
+            let short = r.route_short_name.as_deref().unwrap_or_default();
+            (Some(r.line), (short, r.route_long_name.as_deref().unwrap_or_default()))
+        })
+        .collect();
+    let of = |n: &gtfs_core::Notice| names.get(&n.line).copied().unwrap_or_default();
+    let same = matched
+        .iter()
+        .filter(|n| {
+            let (short, long) = of(n);
+            short.to_lowercase() == long.to_lowercase()
+        })
+        .count();
+    let examples: Vec<String> =
+        matched.iter().take(5).filter_map(|n| n.entity_id.clone()).collect();
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+
+    let mut summary = take_representative(&mut matched, resolver);
+    let (short, long) = of(&summary);
+    let example = summary.entity_id.take().unwrap_or_default();
+    summary.message = format!(
+        "The long name of {repeated} of {routes} routes contains the short name; on {same} of them the two names are the same (e.g. route '{example}': '{short}' / '{long}')."
+    );
+    summary.remediation = gtfs_core::intern_notice_text(
+        "Describe the route in route_long_name without its short name; where the two names are the same, leave route_long_name empty.",
+    );
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.scope_key = None;
+    summary.line = None;
+    summary.observed_value = Some(repeated.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "feed_summary");
+    details.insert("affected_routes", repeated.to_string());
+    details.insert("total_routes", routes.to_string());
+    details.insert("same_names", same.to_string());
+    details.insert("instance_count", repeated.to_string());
+    details.insert("example_route_id", example);
+    details.insert("example_short_name", short.to_string());
+    details.insert("example_long_name", long.to_string());
+    details.insert("example_routes", examples.join(","));
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
 }
 
 /// Short trips that keep their own finding, however few trips the feed has.
@@ -3176,6 +3242,10 @@ pub fn aggregate_feed_level_notices(
     {
         let _t = crate::timing::Timer::start("aggregate::route_texts");
         aggregate_missing_route_texts(all, records, &resolver);
+    }
+    {
+        let _t = crate::timing::Timer::start("aggregate::route_names");
+        aggregate_repeated_route_names(all, records, &resolver);
     }
     {
         let _t = crate::timing::Timer::start("aggregate::short_trips");
