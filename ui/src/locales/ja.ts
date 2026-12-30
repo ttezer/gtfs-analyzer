@@ -1897,6 +1897,9 @@ const ja: LocaleShape = {
     'producer.card.SHP_030.title': "停留所の距離はあるが形状の距離がありません",
     'producer.card.SHP_030.what': "停留所時刻で形状上の距離を使っていますが、経路形状に距離がなく、照合できません。",
     'producer.card.SHP_030.action': "形状にも同じ単位で距離を追加するか、停留所時刻から距離を削除してください。",
+    'producer.card.SHP_030.title_feed': "経路形状に距離がまったくありません",
+    'producer.card.SHP_030.what_feed': "{total}件の経路形状のうち{n}件に距離がありませんが、{k}便が停留所時刻で距離を使っています。アプリは停留所を線上に正しく置けません。例：{shape}。",
+    'producer.card.SHP_030.action_feed': "経路形状にも同じ単位で距離を出力するか、停留所時刻から距離を削除してください。",
     'producer.card.STM_001.title': "停留所時刻が路線に紐付いていません",
     'producer.card.STM_001.what': "{first_departure}に{first_stop}を出発し、{last_arrival}に{last_stop}に到着する{stop_count}停留所の便の時刻がありますが、この便には路線も運行カレンダーも定義されていません。",
     'producer.card.STM_001.action': "計画ソフトで、これらの停留所と時刻を使う便を見つけ、正しい運行カレンダーを割り当てて、路線に紐付けてください。",
@@ -4282,6 +4285,7 @@ const ja: LocaleShape = {
     'SHP_028.feed_summary': "{total_shapes}件のシェープのうち{affected_shapes}件で、shape_dist_traveledがすべての点で同じ値です（例：シェープ'{example_shape_id}'：{dist}）。列が入力されていないようです。",
     'SHP_029': "シェープ'{entity_id}'：連続する点が同じshape_dist_traveledを持ち、座標の差が非常に小さい（しきい値未満）です。",
     'SHP_030': "シェープ'{entity_id}'：stop_timesでshape_dist_traveledを使用していますが、shapes.txtの形状距離が不足しています。",
+    'SHP_030.feed_summary': "{total_shapes}件のシェープのうち{empty_shapes}件はshapes.txtにshape_dist_traveledがありませんが、そのうち{affected_shapes}件を使う{affected_trips}便がstop_times.txtで使用しています（例：シェープ'{example_shape_id}'）。",
     // FRQ
     'FRQ_001': "頻度のtrip_id'{entity_id}'がtrips.txtに見つかりません。",
     'FRQ_002': "頻度'{entity_id}'：start_time'{observed_value}'が無効です。",
@@ -5125,6 +5129,7 @@ const ja: LocaleShape = {
     'SHP_028.feed_summary': "各点にシェープに沿った距離を入力するか、shapes.txtとstop_times.txtのshape_dist_traveledを空にしてください。",
     'SHP_029': '増加するshape_dist_traveled値を割り当てるか、ほぼ重複するシェープ点を削除してください。',
     'SHP_030': 'stop_times.txtと同じ単位で、参照される形状のすべての点にshape_dist_traveledを追加するか、影響を受ける便からこの項目を一貫して削除してください。',
+    'SHP_030.feed_summary': "shapes.txtにもstop_times.txtと同じ単位でshape_dist_traveledを入力するか、stop_times.txtから削除してください。",
     // STM
     'STM_001': '有効なtrip_idを使用してください。',
     'STM_002': '有効なstop_idを使用してください。',

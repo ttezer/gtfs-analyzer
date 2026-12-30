@@ -1896,6 +1896,9 @@ const tr = {
     'producer.card.SHP_030.title': "Durak mesafesi var, güzergâh mesafesi yok",
     'producer.card.SHP_030.what': "Sefer durak saatlerinde güzergâh mesafesi kullanılmış ama güzergâh çiziminde mesafeler eksik; ikisi eşleştirilemez.",
     'producer.card.SHP_030.action': "Güzergâh çizimine de aynı birimle mesafe ekleyin ya da durak saatlerindeki mesafeleri kaldırın.",
+    'producer.card.SHP_030.title_feed': "Güzergâh çizimlerinde mesafe hiç yok",
+    'producer.card.SHP_030.what_feed': "{total} güzergâh çiziminin {n} tanesinde hiç mesafe yok ama {k} sefer durak saatlerinde mesafe kullanıyor; uygulamalar durakları çizgiye doğru yerleştiremez. Örneğin {shape}.",
+    'producer.card.SHP_030.action_feed': "Güzergâh çizimlerine de aynı birimle mesafe yazdırın ya da durak saatlerindeki mesafeleri kaldırtın.",
     'producer.card.STM_001.title': "Durak saatleri bir hatta bağlanmamış",
     'producer.card.STM_001.what': "{first_stop} (kalkış {first_departure}) ile {last_stop} (varış {last_arrival}) arasında {stop_count} duraklı bir seferin saatleri var, ama bu sefer hiçbir hatta ve çalışma takvimine bağlı değil.",
     'producer.card.STM_001.action': "Planlama yazılımında bu durak ve saatlerle çalışan seferi bulun, doğru çalışma takvimini atayın ve bir hatta bağlayın.",
@@ -4306,6 +4309,7 @@ const tr = {
     'SHP_028.feed_summary': "Her noktaya çizim boyunca mesafeyi yazın ya da shape_dist_traveled sütununu shapes.txt ve stop_times.txt dosyalarında boş bırakın.",
     'SHP_029': 'Ardışık shape noktalarına artan shape_dist_traveled değerleri atayın ya da yinelenen noktayı kaldırın.',
     'SHP_030': 'İlgili shape noktalarına stop_times.txt ile aynı birimde shape_dist_traveled ekleyin veya bu alanı ilgili trip\'lerin stop_times kayıtlarından tutarlı biçimde kaldırın.',
+    'SHP_030.feed_summary': "shape_dist_traveled değerini shapes.txt dosyasına da stop_times.txt ile aynı birimde yazın ya da stop_times.txt dosyasından kaldırın.",
     'STM_001': 'Geçerli bir trip_id kullanın.',
     'STM_002': 'Geçerli bir stop_id kullanın.',
     'STM_003': 'HH:MM:SS formatında arrival_time girin.',
@@ -7395,6 +7399,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Two consecutive points of shape \'{shape_id}\' have the same shape_dist_traveled ({da_v}) and a very small coordinate difference (below threshold).': '\'{shape_id}\' şeklinde art arda iki noktanın shape_dist_traveled ({da_v}) aynı, koordinat farkı çok küçük (eşik altı).',
   },
   'SHP_030': {
+    '{without} of {shapes} shapes have no shape_dist_traveled in shapes.txt, but {trips} trips on {found} of them use it in stop_times.txt (e.g. shape \'{example}\').': 'shapes.txt\'teki {shapes} çizimin {without} tanesinde hiç shape_dist_traveled yok, ama bunların {found} tanesini kullanan {trips} sefer stop_times.txt\'te kullanıyor (örneğin \'{example}\' çizimi).',
     '{affected_trips} trips using shape \'{shape_id}\' use shape_dist_traveled in stop_times.txt, but shapes.txt has no shape_dist_traveled on {missing}/{point_count} shape points.': '\'{shape_id}\' shape\'i kullanan {affected_trips} trip stop_times.txt\'te shape_dist_traveled kullanıyor, ancak shape noktalarının {missing}/{point_count} tanesinde shapes.txt shape_dist_traveled değeri eksik.',
   },
   'STM_001': {

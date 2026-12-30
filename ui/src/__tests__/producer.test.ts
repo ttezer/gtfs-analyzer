@@ -1873,6 +1873,19 @@ describe('Üretici kartı görünümü', () => {
     out = render(notice('a', 'SHP_029', 'INFO', { entity_type: 'Shape', entity_id: 'SA', details: { ...ctx, lat: '41', lon: '29', next_lat: '41.000005', next_lon: '29', dist: '500', apart_m: '0.55' } }));
     expect(out.html).toContain('aralarında yalnız 0,6 m var');
 
+    // SHP_030 as one finding for the feed: no shape has distances.
+    out = render(notice('a', 'SHP_030', 'MEDIUM', { entity_type: 'Feed', entity_id: null, observed_value: '6200', details: {
+      message_variant: 'feed_summary', affected_shapes: '6200', empty_shapes: '6241', total_shapes: '6245', affected_trips: '411794',
+      example_shape_id: 'SA', example_shapes: 'SA', example_0_shape_id: 'SA', example_0_routes: 'R1', example_0_example_trip_id: 'T1',
+      shape_point_count: '3', shape_points_with_dist: '0', shape_points_missing_dist: '3', affected_trip_count: '2', representative_trip_ids: 'T1',
+    } }));
+    expect(out.html).toContain('Güzergâh çizimlerinde mesafe hiç yok');
+    expect(out.html).toContain('6.245 güzergâh çiziminin 6.241 tanesinde hiç mesafe yok ama 411.794 sefer durak saatlerinde mesafe kullanıyor');
+    expect(out.html).toContain('Örneğin 10 hattının');
+    expect(out.html).toContain('mesafeleri kaldırtın');
+    expect(out.html).toContain('<tr><td>10 · Çarşı yönü · 06:00</td><td>T1</td></tr>');
+    expect(out.html).not.toContain('noktasından');
+
     // SHP_030: the trips using distances listed.
     out = render(notice('a', 'SHP_030', 'MEDIUM', { entity_type: 'Shape', entity_id: 'SA',
       details: { ...ctx, shape_point_count: '3', shape_points_missing_dist: '1', affected_trip_count: '1', representative_trip_ids: 'T1' } }));

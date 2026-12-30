@@ -1898,6 +1898,9 @@ const en: LocaleShape = {
     'producer.card.SHP_030.title': "Stop distance present, shape distance missing",
     'producer.card.SHP_030.what': "Trip stop times use shape distances but the route shape has none; the two cannot be matched.",
     'producer.card.SHP_030.action': "Add distances in the same unit to the shape, or remove the distances from the stop times.",
+    'producer.card.SHP_030.title_feed': "The shapes have no distances",
+    'producer.card.SHP_030.what_feed': "{n} of {total} shapes have no distances, but {k} trips use them in their stop times; apps cannot place the stops on the line correctly. For example, {shape}.",
+    'producer.card.SHP_030.action_feed': "Export distances in the same unit for the shapes too, or remove them from the stop times.",
     'producer.card.STM_001.title': "Stop times are not linked to a route",
     'producer.card.STM_001.what': "There are times for a {stop_count}-stop trip starting at {first_stop} at {first_departure} and ending at {last_stop} at {last_arrival}, but no route or service calendar is defined for this trip.",
     'producer.card.STM_001.action': "In the planning software, find the trip that uses these stops and times, assign its correct service calendar, and link it to a route.",
@@ -4290,6 +4293,7 @@ const en: LocaleShape = {
     'SHP_028.feed_summary': "In {affected_shapes} of {total_shapes} shapes, shape_dist_traveled has the same value at every point (e.g. shape '{example_shape_id}': {dist}); the column does not look filled in.",
     'SHP_029': "Shape '{entity_id}': consecutive points share the same shape_dist_traveled with a very small coordinate difference (below threshold).",
     'SHP_030': "Shape '{entity_id}': stop_times uses shape_dist_traveled but shape distances are missing in shapes.txt.",
+    'SHP_030.feed_summary': "{empty_shapes} of {total_shapes} shapes have no shape_dist_traveled in shapes.txt, but {affected_trips} trips on {affected_shapes} of them use it in stop_times.txt (e.g. shape '{example_shape_id}').",
     // FRQ
     'FRQ_001': "Frequency trip_id '{entity_id}' not found in trips.txt.",
     'FRQ_002': "Frequency '{entity_id}': start_time '{observed_value}' is invalid.",
@@ -4856,6 +4860,7 @@ const en: LocaleShape = {
     'SHP_028.feed_summary': "Write the distance along the shape at each point, or leave shape_dist_traveled empty in shapes.txt and stop_times.txt.",
     'SHP_029': 'Assign increasing shape_dist_traveled values, or remove the near-duplicate shape point.',
     'SHP_030': 'Add shape_dist_traveled to every point of the referenced shape using the same units as stop_times.txt, or remove the field consistently from the affected trips.',
+    'SHP_030.feed_summary': "Write shape_dist_traveled in shapes.txt too, in the unit of stop_times.txt, or remove it from stop_times.txt.",
     // STM
     'STM_008': 'Review stop_times.txt time values; times must increase monotonically across trips.',
     'STM_012': 'Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.',

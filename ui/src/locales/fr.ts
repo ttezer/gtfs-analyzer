@@ -1898,6 +1898,9 @@ const fr: LocaleShape = {
     'producer.card.SHP_030.title': "Distances aux arrêts sans distances de tracé",
     'producer.card.SHP_030.what': "Les horaires utilisent des distances de tracé mais le tracé n’en a pas ; impossible de les apparier.",
     'producer.card.SHP_030.action': "Ajoutez des distances au tracé dans la même unité, ou retirez-les des horaires.",
+    'producer.card.SHP_030.title_feed': "Les tracés n’ont aucune distance",
+    'producer.card.SHP_030.what_feed': "{n} tracés sur {total} n’ont aucune distance, mais {k} courses en utilisent dans leurs horaires ; les applications ne peuvent pas bien placer les arrêts sur la ligne. Par exemple, {shape}.",
+    'producer.card.SHP_030.action_feed': "Exportez aussi les distances des tracés dans la même unité, ou retirez-les des horaires.",
     'producer.card.STM_001.title': "Horaires non rattachés à une ligne",
     'producer.card.STM_001.what': "Les horaires d’une course de {stop_count} arrêts existent : elle part de {first_stop} à {first_departure} et arrive à {last_stop} à {last_arrival}, mais aucune ligne ni aucun calendrier n’est défini pour cette course.",
     'producer.card.STM_001.action': "Dans le logiciel de planification, trouvez la course qui utilise ces arrêts et ces horaires, attribuez-lui le bon calendrier, puis rattachez-la à une ligne.",
@@ -4292,6 +4295,7 @@ const fr: LocaleShape = {
     'SHP_028.feed_summary': "Dans {affected_shapes} tracés sur {total_shapes}, shape_dist_traveled a la même valeur à chaque point (p. ex. tracé « {example_shape_id} » : {dist}) ; la colonne ne semble pas renseignée.",
     'SHP_029': 'Tracé « {entity_id} » : des points consécutifs partagent le même shape_dist_traveled avec un écart de coordonnées très faible (sous le seuil).',
     'SHP_030': 'Tracé « {entity_id} » : stop_times utilise shape_dist_traveled mais les distances du tracé sont absentes de shapes.txt.',
+    'SHP_030.feed_summary': "{empty_shapes} tracés sur {total_shapes} n’ont pas de shape_dist_traveled dans shapes.txt, mais {affected_trips} courses sur {affected_shapes} d’entre eux l’utilisent dans stop_times.txt (p. ex. tracé « {example_shape_id} »).",
     // FRQ
     'FRQ_001': 'Le trip_id de fréquence « {entity_id} » est introuvable dans trips.txt.',
     'FRQ_002': 'Fréquence « {entity_id} » : start_time « {observed_value} » est invalide.',
@@ -4858,6 +4862,7 @@ const fr: LocaleShape = {
     'SHP_028.feed_summary': "Indiquez la distance le long du tracé à chaque point, ou laissez shape_dist_traveled vide dans shapes.txt et stop_times.txt.",
     'SHP_029': 'Attribuez des valeurs shape_dist_traveled croissantes, ou supprimez le point de tracé quasi identique.',
     'SHP_030': 'Ajoutez shape_dist_traveled à chaque point du tracé référencé, dans les mêmes unités que stop_times.txt, ou retirez ce champ de manière cohérente des courses concernées.',
+    'SHP_030.feed_summary': "Indiquez aussi shape_dist_traveled dans shapes.txt, dans l’unité de stop_times.txt, ou retirez-le de stop_times.txt.",
     // STM
     'STM_008': 'Vérifiez les valeurs horaires de stop_times.txt ; les heures doivent croître de façon monotone au fil de la course.',
     'STM_012': 'Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.',

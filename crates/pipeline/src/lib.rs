@@ -2538,6 +2538,72 @@ fn aggregate_unfilled_shape_distances(
     notices.insert(at, summary);
 }
 
+/// SHP_030 findings a feed may have before they become one.
+const SHAPES_WITHOUT_DISTANCE_FINDINGS: usize = 5;
+
+/// SHP_030 judges one shape each. Where at least nine of ten shapes have no distance at all,
+/// shapes.txt lacks the column: one summary with an example says so. Shapes with a few empty points
+/// keep their own findings, which name them.
+fn aggregate_shapes_without_distances(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let number = |n: &gtfs_core::Notice, key: &str| -> usize {
+        n.details.as_ref().and_then(|d| d.get(key)).and_then(|v| v.parse().ok()).unwrap_or(0)
+    };
+    let empty = |n: &gtfs_core::Notice| {
+        n.rule_id == "SHP_030" && number(n, "shape_points_with_dist") == 0
+    };
+    let found = notices.iter().filter(|n| empty(n)).count();
+    if found <= SHAPES_WITHOUT_DISTANCE_FINDINGS {
+        return;
+    }
+    // Index 0 is the empty shape_id.
+    let shapes = records.shape_interns.len().saturating_sub(1);
+    let mut has_distance = vec![false; shapes + 1];
+    if records.shapes.has_dist() {
+        for (point, dist) in records.shapes.iter_with_dist() {
+            has_distance[point.shape_idx() as usize] |= dist.is_some();
+        }
+    }
+    let without = has_distance[1..].iter().filter(|&&has| !has).count();
+    if without * 10 < shapes * 9 {
+        return;
+    }
+    let (first_position, mut matched) = extract_first(notices, empty);
+    // Every run names the same example.
+    matched.sort_by(|a, b| a.entity_id.cmp(&b.entity_id));
+    let trips: usize = matched.iter().map(|n| number(n, "affected_trip_count")).sum();
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+
+    let mut summary = take_representative(&mut matched, resolver);
+    let example = summary.entity_id.take().unwrap_or_default();
+    summary.message = format!(
+        "{without} of {shapes} shapes have no shape_dist_traveled in shapes.txt, but {trips} trips on {found} of them use it in stop_times.txt (e.g. shape '{example}')."
+    );
+    summary.remediation = gtfs_core::intern_notice_text(
+        "Write shape_dist_traveled in shapes.txt too, in the unit of stop_times.txt, or remove it from stop_times.txt.",
+    );
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.scope_key = None;
+    summary.observed_value = Some(found.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "feed_summary");
+    details.insert("affected_shapes", found.to_string());
+    details.insert("empty_shapes", without.to_string());
+    details.insert("total_shapes", shapes.to_string());
+    details.insert("affected_trips", trips.to_string());
+    details.insert("instance_count", found.to_string());
+    details.insert("example_shape_id", example.clone());
+    details.insert("example_shapes", example);
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
+}
+
 /// TRP_022 between trips of different agencies: merged feeds often repeat the block numbers of
 /// their sources, so the numbers are wrong, not the times. One summary with an example says so.
 /// Overlaps inside one agency keep their own findings.
@@ -3118,6 +3184,10 @@ pub fn aggregate_feed_level_notices(
     {
         let _t = crate::timing::Timer::start("aggregate::unfilled_shape_distances");
         aggregate_unfilled_shape_distances(all, records, &resolver);
+    }
+    {
+        let _t = crate::timing::Timer::start("aggregate::shapes_without_distances");
+        aggregate_shapes_without_distances(all, records, &resolver);
     }
     {
         let _t = crate::timing::Timer::start("aggregate::calendar_usage");

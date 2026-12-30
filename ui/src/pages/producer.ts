@@ -4034,11 +4034,12 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'SHP_009': case 'SHP_010': case 'SHP_012': case 'SHP_014': case 'SHP_015': case 'SHP_016': case 'SHP_017':
     case 'SHP_018': case 'SHP_019': case 'SHP_020': case 'SHP_021': case 'SHP_022': case 'SHP_023': case 'SHP_024':
     case 'SHP_025': case 'SHP_026': case 'SHP_028': case 'SHP_029': case 'SHP_030': {
-      const unfilled = g.ruleId === 'SHP_028' && n.details?.message_variant === 'feed_summary';
+      const unfilled = ['SHP_028', 'SHP_030'].includes(g.ruleId) && n.details?.message_variant === 'feed_summary';
       const raw = unfilled
-        ? t('producer.card.SHP_028.what_feed', {
-          n: localizedNumber(n.details!.affected_shapes || '—'), total: localizedNumber(n.details!.total_shapes || '—'),
+        ? t(`producer.card.${g.ruleId}.what_feed`, {
+          n: localizedNumber(n.details!.empty_shapes || n.details!.affected_shapes || '—'), total: localizedNumber(n.details!.total_shapes || '—'),
           shape: shapeText(shpContext(n).shape, shpContext(n).routes, result), dist: localizedNumber(n.details!.dist || '—'),
+          k: localizedNumber(n.details!.affected_trips || '—'),
         })
         : shpRuleText(n, result);
       if (!raw) return null;
