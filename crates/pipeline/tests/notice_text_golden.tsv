@@ -1399,7 +1399,6 @@ en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 06:01 stop_seq
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 06:01 stop_sequence 2-3: speed 836 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 32117 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 32291 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
-en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 32561 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 38949 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 4451 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
 en	STM_012	Unrealistic speed between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: speed 5014 km/h (straight-line lower bound) — physically impossible.	Verify stop_times.txt time values; two stops cannot be that far apart within the same minute.
@@ -1440,7 +1439,6 @@ en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_se
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 139.7 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 5352.8 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 5381.8 km.	Verify stops.txt coordinates and stop_times.txt sequence.
-en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 5426.9 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 55.6 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 6491.6 km.	Verify stops.txt coordinates and stop_times.txt sequence.
 en	STM_026	Excessive distance between stops	trip_id 'T1' departing 08:00 stop_sequence 1-2: distance 741.9 km.	Verify stops.txt coordinates and stop_times.txt sequence.
@@ -3093,7 +3091,6 @@ fr	STM_010	drop_off_type invalide	Course « T1 » : drop_off_type « 9�
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 2936 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 32117 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 32291 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
-fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 32561 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 38949 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 4451 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
 fr	STM_012	Vitesse irréaliste entre deux arrêts	Course « T1 » : vitesse irréaliste — 5014 km/h (limite : <= 700 km/h).	Vérifiez les valeurs horaires de stop_times.txt ; deux arrêts ne peuvent pas être aussi éloignés au sein de la même minute.
@@ -3130,7 +3127,6 @@ fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distanc
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 139.7 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 5352.8 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 5381.8 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
-fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 5426.9 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 55.6 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 6491.6 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
 fr	STM_026	Distance excessive entre deux arrêts	Course « T1 » : distance excessive entre arrêts — 741.9 km (limite : <= 50 km).	Vérifiez les coordonnées de stops.txt et la séquence de stop_times.txt.
@@ -4748,7 +4744,6 @@ ja	STM_010	drop_off_typeが無効	便'T1'：drop_off_type'9'が無効です。	�
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 2936 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 32117 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 32291 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
-ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 32561 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 38949 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 4451 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
 ja	STM_012	非現実的な速度	便'T1'：非現実的な速度 — 5014 km/h（制限：<= 700 km/h）。	stop_times.txtの時刻値を確認してください。同じ分内に2つの停留所がそれほど離れることはできません。
@@ -4785,7 +4780,6 @@ ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大�
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 139.7 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 5352.8 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 5381.8 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
-ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 5426.9 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 55.6 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 6491.6 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
 ja	STM_026	停留所間距離が超過	便'T1'：停留所間の距離が過大です — 741.9 km（制限：<= 50 km）。	stops.txtの座標とstop_times.txtの順序を確認してください。
@@ -6512,7 +6506,6 @@ tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 06:01 kalkışlı
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası geçiş süresi sıfır ama mesafe 13.9 km — aynı dakika içinde kapatılamaz (≥ 836 km/h gerekirdi, eşik 120 km/h).	stop_times.txt zaman değerlerini doğrulayın; iki durak aynı dakikaya yazılmış ama aralarındaki mesafe bir dakikada alınamaz.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 32117 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 32291 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
-tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 32561 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 38949 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 4451 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
 tr	STM_012	Duraklar arası hız gerçekçi değil	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası hız 5014 km/h (kuş uçuşu alt sınır) — fiziksel olarak imkansız.	stop_times.txt zaman ve stops.txt koordinat verilerini doğrulayın.
@@ -6552,7 +6545,6 @@ tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 139.7 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 5352.8 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 5381.8 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
-tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 5426.9 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 55.6 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 6491.6 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.
 tr	STM_026	Durak arası mesafe aşırı uzun	trip_id 'T1' 08:00 kalkışlı stop_sequence 1-2 arası mesafe 741.9 km.	stops.txt koordinatlarını ve stop_times.txt sırasını doğrulayın.

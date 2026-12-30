@@ -12355,6 +12355,68 @@ fn trp022_leaves_exact_copies_to_trp036() {
     assert_eq!(of("TRP_036"), ["4"], "A2, C, C2 and S repeat A");
 }
 
+/// A stop at 0,0 is reported by GEO_016. In one feed 2,409 such stops also gave 7,852 of 7,999
+/// "physically impossible" legs of some 5,800 km, with the advice to check the times.
+#[test]
+fn speed_checks_do_not_measure_to_a_stop_at_zero_zero() {
+    const SPEED: [&str; 5] = ["STM_012", "STM_014", "OPR_008", "STM_026", "STM_061"];
+    // Four trips in London, near longitude 0, that call at the stops BAD and BAD2.
+    let found = |bad: &str, bad2: &str| -> Vec<String> {
+        let stops = format!(
+            "stop_id,stop_name,stop_lat,stop_lon\nA,Alpha,51.500,-0.050\nB,Beta,51.510,-0.040\n\
+             C,Gamma,51.520,0.030\nD,Delta,51.530,0.040\nBAD,Epsilon,{bad}\nBAD2,Zeta,{bad2}\n"
+        );
+        let mut trips = String::from("route_id,service_id,trip_id\n");
+        let mut times = String::from("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        for (trip, rows) in [
+            // Minutes to and from the stop: over 700 km/h.
+            ("T1", "A 08:00:00,B 08:02:00,BAD 08:06:00,C 08:10:00,D 08:12:00"),
+            // Twelve hours each way: some 480 km/h.
+            ("T2", "A 04:00:00,BAD 16:00:00,D 28:00:00"),
+            // The stop ends a stretch whose other stops have no times, or lies inside one.
+            ("T3", "A 09:00:00,B ,BAD 09:10:00"),
+            ("T4", "A 10:00:00,BAD ,D 10:30:00,BAD 11:00:00,BAD2 11:05:00"),
+        ] {
+            trips += &format!("R1,SVC1,{trip}\n");
+            for (i, row) in rows.split(',').enumerate() {
+                let (stop, time) = row.split_once(' ').unwrap();
+                times += &format!("{trip},{time},{time},{stop},{i}\n");
+            }
+        }
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "stops.txt" | "trips.txt" | "stop_times.txt"));
+        files.push(("stops.txt", stops.as_bytes()));
+        files.push(("trips.txt", trips.as_bytes()));
+        files.push(("stop_times.txt", times.as_bytes()));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r.notices.iter().map(|n| n.rule_id.to_string()).collect()
+    };
+    let has = |rules: &[String], id: &str| rules.iter().any(|r| r == id);
+
+    let placeholder = found("0,0", "0,0");
+    for rule in SPEED {
+        assert!(!has(&placeholder, rule), "{rule} measured to 0,0");
+    }
+    assert_eq!(placeholder.iter().filter(|r| *r == "GEO_016").count(), 2);
+    // Two different stops at one place are still named.
+    assert!(has(&placeholder, "STM_021"));
+    let near = found("0.05,0.05", "0,0");
+    assert!(!has(&near, "STM_021"));
+    for rule in SPEED {
+        assert!(!has(&near, rule), "{rule} measured to a stop near 0,0");
+    }
+
+    // Any other wrong place is still measured, also on the equator or the zero meridian.
+    for wrong in ["10,10", "0.2,0.01", "0.01,0.2"] {
+        let rules = found(wrong, wrong);
+        for rule in SPEED {
+            assert!(has(&rules, rule), "{rule} is missing for a stop at {wrong}");
+        }
+    }
+    // With the stop in its real place nothing is wrong.
+    assert!(!has(&found("51.525,0.035", "51.526,0.036"), "STM_012"));
+}
+
 /// Stops a few hundred metres apart are often given the same minute: 101 of the 107 findings of
 /// one feed were such trips, like 167 m in "0 seconds".
 #[test]

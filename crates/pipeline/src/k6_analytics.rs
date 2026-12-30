@@ -3550,7 +3550,11 @@ fn check_speed_and_duration<'a>(
             // ── STM_014 / OPR_008: speed anomaly ─────────────────────────────────
             // Per-trip coordinate buffer: query each stop once.
             coords_buf.clear();
-            coords_buf.extend(stimes.iter().map(coord_of));
+            // A placeholder at 0,0 is no place to measure from: GEO_016 reports the stop, and every
+            // leg to it would only repeat that fault as an impossible speed.
+            coords_buf.extend(
+                stimes.iter().map(|st| coord_of(st).filter(|&(la, lo)| la.abs() >= 0.1 || lo.abs() >= 0.1)),
+            );
             arc_buf.clear();
             if let Some(shape) = trip_shape {
                 arc_buf.extend(
@@ -3743,7 +3747,11 @@ fn check_speed_and_duration<'a>(
                 // checked before the time guards below, like STM_035: rows without times or with
                 // one shared time used to hide the pair. The stops' own positions decide;
                 // shape_dist_traveled can differ between them (mdb-508, mdb-914).
-                if coords_buf[i].is_some() && coords_buf[i + 1].is_some() && leg_buf[i] < 1e-6 {
+                if leg_buf[i] < 1e-6
+                    && coord_of(a).zip(coord_of(b)).is_some_and(|(from, to)| {
+                        haversine_km(from.0, from.1, to.0, to.1) < 1e-6
+                    })
+                {
                     let mut n = k6_notice(
                         ctr, "STM_021", EntityType::Trip,
                         Some(trip_id.to_string()), Some(trip_id.to_string()),
