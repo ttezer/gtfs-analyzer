@@ -408,9 +408,12 @@ jobs:
           import hashlib
           import json
           import os
+          import sys
           from pathlib import Path
 
           root = Path("benchmark/audit_all")
+          sys.path.insert(0, str(root))
+          from run_shard import BENCH_DATE, MD_DATE
           manifest = root / "final/corpus-manifest.json"
           provenance = {
               "schema_version": 1,
@@ -430,8 +433,9 @@ jobs:
               "analyzer_profiles": os.environ["AUDIT_PROFILES"].split(","),
               "analyzer_command": [
                   "gtfs-analyzer", "validate", "<feed.zip>", "--json", "--lang", "en",
-                  "--today", "20260820", "--output", "report.json",
+                  "--today", BENCH_DATE, "--output", "report.json",
               ],
+              "mobilitydata_date": MD_DATE,
           }
           out = root / "final/provenance.json"
           out.write_text(json.dumps(provenance, indent=2, sort_keys=True) + "\n")

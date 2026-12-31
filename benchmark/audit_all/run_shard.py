@@ -23,8 +23,10 @@ DOWNLOAD_TIMEOUT=300
 # job. The limit was NOT REMOVED—unbounded downloads consume runner disk and leave the feed
 # "hung" rather than "failed".
 MAX_DOWNLOAD=2_500_000_000
-BENCH_DATE="20260820"
-MD_DATE="2026-08-20"
+# The day both validators judge every feed by. It is fixed so that runs compare, but a stale day
+# raises no error: calendars that began since then look like future ones.
+BENCH_DATE="20261230"
+MD_DATE=f"{BENCH_DATE[:4]}-{BENCH_DATE[4:6]}-{BENCH_DATE[6:]}"
 ANALYZER_PROFILES=("auto","v3","v4")
 
 def slurp(p,limit=6000):

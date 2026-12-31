@@ -54,10 +54,11 @@ Eski `benchmark/auditall/` yığını #152'de emekliye ayrıldı — diriltme.
 ## 2. Koşmadan önce güncellenecek şeyler
 
 > ⚠️ `--manifest` `0acf6129`'dan beri main'de kalıcıdır ve 5. koşumda çalıştı. Ama
-> `BENCH_DATE`/`MD_DATE` hâlâ `20260819`'dadır: **6. koşum başka bir gün yapılırsa tarih
-> ÇEKİLMEZSE hata vermez, sessizce yanlış verdikt üretir.**
+> `BENCH_DATE` elle çekilir: 6.–49. koşumlar `20260820`'de kaldı, sonradan başlayan takvimler
+> "gelecekte" göründü. 2026-12-31'de `20261230` yapıldı. **Tarih değişen koşumda takvim
+> kuralları bir öncekiyle doğrudan KIYASLANMAZ.**
 
-1. **`benchmark/audit_all/run_shard.py` → `BENCH_DATE` ve `MD_DATE`.**
+1. **`benchmark/audit_all/run_shard.py` → `BENCH_DATE`** (`MD_DATE` ve provenance ondan türer).
    Gerçek koşum tarihine çek. `BENCH_DATE` Analyzer'ın `--today` bayrağına, `MD_DATE`
    MobilityData'nın `-d` bayrağına gider. Tarihe bağlı kurallar (`CAL_013`, `CAL_024`,
    `FIN_010`, `FIN_019`, `TRP_023`) bu değere göre ölçer.
