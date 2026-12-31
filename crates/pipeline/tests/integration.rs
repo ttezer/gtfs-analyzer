@@ -9229,7 +9229,7 @@ fn geo_002_does_not_trust_a_day_added_by_mistake() {
 #[test]
 fn geo_002_clears_the_station_of_a_stop_in_place() {
     // A trip reaches platform P1. Its station and the platform beside it have no trips; P3 has the
-    // same station but lies 20 km away, and X is a stop of its own next to P1.
+    // same station but lies 20 km away. X is a stop of its own that no trip uses: under 1,500 km.
     let mut files = base_files();
     files[1] = ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\nS1,A,41.0,29.0,,\nS2,B,41.1,29.1,,\nS3,C,41.2,29.2,,\nS4,D,41.3,29.2,,\nS5,E,41.4,29.2,,\nS6,F,41.5,29.2,,\nS7,G,41.6,29.2,,\nP1,P,44.0,29.0,0,ST\nST,P,44.001,29.0,1,\nP2,P,44.002,29.0,0,ST\nP3,P,44.18,29.0,0,ST\nX,X,44.003,29.0,0,\n");
     let reported = |second: &str| -> Vec<String> {
@@ -9246,8 +9246,32 @@ fn geo_002_clears_the_station_of_a_stop_in_place() {
             other => panic!("ValidateResult::Ok expected, got: {other:?}"),
         }
     };
-    assert_eq!(reported("13:00:00"), ["P3", "X"]);
-    assert_eq!(reported("08:30:00"), ["P1", "P2", "P3", "ST", "X"]);
+    assert_eq!(reported("13:00:00"), ["P3"]);
+    assert_eq!(reported("08:30:00"), ["P1", "P2", "P3", "ST"]);
+}
+
+#[test]
+fn geo_002_gives_a_stop_that_no_trip_uses_a_larger_distance() {
+    // NEAR lies about 330 km from the median, WRONG about 3,900 km; ENT is an entrance of the
+    // station whose platform P has trips, all 330 km away and out of reach in ten minutes.
+    let mut files = base_files();
+    files[1] = ("stops.txt", b"stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\nS1,A,41.0,29.0,,\nS2,B,41.1,29.1,,\nS3,C,41.2,29.2,,\nS4,D,41.3,29.2,,\nS5,E,41.4,29.2,,\nS6,F,41.5,29.2,,\nS7,G,41.6,29.2,,\nS8,H,41.6,29.3,,\nNEAR,N,44.2,29.0,,\nWRONG,W,6.0,29.0,,\nST,P,44.2,29.5,1,\nP,P,44.2,29.5,0,ST\nENT,P,44.2,29.5,2,ST\n");
+    let reported = |files: &[(&'static str, &[u8])]| -> Vec<String> {
+        match run(files) {
+            ValidateResult::Ok(vr) => {
+                let far = vr.notices.iter().filter(|n| n.rule_id == "GEO_002");
+                let mut ids: Vec<String> = far.filter_map(|n| n.entity_id.as_deref().map(String::from)).collect();
+                ids.sort();
+                ids
+            }
+            other => panic!("ValidateResult::Ok expected, got: {other:?}"),
+        }
+    };
+    files[4] = ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,P,2\n");
+    assert_eq!(reported(&files), ["ENT", "P", "ST", "WRONG"]);
+    // Without stop times nobody knows which stops are unused.
+    files[4] = ("stop_times.txt", b"trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+    assert_eq!(reported(&files), ["ENT", "NEAR", "P", "ST", "WRONG"]);
 }
 
 #[test]
@@ -12405,20 +12429,28 @@ fn dq_021_summary_names_conflicting_calendar_dates() {
     let n = summary(CONFLICT);
     assert_eq!(
         n.message,
-        "calendar_dates.txt has 1 primary key duplicate; on 1 date the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
+        "Repeated dates in calendar_dates.txt: 2 (services affected: 1). Dates written as both added (exception_type 1) and removed (2), so whether the service runs that day is undefined: 1."
     );
     assert_eq!(n.details.as_ref().and_then(|d| d.get("conflicting_dates")).map(String::as_str), Some("1"));
+    // The number stays the services: the planner card and JSON readers use it.
+    assert_eq!(n.observed_value.as_deref(), Some("1"));
+    // French and Japanese name the undefined date too.
+    for lang in [gtfs_core::i18n::Lang::Fr, gtfs_core::i18n::Lang::Ja] {
+        let mut other = n.clone();
+        gtfs_core::i18n::Translator::new(lang).unwrap().unwrap().translate(&mut other);
+        assert!(other.message.contains("exception_type 1") && !other.message.contains('{'), "{}", other.message);
+    }
     let tr = gtfs_core::i18n::Translator::new(gtfs_core::i18n::Lang::Tr).unwrap().unwrap();
     let mut turkish = n;
     tr.translate(&mut turkish);
     assert!(
-        turkish.message.starts_with("calendar_dates.txt içinde 1 birincil anahtar yinelenmesi var; 1 tarihte"),
+        turkish.message.starts_with("calendar_dates.txt içinde birden çok kez yazılmış tarih: 2 (etkilenen hizmet: 1). Hem eklenmiş"),
         "{}",
         turkish.message
     );
     static SAME: &[u8] = b"service_id,date,exception_type\nSVC1,20260602,1\nSVC1,20260602,1\n";
     let plain = summary(SAME);
-    assert_eq!(plain.message, "1 primary key duplicate was found in calendar_dates.txt.");
+    assert_eq!(plain.message, "Repeated dates in calendar_dates.txt: 1 (services affected: 1).");
     assert!(plain.details.as_ref().and_then(|d| d.get("conflicting_dates")).is_none());
 }
 

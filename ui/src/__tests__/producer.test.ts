@@ -1604,9 +1604,9 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('„Okul“ durağının sokaktan erişim bilgisi „7“; bu alan yalnız 0 (istasyonun içinden erişilir) ya da 1 (doğrudan sokaktan erişilir) olabilir. Bu durağa 12 sefer uğruyor (10).');
 
     // STP_029: the far parent and a nearer station, in the text, the table and on the map.
-    out = render(notice('a', 'STP_029', 'MEDIUM', { entity_type: 'Stop', entity_id: 'S2', observed_value: '2900m', expected_value: '≤ 150m',
+    out = render(notice('a', 'STP_029', 'MEDIUM', { entity_type: 'Stop', entity_id: 'S2', observed_value: '2900m', expected_value: '≤ 300m',
       details: { parent_id: 'ST', nearest_station_id: 'ST2', nearest_station_m: '110', ...ctx } }));
-    expect(out.html).toContain('„Okul“ durağı bağlı olduğu „Gar“ istasyonundan 2,9 km uzakta; bir istasyonun peronu bu kadar uzakta olmamalı (sınır 150 m). 110 m ötedeki „Yeni Gar“ istasyonu kastedilmiş olabilir.');
+    expect(out.html).toContain('„Okul“ durağı bağlı olduğu „Gar“ istasyonundan 2,9 km uzakta; bir istasyonun peronu bu kadar uzakta olmamalı (sınır 300 m). 110 m ötedeki „Yeni Gar“ istasyonu kastedilmiş olabilir.');
     expect(out.html).toContain('<tr><td>Yeni Gar</td><td>Daha yakın istasyon</td><td>110 m</td></tr>');
     expect(out.map.opts?.pins.filter(p => p.primary)).toHaveLength(3);
 

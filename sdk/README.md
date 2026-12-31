@@ -283,7 +283,7 @@ The values below are the default thresholds used by the `0.26.0` validator engin
 | `stop_too_close_m` | `5` | Duplicate/too-close stop threshold. |
 | `stop_far_from_shape_m` | `100` | Stop-to-shape distance threshold. |
 | `stop_far_from_shape_m_rail` | `200` | Rail stop-to-shape threshold. |
-| `stop_far_from_parent_m` | `150` | Stop-to-parent distance threshold. |
+| `stop_far_from_parent_m` | `300` | Stop-to-parent distance threshold. |
 | `feed_expiry_warning_days` | `30` | Calendar expiry warning window. |
 | `feed_info_expiry_warning_days` | `7` | `feed_info` expiry warning window. |
 | `service_gap_days` | `7` | Short-service threshold. |

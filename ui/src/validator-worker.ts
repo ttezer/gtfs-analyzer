@@ -118,14 +118,15 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     // Custom fields on Error subclasses may be lost by the Worker's structured clone;
     // always send a plain FatalError object to the UI.
     if (error !== null && typeof error === 'object' && 'code' in error) {
-      const candidate = error as { code: FatalError['code']; message?: unknown };
+      const candidate = error as { code: FatalError['code']; message?: unknown; detail?: string };
       send<ResultMsg>({
         id: req.id,
         type: 'result',
         ok: false,
         error: {
           code: candidate.code,
-          message: error instanceof Error ? error.message : String(candidate.message ?? error),
+          // The SDK's message is a general sentence; the engine's own text is in `detail`.
+          message: candidate.detail ?? (error instanceof Error ? error.message : String(candidate.message ?? error)),
         },
       });
       return;

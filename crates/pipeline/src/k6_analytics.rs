@@ -6139,6 +6139,25 @@ fn check_geo_stop_analytics(
             .collect();
         let served = far_stops_in_place(records, config, stop_times, &far);
 
+        // A stop whose station no trip uses cannot be checked against the timetable, and most such
+        // stops lie where they should: on the local corpus (2026-12-31) 69 of 77, up to 1,206 km
+        // away, while the 8 wrong ones start at 6,700 km. They need a larger distance. Without a
+        // complete stop_times.txt nobody knows which stops are unused.
+        const GEO002_UNUSED_MIN_KM: f64 = 1500.0;
+        fn station_of(s: &crate::k2::stops::StopRecord) -> &str {
+            let parent = s.row.get("parent_station").map(|p| p.trim());
+            parent.filter(|p| !p.is_empty()).unwrap_or(s.stop_id.as_str())
+        }
+        let used_stations: Option<FxHashSet<&str>> = (!far.is_empty()
+            && !stop_times.stop_id_to_idx.is_empty()
+            && !stop_times_incomplete(records))
+        .then(|| {
+            let used = |s: &&crate::k2::stops::StopRecord| {
+                stop_times.stop_id_to_idx.contains_key(s.stop_id.as_str())
+            };
+            records.stops.iter().filter(used).map(station_of).collect()
+        });
+
         for stop in &records.stops {
             if stop.stop_id.is_empty() {
                 continue;
@@ -6154,6 +6173,8 @@ fn check_geo_stop_analytics(
             }
             // Stops above the threshold → potential coordinate error.
             let d = haversine_km(med_lat, med_lon, lat, lon);
+            let unused = used_stations.as_ref().is_some_and(|used| !used.contains(station_of(stop)));
+            let threshold_km = if unused { threshold_km.max(GEO002_UNUSED_MIN_KM) } else { threshold_km };
             if d > threshold_km && !served.contains(stop.stop_id.as_str()) {
                 let mut n = k6_notice(
                     ctr,
@@ -10151,8 +10172,11 @@ fn check_data_quality(
                         dates.len()
                     ),
                     "Each (service_id, date) pair must appear only once in calendar_dates.txt.");
-                // Carried to the file summary (`aggregate_dq021`), whose message would otherwise
-                // hide the conflicting dates among harmless repeats (2026-12-16).
+                // Carried to the file summary (`aggregate_dq021`): it counts services, and its
+                // message gives the dates and names the conflicting ones (2026-12-16, 2026-12-31).
+                n.details
+                    .get_or_insert_with(Default::default)
+                    .insert("repeated_dates", dates.len().to_string());
                 if !conflicting.is_empty() {
                     n.details
                         .get_or_insert_with(Default::default)
@@ -26554,6 +26578,8 @@ assert_eq!(
         let at = |h, m| Some((h, m, 0));
         let north = (44.0, 29.0);
         let both = ["F", "G"];
+        // No trip uses G in these cases: 340 km is too near for an unused stop.
+        let only_f = ["F"];
         let none: [&str; 0] = [];
         const BUS: u32 = 3;
 
@@ -26575,9 +26601,9 @@ assert_eq!(
         assert_eq!(reported(1100, &[flight], north), none);
         // Both steps must be possible, whichever comes first.
         let back: &[Call] = &[("C", at(8, 0)), ("F", at(12, 0)), ("D", at(12, 30))];
-        assert_eq!(reported(BUS, &[back], north), both);
+        assert_eq!(reported(BUS, &[back], north), only_f);
         let out: &[Call] = &[("C", at(8, 0)), ("F", at(8, 30)), ("D", at(12, 30))];
-        assert_eq!(reported(BUS, &[out], north), both);
+        assert_eq!(reported(BUS, &[out], north), only_f);
         // One possible trip is enough.
         assert_eq!(reported(BUS, &[back, chain], north), none);
         // A stop without a time shares the time of the timed stops around it.
@@ -26585,13 +26611,13 @@ assert_eq!(
         assert_eq!(reported(BUS, &[&untimed(12)], north), none);
         assert_eq!(reported(BUS, &[&untimed(9)], north), both);
         let no_end: &[Call] = &[("C", at(8, 0)), ("F", None)];
-        assert_eq!(reported(BUS, &[no_end], north), both, "no time at the far stop");
+        assert_eq!(reported(BUS, &[no_end], north), only_f, "no time at the far stop");
         // Times that run backwards leave no time for the way.
         let backwards: &[Call] = &[("C", at(12, 0)), ("F", at(8, 0))];
-        assert_eq!(reported(BUS, &[backwards], north), both);
+        assert_eq!(reported(BUS, &[backwards], north), only_f);
         // A coordinate outside the globe is never in the right place.
         let far_out = (north.0, north.1 + 360.0);
-        assert_eq!(reported(BUS, &[&chain[..2]], far_out), both);
+        assert_eq!(reported(BUS, &[&chain[..2]], far_out), only_f);
     }
 
     #[test]
@@ -27208,6 +27234,26 @@ assert_eq!(
             !result.notices.iter().any(|n| n.rule_id == "STP_029"),
             "yakın durak STP_029 üretmemeli"
         );
+    }
+
+    #[test]
+    fn stp_029_allows_300_m() {
+        let fires = |lat: f64| -> bool {
+            let mut parent = stop("PS1", 41.0, 29.0);
+            parent.location_type = Some(1);
+            let mut child = stop("S1", lat, 29.0);
+            child.row.insert("parent_station".to_string(), "PS1".to_string());
+            let records = records_with(
+                vec![parent, child],
+                vec![route("R1", 3)],
+                vec![trip("T1", "R1")],
+                vec![stoptime("T1", 1, "S1", (8, 0, 0), (8, 0, 0), 2)],
+            );
+            let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+            result.notices.iter().any(|n| n.rule_id == "STP_029")
+        };
+        assert!(!fires(41.0026), "about 289 m");
+        assert!(fires(41.0028), "about 311 m");
     }
 
     #[test]

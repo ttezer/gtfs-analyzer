@@ -4613,6 +4613,8 @@ const en: LocaleShape = {
     'DQ_019.summary': "{affected_records} values of '{field}' are all lower case ({distinct_values} distinct), e.g. {example_values}.",
     'DQ_020':  "Recommended field '{field}' is missing or empty in '{file}' ({observed_value} rows).",
     'DQ_021':  "{observed_value} duplicate primary-key findings in '{entity_id}'.",
+    'DQ_021.dates': "Repeated dates in {entity_id}: {repeated_dates} (services affected: {affected_duplicates}).",
+    'DQ_021.dates_conflict': "Repeated dates in {entity_id}: {repeated_dates} (services affected: {affected_duplicates}). Dates written as both added (exception_type 1) and removed (2), so whether the service runs that day is undefined: {conflicting_dates}.",
     'DQ_022':  "{observed_value} of stops share the same stop_name — possible placeholder or test data.",
     // VAT
     'VAT_001': "Routes '{entity_id}' and '{route_b}' share most stops ({observed_value}); identical trips on the same days: {identical_trips} — probable duplicate.",

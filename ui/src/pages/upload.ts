@@ -29,7 +29,7 @@ const CONFIG_KEYS: Array<{ key: string; type: 'float' | 'int'; def: number; min:
   { key: 'max_shape_jump_km',        type: 'float', def: 10,   min: 1,    max: 50   },
   { key: 'stop_too_close_m',         type: 'float', def: 5,    min: 1,    max: 20   },
   { key: 'stop_far_from_shape_m',    type: 'float', def: 100,  min: 20,   max: 500  },
-  { key: 'stop_far_from_parent_m',   type: 'float', def: 100,  min: 10,   max: 1000 },
+  { key: 'stop_far_from_parent_m',   type: 'float', def: 300,  min: 10,   max: 1000 },
   { key: 'feed_expiry_warning_days', type: 'int',   def: 30,   min: 1,    max: 60   },
   { key: 'service_gap_days',         type: 'int',   def: 7,    min: 3,    max: 30   },
   { key: 'big_gap_days',             type: 'int',   def: 14,   min: 7,    max: 60   },

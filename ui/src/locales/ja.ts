@@ -4607,6 +4607,8 @@ const ja: LocaleShape = {
     'DQ_019.summary': "'{field}'の値{affected_records}件がすべて小文字です（異なる値{distinct_values}件、例: {example_values}）。",
     'DQ_020':  "'{file}'の推奨フィールド'{field}'がないか空です（{observed_value}行）。",
     'DQ_021':  "{entity_id}で主キーの重複が{observed_value}件あります。",
+    'DQ_021.dates': "{entity_id}で複数回書かれた日付：{repeated_dates}件（対象の運行サービス：{affected_duplicates}件）。",
+    'DQ_021.dates_conflict': "{entity_id}で複数回書かれた日付：{repeated_dates}件（対象の運行サービス：{affected_duplicates}件）。追加（exception_type 1）と削除（2）の両方で書かれ、その日の運行が不明な日付：{conflicting_dates}件。",
     'DQ_022':  "停留所の{observed_value}が同じstop_name値を共有しています — プレースホルダー/テストデータの可能性があります。",
     // VAT
     'VAT_001': "路線'{entity_id}'と'{route_b}'はほとんどの停留所を共有し（{observed_value}）、同じ日に同一の便が{identical_trips}便あります — 重複の可能性が高いです。",

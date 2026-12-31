@@ -915,8 +915,7 @@ en	FTR_008	transfer_count invalid	transfer_count must be -1 or a positive intege
 en	FTR_009	transfer_count required when leg groups equal	transfer_count is required when from_leg_group_id equals to_leg_group_id. (id: LG1)	Enter transfer_count (-1 unlimited or a positive value).
 en	FTR_010	transfer_count forbidden when leg groups differ	transfer_count cannot be defined when from_leg_group_id differs from to_leg_group_id. (id: LG1)	Remove transfer_count or make the leg groups equal.
 en	FTR_011	duration_limit set but duration_limit_type missing	duration_limit_type must also be set when duration_limit is defined. (id: LG1)	Fill duration_limit_type (0–3) or remove duration_limit.
-en	GEO_002	Stop too far from feed median	Stop 'E' (code: 'S5') is 935km from the feed median (threshold 200km) — it may be a coordinate error.	Verify stop_lat and stop_lon values.
-en	GEO_002	Stop too far from feed median	Stop 'Far' (code: 'S3') is 3901km from the feed median (threshold 200km) — it may be a coordinate error.	Verify stop_lat and stop_lon values.
+en	GEO_002	Stop too far from feed median	Stop 'Far' (code: 'S3') is 3901km from the feed median (threshold 1500km) — it may be a coordinate error.	Verify stop_lat and stop_lon values.
 en	GEO_002	Stop too far from feed median	Stop 'Iso1' (code: 'S5') is 3921km from the feed median (threshold 200km) — it may be a coordinate error.	Verify stop_lat and stop_lon values.
 en	GEO_002	Stop too far from feed median	Stop 'Iso2' (code: 'S6') is 3919km from the feed median (threshold 200km) — it may be a coordinate error.	Verify stop_lat and stop_lon values.
 en	GEO_006	Large jump in shape	Shape 'SH1' jumps 11.12km in segment 0→1 — threshold 10km.	Add intermediate shape points to close the large gap.
@@ -1596,9 +1595,9 @@ en	STP_024	stop_access outside K2 compatibility range	Stop 'S2' has an invalid s
 en	STP_026	stop_access invalid value	stop_access '2' is an invalid enum value. (id: S1)	Use 0 or 1 for stop_access.
 en	STP_026	stop_access invalid value	stop_access '5' is an invalid enum value. (id: S1)	Use 0 or 1 for stop_access.
 en	STP_028	stop_code too long	Stop 'S1' has a stop_code of 52 characters; it exceeds 50 characters.	Keep stop_code under 50 characters.
-en	STP_029	Stop inside station but coordinate too far	Stop with code 'S1' ('Stop1') is 69558m from its parent station (ST1) (threshold: 150m).	Fix the stop coordinates or the parent_station reference.
-en	STP_029	Stop inside station but coordinate too far	Stop with code 'S2' ('Platform2') is 13927m from its parent station (ST) (threshold: 150m).	Fix the stop coordinates or the parent_station reference.
-en	STP_029	Stop inside station but coordinate too far	Stop with code 'S2' ('Stop2') is 13927m from its parent station (S1) (threshold: 150m).	Fix the stop coordinates or the parent_station reference.
+en	STP_029	Stop inside station but coordinate too far	Stop with code 'S1' ('Stop1') is 69558m from its parent station (ST1) (threshold: 300m).	Fix the stop coordinates or the parent_station reference.
+en	STP_029	Stop inside station but coordinate too far	Stop with code 'S2' ('Platform2') is 13927m from its parent station (ST) (threshold: 300m).	Fix the stop coordinates or the parent_station reference.
+en	STP_029	Stop inside station but coordinate too far	Stop with code 'S2' ('Stop2') is 13927m from its parent station (S1) (threshold: 300m).	Fix the stop coordinates or the parent_station reference.
 en	STP_030	Parent station has no child stops	Station with code 'B' ('Pépinière') has no platform — no stop (location_type=0) uses it as parent_station; only entrance/node records may be linked.	Populate parent_station for physical stops belonging to this station, or remove the station.
 en	STP_030	Parent station has no child stops	Station with code 'S1' ('Station') has no platform — no stop (location_type=0) uses it as parent_station; only entrance/node records may be linked.	Populate parent_station for physical stops belonging to this station, or remove the station.
 en	STP_030	Parent station has no child stops	Station with code 'S1' ('Stop1') has no platform — no stop (location_type=0) uses it as parent_station; only entrance/node records may be linked.	Populate parent_station for physical stops belonging to this station, or remove the station.
@@ -2689,7 +2688,6 @@ fr	FTR_010	transfer_count interdit lorsque les groupes de trajets diffèrent	Rè
 fr	FTR_011	duration_limit défini mais duration_limit_type manquant	Règle de correspondance tarifaire : duration_limit_type est obligatoire lorsque duration_limit est défini.	Renseignez duration_limit_type (0–3), ou retirez duration_limit.
 fr	GEO_002	Arrêt trop éloigné de la médiane du jeu de données	L’arrêt « S3 » se situe à (10.12300,10.12300) — 3901km de la médiane du jeu de données — possible erreur de coordonnées.	Vérifiez les valeurs stop_lat et stop_lon.
 fr	GEO_002	Arrêt trop éloigné de la médiane du jeu de données	L’arrêt « S5 » se situe à (10.00000,10.00000) — 3921km de la médiane du jeu de données — possible erreur de coordonnées.	Vérifiez les valeurs stop_lat et stop_lon.
-fr	GEO_002	Arrêt trop éloigné de la médiane du jeu de données	L’arrêt « S5 » se situe à (41.10000,29.10000) — 935km de la médiane du jeu de données — possible erreur de coordonnées.	Vérifiez les valeurs stop_lat et stop_lon.
 fr	GEO_002	Arrêt trop éloigné de la médiane du jeu de données	L’arrêt « S6 » se situe à (10.01000,10.01000) — 3919km de la médiane du jeu de données — possible erreur de coordonnées.	Vérifiez les valeurs stop_lat et stop_lon.
 fr	GEO_006	Saut important dans le tracé	Tracé « SH1 » : saut de 11.12 km (segment 0→1) (limite : ≤ 10 km).	Ajoutez des points de tracé intermédiaires pour combler l’écart important.
 fr	GEO_006	Saut important dans le tracé	Tracé « SH1 » : saut de 11.12 km (segment 1→2) (limite : ≤ 10 km).	Ajoutez des points de tracé intermédiaires pour combler l’écart important.
@@ -4336,7 +4334,6 @@ ja	FTR_010	leg groupが異なる場合transfer_count禁止	運賃乗り換えル
 ja	FTR_011	duration_limit定義済みだがduration_limit_type欠如	運賃乗り換えルール：duration_limitが定義されている場合、duration_limit_typeは必須です。	duration_limit_type（0–3）を入力するか、duration_limitを削除してください。
 ja	GEO_002	停留所がフィードの中央値から非常に遠い	停留所'S3'はフィードの中央値から(10.12300,10.12300) — 3901km離れています — 座標エラーの可能性があります。	stop_latとstop_lonの値を確認してください。
 ja	GEO_002	停留所がフィードの中央値から非常に遠い	停留所'S5'はフィードの中央値から(10.00000,10.00000) — 3921km離れています — 座標エラーの可能性があります。	stop_latとstop_lonの値を確認してください。
-ja	GEO_002	停留所がフィードの中央値から非常に遠い	停留所'S5'はフィードの中央値から(41.10000,29.10000) — 935km離れています — 座標エラーの可能性があります。	stop_latとstop_lonの値を確認してください。
 ja	GEO_002	停留所がフィードの中央値から非常に遠い	停留所'S6'はフィードの中央値から(10.01000,10.01000) — 3919km離れています — 座標エラーの可能性があります。	stop_latとstop_lonの値を確認してください。
 ja	GEO_006	経路形状に大きなジャンプ	シェープ'SH1'：11.12 km (segment 0→1)のジャンプ（制限：≤ 10 km）。	大きなギャップを埋めるために中間形状点を追加してください。
 ja	GEO_006	経路形状に大きなジャンプ	シェープ'SH1'：11.12 km (segment 1→2)のジャンプ（制限：≤ 10 km）。	大きなギャップを埋めるために中間形状点を追加してください。
@@ -6017,8 +6014,7 @@ tr	FTR_008	transfer_count geçersiz	transfer_count -1 veya pozitif bir tam sayı
 tr	FTR_009	leg grupları aynıyken transfer_count zorunlu	from_leg_group_id ile to_leg_group_id aynı olduğunda transfer_count zorunludur.	transfer_count girin (-1 = sınırsız veya pozitif bir değer).
 tr	FTR_010	leg grupları farklıyken transfer_count tanımlanamaz	from_leg_group_id ile to_leg_group_id farklı olduğunda transfer_count tanımlanamaz.	transfer_count alanını kaldırın ya da leg gruplarını eşitleyin.
 tr	FTR_011	duration_limit tanımlı ama duration_limit_type eksik	duration_limit tanımlandığında duration_limit_type de belirtilmelidir.	duration_limit_type alanını (0–3) doldurun ya da duration_limit'i kaldırın.
-tr	GEO_002	Durak feed medianından çok uzakta	'E' durağı (kod: 'S5') feed medianından 935km uzakta (eşik 200km) — koordinat hatası olabilir.	stop_lat ve stop_lon değerlerini doğrulayın.
-tr	GEO_002	Durak feed medianından çok uzakta	'Far' durağı (kod: 'S3') feed medianından 3901km uzakta (eşik 200km) — koordinat hatası olabilir.	stop_lat ve stop_lon değerlerini doğrulayın.
+tr	GEO_002	Durak feed medianından çok uzakta	'Far' durağı (kod: 'S3') feed medianından 3901km uzakta (eşik 1500km) — koordinat hatası olabilir.	stop_lat ve stop_lon değerlerini doğrulayın.
 tr	GEO_002	Durak feed medianından çok uzakta	'Iso1' durağı (kod: 'S5') feed medianından 3921km uzakta (eşik 200km) — koordinat hatası olabilir.	stop_lat ve stop_lon değerlerini doğrulayın.
 tr	GEO_002	Durak feed medianından çok uzakta	'Iso2' durağı (kod: 'S6') feed medianından 3919km uzakta (eşik 200km) — koordinat hatası olabilir.	stop_lat ve stop_lon değerlerini doğrulayın.
 tr	GEO_006	Güzergah şeklinde büyük atlama	'SH1' güzergahının 0→1. segmentinde 11.12km atlama — eşik 10km.	Aralarında koordinat eksik olan güzergah noktalarını ekleyin.
@@ -6662,9 +6658,9 @@ tr	STP_024	stop_access enum aralığı dışında değer (K2 ham alan kontrolü)
 tr	STP_026	stop_access geçersiz değer	stop_access '2' geçersiz enum değeri.	stop_access için 0 veya 1 kullanın.
 tr	STP_026	stop_access geçersiz değer	stop_access '5' geçersiz enum değeri.	stop_access için 0 veya 1 kullanın.
 tr	STP_028	stop_code çok uzun	'S1' durağının stop_code değeri 52 karakter; 50 karakteri aşıyor.	stop_code'u 50 karakterin altında tutun.
-tr	STP_029	Durak istasyon içinde ama koordinat çok uzakta	'S1' kodlu 'Stop1' durağı üst istasyonundan (ST1) 69558m uzakta (eşik: 150m).	Durak koordinatlarını veya parent_station referansını düzeltin.
-tr	STP_029	Durak istasyon içinde ama koordinat çok uzakta	'S2' kodlu 'Platform2' durağı üst istasyonundan (ST) 13927m uzakta (eşik: 150m).	Durak koordinatlarını veya parent_station referansını düzeltin.
-tr	STP_029	Durak istasyon içinde ama koordinat çok uzakta	'S2' kodlu 'Stop2' durağı üst istasyonundan (S1) 13927m uzakta (eşik: 150m).	Durak koordinatlarını veya parent_station referansını düzeltin.
+tr	STP_029	Durak istasyon içinde ama koordinat çok uzakta	'S1' kodlu 'Stop1' durağı üst istasyonundan (ST1) 69558m uzakta (eşik: 300m).	Durak koordinatlarını veya parent_station referansını düzeltin.
+tr	STP_029	Durak istasyon içinde ama koordinat çok uzakta	'S2' kodlu 'Platform2' durağı üst istasyonundan (ST) 13927m uzakta (eşik: 300m).	Durak koordinatlarını veya parent_station referansını düzeltin.
+tr	STP_029	Durak istasyon içinde ama koordinat çok uzakta	'S2' kodlu 'Stop2' durağı üst istasyonundan (S1) 13927m uzakta (eşik: 300m).	Durak koordinatlarını veya parent_station referansını düzeltin.
 tr	STP_030	Üst istasyonun alt durağı yok	'B' kodlu 'Pépinière' istasyonunun hiç peronu yok — hiçbir durak (location_type=0) onu parent_station olarak kullanmıyor; yalnız giriş/düğüm kayıtları bağlı olabilir.	İstasyona bağlı peronlarda (location_type=0) parent_station alanını doldurun veya istasyonu kaldırın.
 tr	STP_030	Üst istasyonun alt durağı yok	'S1' kodlu 'Station' istasyonunun hiç peronu yok — hiçbir durak (location_type=0) onu parent_station olarak kullanmıyor; yalnız giriş/düğüm kayıtları bağlı olabilir.	İstasyona bağlı peronlarda (location_type=0) parent_station alanını doldurun veya istasyonu kaldırın.
 tr	STP_030	Üst istasyonun alt durağı yok	'S1' kodlu 'Stop1' istasyonunun hiç peronu yok — hiçbir durak (location_type=0) onu parent_station olarak kullanmıyor; yalnız giriş/düğüm kayıtları bağlı olabilir.	İstasyona bağlı peronlarda (location_type=0) parent_station alanını doldurun veya istasyonu kaldırın.

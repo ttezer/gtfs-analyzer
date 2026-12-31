@@ -610,6 +610,8 @@
     "DQ_019.summary": "{affected_records} valeurs de « {field} » sont tout en minuscules ({distinct_values} distinctes), par exemple {example_values}.",
     "DQ_020": "Le champ recommandé « {field} » est absent ou vide dans « {file} » ({observed_value} lignes).",
     "DQ_021": "Doublons de clé primaire dans « {entity_id} » : {observed_value}.",
+    "DQ_021.dates": "Dates répétées dans « {entity_id} » : {repeated_dates} (services concernés : {affected_duplicates}).",
+    "DQ_021.dates_conflict": "Dates répétées dans « {entity_id} » : {repeated_dates} (services concernés : {affected_duplicates}). Dates à la fois ajoutées (exception_type 1) et supprimées (2), pour lesquelles on ne sait pas si le service circule : {conflicting_dates}.",
     "DQ_022": "{observed_value} des arrêts partagent le même stop_name — données de remplissage ou de test possibles.",
     "VAT_001": "Les lignes « {entity_id} » et « {route_b} » partagent la plupart de leurs arrêts ({observed_value}) ; courses identiques aux mêmes dates : {identical_trips} — doublon probable.",
     "VAT_001.same_name": "Les lignes « {entity_id} » et « {route_b} » portent le même nom et partagent la plupart de leurs arrêts ({observed_value}) — une même ligne est peut-être répartie sur plusieurs route_id.",

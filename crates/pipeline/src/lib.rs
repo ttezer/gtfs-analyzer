@@ -597,13 +597,17 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
             })
             .collect();
         let affected_duplicates = matches.len() + 1;
-        // calendar_dates: dates written as both added (1) and removed (2) for one service. Unlike
-        // a repeated identical row this leaves the day's service undefined, so the summary names
-        // it (the per-service notices carried it; the summary used to drop it, 2026-12-16).
-        let conflicting_dates: usize = std::iter::once(&aggregate)
-            .chain(matches.iter())
-            .filter_map(|n| n.details.as_ref()?.get("conflicting_dates")?.parse::<usize>().ok())
-            .sum();
+        // calendar_dates has one finding per service: the summary also gives the repeated dates and
+        // those written as both added (1) and removed (2). Unlike a repeated identical row, such a
+        // date leaves the day's service undefined.
+        let total = |key: &str| -> usize {
+            std::iter::once(&aggregate)
+                .chain(matches.iter())
+                .filter_map(|n| n.details.as_ref()?.get(key)?.parse::<usize>().ok())
+                .sum()
+        };
+        let repeated_dates = total("repeated_dates");
+        let conflicting_dates = total("conflicting_dates");
     let mut examples: Vec<String> = aggregate.observed_value.clone().into_iter()
             .chain(matches.iter().filter_map(|notice| notice.observed_value.clone()))
             .collect();
@@ -620,25 +624,15 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
         aggregate.observed_value = Some(affected_duplicates.to_string());
         aggregate.expected_value = Some("file-level aggregate".to_string());
         aggregate.message = if conflicting_dates > 0 {
-            let dups = if affected_duplicates == 1 {
-                "1 primary key duplicate".to_string()
-            } else {
-                format!("{affected_duplicates} primary key duplicates")
-            };
-            let dates = if conflicting_dates == 1 {
-                "1 date".to_string()
-            } else {
-                format!("{conflicting_dates} dates")
-            };
             format!(
-                "{file} has {dups}; on {dates} the same service is written as both added (exception_type 1) and removed (2), so whether it runs that day is undefined."
+                "Repeated dates in {file}: {repeated_dates} (services affected: {affected_duplicates}). Dates written as both added (exception_type 1) and removed (2), so whether the service runs that day is undefined: {conflicting_dates}."
             )
+        } else if repeated_dates > 0 {
+            format!("Repeated dates in {file}: {repeated_dates} (services affected: {affected_duplicates}).")
+        } else if affected_duplicates == 1 {
+            format!("1 primary key duplicate was found in {file}.")
         } else {
-            if affected_duplicates == 1 {
-                format!("1 primary key duplicate was found in {file}.")
-            } else {
-                format!("{affected_duplicates} primary key duplicates were found in {file}.")
-            }
+            format!("{affected_duplicates} primary key duplicates were found in {file}.")
         };
         aggregate.details = Some({
             let mut details = BTreeMap::new();
@@ -648,6 +642,11 @@ fn aggregate_dq021(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolv
             );
             if !examples.is_empty() {
                 details.insert("example_keys".to_string(), examples.join(" | "));
+            }
+            if repeated_dates > 0 {
+                let variant = if conflicting_dates > 0 { "dates_conflict" } else { "dates" };
+                details.insert("message_variant".to_string(), variant.to_string());
+                details.insert("repeated_dates".to_string(), repeated_dates.to_string());
             }
             if conflicting_dates > 0 {
                 details.insert("conflicting_dates".to_string(), conflicting_dates.to_string());
