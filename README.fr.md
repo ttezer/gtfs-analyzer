@@ -68,41 +68,41 @@ La page **Pour les planificateurs** de l’application web présente le même r�
 
 ## Nos résultats sur corpus
 
-Chaque version est exécutée sur **l’intégralité du catalogue GTFS Schedule de MobilityDatabase**. Dernière exécution (`51177427109`, 2026-12-22) :
+Chaque version est exécutée sur **l’intégralité du catalogue GTFS Schedule de MobilityDatabase**. Dernière exécution (`52965823160`, 2026-12-31) :
 
 | | |
 |---|---:|
 | Jeux de données tentés | **4 597** |
 | ZIP valides téléchargés | **4 565** |
 | Analyse terminée | **4 565** (sans échec) |
-| Rapport partiel (fichier cassé/manquant ignoré sans risque) | 78 |
+| Rapport partiel (fichier cassé/manquant ignoré sans risque) | 77 |
 | Pays | 97 |
-| Règles déclenchées | 445 / 676 |
-| Durée médiane par jeu | **0,04 s** (p90 0,9 s) |
-| Mémoire maximale médiane par jeu | **17 Mo** (p90 118 Mo) |
-| Durée totale | 65,4 min |
+| Règles déclenchées | 441 / 675 |
+| Durée médiane par jeu | **0,03 s** (p90 0,55 s) |
+| Mémoire maximale médiane par jeu | **17 Mo** (p90 111 Mo) |
+| Durée totale | 37,9 min |
 
-**Vitesse.** L’ensemble du catalogue, 27,6 Go de GTFS compressé, a été validé en **65,4 minutes** sur une machine CI à 4 cœurs :
+**Vitesse.** L’ensemble du catalogue, 27,2 Go de GTFS compressé, a été validé en **37,9 minutes** sur une machine CI à 4 cœurs :
 
 | Durée de validation | Jeux de données | Part |
 |---|---:|---:|
-| Moins de 0,1 seconde | 2 907 | **63,7 %** |
-| Moins de 1 seconde | 4 126 | **90,4 %** |
-| Moins de 10 secondes | 4 503 | **98,6 %** |
-| Moins de 1 minute | 4 557 | **99,8 %** |
+| Moins de 0,1 seconde | 3 201 | **70,1 %** |
+| Moins de 1 seconde | 4 253 | **93,2 %** |
+| Moins de 10 secondes | 4 533 | **99,3 %** |
+| Moins de 1 minute | 4 561 | **99,9 %** |
 
-**99,8 %** des jeux de données sont validés avec les 676 règles en **moins d’une minute**.
+**99,9 %** des jeux de données sont validés avec les 675 règles en **moins d’une minute**.
 
-**Mémoire.** Mémoire maximale par jeu de données : **moyenne 85 Mo, médiane 17 Mo**.
+**Mémoire.** Mémoire maximale par jeu de données : **moyenne 80 Mo, médiane 17 Mo**.
 
 | Mémoire maximale | Jeux de données | Part |
 |---|---:|---:|
-| Moins de 100 Mo | 4 044 | **88,6 %** |
-| Moins de 500 Mo | 4 424 | **96,9 %** |
-| Moins de 1 Go | 4 505 | **98,7 %** |
-| Moins de 4 Go | 4 556 | **99,8 %** |
+| Moins de 100 Mo | 4 070 | **89,2 %** |
+| Moins de 500 Mo | 4 439 | **97,2 %** |
+| Moins de 1 Go | 4 510 | **98,8 %** |
+| Moins de 4 Go | 4 557 | **99,8 %** |
 
-Les plus gros jeux de données se terminent aussi en quelques minutes :
+Les plus gros jeux de données se terminent aussi en quelques minutes (ces deux tableaux proviennent de l’exécution du 2026-12-22) :
 
 | Jeu de données | ZIP | Décompressé | Durée | Mémoire maximale |
 |---|---:|---:|---:|---:|

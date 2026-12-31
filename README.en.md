@@ -68,41 +68,41 @@ The **For Planners** page of the web app tells the same analysis result in the p
 
 ## Our Corpus Results
 
-Every release is run against **MobilityDatabase's entire GTFS Schedule catalogue**. Latest run (`51177427109`, 2026-12-22):
+Every release is run against **MobilityDatabase's entire GTFS Schedule catalogue**. Latest run (`52965823160`, 2026-12-31):
 
 | | |
 |---|---:|
 | Feeds attempted | **4,597** |
 | Valid ZIPs downloaded | **4,565** |
 | Analysis completed | **4,565** (no failures) |
-| Partial report (broken/missing file skipped safely) | 78 |
+| Partial report (broken/missing file skipped safely) | 77 |
 | Countries | 97 |
-| Rules triggered | 445 / 676 |
-| Median time per feed | **0.04 s** (p90 0.9 s) |
-| Median peak memory per feed | **17 MB** (p90 118 MB) |
-| Total time | 65.4 min |
+| Rules triggered | 441 / 675 |
+| Median time per feed | **0.03 s** (p90 0.55 s) |
+| Median peak memory per feed | **17 MB** (p90 111 MB) |
+| Total time | 37.9 min |
 
-**Speed.** The whole catalogue, 27.6 GB of compressed GTFS, was validated in **65.4 minutes** on a 4-core CI machine:
+**Speed.** The whole catalogue, 27.2 GB of compressed GTFS, was validated in **37.9 minutes** on a 4-core CI machine:
 
 | Validation time | Feeds | Share |
 |---|---:|---:|
-| Under 0.1 seconds | 2,907 | **63.7%** |
-| Under 1 second | 4,126 | **90.4%** |
-| Under 10 seconds | 4,503 | **98.6%** |
-| Under 1 minute | 4,557 | **99.8%** |
+| Under 0.1 seconds | 3,201 | **70.1%** |
+| Under 1 second | 4,253 | **93.2%** |
+| Under 10 seconds | 4,533 | **99.3%** |
+| Under 1 minute | 4,561 | **99.9%** |
 
-**99.8%** of the feeds are validated against all 676 rules in **under a minute**.
+**99.9%** of the feeds are validated against all 675 rules in **under a minute**.
 
-**Memory.** Peak memory per feed: **mean 85 MB, median 17 MB**.
+**Memory.** Peak memory per feed: **mean 80 MB, median 17 MB**.
 
 | Peak memory | Feeds | Share |
 |---|---:|---:|
-| Under 100 MB | 4,044 | **88.6%** |
-| Under 500 MB | 4,424 | **96.9%** |
-| Under 1 GB | 4,505 | **98.7%** |
-| Under 4 GB | 4,556 | **99.8%** |
+| Under 100 MB | 4,070 | **89.2%** |
+| Under 500 MB | 4,439 | **97.2%** |
+| Under 1 GB | 4,510 | **98.8%** |
+| Under 4 GB | 4,557 | **99.8%** |
 
-The largest feeds finish in minutes too:
+The largest feeds finish in minutes too (these two tables are from the run of 2026-12-22):
 
 | Feed | ZIP | Extracted | Time | Peak memory |
 |---|---:|---:|---:|---:|

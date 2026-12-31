@@ -68,41 +68,41 @@ Web uygulamasındaki **Planlamacılar İçin** sayfası, aynı analiz sonucunu t
 
 ## Korpus Sonuçlarımız
 
-Her sürüm, **MobilityDatabase'in tüm GTFS Schedule kataloğuna** karşı koşturulur. Son koşum (`51177427109`, 2026-12-22):
+Her sürüm, **MobilityDatabase'in tüm GTFS Schedule kataloğuna** karşı koşturulur. Son koşum (`52965823160`, 2026-12-31):
 
 | | |
 |---|---:|
 | Denenen feed | **4.597** |
 | İndirilen geçerli ZIP | **4.565** |
 | Analizi tamamlanan | **4.565** (hatasız) |
-| Kısmi rapor (bozuk/eksik dosya güvenle atlandı) | 78 |
+| Kısmi rapor (bozuk/eksik dosya güvenle atlandı) | 77 |
 | Ülke | 97 |
-| Tetiklenen kural | 445 / 676 |
-| Medyan süre / feed | **0,04 sn** (p90 0,9 sn) |
-| Medyan tepe bellek / feed | **17 MB** (p90 118 MB) |
-| Toplam süre | 65,4 dk |
+| Tetiklenen kural | 441 / 675 |
+| Medyan süre / feed | **0,03 sn** (p90 0,55 sn) |
+| Medyan tepe bellek / feed | **17 MB** (p90 111 MB) |
+| Toplam süre | 37,9 dk |
 
-**Hız.** 27,6 GB'lık sıkıştırılmış GTFS'in tamamı 4 çekirdekli bir CI makinesinde **65,4 dakikada** doğrulandı:
+**Hız.** 27,2 GB'lık sıkıştırılmış GTFS'in tamamı 4 çekirdekli bir CI makinesinde **37,9 dakikada** doğrulandı:
 
 | Doğrulama süresi | Feed sayısı | Oran |
 |---|---:|---:|
-| 0,1 saniyenin altında | 2.907 | **%63,7** |
-| 1 saniyenin altında | 4.126 | **%90,4** |
-| 10 saniyenin altında | 4.503 | **%98,6** |
-| 1 dakikanın altında | 4.557 | **%99,8** |
+| 0,1 saniyenin altında | 3.201 | **%70,1** |
+| 1 saniyenin altında | 4.253 | **%93,2** |
+| 10 saniyenin altında | 4.533 | **%99,3** |
+| 1 dakikanın altında | 4.561 | **%99,9** |
 
-Feed'lerin **%99,8'i**, 676 kuralın tamamıyla **1 dakikanın altında** doğrulanıyor.
+Feed'lerin **%99,9'u**, 675 kuralın tamamıyla **1 dakikanın altında** doğrulanıyor.
 
-**Bellek.** Feed başına tepe bellek: **ortalama 85 MB, medyan 17 MB**.
+**Bellek.** Feed başına tepe bellek: **ortalama 80 MB, medyan 17 MB**.
 
 | Tepe bellek | Feed sayısı | Oran |
 |---|---:|---:|
-| 100 MB'ın altında | 4.044 | **%88,6** |
-| 500 MB'ın altında | 4.424 | **%96,9** |
-| 1 GB'ın altında | 4.505 | **%98,7** |
-| 4 GB'ın altında | 4.556 | **%99,8** |
+| 100 MB'ın altında | 4.070 | **%89,2** |
+| 500 MB'ın altında | 4.439 | **%97,2** |
+| 1 GB'ın altında | 4.510 | **%98,8** |
+| 4 GB'ın altında | 4.557 | **%99,8** |
 
-En büyük feed'ler de birkaç dakikada tamamlanıyor:
+En büyük feed'ler de birkaç dakikada tamamlanıyor (bu iki tablo 2026-12-22 koşumundan):
 
 | Feed | ZIP | Açılmış | Süre | Tepe bellek |
 |---|---:|---:|---:|---:|

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-31
+
+Highlights. **Read this first if a publication gate or a script uses the results:**
+
+- **Some feeds that were publishable no longer are.** Three Spec rules are now Critical, and a Critical Spec finding blocks publication: `SHP_028` (`shape_dist_traveled` repeats at another place), `ARC_024` (the whole feed sits in a folder of the ZIP) and `STM_060` (on-demand zones and windows of a trip overlap). In the MobilityData catalogue 865 of 4,565 feeds are now not publishable; 106 of them are newly blocked by these rules (`SHP_028` 87, `ARC_024` 19, `STM_060` 1).
+- **Some feeds are publishable again:** those blocked only by a stray `.txt` file in a folder, by translations of an unofficial file or column (`TRN_001`, `TRN_002`), or by a valid polygon whose rings meet at one point (`LOC_011`).
+- **`TRP_026` is gone (675 rules).** Read `OPR_011`, which reports the same calendars, one finding per calendar.
+- **Fewer, grouped findings.** When one cause concerns nearly the whole feed, these rules give one finding instead of a list: `ARC_024`, `CAL_011`, `CLD_006`, `CLD_007`, `DQ_003`, `DQ_004`, `GEO_006`, `RTS_022`, `RTS_030`, `SHP_012`, `SHP_028`, `SHP_030`, `STM_029`, `TRP_022`. The full list of records is not in the JSON for such feeds.
+- **Exit code 2 instead of 1 for a large damaged file in the ZIP.** Damage in `stop_times.txt`, `trips.txt`, `shapes.txt` or `calendar_dates.txt` over 16 MB now stops validation with `ZipUnreadable`; before, the damaged rows were validated.
+- **`--fail-on` looks at all findings,** also at those `--max-notices-per-rule` leaves out, so a run that passed can now fail.
+
+**Security and speed:** small constructed feeds could keep the validator busy for minutes or use gigabytes of memory; the known cases are closed. **Fewer false alarms,** among them `GEO_002`, `STP_029`, `STM_014`, `STM_028`, `FRL_007`, `VAT_001`, `CAL_010` and `OPR_012`. **A file that cannot be read in full** no longer makes its records look missing; the result says that it is incomplete.
+
 ### Added
 
 - **`partial.incomplete_files` lists files that were read only in part** (JSON and SDK), so tools need not parse the message in `root_structural_errors`. Absent when there are none.
@@ -18,14 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`CAL_011` and `RTS_030` give one finding for the feed when they concern many calendars or routes.** More than 100 calendars without a trip, or more than five routes with an extended `route_type`, were listed one by one (219,514 calendars in one feed). The summary has the counts, an example or the most common types, and `instance_count`, so scores do not change. JSON readers no longer get every calendar or route of these feeds.
 - **`ARC_024` is one critical finding when the whole feed sits in a folder of the ZIP.** The specification requires the files at the root, and consumers that look there find nothing. It was one medium finding per file, with a publication score of 100 next to "not publishable". The feed is still read in full, so its coverage now counts as complete and the report names the folder instead of an unreadable file. JSON readers get the number of files and the folder in `details`; the status stays `partial`.
 - **`SHP_012` is one finding when the shapes are in the wrong part of the world.** Where at least 90% of the shapes that trips use (and more than 5) lie over 100 km from every stop, one finding for the feed says that the coordinates of `shapes.txt` look wrongly converted. The `GEO_009` and `SHP_014` findings on these shapes are dropped. JSON output has no per-shape or per-stop list for such feeds; scores do not change.
-- **`SHP_028` is one finding when the distances are rounded too coarsely.** Kilometres with two decimals give points closer than 10 m the same value. Where that explains at least 90% of the findings (and more than 5), one finding for the feed gives the step, the counts and an example; shapes it does not explain keep their own.
 - **`RTS_022` is one finding when nearly every long name repeats the short name.** Where that holds for at least 90% of the routes (and more than 5), one finding for the feed gives the counts and an example instead of one per route. JSON readers get the number of routes, not the list, in such feeds. Scores do not change.
 - **`SHP_030` is one finding when the shapes have no distances at all.** Where at least 90% of the shapes have no `shape_dist_traveled` (and more than 5 are reported), one finding for the feed gives the counts and an example instead of one per shape. JSON readers get the number of shapes, not the list, in such feeds. Scores do not change.
-- **`SHP_028` is one finding when the distance column was never filled in.** Where at least 90% of the shapes (and more than 5) carry the same `shape_dist_traveled` at every point, one finding for the feed gives the counts and an example instead of one per shape. JSON readers get the number of shapes, not the list, in such feeds. Scores do not change.
 - **`STM_029` is one finding when nearly every trip is too short.** Where at least 90% of the trips (and more than 5) take less than the minimum, one finding for the feed gives the counts and an example; the arrival at the last stop is usually a copy of the first departure. JSON output no longer lists each of those trips. Other feeds keep one finding per trip, and scores do not change.
 - **`TRP_022` is one finding when agencies use the same `block_id` values.** Merged feeds often repeat the vehicle numbers of their sources; the advice is now to make the numbers unique, not to move the trips. JSON output has one record with the counts and an example instead of one per trip. Overlaps inside one agency are still listed one by one, and scores do not change.
 - **`DQ_003` and `DQ_004` are one finding when nearly every route lacks the field.** Where at least 90% of the routes (and more than 5) have no `route_desc` or `route_url`, one finding for the feed replaces one per route. It gives the counts and the first five routes (`details.affected_routes`, `total_routes`, `example_routes`), not the full list. Scores do not change.
-- **`SHP_028` is critical and blocks publication.** `shape_dist_traveled` must increase from point to point; a value that repeats at another place breaks the same provision as a falling one (`SHP_005`). It includes distances that are rounded too coarsely or never filled in. 84 of 4,565 corpus feeds are newly not publishable.
+- **`SHP_028` is critical and blocks publication.** `shape_dist_traveled` must increase from point to point; a value that repeats at another place breaks the same provision as a falling one (`SHP_005`). In the corpus 87 of 4,565 feeds are newly not publishable because of it. Where one cause explains at least 90% of the findings (and more than 5), one finding for the feed gives the counts and an example instead of one per shape: distances rounded too coarsely (kilometres with two decimals give points closer than 10 m the same value), or a column with the same value at every point. JSON readers get the number of shapes, not the list, in such feeds. Shapes the cause does not explain keep their own finding.
 - **`STM_060` is critical and blocks publication.** Two on-demand records of a trip whose zones, windows and services overlap at once are forbidden by the specification.
 
 ### Removed
@@ -119,8 +130,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Rust API: a row budget is applied the same way in the parallel build.** `validate_with_stream_limit` read one row of `stop_times.txt` more than the budget, and with a budget of zero a filled `trips.txt` got `ARC_035` ("no data rows"). The CLI, the SDK and the site set no row budget and are not affected.
 - **`STM_021` finds two stops at one coordinate whatever their times are.** The pair was missed when a row had no time, when both rows had the same time or when the times ran backwards. The rule stays Info and does not change scores; 10 of 1,398 local feeds get new findings, one of them 163 stop pairs.
 - **CAL_008 now names the calendar that ends first.** With several end dates inside the warning period it showed the one written first in `calendar.txt`, even when another calendar ended earlier, and did not mention the rest. The finding now carries the later dates as `later_services`, `later_end_dates` and `last_end_date`.
-- **TRP_003 and TRP_026 are no longer hidden by another row with the same trip_id.** When one row's `service_id` only had a stray space, the undefined or undated calendar on the other row was taken for the same whitespace problem and not reported.
-- **TRP_026 no longer loses a calendar when a trip_id is repeated.** When the first trips of two calendars without service dates had the same trip_id, only one calendar was reported and all trips of the other were missing (since 0.26.0).
+- **TRP_003 is no longer hidden by another row with the same trip_id.** When one row's `service_id` only had a stray space, the undefined calendar on the other row was taken for the same whitespace problem and not reported.
 - **A file that cannot be read to the end is no longer called empty.** When the data of `stop_times.txt`, `trips.txt` or `shapes.txt` is damaged before the first row, ARC_035 / ARC_009 said that the file has no data rows. The run is still PARTIAL and names the file that could not be read.
 - **A last line with a single value and no line ending is no longer skipped** in `trips.txt`, `stop_times.txt`, `shapes.txt` and `calendar_dates.txt`. A file cut off in the first column of its last row looked complete; the row is now checked like in every other file. No local feed (1,458) ends this way.
 - **`ARC_033` no longer reports a quoted header that follows a UTF-8 byte order mark.** In `trips.txt`, `stop_times.txt`, `shapes.txt` and `calendar_dates.txt` the mark made the first header cell look unquoted, so a valid file got a "quote in an unquoted field" finding (High) on line 2. Six of 1,458 local feeds.
@@ -3325,6 +3335,7 @@ filters (R2).
   audit (`cargo audit` blocking; `npm audit` reported, non-blocking).
 - GitHub Pages deploy builds from source to guarantee the live site matches `HEAD`.
 
+[0.27.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/ttezer/gtfs-analyzer/compare/v0.23.0...v0.24.0
