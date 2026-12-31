@@ -13590,12 +13590,14 @@ fn check_shape_paths<'a>(
         let threshold_m = config.stop_far_from_parent_m;
 
         // stop_id → (lat, lon)
+        // Without the stops and stations at 0,0: GEO_016 reports them.
+        let placed_coord = |s: &crate::k2::stops::StopRecord| {
+            recoverable_stop_coord(s).filter(|&(la, lo)| la.abs() >= 0.1 || lo.abs() >= 0.1)
+        };
         let stop_coords: HashMap<&str, (f64, f64)> = records
             .stops
             .iter()
-            .filter_map(|s| {
-                recoverable_stop_coord(s).map(|(la, lo)| (s.stop_id.as_str(), (la, lo)))
-            })
+            .filter_map(|s| placed_coord(s).map(|at| (s.stop_id.as_str(), at)))
             .collect();
 
         let stations = StopsByLat::new(records.stops.iter().filter(|s| s.location_type == Some(1)));
@@ -13609,7 +13611,7 @@ fn check_shape_paths<'a>(
                 Some(p) if !p.trim().is_empty() => p.trim(),
                 _ => continue,
             };
-            let (slat, slon) = match recoverable_stop_coord(stop) {
+            let (slat, slon) = match placed_coord(stop) {
                 Some(c) => c,
                 None => continue,
             };
@@ -27232,6 +27234,30 @@ assert_eq!(
             !result.notices.iter().any(|n| n.rule_id == "STP_029"),
             "yakın durak STP_029 üretmemeli"
         );
+    }
+
+    #[test]
+    fn stp_029_skips_a_stop_or_station_at_null_island() {
+        // GEO_016 reports the placeholder; the distance to it says nothing more.
+        let fires = |station: (f64, f64), child: (f64, f64)| -> bool {
+            let mut parent = stop("PS1", station.0, station.1);
+            parent.location_type = Some(1);
+            let mut platform = stop("S1", child.0, child.1);
+            platform.row.insert("parent_station".to_string(), "PS1".to_string());
+            let records = records_with(
+                vec![parent, platform],
+                vec![route("R1", 3)],
+                vec![trip("T1", "R1")],
+                vec![stoptime("T1", 1, "S1", (8, 0, 0), (8, 0, 0), 2)],
+            );
+            let result = analyze(&records, &empty_derived(), &default_config(), 20260514);
+            result.notices.iter().any(|n| n.rule_id == "STP_029")
+        };
+        assert!(!fires((0.0, 0.0), (41.0, 29.0)), "station at 0,0");
+        assert!(!fires((41.0, 29.0), (0.05, -0.05)), "stop near 0,0");
+        // One zero alone is a wrong place that GEO_016 does not report.
+        assert!(fires((0.0, 29.0), (41.0, 29.0)), "station on the equator");
+        assert!(fires((41.0, 0.0), (41.0, 29.0)), "station on the prime meridian");
     }
 
     // ── STP_030: parent station with no children ────────────────────────────
