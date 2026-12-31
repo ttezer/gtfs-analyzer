@@ -376,7 +376,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | SHP_024 | Duraktan şekle mesafe shape_dist_traveled ile tutarsız | ORTA | Quality |
 | SHP_025 | Sefer stop_times mesafesi şeklin toplam mesafesini aşıyor | ORTA | Quality |
 | SHP_026 | Shape aşırı fazla noktaya sahip (>5000) | BİLGİ | Analytics |
-| SHP_028 | Aynı shape_dist_traveled, farklı koordinat | YÜKSEK | Spec |
+| SHP_028 | Aynı shape_dist_traveled, farklı koordinat | KRİTİK | Spec |
 | SHP_029 | Aynı shape_dist_traveled, çok küçük koordinat farkı (eşik altı) | BİLGİ | Quality |
 | SHP_030 | stop_times shape_dist_traveled kullanıyor ancak shapes.txt'te shape mesafeleri eksik | ORTA | Quality |
 

@@ -362,13 +362,12 @@ fn shp_005_stays_silent_on_equal_distances_because_three_other_rules_measure_tha
     // adding equality to SHP_005 would make it the FIFTH rule measuring the same fact —
     // the fact is already FULLY PARTITIONED by coordinate behavior:
     //   SHP_023 equal distance + SAME coordinates      (Orta   · Quality   · 38 corpus feeds)
-    //   SHP_028 equal distance + DIFFERENT coordinates  (Yuksek · Quality   ·  9 corpus feeds)
+    //   SHP_028 equal distance + DIFFERENT coordinates  (Kritik · Spec      ·  9 corpus feeds)
     //   SHP_029 equal distance + near coordinates       (Bilgi  · Quality   · 24 corpus feeds)
     //   SHP_020 repeated point                         (Bilgi  · Analytics · 152 corpus feeds)
     // This test ANCHORS current behavior: equality does not produce SHP_005; another rule fires.
-    // The remaining question is CLASS, not PREDICATE: a Spec violation is reported only as
-    // Quality. It does not affect the publication gate (R1 = Spec ∧ Kritik), because none is
-    // Kritik.
+    // Only SHP_028 blocks publication (R1 = Spec ∧ Kritik): there the line moves on and the
+    // distance does not.
     let zip = corpus_zip(SHP_FEED);
     let before = rule_ids(&zip);
 

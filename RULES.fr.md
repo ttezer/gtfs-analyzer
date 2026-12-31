@@ -376,7 +376,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | SHP_024 | Distance arrêt–tracé incohérente avec shape_dist_traveled | MOYENNE | Quality |
 | SHP_025 | La distance des stop_times de la course dépasse la distance totale du tracé | MOYENNE | Quality |
 | SHP_026 | Le tracé a un nombre de points extrême (>5 000) | INFO | Analytics |
-| SHP_028 | Même shape_dist_traveled avec des coordonnées différentes | ÉLEVÉE | Spec |
+| SHP_028 | Même shape_dist_traveled avec des coordonnées différentes | CRITIQUE | Spec |
 | SHP_029 | Même shape_dist_traveled, écart de coordonnées infime | INFO | Quality |
 | SHP_030 | stop_times utilise shape_dist_traveled mais les distances du tracé sont absentes | MOYENNE | Quality |
 

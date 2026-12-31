@@ -12871,6 +12871,8 @@ fn shp028_is_one_finding_when_the_distance_column_is_not_filled_in() {
     assert_eq!(found.len(), 2);
     let own: Vec<_> = found.iter().filter_map(|n| n.entity_id.as_deref()).collect();
     assert_eq!(own, ["H0"], "a shape with other distances keeps its finding");
+    // "Must increase": the shape and the summary both block publication.
+    assert!(found.iter().all(|n| r.reports.r1.blocker_notice_ids.contains(&n.id)));
     let n = found.iter().find(|n| n.entity_id.is_none()).unwrap();
     assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
     assert_eq!((n.scope_key.as_deref(), n.line, n.observed_value.as_deref()), (None, None, Some("18")));
@@ -12949,6 +12951,7 @@ fn shp028_is_one_finding_when_the_distances_are_rounded() {
     let found = run_with(&shapes, 2);
     let own: Vec<_> = found.iter().filter_map(|n| n.entity_id.as_deref()).collect();
     assert_eq!((found.len(), own), (2, vec!["H00"]), "a real standstill keeps its finding");
+    assert!(found.iter().all(|n| n.severity == gtfs_core::Severity::Kritik), "rounding is no excuse");
     let n = found.iter().find(|n| n.entity_id.is_none()).unwrap();
     assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
     assert_eq!((n.scope_key.as_deref(), n.line, n.observed_value.as_deref()), (None, None, Some("9")));

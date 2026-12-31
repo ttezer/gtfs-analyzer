@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`STM_029` is one finding when nearly every trip is too short.** Where at least 90% of the trips (and more than 5) take less than the minimum, one finding for the feed gives the counts and an example; the arrival at the last stop is usually a copy of the first departure. JSON output no longer lists each of those trips. Other feeds keep one finding per trip, and scores do not change.
 - **`TRP_022` is one finding when agencies use the same `block_id` values.** Merged feeds often repeat the vehicle numbers of their sources; the advice is now to make the numbers unique, not to move the trips. JSON output has one record with the counts and an example instead of one per trip. Overlaps inside one agency are still listed one by one, and scores do not change.
 - **`DQ_003` and `DQ_004` are one finding when nearly every route lacks the field.** Where at least 90% of the routes (and more than 5) have no `route_desc` or `route_url`, one finding for the feed replaces one per route. It gives the counts and the first five routes (`details.affected_routes`, `total_routes`, `example_routes`), not the full list. Scores do not change.
-
+- **`SHP_028` is critical and blocks publication.** `shape_dist_traveled` must increase from point to point; a value that repeats at another place breaks the same provision as a falling one (`SHP_005`). It includes distances that are rounded too coarsely or never filled in. 84 of 4,565 corpus feeds are newly not publishable.
 - **`STM_060` is critical and blocks publication.** Two on-demand records of a trip whose zones, windows and services overlap at once are forbidden by the specification.
 
 ### Removed

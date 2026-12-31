@@ -1107,7 +1107,10 @@ pub static RULES: &[RuleMeta] = &[
         "Trip stop_times distance exceeds total shape distance"),
     r!("SHP_026", Bilgi,  Analytics, 1, &[], Some("shape_id"), VA_GEO, Entity,
         "Shape has extreme point count (>5,000)"),
-    r!("SHP_028", Yuksek, Spec,    2, &[], Some("shape_id"), VS, Entity,
+    // SEVERITY CHANGED (2026-12-31): High → Critical, like SHP_005: one sentence of the spec ("must
+    // increase") forbids both a falling and a repeated distance. MD
+    // equal_shape_distance_diff_coordinates ERROR. Corpus run49: 84 feeds newly blocked.
+    r!("SHP_028", Kritik, Spec,    2, &[], Some("shape_id"), VS_K, Entity,
         "Same shape_dist_traveled with different coordinates"),
     r!("SHP_029", Bilgi,  Quality, 2, &[], Some("shape_id"), VS, Entity,
         "Same shape_dist_traveled, tiny coordinate difference"),
