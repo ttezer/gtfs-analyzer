@@ -2088,8 +2088,9 @@ fn max_trip_duration_secs(route_type: u32, cfg: &ValidatorConfig) -> u32 {
 
 /// STM_028: whether a trip over the duration limit reads as a real long-distance trip: it covers
 /// the distance at a speed its route type can have and, except for ferries, never needs over 12
-/// hours from one timed stop to the next. A day added by mistake fails both: 24 more hours make
-/// the trip slow and leave a day-long gap. Two ports can be more than a day apart, so ferries are
+/// hours from one timed stop to the next, or up to 16 where the way between the two takes that
+/// long (Berlin–Lviv, with a border). A day added by mistake fails both: 24 more hours make the
+/// trip slow and leave a day-long gap. Two ports can be more than a day apart, so ferries are
 /// judged by speed alone. A trip with a stop of unknown place cannot be judged and stays reported.
 fn is_real_long_trip(
     stimes: &[CompactStopTime],
@@ -2099,10 +2100,14 @@ fn is_real_long_trip(
     coord_of: impl Fn(&CompactStopTime) -> Option<(f64, f64)>,
 ) -> bool {
     const MAX_GAP_SEC: u32 = 12 * 3600;
+    const MAX_DRIVEN_GAP_SEC: u32 = 16 * 3600;
+    const DRIVEN_GAP_KMH: std::ops::RangeInclusive<f64> = 25.0..=100.0;
     let ferry = matches!(route_type, 4 | 1000..=1021 | 1200);
     let min_kmh = if ferry { 20.0 } else { 25.0 };
     let mut km = 0.0;
     let mut previous: Option<(f64, f64)> = None;
+    // When the trip left the last timed stop, and how far it had come by then.
+    let mut left: Option<(u32, f64)> = None;
     for row in stimes {
         let Some(at) = coord_of(row) else {
             return false;
@@ -2111,10 +2116,21 @@ fn is_real_long_trip(
             km += crate::k5_derived::haversine_km(from.0, from.1, at.0, at.1);
         }
         previous = Some(at);
+        let (arrival, departure) = (row.arrival_time(), row.departure_time());
+        let Some(arrives) = arrival.or(departure).map(hms_to_secs) else {
+            continue;
+        };
+        if let Some((from, km_then)) = left.filter(|_| !ferry) {
+            let gap = arrives.saturating_sub(from);
+            let gap_kmh = (km - km_then) / (f64::from(gap) / 3600.0);
+            if gap > MAX_GAP_SEC && (gap > MAX_DRIVEN_GAP_SEC || !DRIVEN_GAP_KMH.contains(&gap_kmh)) {
+                return false;
+            }
+        }
+        left = departure.or(arrival).map(|time| (hms_to_secs(time), km));
     }
     let kmh = km / (f64::from(duration_sec) / 3600.0);
     (min_kmh..=max_kmh).contains(&kmh)
-        && (ferry || longest_timed_gap(stimes).is_some_and(|(_, _, gap)| gap <= MAX_GAP_SEC))
 }
 
 /// STM_029: whether a trip under the duration limit reads as a real short hop: stops a few hundred
@@ -19279,8 +19295,14 @@ assert_eq!(
         // Coach: 1,334 km in 29 hours (46 km/h), at most 12 hours between stops.
         let coach = [(0.0, 0), (4.0, 9), (8.0, 21), (12.0, 29)];
         assert!(!fires(3, &coach), "real coach trip");
-        // The same trip with a gap of 13 hours.
-        assert!(fires(3, &[(0.0, 0), (4.0, 8), (8.0, 21), (12.0, 29)]), "13 hours without a stop");
+        // A longer gap needs a way that takes that long: 13 hours for 445 km, up to 16 hours.
+        assert!(!fires(3, &[(0.0, 0), (4.0, 8), (8.0, 21), (12.0, 29)]), "13 hours at 34 km/h");
+        assert!(!fires(3, &[(0.0, 0), (4.0, 8), (8.0, 24), (12.0, 32)]), "16 hours at 28 km/h");
+        assert!(fires(3, &[(0.0, 0), (4.0, 8), (9.0, 25), (12.0, 32)]), "17 hours at 33 km/h");
+        assert!(fires(3, &[(0.0, 0), (4.0, 8), (6.7, 21), (12.0, 29)]), "13 hours at 23 km/h");
+        assert!(fires(3, &[(0.0, 0), (1.0, 8), (13.0, 21), (14.0, 29)]), "13 hours at 103 km/h");
+        // Every such gap is judged, not only the longest.
+        assert!(fires(3, &[(0.0, 0), (8.0, 14), (8.5, 27), (13.0, 35)]), "the second gap is 4 km/h");
         // Slower or faster than such a trip can be.
         assert!(!fires(3, &[(0.0, 0), (3.0, 10), (6.0, 20), (7.0, 30)]), "25.9 km/h");
         assert!(fires(3, &[(0.0, 0), (3.0, 10), (6.0, 20), (6.6, 30)]), "24.5 km/h");
@@ -19293,7 +19315,8 @@ assert_eq!(
         // Rail has its own limit of 48 hours and the same test after it.
         let rail = |last: u32| [(0.0, 0), (5.0, 10), (10.0, 20), (15.0, 30), (20.0, 40), (24.0, last)];
         assert!(!fires(2, &rail(52)), "real train");
-        assert!(fires(2, &rail(53)), "train with a gap of 13 hours");
+        assert!(!fires(2, &rail(53)), "train with 13 hours at 34 km/h");
+        assert!(fires(2, &rail(57)), "train with a gap of 17 hours");
     }
 
     #[test]
