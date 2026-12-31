@@ -3075,14 +3075,27 @@ fn parse_archive(
 
         // ARC_024: .txt file in a subdirectory — standard parsers skip these files.
         if raw_name.ends_with(".txt") && (raw_name.contains('/') || raw_name.contains('\\')) {
+            let (message, remediation) = if feed_at_root {
+                (
+                    format!("'{raw_name}' is in a subdirectory next to a complete feed at the ZIP root; it is not read."),
+                    "Move the file to the ZIP root if the feed needs it, otherwise delete it.",
+                )
+            } else {
+                (
+                    format!("'{raw_name}' is in a subdirectory — GTFS files must be flat at the ZIP root."),
+                    "Move the file to the root of the ZIP archive.",
+                )
+            };
             let mut n = make_notice(
                 &mut counter, "ARC_024",
                 EntityType::File, Some(raw_name.clone()),
                 Some(&raw_name), None, None,
                 Some(raw_name.clone()),
-                format!("'{raw_name}' is in a subdirectory — GTFS files must be flat at the ZIP root."),
-                "Move the file to the root of the ZIP archive.",
+                message, remediation,
             );
+            if feed_at_root {
+                n.details.get_or_insert_with(Default::default).insert("message_variant", "stray_file");
+            }
             // Not the whole feed: it is a stray copy, or ARC_004 already reports what is missing.
             n.severity = Severity::Orta;
             notices.push(n);

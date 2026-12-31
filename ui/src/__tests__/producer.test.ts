@@ -4624,7 +4624,7 @@ describe('özet kartları', () => {
   const impact = (html: string) => /planner-card-impact"><strong>([^<]*)<\/strong><span>([^<]*)</.exec(html)?.slice(1);
   const single = (id: string, entity_id: string) => notice(id, 'GEO_006', 'HIGH', { entity_type: 'Shape', entity_id, observed_value: '20 km', details: { routes: 'R1' } });
 
-  it('ARC_024 klasöre konmuş feed için klasörü söyler; fazladan dosyanın metni değişmez', () => {
+  it('ARC_024 klasöre konmuş feed için klasörü söyler; dağınık ve fazladan dosyanın metni ayrı', () => {
     const html = render([notice('a', 'ARC_024', 'CRITICAL', { entity_type: 'Feed', entity_id: null, observed_value: '7',
       details: { message_variant: 'wrapped_feed', folder: 'bacs_alm_gtfs', affected_files: '7' } })], 1);
     expect(html).toContain('7 GTFS dosyasının hepsi ZIP&#39;in içindeki „bacs_alm_gtfs“ klasöründe');
@@ -4633,6 +4633,11 @@ describe('özet kartları', () => {
     const stray = render([notice('a', 'ARC_024', 'MEDIUM', { entity_type: 'File', entity_id: 'old/stops.txt', file: 'old/stops.txt', observed_value: 'old/stops.txt' })], 1);
     expect(stray).not.toContain('içindeki dosyaları seçip sıkıştırın');
     expect(stray).toContain('GTFS dosyalarını ZIP arşivinin en üst seviyesine taşıyın');
+    const extra = render([notice('a', 'ARC_024', 'MEDIUM', { entity_type: 'File', entity_id: 'old/stops.txt', file: 'old/stops.txt', details: { message_variant: 'stray_file' } })], 1);
+    expect(extra).toContain('alt klasöründe fazladan bir GTFS dosyası var');
+    expect(extra).toContain('en üst seviyesine taşıyın, değilse silin');
+    expect(extra).toContain('old/stops.txt');
+    expect(extra).not.toContain('GTFS dosyalarını ZIP arşivinin en üst seviyesine taşıyın');
   });
 
   it('örnek kaydı olmayan özette tablo yok; sayı kayıt adı gibi yazılmaz', () => {

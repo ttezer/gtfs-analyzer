@@ -56,6 +56,7 @@
     "ARC_023": "İç içe ZIP dosyasını kaldırın; GTFS dosyaları tek bir ZIP içinde düz yapıda bulunmalıdır.",
     "ARC_024": "Dosyayı ZIP'in kök dizinine taşıyın.",
     "ARC_024.wrapped_feed": "Klasörü değil, içindeki dosyaları seçip sıkıştırın.",
+    "ARC_024.stray_file": "Feed'in bu dosyaya ihtiyacı varsa ZIP köküne taşıyın, yoksa silin.",
     "ARC_025": "Zorunlu sütunu başlığa ekleyin.",
     "ARC_026": "Satır sonlarını LF ya da CRLF olarak yeniden yazın.",
     "ARC_027": "ZIP girdisinin Unix izinlerine user-read (0400) bitini ekleyin.",
@@ -1847,7 +1848,8 @@
     },
     "ARC_024": {
       "All {wrapped_txt} GTFS files are in the folder '{folder}' instead of the ZIP root, where consumers look for them.": "{wrapped_txt} GTFS dosyasının hepsi ZIP kökü yerine '{folder}' klasöründe; programlar dosyaları kökte arar.",
-      "'{raw_name}' is in a subdirectory — GTFS files must be flat at the ZIP root.": "'{raw_name}' alt dizinde bulunuyor — GTFS dosyaları ZIP kök dizininde düz olmalıdır."
+      "'{raw_name}' is in a subdirectory — GTFS files must be flat at the ZIP root.": "'{raw_name}' alt dizinde bulunuyor — GTFS dosyaları ZIP kök dizininde düz olmalıdır.",
+      "'{raw_name}' is in a subdirectory next to a complete feed at the ZIP root; it is not read.": "'{raw_name}' alt dizinde duruyor; ZIP kökündeki feed tam olduğu için okunmaz."
     },
     "ARC_025": {
       "The required column '{f}' is missing from the header of '{raw_name}'.": "'{raw_name}' dosyasında zorunlu '{f}' sütunu başlıkta yok."

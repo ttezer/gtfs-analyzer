@@ -239,6 +239,9 @@ const fr: LocaleShape = {
     'producer.card.ARC_024.action': "Placez les fichiers GTFS à la racine du ZIP.",
     'producer.card.ARC_024.what_wrapped': "Les {n} fichiers GTFS se trouvent dans le dossier « {folder} » du ZIP. Les applis les cherchent à la racine et la plupart ne peuvent pas ouvrir ce jeu de données.",
     'producer.card.ARC_024.action_wrapped': "Compressez les fichiers eux-mêmes, et non le dossier qui les contient.",
+    'producer.card.ARC_024.title_stray': "Un fichier GTFS de trop dans un sous-dossier du ZIP",
+    'producer.card.ARC_024.what_stray': "Le jeu de données à la racine du ZIP est complet, mais un sous-dossier contient un autre fichier GTFS. Les applis l’ignorent ; il s’agit peut-être d’une ancienne copie.",
+    'producer.card.ARC_024.action_stray': "Si le jeu de données a besoin de ce fichier, placez-le à la racine du ZIP. Sinon, supprimez-le.",
     'producer.card.ARC_026.title': "Fins de ligne abîmées",
     'producer.card.ARC_026.what': "Les fins de ligne d’un fichier ne sont pas standard ; certaines applis peuvent fusionner des lignes.",
     'producer.card.ARC_026.action': "Il s’agit d’un problème de format de fichier ; signalez-le à l’éditeur du logiciel d’export ou à votre service informatique.",
@@ -4028,6 +4031,7 @@ const fr: LocaleShape = {
     'ARC_023': '« {entity_id} » est un fichier ZIP imbriqué dans l’archive GTFS — non pris en charge par le format GTFS.',
     'ARC_024': '« {entity_id} » est un fichier .txt situé dans un sous-répertoire — les analyseurs GTFS standard ne le liront pas.',
     'ARC_024.wrapped_feed': "Les {affected_files} fichiers GTFS se trouvent dans le dossier « {folder} » et non à la racine du ZIP, où les consommateurs les cherchent.",
+    'ARC_024.stray_file': "« {entity_id} » se trouve dans un sous-répertoire alors que le jeu de données à la racine du ZIP est complet ; il n’est pas lu.",
     // BKR
     'BKR_001': 'Règle de réservation « {entity_id} » : prior_notice_start_day est défini dans un contexte interdit.',
     'BKR_003': 'Règle de réservation « {entity_id} » : prior_notice_start_time exige prior_notice_start_day.',
@@ -5391,6 +5395,7 @@ const fr: LocaleShape = {
     'ARC_023': 'Retirez le fichier ZIP imbriqué ; les fichiers GTFS doivent se trouver directement dans une archive ZIP unique et plate.',
     'ARC_024': 'Déplacez le fichier à la racine de l’archive ZIP.',
     'ARC_024.wrapped_feed': "Compressez les fichiers eux-mêmes, et non le dossier qui les contient.",
+    'ARC_024.stray_file': "Déplacez le fichier à la racine du ZIP si le jeu de données en a besoin, sinon supprimez-le.",
     // AGN
     'AGN_013': 'Alignez la valeur feed_lang de feed_info.txt sur la valeur agency_lang de agency.txt.',
     'AGN_014': 'Attribuez un agency_id unique à chaque enregistrement d’agence lorsque plusieurs agences sont présentes.',

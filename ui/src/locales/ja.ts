@@ -238,6 +238,9 @@ const ja: LocaleShape = {
     'producer.card.ARC_024.action': "GTFSファイルをZIPの最上位に移してください。",
     'producer.card.ARC_024.what_wrapped': "{n}件のGTFSファイルがすべてZIP内のフォルダ「{folder}」にあります。アプリは最上位を探すため、多くはこのデータセットを開けません。",
     'producer.card.ARC_024.action_wrapped': "フォルダではなく、中のファイルを直接ZIPに圧縮してください。",
+    'producer.card.ARC_024.title_stray': "ZIPのサブフォルダに余分なGTFSファイルがあります",
+    'producer.card.ARC_024.what_stray': "ZIPの最上位のデータセットは揃っていますが、サブフォルダに別のGTFSファイルがあります。アプリはこれを読み込みません。古いコピーの可能性があります。",
+    'producer.card.ARC_024.action_stray': "必要なファイルであればZIPの最上位に移し、不要であれば削除してください。",
     'producer.card.ARC_026.title': "改行が崩れています",
     'producer.card.ARC_026.what': "ファイルの改行が標準形式ではなく、一部のアプリが行を結合するおそれがあります。",
     'producer.card.ARC_026.action': "これはファイル形式の問題です。出力ソフトの提供元または情報システム担当に連絡してください。",
@@ -4007,6 +4010,7 @@ const ja: LocaleShape = {
     'ARC_023': "'{entity_id}'はGTFSアーカイブ内にネストされたZIPファイルです — GTFSフォーマットではサポートされていません。",
     'ARC_024': "'{entity_id}'はサブディレクトリ内の.txtファイルです — 標準GTFSパーサーは読み込みません。",
     'ARC_024.wrapped_feed': "{affected_files}件のGTFSファイルがすべて、利用側が参照するZIPのルートではなくフォルダ「{folder}」にあります。",
+    'ARC_024.stray_file': "ZIPのルートに完全なフィードがありますが、'{entity_id}'はサブディレクトリ内にあり、読み込まれません。",
     // BKR
     'BKR_001': "予約ルール'{entity_id}'：禁止されたコンテキストでprior_notice_start_dayが設定されています。",
     'BKR_003': "予約ルール'{entity_id}'：prior_notice_start_timeにはprior_notice_start_dayが必要です。",
@@ -4756,6 +4760,7 @@ const ja: LocaleShape = {
     'ARC_023': 'ネストされたZIPファイルを削除してください。GTFSファイルは単一のフラットなZIPアーカイブに直接含まれている必要があります。',
     'ARC_024': 'ファイルをZIPアーカイブのルートディレクトリに移動してください。',
     'ARC_024.wrapped_feed': "フォルダではなく、中のファイルを直接ZIPに圧縮してください。",
+    'ARC_024.stray_file': "フィードに必要なファイルであればZIPのルートに移動し、不要であれば削除してください。",
     // AGN
     'AGN_002': 'agency_nameフィールドを入力してください。',
     'AGN_003': 'agency_urlに有効なhttp/https URLを入力してください。',

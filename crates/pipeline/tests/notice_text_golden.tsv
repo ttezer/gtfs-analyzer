@@ -562,7 +562,7 @@ en	ARC_020	Recommended GTFS file missing (shapes.txt or feed_info.txt)	The feed 
 en	ARC_021	Non-printable or problematic character in field	'stops.txt' has a value with a non-printable or problematic character (U+0001).	Remove control/non-printable characters from field values; valid Unicode letters (e.g. ü, ö, 漢字) are fine.
 en	ARC_022	File row count exceeds the 1,000,000 informational threshold	'stops.txt' has 11 rows; it exceeds the 10-row information threshold. The whole file was validated.	Informational; no fix required. Very large files can increase processing time and memory use for consumers.
 en	ARC_023	Nested ZIP file inside GTFS archive	'inner.zip' is another ZIP file inside the GTFS ZIP — GTFS does not support this format.	Remove the nested ZIP file; GTFS files must be directly inside a single flat ZIP archive.
-en	ARC_024	GTFS files in a folder instead of the ZIP root	'feed/stops.txt' is in a subdirectory — GTFS files must be flat at the ZIP root.	Move the file to the root of the ZIP archive.
+en	ARC_024	GTFS files in a folder instead of the ZIP root	'feed/stops.txt' is in a subdirectory next to a complete feed at the ZIP root; it is not read.	Move the file to the ZIP root if the feed needs it, otherwise delete it.
 en	ARC_025	Required column missing from header	The required column 'booking_type' is missing from the header of 'booking_rules.txt'.	Add the required column to the header.
 en	ARC_025	Required column missing from header	The required column 'fare_product_id' is missing from the header of 'fare_leg_rules.txt'.	Add the required column to the header.
 en	ARC_025	Required column missing from header	The required column 'is_default_fare_category' is missing from the header of 'rider_categories.txt'.	Add the required column to the header.
@@ -2373,7 +2373,7 @@ fr	ARC_020	Fichier GTFS recommandé manquant (shapes.txt ou feed_info.txt)	Le fi
 fr	ARC_021	Caractère non imprimable ou problématique dans un champ	Caractère non imprimable ou problématique U+0001 dans « stops.txt ».	Retirez les caractères de contrôle ou non imprimables des valeurs de champ ; les lettres Unicode valides (par exemple é, ü, 漢字) ne posent pas de problème.
 fr	ARC_022	Le nombre d’enregistrements dépasse le seuil indicatif de 1 000 000	Le fichier « stops.txt » contient 11 enregistrements, au-delà du seuil indicatif de 1 000 000. Le fichier a été validé en entier.	Information uniquement ; aucune correction requise. Les fichiers très volumineux peuvent allonger le temps de traitement et augmenter la consommation de mémoire chez les réutilisateurs.
 fr	ARC_023	Fichier ZIP imbriqué dans l’archive GTFS	« inner.zip » est un fichier ZIP imbriqué dans l’archive GTFS — non pris en charge par le format GTFS.	Retirez le fichier ZIP imbriqué ; les fichiers GTFS doivent se trouver directement dans une archive ZIP unique et plate.
-fr	ARC_024	Fichiers GTFS dans un dossier au lieu de la racine du ZIP	« feed/stops.txt » est un fichier .txt situé dans un sous-répertoire — les analyseurs GTFS standard ne le liront pas.	Déplacez le fichier à la racine de l’archive ZIP.
+fr	ARC_024	Fichiers GTFS dans un dossier au lieu de la racine du ZIP	« feed/stops.txt » se trouve dans un sous-répertoire alors que le jeu de données à la racine du ZIP est complet ; il n’est pas lu.	Déplacez le fichier à la racine du ZIP si le jeu de données en a besoin, sinon supprimez-le.
 fr	ARC_025	Colonne obligatoire absente de l’en-tête	La colonne obligatoire « booking_type » est absente de l’en-tête.	Ajoutez la colonne obligatoire dans l’en-tête.
 fr	ARC_025	Colonne obligatoire absente de l’en-tête	La colonne obligatoire « fare_product_id » est absente de l’en-tête.	Ajoutez la colonne obligatoire dans l’en-tête.
 fr	ARC_025	Colonne obligatoire absente de l’en-tête	La colonne obligatoire « is_default_fare_category » est absente de l’en-tête.	Ajoutez la colonne obligatoire dans l’en-tête.
@@ -4026,7 +4026,7 @@ ja	ARC_020	推奨ファイルが不足（shapes.txtまたはfeed_info.txt）	推
 ja	ARC_021	非印刷可能または問題のある文字	'stops.txt'に印字不可能または問題のある文字U+0001があります。	フィールド値から制御文字・非印刷可能文字を削除してください。有効なUnicode文字（ü、ö、漢字など）は問題ありません。
 ja	ARC_022	ファイルの行数が参考閾値（100万行）を超過	ファイル'stops.txt'は11行あり、参考閾値（100万行）を超えています。ファイル全体が検証されています。	参考情報のため修正は不要です。非常に大きなファイルは、利用側の処理時間とメモリ使用量を増やす場合があります。
 ja	ARC_023	GTFSアーカイブ内のネストされたZIPファイル	'inner.zip'はGTFSアーカイブ内にネストされたZIPファイルです — GTFSフォーマットではサポートされていません。	ネストされたZIPファイルを削除してください。GTFSファイルは単一のフラットなZIPアーカイブに直接含まれている必要があります。
-ja	ARC_024	GTFSファイルがZIPのルートではなくフォルダ内にある	'feed/stops.txt'はサブディレクトリ内の.txtファイルです — 標準GTFSパーサーは読み込みません。	ファイルをZIPアーカイブのルートディレクトリに移動してください。
+ja	ARC_024	GTFSファイルがZIPのルートではなくフォルダ内にある	ZIPのルートに完全なフィードがありますが、'feed/stops.txt'はサブディレクトリ内にあり、読み込まれません。	フィードに必要なファイルであればZIPのルートに移動し、不要であれば削除してください。
 ja	ARC_025	必須列がヘッダーに存在しない	必須列'booking_type'がヘッダーにありません。	必須列をヘッダーに追加してください。
 ja	ARC_025	必須列がヘッダーに存在しない	必須列'fare_product_id'がヘッダーにありません。	必須列をヘッダーに追加してください。
 ja	ARC_025	必須列がヘッダーに存在しない	必須列'is_default_fare_category'がヘッダーにありません。	必須列をヘッダーに追加してください。
@@ -5692,7 +5692,7 @@ tr	ARC_020	Önerilen GTFS dosyası eksik (shapes.txt veya feed_info.txt)	Feed'de
 tr	ARC_021	Alanda yazdırılamaz veya sorunlu karakter	'stops.txt' dosyasında yazdırılamaz veya sorunlu karakter içeren değer var (U+0001).	Alan değerlerindeki kontrol/yazdırılamaz karakterleri kaldırın; geçerli Unicode harfler (ü, ö, 漢字 vb.) sorun değildir.
 tr	ARC_022	Dosya satır sayısı 1.000.000 bilgi eşiğini aşıyor	'stops.txt' dosyasında 11 satır var; 10 satırlık bilgi eşiğini aşıyor. Dosyanın tamamı doğrulandı.	Bilgi amaçlıdır; düzeltme gerekmez. Çok büyük dosyalar tüketicilerde işlem süresini ve bellek kullanımını artırabilir.
 tr	ARC_023	ZIP içinde iç içe ZIP dosyası	'inner.zip' GTFS ZIP içinde başka bir ZIP dosyası — GTFS bu formatı desteklemiyor.	İç içe ZIP dosyasını kaldırın; GTFS dosyaları tek bir ZIP içinde düz yapıda bulunmalıdır.
-tr	ARC_024	GTFS dosyaları ZIP kökünde değil, klasör içinde	'feed/stops.txt' alt dizinde bulunuyor — GTFS dosyaları ZIP kök dizininde düz olmalıdır.	Dosyayı ZIP'in kök dizinine taşıyın.
+tr	ARC_024	GTFS dosyaları ZIP kökünde değil, klasör içinde	'feed/stops.txt' alt dizinde duruyor; ZIP kökündeki feed tam olduğu için okunmaz.	Feed'in bu dosyaya ihtiyacı varsa ZIP köküne taşıyın, yoksa silin.
 tr	ARC_025	Zorunlu sütun başlıkta hiç yok (header'da eksik)	'booking_rules.txt' dosyasında zorunlu 'booking_type' sütunu başlıkta yok.	Zorunlu sütunu başlığa ekleyin.
 tr	ARC_025	Zorunlu sütun başlıkta hiç yok (header'da eksik)	'fare_attributes.txt' dosyasında zorunlu 'transfers' sütunu başlıkta yok.	Zorunlu sütunu başlığa ekleyin.
 tr	ARC_025	Zorunlu sütun başlıkta hiç yok (header'da eksik)	'fare_leg_rules.txt' dosyasında zorunlu 'fare_product_id' sütunu başlıkta yok.	Zorunlu sütunu başlığa ekleyin.

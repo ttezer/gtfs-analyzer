@@ -3586,6 +3586,12 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
       };
     case 'ARC_024': {
       const title = t('producer.card.ARC_024.title');
+      if (n.details?.message_variant === 'stray_file') {
+        return {
+          title: t('producer.card.ARC_024.title_stray'), what: t('producer.card.ARC_024.what_stray'),
+          action: t('producer.card.ARC_024.action_stray'), generic: true,
+        };
+      }
       if (n.details?.message_variant !== 'wrapped_feed') {
         return { title, what: t('producer.card.ARC_024.what'), action: t('producer.card.ARC_024.action'), generic: true };
       }

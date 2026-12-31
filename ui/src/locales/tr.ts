@@ -237,6 +237,9 @@ const tr = {
     'producer.card.ARC_024.action': "GTFS dosyalarını ZIP arşivinin en üst seviyesine taşıyın.",
     'producer.card.ARC_024.what_wrapped': "{n} GTFS dosyasının hepsi ZIP'in içindeki „{folder}“ klasöründe. Uygulamalar dosyaları en üst seviyede arar; çoğu bu veri setini açamaz.",
     'producer.card.ARC_024.action_wrapped': "Klasörü değil, içindeki dosyaları seçip sıkıştırın.",
+    'producer.card.ARC_024.title_stray': "ZIP'in alt klasöründe fazladan bir GTFS dosyası var",
+    'producer.card.ARC_024.what_stray': "ZIP'in en üst seviyesindeki veri seti tam, ama bir alt klasörde başka bir GTFS dosyası duruyor. Uygulamalar onu okumaz; eski bir kopya olabilir.",
+    'producer.card.ARC_024.action_stray': "Bu dosya gerekliyse ZIP'in en üst seviyesine taşıyın, değilse silin.",
     'producer.card.ARC_026.title': "Dosyada bozuk satır sonu",
     'producer.card.ARC_026.what': "Bir dosyada satır sonları standart biçimde değil; bazı uygulamalar satırları birleştirebilir.",
     'producer.card.ARC_026.action': "Bu bir dosya biçimi sorunudur; dışa aktarımı yapan yazılımı ya da bilgi işlem ekibini bilgilendirin.",
@@ -4003,6 +4006,7 @@ const tr = {
     'ARC_023': 'İç içe ZIP dosyasını kaldırın; GTFS dosyaları tek bir ZIP içinde düz yapıda bulunmalıdır.',
     'ARC_024': 'Dosyayı ZIP\'in kök dizinine taşıyın.',
     'ARC_024.wrapped_feed': "Klasörü değil, içindeki dosyaları seçip sıkıştırın.",
+    'ARC_024.stray_file': "Feed'in bu dosyaya ihtiyacı varsa ZIP köküne taşıyın, yoksa silin.",
     'ARC_025': 'Zorunlu sütunu başlığa ekleyin.',
     'ARC_026': 'Satır sonlarını LF ya da CRLF olarak yeniden yazın.',
     'ARC_027': 'ZIP girdisinin Unix izinlerine user-read (0400) bitini ekleyin.',
@@ -6481,6 +6485,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
   'ARC_024': {
     'All {wrapped_txt} GTFS files are in the folder \'{folder}\' instead of the ZIP root, where consumers look for them.': '{wrapped_txt} GTFS dosyasının hepsi ZIP kökü yerine \'{folder}\' klasöründe; programlar dosyaları kökte arar.',
     '\'{raw_name}\' is in a subdirectory — GTFS files must be flat at the ZIP root.': '\'{raw_name}\' alt dizinde bulunuyor — GTFS dosyaları ZIP kök dizininde düz olmalıdır.',
+    '\'{raw_name}\' is in a subdirectory next to a complete feed at the ZIP root; it is not read.': '\'{raw_name}\' alt dizinde duruyor; ZIP kökündeki feed tam olduğu için okunmaz.',
   },
   'ARC_025': {
     'The required column \'{f}\' is missing from the header of \'{raw_name}\'.': '\'{raw_name}\' dosyasında zorunlu \'{f}\' sütunu başlıkta yok.',

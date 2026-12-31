@@ -239,6 +239,9 @@ const en: LocaleShape = {
     'producer.card.ARC_024.action': "Move the GTFS files to the top level of the ZIP.",
     'producer.card.ARC_024.what_wrapped': "All {n} GTFS files sit in the folder “{folder}” inside the ZIP. Apps look for them at the top level and most cannot open this dataset.",
     'producer.card.ARC_024.action_wrapped': "Zip the files themselves, not the folder that holds them.",
+    'producer.card.ARC_024.title_stray': "An extra GTFS file lies in a subfolder of the ZIP",
+    'producer.card.ARC_024.what_stray': "The dataset at the top level of the ZIP is complete, but a subfolder holds another GTFS file. Apps ignore it; it may be an old copy.",
+    'producer.card.ARC_024.action_stray': "If the dataset needs this file, move it to the top level of the ZIP. Otherwise delete it.",
     'producer.card.ARC_026.title': "Broken line endings in a file",
     'producer.card.ARC_026.what': "Line endings in a file are not standard; some apps may merge rows.",
     'producer.card.ARC_026.action': "This is a file format issue; tell the export software vendor or your IT team.",
@@ -4026,6 +4029,7 @@ const en: LocaleShape = {
     'ARC_023': "'{entity_id}' is a nested ZIP file inside the GTFS archive — not supported by the GTFS format.",
     'ARC_024': "'{entity_id}' is a .txt file inside a subdirectory — standard GTFS parsers will not read it.",
     'ARC_024.wrapped_feed': "All {affected_files} GTFS files are in the folder '{folder}' instead of the ZIP root, where consumers look for them.",
+    'ARC_024.stray_file': "'{entity_id}' is in a subdirectory next to a complete feed at the ZIP root; it is not read.",
     // BKR
     'BKR_001': "Booking rule '{entity_id}': prior_notice_start_day is set in a prohibited context.",
     'BKR_003': "Booking rule '{entity_id}': prior_notice_start_time requires prior_notice_start_day.",
@@ -5389,6 +5393,7 @@ const en: LocaleShape = {
     'ARC_023': 'Remove the nested ZIP file; GTFS files must be directly inside a single flat ZIP archive.',
     'ARC_024': 'Move the file to the root of the ZIP archive.',
     'ARC_024.wrapped_feed': "Zip the files themselves, not the folder that holds them.",
+    'ARC_024.stray_file': "Move the file to the ZIP root if the feed needs it, otherwise delete it.",
     // AGN
     'AGN_013': 'Align the feed_lang value in feed_info.txt with the agency_lang value in agency.txt.',
     'AGN_014': 'Assign a unique agency_id to every agency row when multiple agencies are present.',

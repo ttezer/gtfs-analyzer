@@ -3555,6 +3555,8 @@ fn arc024_blocks_a_feed_in_a_folder_but_not_one_with_a_stray_copy() {
     let stray = result(files);
     let n = found(&stray);
     assert_eq!((n.len(), n[0].severity, n[0].file.as_deref()), (1, gtfs_core::Severity::Orta, Some("old/stops.txt")));
+    assert_eq!(detail(&n[0], "message_variant").as_deref(), Some("stray_file"));
+    assert!(n[0].remediation.ends_with("otherwise delete it."), "{}", n[0].remediation);
     assert_eq!(stray.status, plain.status);
     assert!(stray.reports.r1.publishable && stray.reports.r1.coverage_complete);
     assert_eq!(stray.reports.r5.pub_score, 100.0);
@@ -3564,6 +3566,7 @@ fn arc024_blocks_a_feed_in_a_folder_but_not_one_with_a_stray_copy() {
     files.push(("b/stops.txt".into(), b"stop_id\nS9\n".to_vec()));
     let split = result(files);
     assert!(found(&split).len() > 1 && found(&split).iter().all(|n| n.severity == gtfs_core::Severity::Orta));
+    assert!(found(&split).iter().all(|n| n.details.is_none() && n.remediation.starts_with("Move the file")));
     assert!(split.notices.iter().any(|n| n.rule_id == "ARC_004"));
     assert!(!split.reports.r1.publishable && !split.reports.r1.coverage_complete);
     // One required file missing at the root and present in a folder: still not a stray copy.
