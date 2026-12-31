@@ -4632,6 +4632,7 @@ describe('özet kartları', () => {
     expect(html).not.toContain('planner-affected');
     const stray = render([notice('a', 'ARC_024', 'MEDIUM', { entity_type: 'File', entity_id: 'old/stops.txt', file: 'old/stops.txt', observed_value: 'old/stops.txt' })], 1);
     expect(stray).not.toContain('içindeki dosyaları seçip sıkıştırın');
+    expect(stray).toContain('GTFS dosyalarını ZIP arşivinin en üst seviyesine taşıyın');
   });
 
   it('örnek kaydı olmayan özette tablo yok; sayı kayıt adı gibi yazılmaz', () => {

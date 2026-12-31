@@ -2981,7 +2981,7 @@ fn parse_archive(
             continue;
         }
         // Tolerance applied: the file is processed; one ARC_024 after the loop reports the folder.
-        wrapped_txt += usize::from(raw_name != entry_name && raw_name.ends_with(".txt"));
+        wrapped_txt += usize::from(raw_name.ends_with(".txt"));
         if raw_name.ends_with(".txt") && zf.unix_mode().is_some_and(|mode| mode & 0o400 == 0) {
             notices.push(make_notice(
                 &mut counter,
@@ -5811,6 +5811,11 @@ mod tests {
         assert!(coverage_complete(&partial));
         partial.mark_root_error("root prefix is 'GTFS/'");
         assert!(!coverage_complete(&partial), "an unexplained root error loses evidence");
+        let mut files = PartialReport::default();
+        files.mark_unavailable("shapes.txt");
+        assert!(coverage_complete(&files), "an optional file does not decide publication");
+        files.mark_unavailable("routes.txt");
+        assert!(!coverage_complete(&files));
         partial.wrapped_root = true;
         assert!(coverage_complete(&partial));
         partial.mark_root_error("'stop_times.txt' could not be read to the end");

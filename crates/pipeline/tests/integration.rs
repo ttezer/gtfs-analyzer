@@ -3532,7 +3532,10 @@ fn arc024_blocks_a_feed_in_a_folder_but_not_one_with_a_stray_copy() {
     assert!(found(&plain).is_empty() && plain.reports.r1.publishable);
     assert_eq!(plain.reports.r5.pub_score, 100.0);
 
-    let wrapped = result(feed("GTFS/"));
+    // Only the `.txt` files are counted.
+    let mut with_readme = feed("GTFS/");
+    with_readme.push(("GTFS/readme.pdf".into(), b"x".to_vec()));
+    let wrapped = result(with_readme);
     let n = &found(&wrapped)[..];
     let files = base_files().len().to_string();
     assert_eq!(n.len(), 1);
