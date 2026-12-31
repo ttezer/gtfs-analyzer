@@ -24,7 +24,6 @@ enum Group {
     /// Summary per `observed_value` (end date).
     Observed,
     /// Summary per `observed_value` (a trip's calendar), kept on the calendar's first trip.
-    Calendar,
     /// Summary per unordered stop pair (`details.stop_a` / `stop_b`); the key is `"A|B"` and the
     /// raw notices alternate its direction, as trips run the pair both ways.
     StopPair,
@@ -49,7 +48,6 @@ const CASES: &[(&str, Group, Count)] = &[
     ("STM_047", Group::Entity(EntityType::Trip), Count::Observed),
     ("PTH_007", Group::Entity(EntityType::Pathway), Count::Observed),
     ("TRP_003", Group::Feed, Count::Observed),
-    ("TRP_026", Group::Calendar, Count::Detail("affected_trips")),
     ("TRN_001", Group::Feed, Count::Observed),
     ("STP_004", Group::Feed, Count::Observed),
     ("STP_005", Group::Feed, Count::Observed),
@@ -73,7 +71,7 @@ fn raw(rule_id: &str, group: Group, key: &str, row: u64) -> Notice {
     let meta = gtfs_rules::get_rule(rule_id).expect("registry'de olmayan kural");
     let (entity_type, entity_id) = match group {
         Group::Entity(kind) => (kind, key.to_string()),
-        Group::StopPair | Group::RouteStop | Group::Calendar => {
+        Group::StopPair | Group::RouteStop => {
             (EntityType::Trip, format!("{rule_id}-{row}"))
         }
         _ => (EntityType::Row, format!("{rule_id}-{row}")),
@@ -121,7 +119,7 @@ fn raw(rule_id: &str, group: Group, key: &str, row: u64) -> Notice {
         line: Some(row),
         field: Some("field".to_string()),
         observed_value: Some(match group {
-            Group::Observed | Group::Calendar => key.to_string(),
+            Group::Observed => key.to_string(),
             _ => "raw".to_string(),
         }),
         expected_value: None,
@@ -168,7 +166,6 @@ fn every_aggregated_rule_carries_the_affected_count() {
         let key = match group {
             Group::File => "stop_times.txt",
             Group::Observed => "20260601",
-            Group::Calendar => "SVC1",
             Group::StopPair => "S1|S2",
             Group::RouteStop => "R1|S1",
             _ => "K1",
@@ -184,10 +181,6 @@ fn every_aggregated_rule_carries_the_affected_count() {
             Some("3"),
             "{rule_id}: etkilenen kayıt sayısı taşınmalı"
         );
-        if matches!(group, Group::Calendar) {
-            assert_eq!(summaries[0].entity_type, EntityType::Trip, "{rule_id}: takvimin ilk seferi");
-            assert_eq!(summaries[0].entity_id.as_deref(), Some("TRP_026-1"), "{rule_id}: takvimin ilk seferi");
-        }
         if matches!(group, Group::Feed | Group::Observed) {
             assert_eq!(summaries[0].entity_type, EntityType::Feed, "{rule_id}: feed özeti");
             assert_eq!(summaries[0].entity_id, None, "{rule_id}: feed özeti varlık taşımaz");
@@ -211,7 +204,6 @@ fn grouped_rules_summarise_each_group_separately() {
             Group::Feed => continue,
             Group::File => ["stop_times.txt", "trips.txt"],
             Group::Observed => ["20260601", "20260615"],
-            Group::Calendar => ["SVC1", "SVC2"],
             Group::Entity(_) => ["K1", "K2"],
             Group::StopPair => ["S1|S2", "S3|S4"],
             Group::RouteStop => ["R1|S1", "R2|S1"],

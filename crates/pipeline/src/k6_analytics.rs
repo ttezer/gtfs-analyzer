@@ -7166,11 +7166,12 @@ fn check_operational_analytics(
     // OPR_011: the trip's service_id has no active day in calendar_bitmap.
     // XFL_006 (K4) catches only the "removal exception only" case;
     // OPR_011 is broader and also covers service_ids with no bitmap entry at all.
+    // A blank service_id names no calendar: TRP_035 (or ARC_025 without the column) reports it.
     {
         let mut reported_services: HashSet<&str> = HashSet::new();
         for t in &records.trips {
             let svc = ti_opr.service_id(t);
-            if reported_services.contains(svc) {
+            if svc.trim().is_empty() || reported_services.contains(svc) {
                 continue;
             }
             let has_active = derived
@@ -7322,33 +7323,6 @@ fn check_operational_analytics(
                     .insert("next_active", next.to_string());
             }
             notices.push(notice);
-        }
-    }
-
-    // TRP_026: trip with no active service day (UnusedTripNotice).
-    if today_yyyymmdd > 0 {
-        for trip in &records.trips {
-            if trip.trip_id.is_empty() {
-                continue;
-            }
-            let has_any_date = derived
-                .calendar_bitmap
-                .active_dates
-                .get(ti_opr.service_id(trip))
-                .map(|dates| !dates.is_empty())
-                .unwrap_or(false);
-            if !has_any_date {
-                let svc = ti_opr.service_id(trip);
-                notices.push(k6_notice(
-                    ctr, "TRP_026", EntityType::Trip,
-                    Some(trip.trip_id.to_string()), Some(trip.trip_id.to_string()),
-                    "trips.txt", Some(trip.line), Some("service_id"),
-                    Some(svc.to_string()), None,
-                    format!("service_id '{}' has no valid service date; trip '{}' will never run.",
-                        svc, trip.trip_id),
-                    "Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.",
-                ));
-            }
         }
     }
 

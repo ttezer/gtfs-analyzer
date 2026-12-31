@@ -193,7 +193,6 @@
     "TRP_023": "No active trips in the next 7 days.",
     "TRP_024": "Trip '{entity_id}': inconsistent route type within block (found: {observed_value}, expected: {expected_value}).",
     "TRP_025": "High proportion of trips without wheelchair accessibility information ({observed_value}).",
-    "TRP_026": "Trip '{entity_id}': service_id '{observed_value}' has no valid service dates — trip will never operate.",
     "TRP_028": "Some trips are missing wheelchair accessibility information ({observed_value} trips).",
     "TRP_029": "None of the trips have wheelchair accessibility information ({observed_value} trips).",
     "CAL_024": "Service '{entity_id}' has no active dates in the next 7 days; {observed_value} trips are affected.",
@@ -1343,7 +1342,6 @@
     "TRP_023",
     "TRP_024",
     "TRP_025",
-    "TRP_026",
     "TRP_028",
     "TRP_029",
     "TRP_031",
@@ -1538,7 +1536,6 @@
     "TRP_023": "Update calendar.txt or calendar_dates.txt, or publish a new feed.",
     "TRP_024": "Ensure all trips in the same block have the same route type.",
     "TRP_025": "Fill the wheelchair_accessible field in trips.txt with 1 (accessible) or 2 (not accessible).",
-    "TRP_026": "Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.",
     "TRP_028": "Fill the wheelchair_accessible field for all trips (1=accessible, 2=not accessible).",
     "TRP_029": "Report wheelchair accessibility using the wheelchair_accessible field (1=accessible, 2=not accessible).",
     "CAL_024": "Update the service calendar or publish a new feed.",
@@ -2314,7 +2311,6 @@
     "TRP_023": "No active trips in the next 7 days",
     "TRP_024": "Inconsistent route type within block",
     "TRP_025": "High proportion of trips without wheelchair accessibility information",
-    "TRP_026": "Trip with empty active-date set",
     "TRP_028": "Some trips have not set wheelchair accessibility",
     "TRP_029": "No trips report wheelchair accessibility",
     "CAL_024": "Calendar inactive in the next 7 days",
@@ -5982,11 +5978,6 @@
       "title": "Accessibility unknown for most trips",
       "what": "More than 80% of trips have no wheelchair accessibility information.",
       "action": "Set trip accessibility to \"accessible\" or \"not accessible\"."
-    },
-    "TRP_026": {
-      "title": "Trip runs on no day",
-      "what": "The trip’s service calendar has no running day; the trip may not be shown in rider apps.",
-      "action": "Add running days to the calendar, or link the trip to the right calendar."
     },
     "TRP_028": {
       "title": "Accessibility unknown for some trips",

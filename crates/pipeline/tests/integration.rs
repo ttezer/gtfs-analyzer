@@ -1952,7 +1952,7 @@ fn an_unreadable_file_is_not_reported_as_missing_records() {
         ("agency.txt", &["K4::FAR_008", "K4::RTS_002", "K4::TRN_004", "K4::XFL_014"][..]),
         ("stops.txt", &["K4::JPN_019", "K4::TRN_004", "K4::XFL_014"][..]),
         ("routes.txt", &["K4::FRL_002", "K4::TRN_004"][..]),
-        ("calendar.txt", &["K4::CLD_004", "K4::TRP_003", "K6::OPR_011", "K6::TRP_026"][..]),
+        ("calendar.txt", &["K4::CLD_004", "K4::TRP_003", "K6::OPR_011"][..]),
         ("fare_attributes.txt", &["K4::FRL_001"][..]),
         ("feed_info.txt", &["K4::JPN_007", "K4::XFL_016"][..]),
         ("translations.txt", &["K4::JPN_004"][..]),
@@ -6020,40 +6020,11 @@ fn arc033_silent_on_a_quoted_header_after_a_bom() {
     }
 }
 
-/// The calendar summary is kept on the calendar's first trip. Two calendars whose first trips share
-/// a trip_id used to lose the second summary, with all its trips, to the per-trip deduplication.
-#[test]
-fn trp026_reports_every_calendar_when_first_trips_share_an_id() {
-    let mut files = base_files();
-    let mut append = |name: &str, tail: &str| {
-        let body = &mut files.iter_mut().find(|(n, _)| *n == name).unwrap().1;
-        let text = std::str::from_utf8(body).unwrap().trim_end();
-        *body = Box::leak(format!("{text}\n{tail}").into_bytes().into_boxed_slice());
-    };
-    append(
-        "calendar.txt",
-        "E1,0,0,0,0,0,0,0,20260101,20271231\nE2,0,0,0,0,0,0,0,20260101,20271231\n",
-    );
-    append("trips.txt", "R1,E1,DUP\nR1,E2,DUP\nR1,E2,X1\nR1,E2,X2\n");
-    let ValidateResult::Ok(vr) = run(&files) else { panic!("a report is expected") };
-    let mut found: Vec<_> = vr
-        .notices
-        .iter()
-        .filter(|n| n.rule_id == "TRP_026")
-        .map(|n| {
-            let trips = n.details.as_ref().and_then(|d| d.get("affected_trips").cloned());
-            (n.observed_value.clone().unwrap(), trips.unwrap())
-        })
-        .collect();
-    found.sort();
-    assert_eq!(found, [("E1".into(), "1".into()), ("E2".into(), "3".into())]);
-}
-
 /// A repeated trip_id: one row's service_id only has a stray space, the other row's is really
-/// undefined (TRP_003) or without dates (TRP_026). The second must not be taken for the first.
+/// undefined (TRP_003). The second must not be taken for the first.
 #[test]
 fn a_calendar_finding_is_judged_by_its_own_row_when_the_trip_id_is_repeated() {
-    for (rule, service) in [("TRP_003", "NONE"), ("TRP_026", "E1")] {
+    for (rule, service) in [("TRP_003", "NONE"), ("OPR_011", "E1")] {
         let mut files = base_files();
         let mut append = |name: &str, tail: String| {
             let body = &mut files.iter_mut().find(|(n, _)| *n == name).unwrap().1;
@@ -6067,6 +6038,25 @@ fn a_calendar_finding_is_judged_by_its_own_row_when_the_trip_id_is_repeated() {
         let ValidateResult::Ok(vr) = run(&files) else { panic!("a report is expected") };
         assert!(has(&vr, rule), "{rule}: hidden by the other row of the trip");
     }
+}
+
+/// A trip without a service_id has no calendar: TRP_035 says so. OPR_011 used to report it as a
+/// calendar named '' without an active day, next to the calendars that really have none.
+#[test]
+fn opr011_does_not_report_a_blank_service_id_as_a_calendar() {
+    let mut files = base_files();
+    let mut append = |name: &str, tail: &str| {
+        let body = &mut files.iter_mut().find(|(n, _)| *n == name).unwrap().1;
+        let text = std::str::from_utf8(body).unwrap().trim_end();
+        *body = Box::leak(format!("{text}\n{tail}").into_bytes().into_boxed_slice());
+    };
+    append("calendar.txt", "E1,0,0,0,0,0,0,0,20260101,20271231\n");
+    append("trips.txt", "R1,,B1\nR1,  ,B2\nR1,E1,B3\n");
+    let ValidateResult::Ok(vr) = run(&files) else { panic!("a report is expected") };
+    let of = |rule: &str| vr.notices.iter().filter(|n| n.rule_id == rule).collect::<Vec<_>>();
+    let calendars: Vec<_> = of("OPR_011").iter().filter_map(|n| n.entity_id.clone()).collect();
+    assert_eq!(calendars, ["E1"]);
+    assert!(!of("TRP_035").is_empty(), "the blank service_id itself must be reported");
 }
 
 /// One CAL_008 is kept per feed. It must be the calendar that ends first, wherever it stands in
@@ -6906,8 +6896,8 @@ fn padded_coordinates_are_not_counted_as_missing_positions() {
 /// Fixed-width export pads the final column with whitespace: `end_date` = `"20271231    "`.
 /// The provision (`CAL_004`) uses the raw value and suppresses it under `DQ_016`; but if
 /// `None` is written to the calendar record, service is treated as "no active day" and every
-/// run produces `TRP_026` (17 September partial-trimming measurement: 272,440 `TRP_026` and
-/// 14,724 `OPR_011` findings came only from this). The same decision for day flags was made
+/// calendar produces `OPR_011` (17 September partial-trimming measurement: 14,724 `OPR_011`
+/// findings came only from this). The same decision for day flags was made
 /// for `CAL_006` in `2736bc79`.
 #[test]
 fn whitespace_padded_calendar_dates_keep_the_service_active() {
@@ -6920,7 +6910,7 @@ fn whitespace_padded_calendar_dates_keep_the_service_active() {
 
     match run(&files) {
         ValidateResult::Ok(vr) => {
-            for rule in ["TRP_026", "OPR_011", "RTS_016", "CAL_024"] {
+            for rule in ["OPR_011", "RTS_016", "CAL_024"] {
                 let found: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == rule).collect();
                 assert!(
                     found.is_empty(),
@@ -6958,7 +6948,7 @@ fn whitespace_padded_calendar_dates_keep_the_service_active() {
                 "gerçek biçim hatası korunmalı"
             );
             assert!(
-                vr.notices.iter().any(|n| n.rule_id == "TRP_026"),
+                vr.notices.iter().any(|n| n.rule_id == "OPR_011"),
                 "okunamayan end_date servisi aktif yapmamalı"
             );
         }
@@ -7396,7 +7386,7 @@ fn whitespace_join_route_id_padding_in_routes_is_declared_at_routes() {
     );
 }
 
-/// `trips.service_id = " SVC1"`, calendar clean: `TRP_026`/`OPR_011`/`CAL_011` are all derivatives.
+/// `trips.service_id = " SVC1"`, calendar clean: `OPR_011`/`CAL_011` are all derivatives.
 /// A calendar defined nowhere remains a real error.
 #[test]
 fn whitespace_join_service_id_padding_in_trips_is_declared_at_trips() {
@@ -7413,22 +7403,17 @@ fn whitespace_join_service_id_padding_in_trips_is_declared_at_trips() {
     );
     let (notices, declared) = join_run(&files);
     assert_eq!(
-        entities(&notices, "TRP_026"),
-        vec!["T2"],
+        entities(&notices, "OPR_011"),
+        vec!["SVC9"],
         "yalnız tanımsız SVC9 kalmalı"
     );
     assert!(
         entities(&notices, "CAL_011").is_empty(),
         "SVC1 kırpınca kullanılıyor"
     );
-    assert!(
-        !entities(&notices, "OPR_011").iter().any(|e| e == " SVC1"),
-        "' SVC1' kırpınca aktif: {:?}",
-        entities(&notices, "OPR_011")
-    );
     assert!(entities(&notices, "TRP_003").contains(&"T2".to_string()));
     let trips = declared.get("trips.txt").cloned().unwrap_or_default();
-    for rule in ["TRP_026", "CAL_011"] {
+    for rule in ["OPR_011", "CAL_011"] {
         assert!(
             trips.contains(rule),
             "{rule} trips.txt kökünde beyan edilmeli: {declared:?}"
@@ -7471,7 +7456,7 @@ fn whitespace_join_service_id_padding_in_calendar_is_declared_at_calendar() {
           \x20SVC1,1,1,1,1,1,0,0,20250101,20271231\n",
     );
     let (notices, declared) = join_run(&files);
-    for rule in ["TRP_003", "TRP_026"] {
+    for rule in ["TRP_003", "OPR_011"] {
         assert!(
             entities(&notices, rule).is_empty(),
             "{rule} türev: {:?}",
@@ -7498,11 +7483,6 @@ fn whitespace_join_service_id_padding_in_calendar_is_declared_at_calendar() {
     ));
     let (notices, declared) = join_run(&files);
     assert!(
-        entities(&notices, "TRP_026").is_empty(),
-        "{:?}",
-        entities(&notices, "TRP_026")
-    );
-    assert!(
         !entities(&notices, "OPR_011").contains(&"SVC1".to_string()),
         "tanımlı ama tarihsiz SVC1'in tarihi ' SVC1'den geliyor: {:?}",
         entities(&notices, "OPR_011")
@@ -7512,7 +7492,7 @@ fn whitespace_join_service_id_padding_in_calendar_is_declared_at_calendar() {
         .cloned()
         .unwrap_or_default();
     assert!(
-        dates.contains("TRP_026"),
+        dates.contains("OPR_011"),
         "calendar_dates.txt kökünde beyan edilmeli: {declared:?}"
     );
 }

@@ -193,7 +193,6 @@
     "TRP_023": "Aucune course active dans les 7 prochains jours.",
     "TRP_024": "Course « {entity_id} » : type de ligne incohérent au sein de l’enchaînement (trouvé : {observed_value}, attendu : {expected_value}).",
     "TRP_025": "Forte proportion de courses sans information d’accessibilité en fauteuil roulant ({observed_value}).",
-    "TRP_026": "Course « {entity_id} » : service_id « {observed_value} » n’a aucune date de service valide — la course ne circulera jamais.",
     "TRP_028": "Certaines courses n’ont pas d’information d’accessibilité en fauteuil roulant ({observed_value} courses).",
     "TRP_029": "Aucune course n’a d’information d’accessibilité en fauteuil roulant ({observed_value} courses).",
     "CAL_024": "Le service « {entity_id} » n’a aucune date active dans les 7 prochains jours ; {observed_value} courses sont concernées.",
@@ -909,7 +908,6 @@
     "TRP_023": "Mettez à jour calendar.txt ou calendar_dates.txt, ou publiez un nouveau jeu de données.",
     "TRP_024": "Assurez-vous que toutes les courses d’un même enchaînement ont le même type de ligne.",
     "TRP_025": "Renseignez le champ wheelchair_accessible de trips.txt avec 1 (accessible) ou 2 (non accessible).",
-    "TRP_026": "Assurez-vous que le service_id a des dates actives dans calendar.txt ou calendar_dates.txt.",
     "TRP_028": "Renseignez le champ wheelchair_accessible pour toutes les courses (1=accessible, 2=non accessible).",
     "TRP_029": "Indiquez l’accessibilité en fauteuil roulant à l’aide du champ wheelchair_accessible (1=accessible, 2=non accessible).",
     "CAL_024": "Mettez à jour le calendrier de service ou publiez un nouveau jeu de données.",
@@ -1685,7 +1683,6 @@
     "TRP_023": "Aucune course active dans les 7 prochains jours",
     "TRP_024": "Type de ligne incohérent au sein de l’enchaînement",
     "TRP_025": "Forte proportion de courses sans information d’accessibilité en fauteuil roulant",
-    "TRP_026": "Course dont l’ensemble des dates actives est vide",
     "TRP_028": "Certaines courses n’indiquent pas l’accessibilité en fauteuil roulant",
     "TRP_029": "Aucune course n’indique l’accessibilité en fauteuil roulant",
     "CAL_024": "Calendrier inactif dans les 7 prochains jours",
@@ -5353,11 +5350,6 @@
       "title": "Accessibilité inconnue pour la plupart des courses",
       "what": "Plus de 80 % des courses n’indiquent pas leur accessibilité.",
       "action": "Indiquez « accessible » ou « non accessible » sur les courses."
-    },
-    "TRP_026": {
-      "title": "Course qui ne circule jamais",
-      "what": "Le calendrier de la course n’a aucun jour de circulation ; elle risque de ne pas être affichée.",
-      "action": "Ajoutez des jours au calendrier ou liez la course au bon calendrier."
     },
     "TRP_028": {
       "title": "Accessibilité inconnue pour certaines courses",

@@ -1313,8 +1313,6 @@ function trpRuleText(n: Notice, result: ValidationResult): string | null {
         ? t('producer.card.TRP_024.what_detail', { block: d.block_id, types: types.join(', '), n: localizedNumber(String(Number(d.trip_count || '0') + 1)) })
         : null;
     }
-    case 'TRP_026':
-      return trip && value ? t('producer.card.TRP_026.what_detail', { trip: tripPhrase(trip, result), svc: value }) : null;
     case 'TRP_031':
     case 'TRP_035': {
       if (n.line == null) return null;
@@ -4129,13 +4127,13 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     }
     case 'TRP_001': case 'TRP_002': case 'TRP_003': case 'TRP_004': case 'TRP_005': case 'TRP_006': case 'TRP_007':
     case 'TRP_011': case 'TRP_012': case 'TRP_013': case 'TRP_014': case 'TRP_015': case 'TRP_017': case 'TRP_019':
-    case 'TRP_020': case 'TRP_021': case 'TRP_022': case 'TRP_023': case 'TRP_024': case 'TRP_025': case 'TRP_026':
+    case 'TRP_020': case 'TRP_021': case 'TRP_022': case 'TRP_023': case 'TRP_024': case 'TRP_025':
     case 'TRP_028': case 'TRP_029': case 'TRP_031': case 'TRP_032': case 'TRP_034': case 'TRP_035': case 'TRP_036': {
       const what = trpRuleText(n, result);
       if (!what) return null;
       // Summaries and route findings also say which trip the map draws; trip findings are that trip.
-      // TRP_023/026 also name the trips and routes on the calendar(s).
-      const usage = g.ruleId === 'TRP_023' || g.ruleId === 'TRP_026' ? calUsageText(n) : '';
+      // TRP_023 also names the trips and routes on the calendars.
+      const usage = g.ruleId === 'TRP_023' ? calUsageText(n) : '';
       const mapText = n.entity_type === 'Trip' && n.entity_id && g.ruleId !== 'TRP_024' ? '' : dqTripMapText(dqExampleTrip(n, result.name_index), result);
       const extra = [usage, mapText].filter(Boolean).join(' ');
       // TRP_011: the trip's last stop as a headsign the planner can start from.
@@ -4578,7 +4576,7 @@ function dqExampleTrip(n: Notice, ni: ValidationResult['name_index']): string | 
       return dqIndexKey(ni.trip_stops, d.trip_before) ?? routeExampleTrip(ni, routeIdOfNotice(n));
     case 'OPR_006': case 'OPR_007': case 'OPR_008': case 'OPR_017':
     case 'TRP_001': case 'TRP_002': case 'TRP_006': case 'TRP_007': case 'TRP_011': case 'TRP_014':
-    case 'TRP_019': case 'TRP_020': case 'TRP_026': case 'TRP_032': case 'TRP_034': case 'VAT_003':
+    case 'TRP_019': case 'TRP_020': case 'TRP_032': case 'TRP_034': case 'VAT_003':
       // Trip findings: the trip itself (listed stop by stop; the map already draws it).
       return n.entity_type === 'Trip' ? dqIndexKey(ni.trip_stops, n.entity_id ?? undefined) : undefined;
     // The feed summary has no trip of its own and shows its example.
@@ -7582,8 +7580,8 @@ function expandExamples(g: RuleGroup): void {
 }
 
 /** Findings that stand for several records (`instance_count`): STM_003/004 a trip's malformed
- *  rows, TRP_026 a calendar's trips. */
-const GROUPED_RULES = new Set(['STM_003', 'STM_004', 'TRP_026']);
+ *  rows. */
+const GROUPED_RULES = new Set(['STM_003', 'STM_004']);
 
 /** Records behind the findings: each counts its `instance_count`, else 1. */
 function timeRows(notices: Notice[]): number {

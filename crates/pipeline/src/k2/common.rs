@@ -387,7 +387,7 @@ pub fn parse_service_date(
 ///
 /// The decision uses the raw value (`parse_service_date`, #92) and the finding is suppressed
 /// under `DQ_016`. This helper is for semantic records ONLY: without it, a service containing
-/// `"20271231    "` is treated as having "no active day" and every trip produces `TRP_026`.
+/// `"20271231    "` is treated as having "no active day" and its calendar produces `OPR_011`.
 /// An actually invalid value still returns `None` after trimming — a real format error does not
 /// enter the service range.
 pub fn whitespace_trimmed_service_date(row: &RowMap, field: &str) -> Option<(u32, u32, u32)> {

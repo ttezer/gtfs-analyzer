@@ -46,7 +46,6 @@
 //! | STM_026 | ✅ **Heuristic noise (2026-11-18):** the `stop_a+stop_b` row is the K6 grouping pass shared with STM_012, which reads the `details` keys `stop_a` / `stop_b` of findings already emitted to group them per route, direction and stop pair; it emits no new fact |
 //! | STM_003 · STM_004 | ✅ **Heuristic noise (2026-12-13):** the `lib.rs` row is `weigh_time_groups`, which reads the `details` key `instance_count` of the per-trip findings K2 emitted to count their rows in the agency breakdown; it emits no new fact |
 //! | TRF_017 | ✅ One fact, the two ends of a transfer: `from_route_id` / `to_route_id` |
-//! | TRP_026 | ✅ **Heuristic noise (2026-12-13):** the `lib.rs` row is `aggregate_trp026`, which groups the K6 findings per calendar and reads the `details` key `whitespace_join_file` to leave whitespace-join calendars per trip; it emits no new fact |
 //! | XFL_021 | ✅ The title already names the pair: *"(from_trip_id/to_trip_id, stop_id) pair"* |
 
 use gtfs_rules::RULES;

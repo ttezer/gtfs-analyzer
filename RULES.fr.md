@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 [English](RULES.en.md) · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 **Français**
 
-676 règles, 40 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
+675 règles, 40 groupes. Chaque règle est identifiée par un ID unique, un niveau de gravité et une classe.
 Niveaux de gravité : **CRITIQUE** (bloquant pour la publication) · **ÉLEVÉE** · **MOYENNE** · **FAIBLE** · **INFO**
 Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · **Quality** (qualité GTFS) · **Analytics** (analytique GTFS)
 
@@ -244,7 +244,6 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | TRP_023 | Aucune course active dans les 7 prochains jours | FAIBLE | Quality |
 | TRP_024 | Type de ligne incohérent au sein de l’enchaînement | FAIBLE | Quality |
 | TRP_025 | Forte proportion de courses sans information d’accessibilité en fauteuil roulant | INFO | Quality |
-| TRP_026 | Course dont l’ensemble des dates actives est vide | MOYENNE | Analytics |
 | TRP_028 | Certaines courses n’indiquent pas l’accessibilité en fauteuil roulant | INFO | Quality |
 | TRP_029 | Aucune course n’indique l’accessibilité en fauteuil roulant | INFO | Quality |
 | TRP_031 | route_id manquant | CRITIQUE | Spec |

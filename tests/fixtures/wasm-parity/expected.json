@@ -12846,60 +12846,6 @@
         },
         {
           "details": {
-            "affected_trips": "1",
-            "example_trip_id": "T1",
-            "example_trips": "T1",
-            "route_0_example_trip_id": "T1",
-            "route_0_route_id": "R1",
-            "route_0_trips": "1",
-            "route_count": "1",
-            "trip_count": "1"
-          },
-          "entity_id": "T1",
-          "entity_type": "Trip",
-          "expected_value": null,
-          "field": "service_id",
-          "file": "trips.txt",
-          "line": 2,
-          "message": "service_id 'SVCX' has no valid service date; trip 'T1' will never run.",
-          "observed_value": "SVCX",
-          "remediation": "Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.",
-          "rule_class": "ANALYTICS",
-          "rule_id": "TRP_026",
-          "scope_key": "T1",
-          "service_id": "SVCX",
-          "severity": "MEDIUM",
-          "title": "Trip with empty active-date set"
-        },
-        {
-          "details": {
-            "affected_trips": "1",
-            "example_trip_id": "T2",
-            "example_trips": "T2",
-            "route_0_example_trip_id": "T2",
-            "route_0_route_id": "R1",
-            "route_0_trips": "1",
-            "route_count": "1",
-            "trip_count": "1"
-          },
-          "entity_id": "T2",
-          "entity_type": "Trip",
-          "expected_value": null,
-          "field": "service_id",
-          "file": "trips.txt",
-          "line": 3,
-          "message": "service_id 'SVCY' has no valid service date; trip 'T2' will never run.",
-          "observed_value": "SVCY",
-          "remediation": "Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.",
-          "rule_class": "ANALYTICS",
-          "rule_id": "TRP_026",
-          "scope_key": "T2",
-          "service_id": "SVCY",
-          "severity": "MEDIUM",
-          "title": "Trip with empty active-date set"
-        },
-        {
-          "details": {
             "affected_trips": "2",
             "example_service_ids": "SVCX, SVCY",
             "example_trips": "T1, T2"
@@ -13269,9 +13215,7 @@
               24,
               25,
               28,
-              30,
-              31,
-              33
+              31
             ],
             "trip_count": 2
           }
@@ -13572,23 +13516,6 @@
             "displayed_sample_count": 1,
             "finding_count": 1,
             "not_applicable": 1,
-            "unattributed": {},
-            "unsupported": 0
-          },
-          "TRP_026": {
-            "affected_entity_count": 2,
-            "agency_sets": [
-              {
-                "affected_entity_count": 2,
-                "agency_ids": [
-                  "1"
-                ],
-                "trim_fallback_count": 0
-              }
-            ],
-            "displayed_sample_count": 2,
-            "finding_count": 2,
-            "not_applicable": 0,
             "unattributed": {},
             "unsupported": 0
           },

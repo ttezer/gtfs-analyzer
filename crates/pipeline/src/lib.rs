@@ -1312,106 +1312,6 @@ fn aggregate_trp003(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResol
     *notices = retained;
 }
 
-/// TRP_026: one finding per calendar (`observed_value`, the raw service_id) instead of one per
-/// trip. Every trip of an undated calendar is concerned, so the calendar is the thing to fix
-/// (mdb-2727: 116,387 trips on 6,077 calendars). The finding stays on the calendar's first trip
-/// in trips.txt (entity, scope, line); `affected_trips` and `instance_count` carry the trips for
-/// the score, the agency distribution the trips' agencies. A calendar with a whitespace-join
-/// trip keeps its trip findings: K7 declares those per trip.
-fn aggregate_trp026(notices: &mut Vec<gtfs_core::Notice>, resolver: &AgencyResolver) {
-    use std::collections::HashMap;
-
-    /// A calendar's trips, read from the extracted list in place: moving 116,387 findings into
-    /// per-calendar lists held both copies (mdb-2727).
-    struct Group {
-        first: usize,
-        trips: usize,
-        examples: Vec<String>,
-        derived: bool,
-        candidate: bool,
-        joined: bool,
-        distribution: gtfs_core::agency::AgencyDistribution,
-    }
-    let mut retained = std::mem::take(notices);
-    let (first_position, extracted) = extract_first(&mut retained, |n| n.rule_id == "TRP_026");
-    let Some(first_position) = first_position else {
-        *notices = retained;
-        return;
-    };
-    let joined = |n: &gtfs_core::Notice| {
-        n.details.as_ref().and_then(|d| d.get("whitespace_join_file")).is_some()
-    };
-    let mut groups: Vec<Group> = Vec::new();
-    let mut slot: HashMap<&str, usize> = HashMap::new();
-    let mut group_of: Vec<u32> = Vec::with_capacity(extracted.len());
-    for (i, notice) in extracted.iter().enumerate() {
-        let service = notice.observed_value.as_deref().unwrap_or_default();
-        let at = *slot.entry(service).or_insert_with(|| {
-            groups.push(Group {
-                first: i,
-                trips: 0,
-                examples: Vec::new(),
-                derived: true,
-                candidate: true,
-                joined: false,
-                distribution: Default::default(),
-            });
-            groups.len() - 1
-        });
-        group_of.push(at as u32);
-        let group = &mut groups[at];
-        group.trips += 1;
-        if group.examples.len() < 10 {
-            group.examples.extend(notice.entity_id.clone());
-        }
-        group.derived &= notice.whitespace_derived;
-        group.candidate &= notice.whitespace_candidate;
-        group.joined |= joined(notice);
-        *group.distribution.entry(resolver.attribute_member(notice)).or_default() += 1;
-    }
-    drop(slot);
-    // A calendar with a whitespace-join trip keeps all its findings; others keep the first.
-    let mut kept: Vec<Vec<gtfs_core::Notice>> = groups.iter().map(|_| Vec::new()).collect();
-    for (i, notice) in extracted.into_iter().enumerate() {
-        let at = group_of[i] as usize;
-        if groups[at].joined || groups[at].first == i {
-            kept[at].push(notice);
-        }
-    }
-    // K6 emits TRP_026 in one loop, so the findings sit together: the summaries go back as one
-    // block where the first one was.
-    let at = first_position.min(retained.len());
-    let mut out: Vec<gtfs_core::Notice> = Vec::with_capacity(groups.len());
-    for (group, mut members) in groups.into_iter().zip(kept) {
-        if group.joined {
-            out.append(&mut members);
-            continue;
-        }
-        let trips = group.trips;
-        // The calendar's first trip.
-        let mut aggregate = members.pop().expect("a group has a first trip");
-        aggregate.agency_distribution = Some(Box::new(group.distribution));
-        if trips > 1 {
-            let service = aggregate.observed_value.clone().unwrap_or_default();
-            let first = aggregate.entity_id.clone().unwrap_or_default();
-            aggregate.message = format!(
-                "service_id '{service}' has no valid service date; its {trips} trips will never run, the first in trips.txt '{first}'."
-            );
-        }
-        let details = aggregate.details.get_or_insert_with(Default::default);
-        details.insert("affected_trips", trips.to_string());
-        details.insert("example_trips", group.examples.join(","));
-        if trips > 1 {
-            details.insert("instance_count", trips.to_string());
-        }
-        aggregate.whitespace_derived = group.derived;
-        aggregate.whitespace_candidate = group.candidate;
-        out.push(aggregate);
-    }
-    retained.splice(at..at, out);
-    *notices = retained;
-}
-
 /// True when `table` names a file that is in the archive but not in the GTFS specification.
 /// GTFS neither lists such a table nor clearly forbids it: fields in tables it does not list "should
 /// not be translated. However producers sometimes add extra fields that are outside the official
@@ -3545,7 +3445,6 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("STM_047", aggregate_stm047);
     timed_aggregate!("PTH_007", aggregate_pth007);
     timed_aggregate!("TRP_003", aggregate_trp003);
-    timed_aggregate!("TRP_026", aggregate_trp026);
     timed_aggregate!("TRN_001", aggregate_trn001, records);
     relax_trn002(all, records);
     timed_aggregate!("STP_004", aggregate_stp004);
@@ -4428,11 +4327,11 @@ fn annotate_stop_context(all: &mut [gtfs_core::Notice], records: &EntityRecords)
 }
 
 /// Calendar findings whose planner card names the trips and routes running on the calendar(s).
-const CALENDAR_USAGE_RULES: [&str; 32] = [
+const CALENDAR_USAGE_RULES: [&str; 31] = [
     "CAL_001", "CAL_002", "CAL_003", "CAL_004", "CAL_005", "CAL_006", "CAL_007", "CAL_008",
     "CAL_009", "CAL_010", "CAL_011", "CAL_012", "CAL_013", "CAL_014", "CAL_015", "CAL_016",
     "CAL_017", "CAL_018", "CAL_021", "CAL_023", "CAL_024", "CAL_025", "OPR_011", "OPR_012",
-    "OPR_016", "TRP_023", "TRP_026", "CLD_002", "CLD_004", "CLD_005", "CLD_006", "CLD_007",
+    "OPR_016", "TRP_023", "CLD_002", "CLD_004", "CLD_005", "CLD_006", "CLD_007",
 ];
 /// ARC_033 groups (one per distinct broken value) carry their rows' record ids. Here:
 /// - trip files: the trips become `group_<i>_routes` (most rows first) and one `group_<i>_trip`
@@ -4579,9 +4478,6 @@ fn annotate_calendar_usage(all: &mut [gtfs_core::Notice], records: &EntityRecord
         } else if n.rule_id == "CAL_015" || n.rule_id == "OPR_016" || n.rule_id == "TRP_023" {
             // No calendar runs yet: every trip of the feed waits for the first service date.
             usage.keys().map(|s| s.to_string()).collect()
-        } else if n.rule_id == "TRP_026" {
-            // A trip finding about its calendar: the calendar is the observed service_id.
-            n.observed_value.clone().into_iter().collect()
         } else if n.entity_type == gtfs_core::EntityType::Service || n.rule_id == "CAL_025" {
             // CAL_025 is a calendar row finding: its record is the calendar itself.
             n.entity_id.clone().into_iter().collect()

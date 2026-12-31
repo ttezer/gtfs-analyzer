@@ -292,7 +292,7 @@ pub fn suppress_whitespace_derivatives(
 /// `match` arms of `declaration_file`. Update both together — an arm missing from the list
 /// never runs on a feed carrying only that rule's finding.
 const JOIN_DERIVATIVE_RULES: &[&str] = &[
-    "TRP_011", "TRP_026", "TRP_003", "OPR_011", "CAL_011", "STP_020", "SHP_018", "SHP_019",
+    "TRP_011", "TRP_003", "OPR_011", "CAL_011", "STP_020", "SHP_018", "SHP_019",
     "XFL_002", "XFL_012", "RTS_016", "OPR_004", "STM_002", "TRP_004",
 ];
 
@@ -502,17 +502,12 @@ impl<'a> JoinWhitespace<'a> {
                     "routes.txt"
                 })
             }
-            // The trip's calendar is undated/undefined raw, but dated/defined after trimming.
-            "TRP_026" | "TRP_003" => {
+            // The trip's calendar is undefined raw, but defined after trimming.
+            "TRP_003" => {
                 // The finding's own service_id: a repeated trip_id can have another one.
                 let service = notice.observed_value.as_deref()?;
-                let (active, file) = *self.service_trimmed.get(bare(service))?;
-                let broken = if notice.rule_id == "TRP_003" {
-                    !self.service_raw.contains(service)
-                } else {
-                    !self.service_active_raw.contains(service) && active
-                };
-                broken.then_some(if service != service.trim() {
+                let (_, file) = *self.service_trimmed.get(bare(service))?;
+                (!self.service_raw.contains(service)).then_some(if service != service.trim() {
                     "trips.txt"
                 } else {
                     file
@@ -1805,10 +1800,7 @@ fn present_key_rules(notices: &[Notice]) -> Vec<&'static str> {
         .collect()
 }
 
-fn notice_score_weight(notice: &Notice, has_opr011: bool, has_stm033: bool) -> f64 {
-    if notice.rule_id == "TRP_026" && has_opr011 {
-        return 0.0;
-    }
+fn notice_score_weight(notice: &Notice, has_stm033: bool) -> f64 {
     if notice.rule_id == "OPR_006" && has_stm033 {
         return 0.0;
     }
@@ -1843,8 +1835,8 @@ fn r5_rule_penalties(notices: &[Notice]) -> HashMap<&str, R5RulePenalty> {
 }
 
 /// R5 overall score after `removed` notices per rule are gone. Equals build_r5's
-/// unrounded `score` when nothing is removed; the TRP_026/OPR_006 zero weights follow
-/// whether OPR_011/STM_033 remain.
+/// unrounded `score` when nothing is removed; the OPR_006 zero weight follows
+/// whether STM_033 remains.
 fn r5_overall(rules: &HashMap<&str, R5RulePenalty>, removed: &HashMap<&str, u32>) -> f64 {
     let remaining = |id: &str| {
         rules
@@ -1855,7 +1847,6 @@ fn r5_overall(rules: &HashMap<&str, R5RulePenalty>, removed: &HashMap<&str, u32>
             })
             .unwrap_or(0)
     };
-    let has_opr011 = remaining("OPR_011") > 0;
     let has_stm033 = remaining("STM_033") > 0;
     let mut penalty: HashMap<RuleClass, f64> = HashMap::new();
     for (&id, rule) in rules {
@@ -1863,7 +1854,7 @@ fn r5_overall(rules: &HashMap<&str, R5RulePenalty>, removed: &HashMap<&str, u32>
         if count == 0 {
             continue;
         }
-        let zeroed = (id == "TRP_026" && has_opr011) || (id == "OPR_006" && has_stm033);
+        let zeroed = id == "OPR_006" && has_stm033;
         let weight = if zeroed { 0.0 } else { rule.weight };
         *penalty.entry(rule.class).or_default() += weight * instance_multiplier(count);
     }
@@ -1879,7 +1870,6 @@ fn r5_overall(rules: &HashMap<&str, R5RulePenalty>, removed: &HashMap<&str, u32>
 /// the entire score. Consistent with build_pub_penalty_map.
 fn class_score(notices: &[Notice], class: RuleClass) -> f64 {
     let mut per_rule: HashMap<&str, (f64, u32)> = HashMap::new();
-    let has_opr011 = notices.iter().any(|n| n.rule_id == "OPR_011");
     let has_stm033 = notices.iter().any(|n| n.rule_id == "STM_033");
     let key_rules = present_key_rules(notices);
     for n in notices
@@ -1887,7 +1877,7 @@ fn class_score(notices: &[Notice], class: RuleClass) -> f64 {
         .filter(|n| n.rule_class == class && !shadowed_in_score(n, &key_rules))
     {
         // A rule may lower the severity of some findings (STM_028 on rail): the worst one counts.
-        let weight = n.severity.weight() * notice_score_weight(n, has_opr011, has_stm033);
+        let weight = n.severity.weight() * notice_score_weight(n, has_stm033);
         let e = per_rule.entry(n.rule_id.as_str()).or_insert((weight, 0));
         e.0 = e.0.max(weight);
         e.1 += score_instances(n);
@@ -2236,15 +2226,16 @@ mod tests {
 
     #[test]
     fn conditional_score_weights_only_zero_dependent_details() {
-        let trp026 = notice("trp", "TRP_026", Severity::Orta, RuleClass::Analytics);
         let opr006 = notice("opr", "OPR_006", Severity::Yuksek, RuleClass::Analytics);
 
-        assert_eq!(notice_score_weight(&trp026, false, false), 1.0);
-        assert_eq!(notice_score_weight(&trp026, false, true), 1.0);
-        assert_eq!(notice_score_weight(&trp026, true, false), 0.0);
-        assert_eq!(notice_score_weight(&opr006, false, false), 1.0);
-        assert_eq!(notice_score_weight(&opr006, true, false), 1.0);
-        assert_eq!(notice_score_weight(&opr006, false, true), 0.0);
+        assert_eq!(notice_score_weight(&opr006, false), 1.0);
+        assert_eq!(notice_score_weight(&opr006, true), 0.0);
+
+        // The score after a repair follows the same rule as the score itself.
+        let stm033 = notice("stm", "STM_033", Severity::Yuksek, RuleClass::Analytics);
+        let both = vec![opr006, stm033];
+        let after = r5_overall(&r5_rule_penalties(&both), &HashMap::new());
+        assert!((after - build_r5_unrounded(&both)).abs() < 1e-9);
     }
 
     // ── Dedup ─────────────────────────────────────────────────────────────────

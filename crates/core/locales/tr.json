@@ -532,7 +532,6 @@
     "TRP_023": "calendar.txt veya calendar_dates.txt'i güncelleyin ya da yeni bir feed yayınlayın.",
     "TRP_024": "Aynı block içindeki tüm seferlerin aynı rota tipine sahip olmasını sağlayın.",
     "TRP_025": "trips.txt'deki wheelchair_accessible alanını 1 (erişilebilir) veya 2 (erişilemez) olarak doldurun.",
-    "TRP_026": "service_id'nin calendar.txt veya calendar_dates.txt'te aktif tarihlere sahip olduğundan emin olun.",
     "TRP_028": "Tüm seferlerin wheelchair_accessible alanını doldurun (1=erişilebilir, 2=erişilemez).",
     "TRP_029": "Tekerlekli sandalye erişilebilirliğini wheelchair_accessible alanıyla bildirin (1=erişilebilir, 2=erişilemez).",
     "TRP_031": "Her sefere geçerli bir route_id atayın.",
@@ -3271,10 +3270,6 @@
     "TRP_025": {
       "wheelchair_accessible is missing or unknown (0) on {a0}% of trips — accessibility data is insufficient.": "Seferlerin %{a0}'ında wheelchair_accessible bilgisi eksik veya bilinmiyor (0) — erişilebilirlik verisi yetersiz."
     },
-    "TRP_026": {
-      "service_id '{a0}' has no valid service date; trip '{a1}' will never run.": "service_id '{a0}' için geçerli hizmet tarihi yok; '{a1}' seferi hiçbir zaman çalışmayacak.",
-      "service_id '{a0}' has no valid service date; its {n} trips will never run, the first in trips.txt '{a1}'.": "service_id '{a0}' için geçerli hizmet tarihi yok; bu takvimin {n} seferi hiçbir zaman çalışmayacak, trips.txt'teki ilki '{a1}'."
-    },
     "TRP_028": {
       "wheelchair_accessible is missing on {unset} of {total} trips ({a0}%).": "{total} seferin {unset} tanesinde wheelchair_accessible bilgisi eksik ({a0}%)."
     },
@@ -3649,7 +3644,6 @@
     "TRP_023": "Önümüzdeki 7 günde aktif sefer yok",
     "TRP_024": "Block içinde tutarsız rota tipi",
     "TRP_025": "Tekerlekli sandalye erişilebilirlik bilgisi eksik seferlerin oranı yüksek",
-    "TRP_026": "Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti boş)",
     "TRP_028": "Bazı seferler tekerlekli sandalye erişilebilirliği işaretlememiş",
     "TRP_029": "Hiçbir sefer tekerlekli sandalye erişilebilirliği bildirmemiş",
     "CAL_024": "Takvim önümüzdeki 7 günde aktif değil",
@@ -7292,11 +7286,6 @@
       "title": "Seferlerin çoğunun erişilebilirliği bilinmiyor",
       "what": "Seferlerin yüzde 80'inden fazlasında tekerlekli sandalye erişilebilirliği girilmemiş.",
       "action": "Seferlerde erişilebilirliği \"erişilebilir\" veya \"erişilemez\" olarak girin."
-    },
-    "TRP_026": {
-      "title": "Sefer hiçbir gün çalışmıyor",
-      "what": "Seferin bağlı olduğu çalışma takviminde tek bir çalışma günü yok; sefer yolcu uygulamalarında görünmeyebilir.",
-      "action": "Takvime çalışma günlerini ekleyin ya da seferi doğru takvime bağlayın."
     },
     "TRP_028": {
       "title": "Bazı seferlerin erişilebilirliği bilinmiyor",

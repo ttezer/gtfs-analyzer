@@ -3489,15 +3489,15 @@ describe('Hatalı yer sütunu', () => {
     expect(el.innerHTML).toContain('<td>07:00</td><td>07:05</td>');
   });
 
-  it('şube süzgeci açıkken STM_003/004 ve TRP_026 kartı kalan bulguların satır ve sefer sayısını yazar', () => {
+  it('şube süzgeci açıkken STM_003/004 kartı kalan bulguların satır sayısını yazar', () => {
     const grouped = (id: string, rule: string, trip: string, n: number) => notice(id, rule, 'CRITICAL', {
-      entity_type: 'Trip', entity_id: trip, file: rule === 'TRP_026' ? 'trips.txt' : 'stop_times.txt', line: 2,
-      observed_value: rule === 'TRP_026' ? 'SVC' : '07:00', details: { instance_count: String(n) },
+      entity_type: 'Trip', entity_id: trip, file: 'stop_times.txt', line: 2,
+      observed_value: '07:00', details: { instance_count: String(n) },
     });
     const r = result([
       grouped('a', 'STM_003', 'T1', 3), grouped('b', 'STM_003', 'T2', 5),
-      grouped('c', 'TRP_026', 'T1', 4), grouped('d', 'TRP_026', 'T2', 6),
-    ], ['a', 'b'], [['STM_003', 4, 8], ['TRP_026', 2, 10]], true, ni);
+      grouped('c', 'STM_004', 'T3', 4), grouped('d', 'STM_004', 'T4', 6),
+    ], ['a', 'b'], [['STM_003', 4, 8], ['STM_004', 2, 10]], true, ni);
     r.agency_breakdown = {
       complete: true, rules: {},
       agencies: [
@@ -3511,9 +3511,9 @@ describe('Hatalı yer sütunu', () => {
     } finally {
       mockState.agencyFilter = [];
     }
-    // Agency A only: T1's 3 malformed stop times (not 1 finding) and 4 trips (not 1 calendar).
+    // Agency A only: T1's 3 and T3's 4 malformed stop times, not 1 finding each.
     expect(el.innerHTML).toContain('<strong>3</strong><span>durak saati</span>');
-    expect(el.innerHTML).toContain('<strong>4</strong><span>sefer</span>');
+    expect(el.innerHTML).toContain('<strong>4</strong><span>durak saati</span>');
     expect(el.innerHTML).not.toContain('<strong>8</strong>');
   });
 

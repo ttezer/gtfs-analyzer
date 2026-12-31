@@ -44,7 +44,7 @@ const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
         "CAL_007", "CAL_008", "CAL_010", "CAL_012", "CAL_013", "CAL_015", "CAL_017", "CAL_021",
         "CAL_024", "CAL_026", "CLD_007", "DQ_005", "OPR_001", "OPR_003", "OPR_004", "OPR_005",
         "OPR_011", "OPR_012", "OPR_016", "OPR_019", "OPR_020", "OPR_021", "OPR_022", "OPR_023",
-        "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_026", "TRP_036", "VAT_001",
+        "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_036", "VAT_001",
     ]),
     ("calendar.txt", "K4", &[
         "BKR_015", "CAL_018", "CLD_004", "JPN_034", "TFR_002", "TRP_003", "XFL_006",
@@ -53,7 +53,7 @@ const NEEDS_WHOLE_FILE: &[(&str, &str, &[&str])] = &[
         "CAL_007", "CAL_008", "CAL_010", "CAL_012", "CAL_013", "CAL_015", "CAL_017", "CAL_021",
         "CAL_024", "CAL_026", "CLD_007", "DQ_005", "OPR_001", "OPR_003", "OPR_004", "OPR_005",
         "OPR_011", "OPR_012", "OPR_016", "OPR_019", "OPR_020", "OPR_021", "OPR_022", "OPR_023",
-        "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_026", "TRP_036", "VAT_001",
+        "RTS_016", "TRF_022", "TRF_023", "TRP_022", "TRP_023", "TRP_036", "VAT_001",
     ]),
     ("agency.txt", "K4", &["ATR_010", "FAR_008", "JPN_003", "RTS_002"]),
     ("stops.txt", "K4", &[

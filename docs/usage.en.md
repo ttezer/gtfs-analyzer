@@ -2,7 +2,7 @@
 
 🇬🇧 **English** · [Back to README](../README.en.md)
 
-The 676-rule GTFS Validator & Analyzer engine can be reached in nine ways. This page covers installing and using each of them.
+The 675-rule GTFS Validator & Analyzer engine can be reached in nine ways. This page covers installing and using each of them.
 
 ## 1. Browser
 

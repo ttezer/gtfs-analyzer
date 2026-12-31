@@ -24,5 +24,4 @@ STM_034  stop_times.rs:arrival_time  stop_times.rs:departure_time
 STP_003  stops.rs:stop_lat  stops.rs:stop_name
 TFR_003  timeframes.rs:end_time  timeframes.rs:start_time
 TRF_017  k4_cross_ref.rs:from_route_id  k4_cross_ref.rs:to_route_id
-TRP_026  k6_analytics.rs:service_id  lib.rs:whitespace_join_file
 XFL_021  k4_cross_ref.rs:from_stop_id  k4_cross_ref.rs:to_stop_id

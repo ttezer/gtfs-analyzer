@@ -2,7 +2,7 @@
 
 🇫🇷 **Français** · [Retour au README](../README.fr.md)
 
-Le moteur de 676 règles de GTFS Validator & Analyzer est accessible de neuf façons. Cette page décrit l’installation et l’usage de chacune.
+Le moteur de 675 règles de GTFS Validator & Analyzer est accessible de neuf façons. Cette page décrit l’installation et l’usage de chacune.
 
 ## 1. Navigateur
 

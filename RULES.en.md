@@ -2,7 +2,7 @@
 
 🇹🇷 [Türkçe](RULES.md) · 🇬🇧 **English** · 🇯🇵 [日本語](RULES.ja.md) · 🇫🇷 [Français](RULES.fr.md)
 
-676 rules, 40 groups. Each rule is identified by a unique ID, severity level, and class.
+675 rules, 40 groups. Each rule is identified by a unique ID, severity level, and class.
 Severity levels: **CRITICAL** (publish blocker) · **HIGH** · **MEDIUM** · **LOW** · **INFO**
 Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Quality** (GTFS Quality) · **Analytics** (GTFS Analytics)
 
@@ -244,7 +244,6 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | TRP_023 | No active trips in the next 7 days | LOW | Quality |
 | TRP_024 | Inconsistent route type within block | LOW | Quality |
 | TRP_025 | High proportion of trips without wheelchair accessibility information | INFO | Quality |
-| TRP_026 | Trip with empty active-date set | MEDIUM | Analytics |
 | TRP_028 | Some trips have not set wheelchair accessibility | INFO | Quality |
 | TRP_029 | No trips report wheelchair accessibility | INFO | Quality |
 | TRP_031 | route_id missing | CRITICAL | Spec |

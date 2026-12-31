@@ -700,10 +700,6 @@ pub static RULES: &[RuleMeta] = &[
         "Inconsistent route type within block"),
     r!("TRP_025", Bilgi,  Quality, 1, &[], None, VS, Feed,
         "High proportion of trips without wheelchair accessibility information"),
-    // Row, not Entity: a finding stands for a whole calendar and sits on the calendar's first trip.
-    // Two calendars whose first trips share a trip_id are two findings.
-    r!("TRP_026", Orta, Analytics, 2, &[], Some("trip_id"), VA, Row,
-        "Trip with empty active-date set"),
     r!("TRP_028", Bilgi, Quality, 1, &[], None, VS, Feed,
         "Some trips have not set wheelchair accessibility"),
     r!("TRP_029", Bilgi, Quality, 1, &[], None, VS, Feed,
@@ -2834,7 +2830,6 @@ static AUTHORITY: &[(&str, AuthoritySource)] = &[
     ("TRP_023", ProjectQuality),
     ("TRP_024", ProjectQuality),
     ("TRP_025", ProjectQuality),
-    ("TRP_026", ProjectAnalytics),
     ("TRP_028", ProjectQuality),
     ("TRP_029", ProjectQuality),
     ("TRP_031", GtfsSpec),

@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** · [README'ye dön](../README.md)
 
-GTFS Validator & Analyzer'ın 676 kurallı motoruna dokuz yoldan erişilir. Bu sayfa her yolun kurulumunu ve kullanımını anlatır.
+GTFS Validator & Analyzer'ın 675 kurallı motoruna dokuz yoldan erişilir. Bu sayfa her yolun kurulumunu ve kullanımını anlatır.
 
 ## 1. Tarayıcı
 

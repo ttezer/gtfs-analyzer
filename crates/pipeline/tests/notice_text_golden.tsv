@@ -1209,7 +1209,6 @@ en	OPR_009	Night trip start time too late	Route 'R1' has 1 night trips (first de
 en	OPR_009	Night trip start time too late	Route 'R1' has 1 night trips (first departures between 23:30-23:30).	Informational notice; expected for overnight services.
 en	OPR_009	Night trip start time too late	Route 'R1' has 1 night trips (first departures between 23:50-23:50).	Informational notice; expected for overnight services.
 en	OPR_010	Route accessibility or bicycle policy conflicts	On route '101' some trips are marked wheelchair accessible (1) and some not accessible (2). (id: R1)	Make wheelchair accessibility consistent across all trips on the same route.
-en	OPR_011	Service has no active days	Calendar '' has no active day — trips using this calendar will not run.	Define active service dates in calendar.txt or calendar_dates.txt.
 en	OPR_011	Service has no active days	Calendar 'S1' has no active day — trips using this calendar will not run.	Define active service dates in calendar.txt or calendar_dates.txt.
 en	OPR_011	Service has no active days	Calendar 'SVC' has no active day — trips using this calendar will not run.	Define active service dates in calendar.txt or calendar_dates.txt.
 en	OPR_011	Service has no active days	Calendar 'SVC1' has no active day — trips using this calendar will not run.	Define active service dates in calendar.txt or calendar_dates.txt.
@@ -1742,11 +1741,6 @@ en	TRP_022	Overlapping trip times within block	Within block_id 'B1', the times o
 en	TRP_023	No active trips in the next 7 days	No active trips in the next 7 days — the feed may soon go out of service.	Update calendar.txt or calendar_dates.txt, or publish a new feed.
 en	TRP_024	Inconsistent route type within block	Different route types within block_id 'B1': 'T1' type-3 and 'T2' type-0.	Ensure all trips in the same block have the same route type.
 en	TRP_025	High proportion of trips without wheelchair accessibility information	wheelchair_accessible is missing or unknown (0) on 83% of trips — accessibility data is insufficient.	Fill the wheelchair_accessible field in trips.txt with 1 (accessible) or 2 (not accessible).
-en	TRP_026	Trip with empty active-date set	service_id '' has no valid service date; trip 'T1' will never run.	Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.
-en	TRP_026	Trip with empty active-date set	service_id 'S1' has no valid service date; trip 'T1' will never run.	Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.
-en	TRP_026	Trip with empty active-date set	service_id 'SVC' has no valid service date; trip 'T1' will never run.	Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.
-en	TRP_026	Trip with empty active-date set	service_id 'SVC1' has no valid service date; trip 'T1' will never run.	Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.
-en	TRP_026	Trip with empty active-date set	service_id 'SVCX' has no valid service date; trip 'T1' will never run.	Ensure the service_id has active dates in calendar.txt or calendar_dates.txt.
 en	TRP_028	Some trips have not set wheelchair accessibility	wheelchair_accessible is missing on 1 of 2 trips (50%).	Fill the wheelchair_accessible field for all trips (1=accessible, 2=not accessible).
 en	TRP_029	No trips report wheelchair accessibility	None of the 1 trips has wheelchair_accessible information.	Report wheelchair accessibility using the wheelchair_accessible field (1=accessible, 2=not accessible).
 en	TRP_029	No trips report wheelchair accessibility	None of the 12 trips has wheelchair_accessible information.	Report wheelchair accessibility using the wheelchair_accessible field (1=accessible, 2=not accessible).
@@ -2943,7 +2937,6 @@ fr	OPR_011	Le service n’a aucun jour actif	Le service « S1 » n’a aucun
 fr	OPR_011	Le service n’a aucun jour actif	Le service « SVC1 » n’a aucun jour actif.	Définissez des dates de service actives dans calendar.txt ou calendar_dates.txt.
 fr	OPR_011	Le service n’a aucun jour actif	Le service « SVCX » n’a aucun jour actif.	Définissez des dates de service actives dans calendar.txt ou calendar_dates.txt.
 fr	OPR_011	Le service n’a aucun jour actif	Le service « SVC » n’a aucun jour actif.	Définissez des dates de service actives dans calendar.txt ou calendar_dates.txt.
-fr	OPR_011	Le service n’a aucun jour actif	Le service «  » n’a aucun jour actif.	Définissez des dates de service actives dans calendar.txt ou calendar_dates.txt.
 fr	OPR_012	Interruption de service	Service « SVC1 » : interruption de service de 13 (seuil : ≤ 7).	Si l’interruption est planifiée, ignorez ; sinon ajoutez les jours manquants via calendar_dates.txt.
 fr	OPR_012	Interruption de service	Service « SVC1 » : interruption de service de 17 (seuil : ≤ 7).	Si l’interruption est planifiée, ignorez ; sinon ajoutez les jours manquants via calendar_dates.txt.
 fr	OPR_012	Interruption de service	Service « SVC1 » : interruption de service de 18 (seuil : ≤ 7).	Si l’interruption est planifiée, ignorez ; sinon ajoutez les jours manquants via calendar_dates.txt.
@@ -3402,11 +3395,6 @@ fr	TRP_022	Chevauchement des horaires de courses au sein d’un enchaînement	Co
 fr	TRP_023	Aucune course active dans les 7 prochains jours	Aucune course active dans les 7 prochains jours.	Mettez à jour calendar.txt ou calendar_dates.txt, ou publiez un nouveau jeu de données.
 fr	TRP_024	Type de ligne incohérent au sein de l’enchaînement	Course « B1 » : type de ligne incohérent au sein de l’enchaînement (trouvé : route_type=0, attendu : route_type=3).	Assurez-vous que toutes les courses d’un même enchaînement ont le même type de ligne.
 fr	TRP_025	Forte proportion de courses sans information d’accessibilité en fauteuil roulant	Forte proportion de courses sans information d’accessibilité en fauteuil roulant (83%).	Renseignez le champ wheelchair_accessible de trips.txt avec 1 (accessible) ou 2 (non accessible).
-fr	TRP_026	Course dont l’ensemble des dates actives est vide	Course « T1 » : service_id « S1 » n’a aucune date de service valide — la course ne circulera jamais.	Assurez-vous que le service_id a des dates actives dans calendar.txt ou calendar_dates.txt.
-fr	TRP_026	Course dont l’ensemble des dates actives est vide	Course « T1 » : service_id « SVC1 » n’a aucune date de service valide — la course ne circulera jamais.	Assurez-vous que le service_id a des dates actives dans calendar.txt ou calendar_dates.txt.
-fr	TRP_026	Course dont l’ensemble des dates actives est vide	Course « T1 » : service_id « SVCX » n’a aucune date de service valide — la course ne circulera jamais.	Assurez-vous que le service_id a des dates actives dans calendar.txt ou calendar_dates.txt.
-fr	TRP_026	Course dont l’ensemble des dates actives est vide	Course « T1 » : service_id « SVC » n’a aucune date de service valide — la course ne circulera jamais.	Assurez-vous que le service_id a des dates actives dans calendar.txt ou calendar_dates.txt.
-fr	TRP_026	Course dont l’ensemble des dates actives est vide	Course « T1 » : service_id «  » n’a aucune date de service valide — la course ne circulera jamais.	Assurez-vous que le service_id a des dates actives dans calendar.txt ou calendar_dates.txt.
 fr	TRP_028	Certaines courses n’indiquent pas l’accessibilité en fauteuil roulant	Certaines courses n’ont pas d’information d’accessibilité en fauteuil roulant (1/2 courses).	Renseignez le champ wheelchair_accessible pour toutes les courses (1=accessible, 2=non accessible).
 fr	TRP_029	Aucune course n’indique l’accessibilité en fauteuil roulant	Aucune course n’a d’information d’accessibilité en fauteuil roulant (1 courses).	Indiquez l’accessibilité en fauteuil roulant à l’aide du champ wheelchair_accessible (1=accessible, 2=non accessible).
 fr	TRP_029	Aucune course n’indique l’accessibilité en fauteuil roulant	Aucune course n’a d’information d’accessibilité en fauteuil roulant (12 courses).	Indiquez l’accessibilité en fauteuil roulant à l’aide du champ wheelchair_accessible (1=accessible, 2=non accessible).
@@ -4592,7 +4580,6 @@ ja	OPR_009	深夜出発時刻が遅すぎる	路線'R1'：深夜運行の概要 
 ja	OPR_009	深夜出発時刻が遅すぎる	路線'R1'：深夜運行の概要 — 1 trips, 23:30-23:30。	情報通知です。深夜サービスでは想定内です。
 ja	OPR_009	深夜出発時刻が遅すぎる	路線'R1'：深夜運行の概要 — 1 trips, 23:50-23:50。	情報通知です。深夜サービスでは想定内です。
 ja	OPR_010	路線でアクセシビリティまたは自転車ポリシーが競合	路線'101'：バリアフリーまたは自転車可否ポリシーが矛盾しています。	同一路線のすべての便で車椅子対応を一致させてください。
-ja	OPR_011	サービスにアクティブな日なし	サービス''に有効な日がありません。	calendar.txtまたはcalendar_dates.txtでアクティブなサービス日を定義してください。
 ja	OPR_011	サービスにアクティブな日なし	サービス'S1'に有効な日がありません。	calendar.txtまたはcalendar_dates.txtでアクティブなサービス日を定義してください。
 ja	OPR_011	サービスにアクティブな日なし	サービス'SVC'に有効な日がありません。	calendar.txtまたはcalendar_dates.txtでアクティブなサービス日を定義してください。
 ja	OPR_011	サービスにアクティブな日なし	サービス'SVC1'に有効な日がありません。	calendar.txtまたはcalendar_dates.txtでアクティブなサービス日を定義してください。
@@ -5055,11 +5042,6 @@ ja	TRP_022	block内での便時刻の重複	便'T1'：ブロック内で運行�
 ja	TRP_023	今後7日間にアクティブな便なし	今後7日間に有効な便がありません。	calendar.txtまたはcalendar_dates.txtを更新するか、新しいフィードを公開してください。
 ja	TRP_024	block内での路線タイプの不一致	便'B1'：ブロック内でroute_typeが一致しません（検出：route_type=0、期待：route_type=3）。	同じブロックのすべての便が同じ路線タイプを持つことを確認してください。
 ja	TRP_025	車椅子対応情報が未設定の便の割合が高い	車椅子対応情報のない便の割合が高いです（83%）。	trips.txtのwheelchair_accessibleフィールドに1（対応）または2（非対応）を入力してください。
-ja	TRP_026	アクティブ日付セットが空の便	便'T1'：service_id''に有効な運行日がありません — 永遠に運行されません。	service_idがcalendar.txtまたはcalendar_dates.txtにアクティブな日付があることを確認してください。
-ja	TRP_026	アクティブ日付セットが空の便	便'T1'：service_id'S1'に有効な運行日がありません — 永遠に運行されません。	service_idがcalendar.txtまたはcalendar_dates.txtにアクティブな日付があることを確認してください。
-ja	TRP_026	アクティブ日付セットが空の便	便'T1'：service_id'SVC'に有効な運行日がありません — 永遠に運行されません。	service_idがcalendar.txtまたはcalendar_dates.txtにアクティブな日付があることを確認してください。
-ja	TRP_026	アクティブ日付セットが空の便	便'T1'：service_id'SVC1'に有効な運行日がありません — 永遠に運行されません。	service_idがcalendar.txtまたはcalendar_dates.txtにアクティブな日付があることを確認してください。
-ja	TRP_026	アクティブ日付セットが空の便	便'T1'：service_id'SVCX'に有効な運行日がありません — 永遠に運行されません。	service_idがcalendar.txtまたはcalendar_dates.txtにアクティブな日付があることを確認してください。
 ja	TRP_028	一部の便で車椅子対応情報が未設定	一部の便に車椅子対応情報がありません（1/2便）。	すべての便のwheelchair_accessibleフィールドを入力してください（1=対応、2=非対応）。
 ja	TRP_029	すべての便で車椅子対応情報が未報告	車椅子対応（wheelchair_accessible）が入力された便がありません（12便）。	任意項目です。使用車両の対応が分かる場合はwheelchair_accessibleに入力してください（1=対応、2=非対応）。
 ja	TRP_029	すべての便で車椅子対応情報が未報告	車椅子対応（wheelchair_accessible）が入力された便がありません（1便）。	任意項目です。使用車両の対応が分かる場合はwheelchair_accessibleに入力してください（1=対応、2=非対応）。
@@ -6316,7 +6298,6 @@ tr	OPR_009	Gece seferi başlangıç saati çok geç	'R1' hattında 1 gece seferi
 tr	OPR_009	Gece seferi başlangıç saati çok geç	'R1' hattında 1 gece seferi var (ilk kalkış aralığı 23:30-23:30).	Bu bilgi notu; gece servisleri için beklenen bir durumdur.
 tr	OPR_009	Gece seferi başlangıç saati çok geç	'R1' hattında 1 gece seferi var (ilk kalkış aralığı 23:50-23:50).	Bu bilgi notu; gece servisleri için beklenen bir durumdur.
 tr	OPR_010	Hatta erişilebilirlik veya bisiklet politikası çelişiyor	'101' kodlu hatta bazı seferler tekerlekli sandalye erişimli (1), bazıları erişimsiz (2) olarak işaretlenmiş.	Aynı hattaki tüm seferlerin erişilebilirlik bilgisini tutarlı hâle getirin.
-tr	OPR_011	Serviste aktif gün yok	'' takviminde hiçbir aktif gün yok — bu takvimi kullanan seferler çalışmayacak.	calendar.txt veya calendar_dates.txt'de geçerli aktif günler tanımlayın.
 tr	OPR_011	Serviste aktif gün yok	'S1' takviminde hiçbir aktif gün yok — bu takvimi kullanan seferler çalışmayacak.	calendar.txt veya calendar_dates.txt'de geçerli aktif günler tanımlayın.
 tr	OPR_011	Serviste aktif gün yok	'SVC' takviminde hiçbir aktif gün yok — bu takvimi kullanan seferler çalışmayacak.	calendar.txt veya calendar_dates.txt'de geçerli aktif günler tanımlayın.
 tr	OPR_011	Serviste aktif gün yok	'SVC1' takviminde hiçbir aktif gün yok — bu takvimi kullanan seferler çalışmayacak.	calendar.txt veya calendar_dates.txt'de geçerli aktif günler tanımlayın.
@@ -6824,11 +6805,6 @@ tr	TRP_022	Block içinde çakışan sefer saatleri	block_id 'B1' içinde 'T1' ve
 tr	TRP_023	Önümüzdeki 7 günde aktif sefer yok	Önümüzdeki 7 günde aktif sefer bulunamadı — feed yakında devre dışı kalabilir.	calendar.txt veya calendar_dates.txt'i güncelleyin ya da yeni bir feed yayınlayın.
 tr	TRP_024	Block içinde tutarsız rota tipi	block_id 'B1' içinde farklı rota tipleri: 'T1' tip-3 ve 'T2' tip-0.	Aynı block içindeki tüm seferlerin aynı rota tipine sahip olmasını sağlayın.
 tr	TRP_025	Tekerlekli sandalye erişilebilirlik bilgisi eksik seferlerin oranı yüksek	Seferlerin %83'ında wheelchair_accessible bilgisi eksik veya bilinmiyor (0) — erişilebilirlik verisi yetersiz.	trips.txt'deki wheelchair_accessible alanını 1 (erişilebilir) veya 2 (erişilemez) olarak doldurun.
-tr	TRP_026	Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti boş)	service_id '' için geçerli hizmet tarihi yok; 'T1' seferi hiçbir zaman çalışmayacak.	service_id'nin calendar.txt veya calendar_dates.txt'te aktif tarihlere sahip olduğundan emin olun.
-tr	TRP_026	Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti boş)	service_id 'S1' için geçerli hizmet tarihi yok; 'T1' seferi hiçbir zaman çalışmayacak.	service_id'nin calendar.txt veya calendar_dates.txt'te aktif tarihlere sahip olduğundan emin olun.
-tr	TRP_026	Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti boş)	service_id 'SVC' için geçerli hizmet tarihi yok; 'T1' seferi hiçbir zaman çalışmayacak.	service_id'nin calendar.txt veya calendar_dates.txt'te aktif tarihlere sahip olduğundan emin olun.
-tr	TRP_026	Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti boş)	service_id 'SVC1' için geçerli hizmet tarihi yok; 'T1' seferi hiçbir zaman çalışmayacak.	service_id'nin calendar.txt veya calendar_dates.txt'te aktif tarihlere sahip olduğundan emin olun.
-tr	TRP_026	Aktif tarihi olmayan sefer (service_id geçerli ama aktif gün seti boş)	service_id 'SVCX' için geçerli hizmet tarihi yok; 'T1' seferi hiçbir zaman çalışmayacak.	service_id'nin calendar.txt veya calendar_dates.txt'te aktif tarihlere sahip olduğundan emin olun.
 tr	TRP_028	Bazı seferler tekerlekli sandalye erişilebilirliği işaretlememiş	2 seferin 1 tanesinde wheelchair_accessible bilgisi eksik (50%).	Tüm seferlerin wheelchair_accessible alanını doldurun (1=erişilebilir, 2=erişilemez).
 tr	TRP_029	Hiçbir sefer tekerlekli sandalye erişilebilirliği bildirmemiş	1 seferin hiçbirinde wheelchair_accessible bilgisi girilmemiş.	Tekerlekli sandalye erişilebilirliğini wheelchair_accessible alanıyla bildirin (1=erişilebilir, 2=erişilemez).
 tr	TRP_029	Hiçbir sefer tekerlekli sandalye erişilebilirliği bildirmemiş	12 seferin hiçbirinde wheelchair_accessible bilgisi girilmemiş.	Tekerlekli sandalye erişilebilirliğini wheelchair_accessible alanıyla bildirin (1=erişilebilir, 2=erişilemez).

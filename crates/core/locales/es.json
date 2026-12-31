@@ -3180,11 +3180,6 @@
       "what": "Más del 80% de los viajes no tienen información de accesibilidad en silla de ruedas.",
       "action": "Indique la accesibilidad de los viajes como \"accesible\" o \"no accesible\"."
     },
-    "TRP_026": {
-      "title": "El viaje no circula ningún día",
-      "what": "El calendario de servicio del viaje no tiene ningún día de servicio; puede que el viaje no aparezca en las aplicaciones para pasajeros.",
-      "action": "Añada días de servicio al calendario o vincule el viaje al calendario correcto."
-    },
     "TRP_028": {
       "title": "Accesibilidad desconocida en algunos viajes",
       "what": "Algunos viajes no tienen información de accesibilidad en silla de ruedas.",

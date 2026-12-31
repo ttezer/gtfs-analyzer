@@ -1810,8 +1810,6 @@ fn fixtures() -> Vec<Fixture> {
         // give 100%, which belongs to TRP_029 — here 1 of 6 trips is specified (83%).
         fx("TRP_025", vec![("trips.txt", "route_id,service_id,trip_id,wheelchair_accessible\n\
               R1,SVC1,T1,1\nR1,SVC1,T2,\nR1,SVC1,T3,\nR1,SVC1,T4,\nR1,SVC1,T5,\nR1,SVC1,T6,\n")]),
-        // TRP_026: service has no active dates (k6).
-        fx("TRP_026", vec![("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nSVC1,0,0,0,0,0,0,0,20250101,20271231\n")]),
         // TRP_028: wheelchair_accessible missing from some trips (k6).
         fx("TRP_028", vec![("trips.txt", "route_id,service_id,trip_id,wheelchair_accessible\nR1,SVC1,T1,1\nR1,SVC1,T2,\n")]),
         // TRP_029: no trip has wheelchair_accessible — base triggers it (k6).
