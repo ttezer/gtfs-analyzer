@@ -11756,6 +11756,110 @@ fn rts022_is_one_finding_when_nearly_every_route_repeats_its_name() {
     assert_eq!(of(&run_with(&[(1, "Port", "Port"); 6])).len(), 1);
 }
 
+/// CAL_011: more than 100 calendars without a trip are one finding. A calendar that padding in
+/// trips.txt keeps from its trips is not one of them.
+#[test]
+fn cal011_is_one_finding_when_many_calendars_have_no_trip() {
+    let run_with = |unused: usize, trips: &[u8]| {
+        let mut calendar = String::from_utf8(CALENDAR.to_vec()).unwrap();
+        // The last one in the alphabet comes first in the file.
+        for i in (0..unused).rev() {
+            calendar.push_str(&format!("U{i:03},1,1,1,1,1,1,1,20260301,20261231\n"));
+        }
+        calendar.push_str(",1,1,1,1,1,1,1,20260301,20261231\n");
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "calendar.txt" | "trips.txt"));
+        files.push(("calendar.txt", calendar.as_bytes()));
+        files.push(("trips.txt", trips));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r
+    };
+    let of = |r: &gtfs_core::ValidationResult| -> Vec<gtfs_core::Notice> {
+        r.notices.iter().filter(|n| n.rule_id == "CAL_011").cloned().collect()
+    };
+    let r = run_with(101, TRIPS);
+    let found = of(&r);
+    assert_eq!(found.len(), 1);
+    let n = &found[0];
+    assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!((n.entity_id.as_deref(), n.scope_key.as_deref(), n.service_id.as_deref(), n.line), (None, None, None, None));
+    assert_eq!(n.observed_value.as_deref(), Some("101"));
+    assert_eq!(n.message.to_string(), "101 of 102 calendars are not used by any trip (e.g. 'U100').");
+    assert_eq!(&*n.remediation, "Export only the calendars that trips use.");
+    for (key, value) in [
+        ("message_variant", "feed_summary"), ("affected_services", "101"), ("total_services", "102"),
+        ("instance_count", "101"), ("example_service", "U100"), ("example_services", "U100, U099, U098, U097, U096"),
+    ] {
+        assert_eq!(detail(n, key).as_deref(), Some(value), "{key}");
+    }
+    // 100 are listed one by one.
+    let found = of(&run_with(100, TRIPS));
+    assert_eq!(found.len(), 100);
+    assert!(found.iter().all(|n| n.entity_id.is_some()));
+    // SVC1 has its trips but for the padding: the summary does not count it.
+    let padded = String::from_utf8(TRIPS.to_vec()).unwrap().replace("SVC1", " SVC1");
+    let found = of(&run_with(101, padded.as_bytes()));
+    assert_eq!((found.len(), found[0].observed_value.as_deref()), (1, Some("101")));
+}
+
+/// RTS_030: using extended route types is one choice of the feed, so more than five routes are
+/// one finding, whatever share of the routes they are.
+#[test]
+fn rts030_is_one_finding_when_more_than_five_routes_use_extended_types() {
+    // Each route: (agency, route_type). The last row has no route_id.
+    let run_with = |rows: &[(u32, &str)]| {
+        let mut routes = String::from("route_id,agency_id,route_short_name,route_type\n");
+        for (i, (agency, kind)) in rows.iter().enumerate() {
+            routes.push_str(&format!("R{},{agency},{},{kind}\n", i + 1, i + 1));
+        }
+        routes.push_str(",1,none,3\n");
+        let mut files = base_files();
+        files.retain(|(n, _)| !matches!(*n, "agency.txt" | "routes.txt"));
+        files.push(("agency.txt", b"agency_id,agency_name,agency_url,agency_timezone\n\
+            1,One,http://one.example,UTC\n2,Two,http://two.example,UTC\n3,Three,http://three.example,UTC\n"));
+        files.push(("routes.txt", routes.as_bytes()));
+        let ValidateResult::Ok(r) = run(&files) else { panic!("fatal") };
+        r
+    };
+    let of = |r: &gtfs_core::ValidationResult| -> Vec<gtfs_core::Notice> {
+        r.notices.iter().filter(|n| n.rule_id == "RTS_030").cloned().collect()
+    };
+    let mut rows = vec![(3, "3"); 20];
+    for (row, kind) in rows.iter_mut().skip(1).zip(["100", "704", "700", "704", "401", "715", "1000", "704", "700"]) {
+        *row = (1, kind);
+    }
+    rows[9].0 = 2;
+    let r = run_with(&rows);
+    let found = of(&r);
+    assert_eq!(found.len(), 1);
+    let n = &found[0];
+    assert_eq!(n.entity_type, gtfs_core::EntityType::Feed);
+    assert_eq!((n.entity_id.as_deref(), n.scope_key.as_deref(), n.line), (None, None, None));
+    assert_eq!(
+        n.message.to_string(),
+        "9 of 20 routes use extended (HVT) route types outside the core GTFS enum (most often 704, 700, 100, 1000, 401)."
+    );
+    for (key, value) in [
+        ("message_variant", "feed_summary"), ("affected_routes", "9"), ("total_routes", "20"),
+        ("instance_count", "9"), ("route_types", "704, 700, 100, 1000, 401"), ("type_count", "6"),
+        ("example_routes", "R2,R3,R4,R5,R6"),
+    ] {
+        assert_eq!(detail(n, key).as_deref(), Some(value), "{key}");
+    }
+    assert_eq!(n.observed_value.as_deref(), Some("9"));
+    // Listed under the two agencies with such routes, not under the third.
+    let at = r.notices.iter().position(|n| n.rule_id == "RTS_030").unwrap() as u32;
+    let listed: Vec<bool> =
+        r.agency_breakdown.agency_notice_indices.iter().map(|indices| indices.contains(&at)).collect();
+    assert_eq!(listed, [true, true, false]);
+
+    // Five are listed one by one, six are not.
+    let found = of(&run_with(&[(1, "700"); 5]));
+    assert_eq!(found.len(), 5);
+    assert!(found.iter().all(|n| n.entity_id.is_some()));
+    assert_eq!(of(&run_with(&[(1, "700"); 6])).len(), 1);
+}
+
 /// Each rule has its own limit: 101 calendars for CLD_006 give a summary while 100 for CLD_007
 /// stay one by one. The summary is listed under the agencies whose trips use those calendars.
 #[test]

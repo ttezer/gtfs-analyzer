@@ -4008,6 +4008,16 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
     case 'CAL_007': case 'CAL_008': case 'CAL_009': case 'CAL_010': case 'CAL_011': case 'CAL_012': case 'CAL_013':
     case 'CAL_014': case 'CAL_015': case 'CAL_016': case 'CAL_017': case 'CAL_018': case 'CAL_020': case 'CAL_021':
     case 'CAL_022': case 'CAL_023': case 'CAL_024': case 'CAL_025': {
+      if (g.ruleId === 'CAL_011' && n.details?.message_variant === 'feed_summary') {
+        const d = n.details;
+        return {
+          title: t('producer.card.CAL_011.title_feed'),
+          what: t('producer.card.CAL_011.what_feed', {
+            n: localizedNumber(d.affected_services || '—'), total: localizedNumber(d.total_services || '—'), svc: d.example_service || '—',
+          }),
+          action: t('producer.card.CAL_011.action_feed'),
+        };
+      }
       const what = calRuleText(n, result);
       if (!what) return null;
       return {
@@ -4052,6 +4062,17 @@ function plannerCardCopy(g: RuleGroup, result: ValidationResult): PlannerCardCop
             short: d.example_short_name || '—', long: d.example_long_name || '—',
           }),
           action: t('producer.card.RTS_022.action_feed'),
+        };
+      }
+      if (g.ruleId === 'RTS_030' && n.details?.message_variant === 'feed_summary') {
+        const d = n.details;
+        return {
+          title: t('producer.card.RTS_030.title_feed'),
+          what: t('producer.card.RTS_030.what_feed', {
+            n: localizedNumber(d.affected_routes || '—'), total: localizedNumber(d.total_routes || '—'),
+            types: listOf(d.route_types).map(routeTypeName).join(', ') + (Number(d.type_count) > listOf(d.route_types).length ? '…' : ''),
+          }),
+          action: t('producer.card.RTS_030.action_feed'),
         };
       }
       const what = rtsRuleText(n, result);

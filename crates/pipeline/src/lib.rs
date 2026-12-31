@@ -2473,6 +2473,96 @@ fn aggregate_repeated_route_names(
     notices.insert(at, summary);
 }
 
+/// CAL_011 findings a feed may have before one summary replaces them.
+const UNUSED_CALENDAR_FINDINGS: usize = 100;
+
+/// CAL_011 judges one calendar each. Where more than [`UNUSED_CALENDAR_FINDINGS`] have no trip, the
+/// export writes calendars that nothing uses: one summary says so. A calendar that only looks
+/// unused because of padding in its id keeps its own finding, which K7 attributes to the padding.
+fn aggregate_unused_calendars(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let unused = |n: &gtfs_core::Notice| {
+        n.rule_id == "CAL_011"
+            && n.details.as_ref().is_none_or(|details| details.get("whitespace_join_file").is_none())
+    };
+    let count = notices.iter().filter(|n| unused(n)).count();
+    if count <= UNUSED_CALENDAR_FINDINGS {
+        return;
+    }
+    let (first_position, mut matched) = extract_first(notices, unused);
+    let examples: Vec<String> = matched.iter().take(5).filter_map(|n| n.entity_id.clone()).collect();
+    let calendars = records.calendars.iter().filter(|c| !c.service_id.is_empty()).count();
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+    let mut summary = take_representative(&mut matched, resolver);
+    let example = examples.first().cloned().unwrap_or_default();
+    summary.message = format!("{count} of {calendars} calendars are not used by any trip (e.g. '{example}').");
+    summary.remediation = gtfs_core::intern_notice_text("Export only the calendars that trips use.");
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.entity_id = None;
+    summary.scope_key = None;
+    summary.line = None;
+    summary.observed_value = Some(count.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "feed_summary");
+    details.insert("affected_services", count.to_string());
+    details.insert("total_services", calendars.to_string());
+    details.insert("instance_count", count.to_string());
+    details.insert("example_service", example);
+    details.insert("example_services", examples.join(", "));
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
+}
+
+/// RTS_030 judges one route each, but using extended route types is one choice of the feed: more
+/// than a few routes give one summary with the most common types.
+fn aggregate_extended_route_types(
+    notices: &mut Vec<gtfs_core::Notice>,
+    records: &EntityRecords,
+    resolver: &AgencyResolver,
+) {
+    let count = notices.iter().filter(|n| n.rule_id == "RTS_030").count();
+    if count <= ROUTE_TEXT_FINDINGS {
+        return;
+    }
+    let (first_position, mut matched) = extract_first(notices, |n| n.rule_id == "RTS_030");
+    let mut types: std::collections::BTreeMap<String, usize> = Default::default();
+    for n in &matched {
+        *types.entry(n.observed_value.clone().unwrap_or_default()).or_default() += 1;
+    }
+    let mut types: Vec<(String, usize)> = types.into_iter().collect();
+    types.sort_by_key(|(_, routes)| std::cmp::Reverse(*routes));
+    let examples: Vec<String> = matched.iter().take(5).filter_map(|n| n.entity_id.clone()).collect();
+    let routes = records.routes.iter().filter(|route| !route.route_id.is_empty()).count();
+    let whitespace_derived = matched.iter().all(|n| n.whitespace_derived);
+    let whitespace_candidate = matched.iter().all(|n| n.whitespace_candidate);
+    let mut summary = take_representative(&mut matched, resolver);
+    let list = types.iter().take(5).map(|(t, _)| t.as_str()).collect::<Vec<_>>().join(", ");
+    summary.message = format!("{count} of {routes} routes use extended (HVT) route types outside the core GTFS enum (most often {list}).");
+    summary.entity_type = gtfs_core::EntityType::Feed;
+    summary.entity_id = None;
+    summary.scope_key = None;
+    summary.line = None;
+    summary.observed_value = Some(count.to_string());
+    let details = summary.details.get_or_insert_with(Default::default);
+    details.insert("message_variant", "feed_summary");
+    details.insert("affected_routes", count.to_string());
+    details.insert("total_routes", routes.to_string());
+    details.insert("instance_count", count.to_string());
+    details.insert("route_types", list);
+    details.insert("type_count", types.len().to_string());
+    details.insert("example_routes", examples.join(","));
+    summary.whitespace_derived = whitespace_derived;
+    summary.whitespace_candidate = whitespace_candidate;
+    let at = first_position.unwrap_or(notices.len()).min(notices.len());
+    notices.insert(at, summary);
+}
+
 /// Short trips that keep their own finding, however few trips the feed has.
 const SHORT_TRIP_FINDINGS: usize = 5;
 
@@ -3473,6 +3563,14 @@ pub fn aggregate_feed_level_notices(
     timed_aggregate!("CAL_008", aggregate_cal008);
     timed_aggregate!("GGL_001", aggregate_ggl001);
     timed_aggregate!("TRP_022", aggregate_blocks_shared_by_agencies);
+    {
+        let _t = crate::timing::Timer::start("aggregate::unused_calendars");
+        aggregate_unused_calendars(all, records, &resolver);
+    }
+    {
+        let _t = crate::timing::Timer::start("aggregate::extended_route_types");
+        aggregate_extended_route_types(all, records, &resolver);
+    }
     {
         let _t = crate::timing::Timer::start("aggregate::route_texts");
         aggregate_missing_route_texts(all, records, &resolver);

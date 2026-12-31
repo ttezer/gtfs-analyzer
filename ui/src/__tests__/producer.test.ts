@@ -1075,6 +1075,19 @@ describe('Üretici kartı görünümü', () => {
     expect(out.html).toContain('2 takvim 20.11.2026 tarihinde bitiyor (11 gün kaldı)');
     expect(out.html).toContain('Bu takvimleri 2 hattın 3 seferi kullanıyor.');
 
+    // CAL_011 as one finding for the feed.
+    out = render(notice('a', 'CAL_011', 'LOW', { entity_type: 'Feed', entity_id: null, observed_value: '490', details: {
+      message_variant: 'feed_summary', affected_services: '490', total_services: '1511', instance_count: '490',
+      example_service: 'U1', example_services: 'U1, U2',
+    } }));
+    expect(out.html).toContain('Çok sayıda takvime sefer bağlı değil');
+    expect(out.html).toContain('1.511 takvimin 490 tanesini hiçbir sefer kullanmıyor, örneğin U1.');
+    expect(out.html).toContain('yalnız seferlerin kullandığı takvimleri yazdırın');
+    // The examples are listed as such, with no note about records left out.
+    expect(out.html).toContain('<span>Örnek</span>');
+    expect(out.html).toMatch(/data-row="1"[^>]*>\s*<td>U2/);
+    expect(out.html).not.toContain('planner-capnote');
+
     // CAL_011: no trip, so no route table and no example trip.
     out = render(notice('a', 'CAL_011', 'LOW', { entity_type: 'Service', entity_id: 'UNUSED', details: { trip_count: '0', route_count: '0' } }));
     expect(out.html).toContain('UNUSED takvimini hiçbir sefer kullanmıyor (Hafta içi, 01.01.2025 – 31.12.2027)');
@@ -2223,6 +2236,17 @@ describe('Üretici kartı görünümü', () => {
     // RTS_028: the on-demand trip and which continuous setting is on.
     out = render(notice('a', 'RTS_028', 'HIGH', { entity_type: 'Route', entity_id: 'R1', field: 'continuous_drop_off', observed_value: '0', details: { ...ctx, flex_trip_id: 'T1' } }));
     expect(out.html).toContain('10 hattında talebe bağlı sefer var (Çarşı yönü · 06:00) ama yol boyunca iniş açık');
+
+    // RTS_030 as one finding for the feed; "…" when it has more types than the ones named.
+    const extended = (types: string, count: string) => render(notice('a', 'RTS_030', 'LOW', { entity_type: 'Feed', entity_id: null, observed_value: '2195', details: {
+      message_variant: 'feed_summary', affected_routes: '2195', total_routes: '3282', instance_count: '2195', route_types: types, type_count: count,
+    } }));
+    out = extended('700, 900', '2');
+    expect(out.html).toContain('Hat türleri genişletilmiş kodla yazılmış');
+    expect(out.html).toContain('3.282 hattın 2.195 tanesinde araç türü genişletilmiş kodla yazılmış: Otobüs (700), Tramvay (900). Bazı');
+    expect(out.html).toContain('bilerek kullanıyorsanız değişiklik gerekmez');
+    expect(out.html).not.toContain('planner-affected');
+    expect(extended('700, 900', '3').html).toContain('Tramvay (900)…. Bazı');
 
     // RTS_030: the extended code by name and its nearest basic type.
     out = render(notice('a', 'RTS_030', 'LOW', { entity_type: 'Route', entity_id: 'R1', observed_value: '700', details: ctx }));

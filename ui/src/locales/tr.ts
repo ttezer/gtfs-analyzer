@@ -529,6 +529,9 @@ const tr = {
     'producer.card.CAL_011.title': "Kullanılmayan çalışma takvimi",
     'producer.card.CAL_011.what': "Bir çalışma takvimine hiçbir sefer bağlı değil.",
     'producer.card.CAL_011.action': "Takvimi seferlere bağlayın ya da kullanılmıyorsa silin.",
+    'producer.card.CAL_011.title_feed': "Çok sayıda takvime sefer bağlı değil",
+    'producer.card.CAL_011.what_feed': "{total} takvimin {n} tanesini hiçbir sefer kullanmıyor, örneğin {svc}. Bunlar veri setini boş yere büyütür.",
+    'producer.card.CAL_011.action_feed': "Dışa aktarımda yalnız seferlerin kullandığı takvimleri yazdırın. Bu takvimlerin seferi olması gerekiyorsa seferlerin neden bağlanmadığını kontrol edin.",
     'producer.card.CAL_012.title': "Yakın gelecekte hizmet boşluğu",
     'producer.card.CAL_012.what': "Önümüzdeki 30 gün içinde, bir takvimde iki haftadan uzun süre hiç çalışma günü olmayan bir dönem başlıyor.",
     'producer.card.CAL_012.action': "Boşluk planlıysa sorun yok; değilse takvimi kontrol edin.",
@@ -1761,6 +1764,9 @@ const tr = {
     'producer.card.RTS_030.title': "Hat türü genişletilmiş kodla yazılmış",
     'producer.card.RTS_030.what': "Hattın araç türü standart dışı genişletilmiş bir kodla yazılmış; bazı uygulamalar türü tanımayabilir.",
     'producer.card.RTS_030.action': "Mümkünse en yakın temel araç türünü seçin (otobüs, tramvay, metro gibi).",
+    'producer.card.RTS_030.title_feed': "Hat türleri genişletilmiş kodla yazılmış",
+    'producer.card.RTS_030.what_feed': "{total} hattın {n} tanesinde araç türü genişletilmiş kodla yazılmış: {types}. Bazı uygulamalar bu kodları tanımayabilir.",
+    'producer.card.RTS_030.action_feed': "Mümkünse en yakın temel araç türünü yazdırın (otobüs, tramvay, metro gibi). Genişletilmiş kodları bilerek kullanıyorsanız değişiklik gerekmez.",
     'producer.card.RTS_031.title': "Hat kodu boş",
     'producer.card.RTS_031.what': "Hat listesinde kodu boş bırakılmış bir hat var; seferler bu hatta bağlanamaz.",
     'producer.card.RTS_031.action': "Her hatta benzersiz bir kod verin.",
@@ -4305,6 +4311,7 @@ const tr = {
     'RTS_028': 'Flex (talep-üzerine) pencereli rotalarda continuous_pickup/continuous_drop_off alanını 1 yapın veya boş bırakın.',
     'RTS_029': 'route_sort_order değerini negatif olmayan bir tam sayı olarak girin.',
     'RTS_030': 'Çekirdek GTFS uyumu için en yakın temel route_type değerini (0-7, 11, 12) kullanın; genişletilmiş tipi destekleyen tüketicileri hedefliyorsanız bu değer bilinçli bir tercih olabilir.',
+    'CAL_011.feed_summary': "Yalnız seferlerin kullandığı takvimleri dışa aktarın.",
     'RTS_031': 'routes.txt\'teki her satıra benzersiz bir route_id yazın.',
     'SAR_001': 'Gecerli bir area_id kullanin.',
     'SAR_002': 'Gecerli bir stop_id kullanin.',
@@ -6605,6 +6612,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Calendar \'{service_id}\' is active on only {total_days} days ({pct}%) of the feed\'s {feed_window_days}-day publication window.': '\'{service_id}\' takvimi feed\'in {feed_window_days} günlük yayın penceresinin yalnızca {total_days} gününde (%{pct}) aktif.',
   },
   'CAL_011': {
+    '{count} of {calendars} calendars are not used by any trip (e.g. \'{example}\').': '{calendars} takvimin {count} tanesi hiçbir sefer tarafından kullanılmıyor (örneğin \'{example}\').',
     'Calendar \'{a0}\' is not used by any trip.': '\'{a0}\' takvimi hiçbir sefer tarafından kullanılmıyor.',
   },
   'CAL_012': {
@@ -7325,6 +7333,7 @@ export const trMessageTemplates: Record<string, Record<string, string>> = {
     'Route \'{a0}\' trip \'{a1}\' has a Flex window — {field}={value} is forbidden.': '\'{a0}\' hattının \'{a1}\' seferinde Flex penceresi tanımlı — {field}={value} yasaktır.',
   },
   'RTS_030': {
+    '{count} of {routes} routes use extended (HVT) route types outside the core GTFS enum (most often {list}).': '{routes} hattın {count} tanesi çekirdek GTFS enum\'unda olmayan genişletilmiş (HVT) hat tipi kullanıyor (en sık {list}).',
     'route_type {val} is not in the core GTFS enum; it is an extended (HVT) route type.': 'route_type {val} çekirdek GTFS enum\'unda yok; genişletilmiş (HVT) hat tipi.',
   },
   'SAR_001': {
