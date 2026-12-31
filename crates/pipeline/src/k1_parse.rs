@@ -211,16 +211,14 @@ pub struct K1Result {
     pub custom_file_headers: std::collections::HashMap<String, Vec<String>>,
 }
 
-/// Geometry of a `locations.geojson` feature: outer rings + bounding box.
+/// Geometry of a `locations.geojson` feature: its polygons + bounding box.
 ///
-/// Holes are deliberately not retained: the outer boundary is enough for the overlap test, and
-/// ignoring holes makes an "overlap" decision more INCLUSIVE, not merely more prone to FALSE
-/// POSITIVES. Because the rule is a PROHIBITION, that direction is unsafe, so the overlap
-/// decision is also verified by intersection/containment (see `polygons_overlap`).
+/// Holes are kept: a town cut out of a county zone does not overlap it, and STM_060 blocks
+/// publication.
 #[derive(Debug, Clone, Default)]
 pub struct LocationGeometry {
-    /// The OUTER ring of each Polygon (there may be several in a MultiPolygon).
-    pub outer_rings: Vec<Vec<(f64, f64)>>,
+    /// The rings of each Polygon, the outer one first, as (lon, lat). A MultiPolygon has several.
+    pub polygons: Vec<Vec<Vec<(f64, f64)>>>,
     /// (min_lon, min_lat, max_lon, max_lat) — cheap pre-filter.
     pub bbox: (f64, f64, f64, f64),
 }
@@ -4548,7 +4546,7 @@ fn validate_locations_geojson_inner(
                 .unwrap_or_else(|| v.to_string())
         });
         let mut geom = LocationGeometry {
-            outer_rings: Vec::new(),
+            polygons: Vec::new(),
             bbox: (f64::MAX, f64::MAX, f64::MIN, f64::MIN),
         };
         let geometry = feature.get("geometry");
@@ -4639,7 +4637,7 @@ fn validate_locations_geojson_inner(
 
         // Pa1fdaa0d: geometry is moved to K6 keyed by the feature's 'id'.
         if let Some(id) = feature_id {
-            if !geom.outer_rings.is_empty() {
+            if !geom.polygons.is_empty() {
                 geoms.insert(id.clone(), geom);
             }
             if valid_type && valid_properties && valid_geometry && valid_id == Some(id.as_str()) {
@@ -4711,7 +4709,7 @@ fn check_polygon_rings(
     feat_num: u64,
     rings: &[serde_json::Value],
     notices: &mut Vec<Notice>,
-    // Pa1fdaa0d: move the outer ring to K6. With `None`, do not collect geometry
+    // Pa1fdaa0d: move the rings to K4. With `None`, do not collect geometry
     // (validation only) — for tests and legacy call paths.
     collect: Option<&mut LocationGeometry>,
     topology_budget: &mut TopologyBudget,
@@ -4927,10 +4925,7 @@ fn check_polygon_rings(
         }
     }
 
-    // Pa1fdaa0d: accumulate the OUTER ring. Holes are not retained — the outer boundary is
-    // sufficient for the overlap decision, and ignoring holes would make the decision merely
-    // "more inclusive"; because this is a PROHIBITION, that direction is NOT SAFE, so K6 also
-    // verifies the decision by intersection/containment.
+    // Pa1fdaa0d: keep the polygon with its holes for the overlap decision (STM_060).
     if let (Some(g), Some(outer)) = (collect, all_rings.first()) {
         for &(x, y) in outer {
             g.bbox.0 = g.bbox.0.min(x);
@@ -4938,7 +4933,7 @@ fn check_polygon_rings(
             g.bbox.2 = g.bbox.2.max(x);
             g.bbox.3 = g.bbox.3.max(y);
         }
-        g.outer_rings.push(outer.clone());
+        g.polygons.push(all_rings.clone());
     }
     structurally_valid && all_rings.first().is_some_and(|ring| ring.len() >= 4)
 }
@@ -5290,27 +5285,8 @@ fn ring_is_simple(pts: &[(f64, f64)]) -> bool {
     })
 }
 
-/// Is a point inside the ring (ray casting)? Used for hole-containment checks.
-pub(crate) fn point_in_ring(pt: (f64, f64), ring: &[(f64, f64)]) -> bool {
-    let mut inside = false;
-    let n = ring.len();
-    if n < 3 {
-        return false;
-    }
-    let mut j = n - 1;
-    for i in 0..n {
-        let (xi, yi) = ring[i];
-        let (xj, yj) = ring[j];
-        if (yi > pt.1) != (yj > pt.1) && pt.0 < (xj - xi) * (pt.1 - yi) / (yj - yi) + xi {
-            inside = !inside;
-        }
-        j = i;
-    }
-    inside
-}
-
 /// Side of a ring a vertex lies on: `Some(true)` inside, `Some(false)` outside, `None` exactly on
-/// the ring. `point_in_ring` calls a boundary point inside or outside depending on the edge, so a
+/// the ring. Plain ray casting calls a boundary point inside or outside depending on the edge, so a
 /// hole touching another ring at one point (valid in 6.1.11) was reported by LOC_011
 /// (tdg-81651, tdg-81394). Both decisions use `robust::orient2d`, like the other ring checks.
 fn vertex_side(p: (f64, f64), ring: &[(f64, f64)]) -> Option<bool> {

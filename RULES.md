@@ -293,7 +293,7 @@ Sınıflar: **Spec** (GTFS Geçerliliği) · **Interop** (GTFS Uyumluluğu) · *
 | STM_038 | start_pickup_drop_off_window >= end_pickup_drop_off_window | YÜKSEK | Interop |
 | STM_039 | Flex bağlamında pickup/drop_off penceresi eksik | KRİTİK | Spec |
 | STM_040 | Flex stop_times'ta pickup/drop_off_booking_rule_id eksik (spec'te Optional) | ORTA | Quality |
-| STM_060 | Aynı seferde bölge, pencere ve pickup/drop_off eşzamanlı örtüşüyor | YÜKSEK | Spec |
+| STM_060 | Aynı seferde bölge, pencere ve pickup/drop_off eşzamanlı örtüşüyor | KRİTİK | Spec |
 | STM_061 | Ardışık olmayan uzak duraklar arası imkânsız hız | YÜKSEK | Interop |
 | STM_059 | pickup_type/drop_off_type=2 iken booking_rule_id önerilir | DÜŞÜK | Quality |
 | STM_041 | stop_id, location_id ve location_group_id alanlarından birden fazlası dolu | YÜKSEK | Spec |

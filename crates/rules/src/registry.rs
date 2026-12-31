@@ -862,9 +862,10 @@ pub static RULES: &[RuleMeta] = &[
     // GAP, not unverifiability: every input to the requirement is inside the feed.
     // Geometry is now carried from K1 to K4 (`EntityMap::geojson_geometries`).
     //
-    // Severity `Yuksek`, NOT `Kritik`: the requirement is a PROHIBITION, but violation only
-    // makes Flex-region semantics ambiguous; the R1 publish gate (pure `Spec ∧ Kritik`) would be disproportionate.
-    r!("STM_060", Yuksek, Spec, 2, &[], Some("trip_id"), VS, Entity,
+    // SEVERITY CHANGED (2026-12-31): High → Critical, like the other "must not" provisions; MD
+    // overlapping_zone_and_pickup_drop_off_window ERROR. Only shared AREA counts since the same day.
+    // Corpus run49: 1 feed newly blocked (tdg-81651).
+    r!("STM_060", Kritik, Spec, 2, &[], Some("trip_id"), VS_K, Entity,
         "Zone, window and pickup/drop-off overlap at once within a trip"),
     r!("STM_061", Yuksek, Interop, 2, &[], Some("route_id"), VI, Entity,
         "Impossible speed between distant non-consecutive stops"),

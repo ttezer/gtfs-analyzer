@@ -293,7 +293,7 @@ Classes : **Spec** (validité GTFS) · **Interop** (interopérabilité GTFS) · 
 | STM_038 | start_pickup_drop_off_window >= end_pickup_drop_off_window | ÉLEVÉE | Interop |
 | STM_039 | Fenêtre de prise en charge ou de dépose manquante en contexte Flex | CRITIQUE | Spec |
 | STM_040 | pickup/drop_off_booking_rule_id manquant dans des stop_times Flex (Optionnel dans la spécification) | MOYENNE | Quality |
-| STM_060 | Zone, fenêtre et prise en charge/dépose se chevauchent simultanément au sein d’une course | ÉLEVÉE | Spec |
+| STM_060 | Zone, fenêtre et prise en charge/dépose se chevauchent simultanément au sein d’une course | CRITIQUE | Spec |
 | STM_061 | Vitesse impossible entre des arrêts éloignés non consécutifs | ÉLEVÉE | Interop |
 | STM_059 | booking_rule_id recommandé lorsque pickup_type/drop_off_type=2 | FAIBLE | Quality |
 | STM_041 | Plusieurs champs parmi stop_id, location_id et location_group_id | ÉLEVÉE | Spec |

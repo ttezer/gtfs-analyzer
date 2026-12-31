@@ -8847,30 +8847,94 @@ fn station_context<'a>(
 // between two or more stop_times.txt records with the same trip_id is forbidden."*
 //
 // ALL THREE conditions must hold — if any one fails, there is NO violation:
-//   1. the two records' geojson regions intersect IN SPACE
+//   1. the two records' geojson regions share AREA
 //   2. the `[start, end)` windows intersect IN TIME
 //   3. both offer pickup OR both offer drop-off (behavior overlap)
 //
-// ⚠️ Compare only OUTER rings (holes are not retained in K1). Ignoring holes makes the
-// "overlap" decision MORE INCLUSIVE, biasing toward false positives. Because this is a
-// FORBIDDEN provision, that direction is unsafe → after bbox prefiltering, decide overlap
-// using ACTUAL intersection/containment, not bbox alone. Two records that "overlap" only
-// through a hole in a holed region are a documented theoretical false positive.
+// "Intersect in space" means SHARED AREA. Neighbouring zones share a border, which is how service
+// areas are normally drawn: mdb-2052 had 3 findings on four zones with no common area at all. The
+// earlier test asked whether one vertex of a ring lies in the other, and a vertex on the border
+// counted as inside.
 
-/// Do two outer rings overlap IN SPACE: do their edges intersect, or does one contain the other?
-fn rings_overlap(a: &[(f64, f64)], b: &[(f64, f64)]) -> bool {
-    if a.len() < 3 || b.len() < 3 {
-        return false;
+/// Below this the shared area is rounding of the coordinates, not an overlap.
+const MIN_SHARED_AREA_M2: f64 = 1.0;
+
+/// The area two polygons (outer ring first, then holes) have in common, in square metres.
+///
+/// The plane is cut into horizontal bands at every vertex and every crossing. No edges cross
+/// inside a band, so the shared width at its middle times its height is its exact shared area.
+fn shared_area_m2(a: &[Vec<(f64, f64)>], b: &[Vec<(f64, f64)>]) -> f64 {
+    type Edge = ((f64, f64), (f64, f64));
+    // Horizontal edges do not bound a band sideways.
+    let edges = |polygon: &[Vec<(f64, f64)>]| -> Vec<Edge> {
+        polygon
+            .iter()
+            .flat_map(|ring| (0..ring.len()).map(move |i| (ring[i], ring[(i + 1) % ring.len()])))
+            .filter(|(p, q)| p.1 != q.1)
+            .collect()
+    };
+    let (ea, eb) = (edges(a), edges(b));
+    let range = |edges: &[Edge]| {
+        edges.iter().fold((f64::MAX, f64::MIN), |(lo, hi), (p, q)| {
+            (lo.min(p.1.min(q.1)), hi.max(p.1.max(q.1)))
+        })
+    };
+    let (ra, rb) = (range(&ea), range(&eb));
+    let (lo, hi) = (ra.0.max(rb.0), ra.1.min(rb.1));
+    if lo >= hi {
+        return 0.0;
     }
-    for i in 0..a.len() - 1 {
-        for j in 0..b.len() - 1 {
-            if crate::k1_parse::segments_cross(a[i], a[i + 1], b[j], b[j + 1]) {
-                return true;
+    let mut cuts: Vec<f64> = ea
+        .iter()
+        .chain(&eb)
+        .flat_map(|(p, q)| [p.1, q.1])
+        .filter(|y| (lo..=hi).contains(y))
+        .collect();
+    for &(p, q) in &ea {
+        for &(r, s) in &eb {
+            let apart = p.1.max(q.1) < r.1.min(s.1)
+                || r.1.max(s.1) < p.1.min(q.1)
+                || p.0.max(q.0) < r.0.min(s.0)
+                || r.0.max(s.0) < p.0.min(q.0);
+            if !apart && crate::k1_parse::segments_cross(p, q, r, s) {
+                let (dx, dy, ex, ey) = (q.0 - p.0, q.1 - p.1, s.0 - r.0, s.1 - r.1);
+                let t = ((r.0 - p.0) * ey - (r.1 - p.1) * ex) / (dx * ey - dy * ex);
+                cuts.push(p.1 + t * dy);
             }
         }
     }
-    // If there is no intersection, one may be entirely inside the other.
-    crate::k1_parse::point_in_ring(a[0], b) || crate::k1_parse::point_in_ring(b[0], a)
+    cuts.sort_unstable_by(f64::total_cmp);
+    cuts.dedup();
+    // The x values at which `y` enters and leaves the polygon, in pairs; a hole is left out.
+    let spans = |edges: &[Edge], y: f64, xs: &mut Vec<f64>| {
+        xs.clear();
+        xs.extend(
+            edges
+                .iter()
+                .filter(|(p, q)| (p.1 > y) != (q.1 > y))
+                .map(|(p, q)| p.0 + (y - p.1) * (q.0 - p.0) / (q.1 - p.1)),
+        );
+        xs.sort_unstable_by(f64::total_cmp);
+    };
+    const M_PER_DEGREE: f64 = 111_195.0;
+    let (mut xa, mut xb) = (Vec::new(), Vec::new());
+    let mut shared_m2 = 0.0;
+    for band in cuts.windows(2) {
+        let y = (band[0] + band[1]) / 2.0;
+        spans(&ea, y, &mut xa);
+        spans(&eb, y, &mut xb);
+        let (mut i, mut j, mut width) = (0, 0, 0.0);
+        while i + 1 < xa.len() && j + 1 < xb.len() {
+            width += (xa[i + 1].min(xb[j + 1]) - xa[i].max(xb[j])).max(0.0);
+            if xa[i + 1] < xb[j + 1] {
+                i += 2;
+            } else {
+                j += 2;
+            }
+        }
+        shared_m2 += width * y.to_radians().cos() * (band[1] - band[0]) * M_PER_DEGREE * M_PER_DEGREE;
+    }
+    shared_m2
 }
 
 fn geoms_overlap(
@@ -8882,9 +8946,8 @@ fn geoms_overlap(
     if a.2 < b.0 || b.2 < a.0 || a.3 < b.1 || b.3 < a.1 {
         return false;
     }
-    g1.outer_rings
-        .iter()
-        .any(|r1| g2.outer_rings.iter().any(|r2| rings_overlap(r1, r2)))
+    let shares = |p1: &Vec<_>, p2: &Vec<_>| shared_area_m2(p1, p2) > MIN_SHARED_AREA_M2;
+    g1.polygons.iter().any(|p1| g2.polygons.iter().any(|p2| shares(p1, p2)))
 }
 
 fn secs(t: (u32, u32, u32)) -> u32 {
@@ -8942,6 +9005,8 @@ fn check_flex_zone_overlap(
     // HashMap iteration is nondeterministic → sort the keys.
     let mut trips: Vec<&str> = by_trip.keys().copied().collect();
     trips.sort_unstable();
+    // Trips of one line use the same zones: each pair is measured once.
+    let mut shared: HashMap<(&str, &str), bool> = HashMap::new();
     for trip in trips {
         let rows = &by_trip[trip];
         if rows.len() < 2 {
@@ -8970,8 +9035,11 @@ fn check_flex_zone_overlap(
                 if l1 == l2 {
                     continue;
                 }
-                if !geoms_overlap(&map.geojson_geometries[l1], &map.geojson_geometries[l2]) {
-                    continue; // regions are disjoint in space
+                let overlap = *shared.entry((l1.min(l2), l1.max(l2))).or_insert_with(|| {
+                    geoms_overlap(&map.geojson_geometries[l1], &map.geojson_geometries[l2])
+                });
+                if !overlap {
+                    continue; // regions are disjoint in space or only share a border
                 }
                 found = Some((i, j));
                 break 'pairs;
@@ -9018,7 +9086,8 @@ fn stm060_details(
         if let Some(ring) = map
             .geojson_geometries
             .get(loc)
-            .and_then(|g| g.outer_rings.first())
+            .and_then(|g| g.polygons.first())
+            .and_then(|rings| rings.first())
         {
             let step = ring.len().div_ceil(64).max(1);
             let points: Vec<String> = ring
@@ -10025,6 +10094,55 @@ type JpTranslatedField = (&'static str, &'static str, Vec<(String, String, u64)>
 type JpFieldFill = (&'static str, &'static str, Vec<(String, u64)>, usize);
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod shared_area_tests {
+    use super::shared_area_m2;
+
+    /// Shared area in square degrees at the equator, checked in both directions.
+    fn shared(a: &[&[(f64, f64)]], b: &[&[(f64, f64)]]) -> f64 {
+        let own = |p: &[&[(f64, f64)]]| p.iter().map(|r| r.to_vec()).collect::<Vec<_>>();
+        let (ab, ba) = (shared_area_m2(&own(a), &own(b)), shared_area_m2(&own(b), &own(a)));
+        assert!((ab - ba).abs() <= ab * 1e-9, "{ab} {ba}");
+        ab / (111_195.0 * 111_195.0)
+    }
+
+    fn close(value: f64, expected: f64) {
+        assert!((value - expected).abs() < 1e-5 * expected.max(0.01), "{value}, expected {expected}");
+    }
+
+    #[test]
+    fn shared_area_is_exact() {
+        // Shapes of a few hundredths of a degree, where the latitude scale is 1.
+        let square = [(0.0, 0.0), (0.1, 0.0), (0.1, 0.1), (0.0, 0.1), (0.0, 0.0)];
+        let shifted = [(0.05, 0.02), (0.15, 0.02), (0.15, 0.12), (0.05, 0.12), (0.05, 0.02)];
+        close(shared(&[&square], &[&shifted]), 0.05 * 0.08);
+        close(shared(&[&square], &[&square]), 0.01);
+        // Two crossing triangles: their edges cross between the vertex heights. The shared part is
+        // the triangle (0.02, 0), (0.08, 0), (0.05, 0.03).
+        let left = [(0.0, 0.0), (0.08, 0.0), (0.0, 0.08), (0.0, 0.0)];
+        let right = [(0.02, 0.0), (0.1, 0.0), (0.1, 0.08), (0.02, 0.0)];
+        close(shared(&[&left], &[&right]), 0.06 * 0.03 / 2.0);
+        // A comb with three teeth under a wide bar: several separate shared parts on one height.
+        let comb = [
+            (0.0, 0.0), (0.09, 0.0), (0.09, 0.05), (0.07, 0.05), (0.07, 0.01), (0.05, 0.01),
+            (0.05, 0.05), (0.03, 0.05), (0.03, 0.01), (0.02, 0.01), (0.02, 0.05), (0.0, 0.05), (0.0, 0.0),
+        ];
+        let bar = [(0.01, 0.02), (0.08, 0.02), (0.08, 0.04), (0.01, 0.04), (0.01, 0.02)];
+        close(shared(&[&comb], &[&bar]), (0.01 + 0.02 + 0.01) * 0.02);
+        // A hole is not part of its polygon.
+        let hole = [(0.02, 0.03), (0.02, 0.07), (0.08, 0.07), (0.08, 0.03), (0.02, 0.03)];
+        close(shared(&[&square, &hole], &[&shifted]), 0.05 * 0.08 - 0.03 * 0.04);
+        close(shared(&[&square, &hole], &[&hole]), 0.0);
+    }
+
+    #[test]
+    fn shared_area_shrinks_with_the_latitude() {
+        let at = |lat: f64| vec![vec![(0.0, lat), (0.01, lat), (0.01, lat + 0.01), (0.0, lat + 0.01), (0.0, lat)]];
+        let ratio = shared_area_m2(&at(59.995), &at(59.995)) / shared_area_m2(&at(-0.005), &at(-0.005));
+        assert!((ratio - 0.5).abs() < 1e-3, "{ratio}");
+    }
+}
 
 #[cfg(test)]
 mod tests {

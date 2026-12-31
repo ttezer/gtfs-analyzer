@@ -5529,12 +5529,73 @@ fn stm060_flags_overlapping_zone_window_and_behaviour() {
     assert!(stm060_fires(ST), "üç koşul da sağlanıyor → STM_060 çıkmalı");
 }
 
+/// Two zones given by their polygons, on one trip with overlapping windows and services.
+fn stm060_fires_for(a: &str, b: &str) -> bool {
+    static ST: &[u8] = b"trip_id,location_id,stop_sequence,start_pickup_drop_off_window,end_pickup_drop_off_window,pickup_type,drop_off_type\n\
+        T1,Z1,1,08:00:00,10:00:00,2,2\nT1,Z2,2,09:00:00,11:00:00,2,2\n";
+    let zone = |id: &str, rings: &str| {
+        format!(r#"{{"type":"Feature","id":"{id}","properties":{{}},"geometry":{{"type":"Polygon","coordinates":{rings}}}}}"#)
+    };
+    let geojson = format!(r#"{{"type":"FeatureCollection","features":[{},{}]}}"#, zone("Z1", a), zone("Z2", b));
+    match run(&flex_overlap_feed(Box::leak(geojson.into_bytes().into_boxed_slice()), ST)) {
+        ValidateResult::Ok(vr) => {
+            if let Some(n) = vr.notices.iter().find(|n| n.rule_id == "STM_060") {
+                assert_eq!(n.severity, gtfs_core::Severity::Kritik);
+            }
+            has(&vr, "STM_060")
+        }
+        other => panic!("a report is expected: {other:?}"),
+    }
+}
+
+/// Neighbouring zones share a border, not area (mdb-2052: 3 findings, all wrong).
+#[test]
+fn stm060_needs_shared_area_not_a_shared_border() {
+    let east = "[[[10,0],[20,0],[20,10],[10,10],[10,0]]]";
+    // The first vertex lies on the border of the other zone.
+    assert!(!stm060_fires_for("[[[10,3],[10,7],[0,7],[0,3],[10,3]]]", east), "part of a side");
+    assert!(!stm060_fires_for("[[[10,0],[10,10],[0,10],[0,0],[10,0]]]", east), "a whole side");
+    assert!(!stm060_fires_for("[[[20,10],[30,10],[30,20],[20,20],[20,10]]]", east), "one corner");
+    // At the equator 0.00001 degrees are 1.1 m: slivers of 0.6 and 1.9 m2.
+    let west = |x: &str, y: &str| format!("[[[0,0],[{x},0],[{x},{y}],[0,{y}],[0,0]]]");
+    assert!(!stm060_fires_for(&west("10.00001", "0.000005"), east), "rounding of a coordinate");
+    assert!(stm060_fires_for(&west("10.00001", "0.000015"), east), "more than 1 m2");
+}
+
+#[test]
+fn stm060_finds_shared_area_whatever_the_shapes() {
+    let square = "[[[0,0],[10,0],[10,10],[0,10],[0,0]]]";
+    // The same outline under two ids, starting at another corner: no edges cross.
+    assert!(stm060_fires_for(square, "[[[10,10],[0,10],[0,0],[10,0],[10,10]]]"), "same outline");
+    assert!(stm060_fires_for(square, "[[[0,0],[5,0],[5,5],[0,5],[0,0]]]"), "inside, on the border");
+    assert!(stm060_fires_for(square, "[[[4,4],[6,4],[6,6],[4,6],[4,4]]]"), "wholly inside");
+    // A cross: neither zone has a vertex in the other.
+    assert!(stm060_fires_for("[[[0,4],[10,4],[10,6],[0,6],[0,4]]]", "[[[4,0],[6,0],[6,10],[4,10],[4,0]]]"), "a cross");
+    // A thin spike whose shared part lies between two neighbouring vertex heights.
+    assert!(stm060_fires_for("[[[0,0],[10,5],[0,10],[0,0]]]", "[[[20,0],[9.99,5.001],[20,10],[20,0]]]"), "two tips");
+    // A town cut out of the zone around it is not shared; a zone larger than the hole is.
+    let ring = "[[[0,0],[10,0],[10,10],[0,10],[0,0]],[[3,3],[3,7],[7,7],[7,3],[3,3]]]";
+    assert!(!stm060_fires_for(ring, "[[[3,3],[7,3],[7,7],[3,7],[3,3]]]"), "fills the hole");
+    assert!(stm060_fires_for(ring, "[[[2,3],[7,3],[7,7],[2,7],[2,3]]]"), "reaches over the hole");
+}
+
 #[test]
 fn stm060_silent_when_zones_are_spatially_disjoint() {
     // Z1 and Z3 never intersect → the provision is not violated.
     static ST: &[u8] = b"trip_id,location_id,stop_sequence,start_pickup_drop_off_window,end_pickup_drop_off_window,pickup_type,drop_off_type\n\
         T1,Z1,1,08:00:00,10:00:00,2,2\nT1,Z3,2,09:00:00,11:00:00,2,2\n";
     assert!(!stm060_fires(ST), "ayrık bölgelerde STM_060 çıkmamalı");
+}
+
+#[test]
+fn stm060_judges_every_pair_of_zones() {
+    // Z1 and Z3 are apart, Z3 and Z2 as well; Z1 and Z2 overlap. A second trip has only Z1 and Z3.
+    static ST: &[u8] = b"trip_id,location_id,stop_sequence,start_pickup_drop_off_window,end_pickup_drop_off_window,pickup_type,drop_off_type\n\
+        T1,Z1,1,08:00:00,10:00:00,2,2\nT1,Z3,2,08:00:00,10:00:00,2,2\n\
+        T2,Z1,1,08:00:00,10:00:00,2,2\nT2,Z3,2,08:00:00,10:00:00,2,2\nT2,Z2,3,09:00:00,11:00:00,2,2\n";
+    let ValidateResult::Ok(vr) = run(&flex_overlap_feed(ZONES, ST)) else { panic!("a report is expected") };
+    let trips: Vec<_> = vr.notices.iter().filter(|n| n.rule_id == "STM_060").filter_map(|n| n.entity_id.as_deref()).collect();
+    assert_eq!(trips, ["T2"]);
 }
 
 #[test]

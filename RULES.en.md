@@ -293,7 +293,7 @@ Classes: **Spec** (GTFS Validity) · **Interop** (GTFS Interoperability) · **Qu
 | STM_038 | start_pickup_drop_off_window >= end_pickup_drop_off_window | HIGH | Interop |
 | STM_039 | Pickup/drop-off window missing in Flex context | CRITICAL | Spec |
 | STM_040 | pickup/drop_off_booking_rule_id missing in Flex stop_times (Optional in the spec) | MEDIUM | Quality |
-| STM_060 | Zone, window and pickup/drop-off overlap at once within a trip | HIGH | Spec |
+| STM_060 | Zone, window and pickup/drop-off overlap at once within a trip | CRITICAL | Spec |
 | STM_061 | Impossible speed between distant non-consecutive stops | HIGH | Interop |
 | STM_059 | booking_rule_id recommended when pickup_type/drop_off_type=2 | LOW | Quality |
 | STM_041 | More than one of stop_id, location_id and location_group_id | HIGH | Spec |
